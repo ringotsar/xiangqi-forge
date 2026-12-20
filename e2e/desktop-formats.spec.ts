@@ -31,9 +31,10 @@ test.describe('Desktop formats (PREF-07)', () => {
       }) => {
         const xiangqi = new XiangqiPage(page);
         await page.setViewportSize({ width: format.width, height: format.height });
-        await xiangqi.goto();
+        await xiangqi.gotoHome();
 
-        await xiangqi.selectGameMode(mode.id);
+        await xiangqi.openModeFromHome(mode.id);
+        await xiangqi.selectTimeControl('blitz');
         await page.getByTestId(mode.startTestId).click();
 
         await expect(xiangqi.boardSvg).toBeVisible();

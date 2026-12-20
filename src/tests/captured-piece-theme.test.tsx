@@ -5,7 +5,7 @@
  */
 import ReactDOMServer from 'react-dom/server';
 import { Window, type Element } from 'happy-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { MiniPieceToken } from '../modules/board-ui/CapturedPiecesCompartment';
 import { PieceView } from '../modules/board-ui/PieceView';
 import { PIECE_THEMES } from '../modules/board-ui/themes';

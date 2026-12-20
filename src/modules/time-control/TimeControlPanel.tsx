@@ -12,15 +12,16 @@ import { Clock3 } from 'lucide-react';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   formatClockTime,
-  describeControl,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type ClockSnapshot,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
 
-export { describeControl };
+export { describeControl } from '@xiangqi-forge/core/time-control';
 
 interface Props {
   value: TimeControl;
@@ -43,27 +44,22 @@ export function TimeControlPanel({
   const { t } = useI18n();
   const [choice, setChoice] = useState<TimeControl['id']>(value.id);
   const [minutes, setMinutes] = useState('5');
-  const [seconds, setSeconds] = useState('0');
   const [increment, setIncrement] = useState('3');
   const [error, setError] = useState('');
 
-  const applyCustom = (event: React.FormEvent<HTMLFormElement>) => {
+  const applyCustom = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: Number(minutes) * 60 + Number(seconds),
+      initialSeconds: Number(minutes) * 60,
       incrementSeconds: Number(increment),
     });
     if (
       !result.success ||
       minutes.trim() === '' ||
-      seconds.trim() === '' ||
       increment.trim() === '' ||
       !Number.isInteger(Number(minutes)) ||
-      Number(minutes) < 0 ||
-      !Number.isInteger(Number(seconds)) ||
-      Number(seconds) < 0 ||
-      Number(seconds) > 59
+      Number(minutes) < 1
     ) {
       setError(t('ui.timeControl.validationError'));
       return;
@@ -91,6 +87,14 @@ export function TimeControlPanel({
               const active = clock.activeColor === color;
               const low = clock.remainingMs[color] <= 10000;
               const camp = color === 'red' ? t('ui.timeControl.red') : t('ui.timeControl.black');
+              let statusLabel = t('ui.timeControl.waiting');
+              if (active) {
+                statusLabel = t('ui.timeControl.toMove');
+              } else if (clock.flaggedColor === color) {
+                statusLabel = t('ui.timeControl.expired');
+              } else if (isFinished) {
+                statusLabel = t('ui.timeControl.finished');
+              }
               return (
                 <div
                   key={color}
@@ -101,15 +105,7 @@ export function TimeControlPanel({
                 >
                   <div className="flex justify-between text-xs">
                     <span>{camp}</span>
-                    <span>
-                      {active
-                        ? t('ui.timeControl.toMove')
-                        : clock.flaggedColor === color
-                          ? t('ui.timeControl.expired')
-                          : isFinished
-                            ? t('ui.timeControl.finished')
-                            : t('ui.timeControl.waiting')}
-                    </span>
+                    <span>{statusLabel}</span>
                   </div>
                   <div
                     role="timer"
@@ -147,7 +143,10 @@ export function TimeControlPanel({
           }}
           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm"
         >
-          {TIME_CONTROLS.map((control) => (
+          <option value={UNLIMITED_TIME_CONTROL.id}>
+            {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
+          </option>
+          {TIME_CONTROLS.filter((control) => !isUnlimitedTimeControl(control)).map((control) => (
             <option key={control.id} value={control.id}>
               {describeLocalizedControl(control, t)}
             </option>
@@ -157,27 +156,22 @@ export function TimeControlPanel({
       </div>
       {choice === 'custom' && (
         <form onSubmit={applyCustom} className="flex flex-col gap-2">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {[
               {
                 id: 'custom-minutes',
                 label: t('ui.timeControl.minutes'),
                 value: minutes,
                 set: setMinutes,
+                min: 1,
                 max: 180,
-              },
-              {
-                id: 'custom-seconds',
-                label: t('ui.timeControl.seconds'),
-                value: seconds,
-                set: setSeconds,
-                max: 59,
               },
               {
                 id: 'custom-increment',
                 label: t('ui.timeControl.increment'),
                 value: increment,
                 set: setIncrement,
+                min: 0,
                 max: 600,
               },
             ].map((field) => (
@@ -186,7 +180,7 @@ export function TimeControlPanel({
                 <input
                   id={field.id}
                   type="number"
-                  min="0"
+                  min={field.min}
                   max={field.max}
                   step="1"
                   required

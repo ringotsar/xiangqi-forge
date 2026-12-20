@@ -9,25 +9,33 @@ assumés hors grille. Un dossier non décrit ici n'existe pas ; le §1 dit pourq
 ```text
 docs/
 ├── README.md            # Ce document : charte et index
+├── .vitepress/          # Configuration du site développeur généré
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
 │   ├── design-system.html             # charte graphique interactive, palette, typographie
+│   ├── dette-technique.md             # registre des contournements temporaires et conditions de retrait
+│   ├── documentation-code.md          # règles TSDoc et commentaires dans le code
 │   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
+│   ├── guide-style-et-conduite-agent.md # échanges, décisions et modifications par les agents
 │   ├── game-course.md                 # hooks du contrôleur, ordre, abandon
 │   ├── game-modes.md                  # les cinq modes et qui joue quoi
 │   ├── glossary.md                    # glossaire trilingue chinois / anglais / français
+│   ├── internationalisation.md        # langues, dictionnaires et chargement
 │   ├── module-responsibilities.md     # carte des modules/fichiers/classes TS et de leurs responsabilités
 │   ├── board-commands.md              # liste de commandes du plateau, raccourcis
 │   ├── board-contrast-algorithm.md    # algorithme de calcul du contraste des calques de l'échiquier
 │   ├── provenance.md                  # origine du code et des données embarquées
+│   ├── securite-url-reseau.md          # validation des URL et requêtes réseau du moteur
 │   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
 │   ├── settings-taxonomy.md           # nature de chaque réglage
-│   └── sonarcloud-automatic-analysis.md
+│   ├── sonarcloud-automatic-analysis.md
+│   └── vocabulaire-code.md            # noms obligatoires des concepts dans le code
 ├── how-to/              # Diátaxis — Guide pratique : comment faire X ?
 │   ├── g0-prevalidation-report.md     # relevé de préparation G0
 │   ├── mobile-test-plan.md            # protocole partagé des campagnes mobiles
 │   ├── pre-publication-checklist.md   # SEO, légal, RGPD, licences, en-têtes
+│   ├── tests-automatises.md           # conventions et précautions des tests automatisés
 │   ├── web-android-test-plan.md       # procédure Chrome Android
 │   └── web-safari-test-plan.md        # procédure Safari iPhone / iPad
 ├── explanation/         # Diátaxis — Explication : pourquoi est-ce ainsi ?
@@ -37,19 +45,23 @@ docs/
 │   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
 │   ├── mobile-web-ux-remediation-strategy.md
 │   ├── pool-workers-concurrence.md    # défauts de concurrence et ce qu'ils ont façonné
+│   ├── releve-w17-2026-11-18.md      # vérification W-17 rapportée dans l'ancien en-tête d'AGENTS.md
 │   ├── reorganisation-parametres.md   # proposition UX à l'origine de la refonte
 │   ├── revue-evaluations-en-direct.md # ce que devient la revue sans moteur
 │   └── revue-post-partie-moteur.md    # approches concurrentes et conception
 ├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant
 │   └── premiere-analyse.md             # analyser sa première partie, de bout en bout
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
-│   ├── README.md                      # registre des 27 décisions, gabarit, code des identifiants
+│   ├── README.md                      # registre des 29 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
 │   ├── ADR-024-editorial-catalogue-localisation.md
-│   └── ADR-026-visual-design-reference.md
+│   ├── ADR-026-visual-design-reference.md
+│   ├── ADR-027-component-library-home.md
+│   ├── ADR-028-design-system-online-publication.md
+│   └── ADR-029-bun-test-runner-and-single-suite.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
-│   ├── current/         # Plan actif
-│   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
+│   ├── current/         # Plans actifs
+│   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -61,10 +73,15 @@ docs/
 │   │   ├── pattern-detection-design.md
 │   │   ├── server-features-and-accounts.md
 │   │   └── visual-analysis-aids.md
-│   └── archive/         # Plans clos ou remplacés, conservés pour l'historique
+│   └── archive/
+│       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
+│       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
+│       ├── plan-fiches-composants.md  # fiches et états de la charte (DS-01 à DS-10), clos le 2026-11-28
+│       ├── plan-optimisation-minutes-ci.md # sept lots CI/E2E, livrés le 2026-11-29
 │       ├── refonte-architecture.md    # chantier d'architecture, six lots livrés le 2026-11-26
 │       └── responsive-mobile-chrome-safari-plan.md
 └── screenshots/         # Hors documentation — captures de l'interface réelle, non versionnées
@@ -149,6 +166,9 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Pipeline CI, jobs, caches, artefacts | [`reference/ci-cd-architecture.md`](./reference/ci-cd-architecture.md) |
 | Environnements, domaines, secrets de déploiement | [`reference/cloudflare-deployment.md`](./reference/cloudflare-deployment.md) |
 | Licences et provenance des composants embarqués | [`reference/provenance.md`](./reference/provenance.md) |
+| Règles de sécurité des URL et des requêtes réseau | [`reference/securite-url-reseau.md`](./reference/securite-url-reseau.md) ; validation et tests font foi |
+| Règles détaillées d'échange et de conduite des agents | [`reference/guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) |
+| Chargement et gestion des langues | [`reference/internationalisation.md`](./reference/internationalisation.md) |
 | Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
 | Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.html`](./reference/design-system.html) |
 | Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
@@ -247,23 +267,32 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 27 lignes `ADR-000` à `ADR-026`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 30 lignes `ADR-000` à `ADR-029`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
-| [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : référence graphique interactive locale et direction visuelle validée |
+| [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : direction visuelle validée (accès local remplacé par `ADR-028`) |
+| [`decisions/ADR-027-component-library-home.md`](./decisions/ADR-027-component-library-home.md) | Fiche complète : hébergement de la bibliothèque de composants dans `ui-primitives` (option A) et conventions |
+| [`decisions/ADR-028-design-system-online-publication.md`](./decisions/ADR-028-design-system-online-publication.md) | Fiche complète : publication en ligne de la charte graphique sur `design.xiangqiforge.com` derrière Cloudflare Access (remplace `ADR-026` §2) |
+| [`decisions/ADR-029-bun-test-runner-and-single-suite.md`](./decisions/ADR-029-bun-test-runner-and-single-suite.md) | Fiche complète : migration de Vitest vers `bun test` (Bun `1.5.0`), suppression de la liste `pure`/`dom` (`vitest-projects.ts`), et benchmarks mesurés |
 
 ### Référence (`reference/`)
 
 | Document | Contenu |
 |---|---|
 | [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
-| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
-| [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
+| [`guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) | Règles d'échange et de conduite des agents, décisions, langue et exemples de rédaction |
+| [`internationalisation.md`](./reference/internationalisation.md) | Langues, dictionnaires, détection, chargement à la demande et traitement des erreurs |
+| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ou consulter la copie publiée derrière Access (`ADR-028`) ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
+| [`dette-technique.md`](./reference/dette-technique.md) | Registre de la dette technique et des contournements temporaires (cause, risque, condition de retrait) |
+| [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements applicatifs, Workers séparés de la documentation et de la charte graphique, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
+| [`securite-url-reseau.md`](./reference/securite-url-reseau.md) | Règles de validation des URL, entrées et requêtes réseau du moteur ; référence au code et aux tests qui font foi |
 | [`settings-taxonomy.md`](./reference/settings-taxonomy.md) | Réglages par type : préférences (portables ou propres à l'appareil), paramétrages gelés au lancement d'une partie, états de session ; tableau de décision pour classer un nouveau réglage et renvoi aux propriétaires du code |
+| [`documentation-code.md`](./reference/documentation-code.md) | Conventions TSDoc : langue, balises, documentation des fichiers et des API, erreurs et mémoire |
 | [`engine-boundary.md`](./reference/engine-boundary.md) | Frontière du moteur d'analyse : les deux instances et ce qui ne doit jamais passer de l'une à l'autre, la façade et ses fournisseurs, la dégradation sans plantage, l'attribution d'une évaluation à sa FEN, les quatre modes, les limites mobiles, les règles d'affichage (anti-rebond, une recherche à la fois, seuils de profondeur), le cache des analyses terminées, la force et le rythme d'un bot, et la visibilité des aides |
 | [`module-responsibilities.md`](./reference/module-responsibilities.md) | Carte transversale des modules, fichiers et classes TypeScript : responsabilités principales, points d'assemblage et God objects sous cliquet `max-lines` |
+| [`vocabulaire-code.md`](./reference/vocabulaire-code.md) | Exemples et distinctions de vocabulaire obligatoires dans les noms de code, tests et traductions |
 | [`game-course.md`](./reference/game-course.md) | Cours d'une partie : les hooks du contrôleur et leur ordre de montage, ce qui survit à un même tick, l'attente d'un coup trouvé tôt, les sessions sans pendule, les fonctions pures qui décident du sens d'un coup, le code de terminaison et la règle de l'abandon |
 | [`game-modes.md`](./reference/game-modes.md) | Les cinq modes, les deux modes solo et ce qui les distingue (l'adversaire), le bot personnalisé réservé au laboratoire, le gel des ressources du bot au lancement, et la fenêtre de réglages du moteur |
 | [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (`M`, `F`, `Espace`) |
@@ -281,6 +310,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`mobile-web-ux-remediation-strategy.md`](./explanation/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`ADR-011`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
 | [`memoire-moteurs-wasm.md`](./explanation/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
 | [`pool-workers-concurrence.md`](./explanation/pool-workers-concurrence.md) | Pourquoi la réserve de workers existe et quels défauts de concurrence l'ont façonnée : worker détruit à chaque bascule, sorties attribuées à la mauvaise position, `stop` acquitté par le mauvais worker, file bloquée par une panne, avec les commits et les tests qui les figent |
+| [`releve-w17-2026-11-18.md`](./explanation/releve-w17-2026-11-18.md) | Vérification de W-17 rapportée dans l'ancien en-tête d'`AGENTS.md` : contrôles, nombre de tests et état mobile à la date du relevé |
 | [`revue-evaluations-en-direct.md`](./explanation/revue-evaluations-en-direct.md) | Ce que devient la revue de partie si le moteur d'analyse est éteint : repli sur un évaluateur de matériel, coups classés « meilleur », précisions proches de 100 %, sacrifices pris pour des gaffes ; appui de la décision `ADR-022` |
 | [`reorganisation-parametres.md`](./explanation/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
 | [`revue-post-partie-moteur.md`](./explanation/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
@@ -291,20 +321,21 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
+| [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
+| [`plan-bibliotheque-composants.md`](./roadmap/archive/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), clos le 2026-12-02 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
 
 ### Ajournée (`roadmap/deferred/`)
 
 | Document | Contenu |
 |---|---|
-| [`architecture-improvement-plans.md`](./roadmap/deferred/architecture-improvement-plans.md) | Backlog des chantiers d'amélioration de l'architecture (points livrés consignés, points restants ajournés ou repris par la roadmap actuelle) |
+| [`architecture-improvement-plans.md`](./roadmap/deferred/architecture-improvement-plans.md) | Backlog des chantiers d'amélioration de l'architecture (points livrés consignés, points restants ajournés ou repris par la feuille de route multi-plateforme) |
 | [`board-theme-ideas.md`](./roadmap/deferred/board-theme-ideas.md) | Idées de thèmes visuels à développer pour le plateau, dont des inspirations heroic fantasy, jeux vidéo, pixel art et cyberpunk |
 | [`automatic-content-generation.md`](./roadmap/deferred/automatic-content-generation.md) | Génération automatique de problèmes validés et de parties en lots par des IA jouant l'une contre l'autre |
 | [`editorial-catalogue-localisation.md`](./roadmap/deferred/editorial-catalogue-localisation.md) | Chantier ajouré : localisation des 13 parties historiques et des 6 libellés de catégorie, bloqué par la provenance des annotations (`ADR-024`) |
-| [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la roadmap actuelle) |
+| [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la feuille de route multi-plateforme) |
 | [`server-features-and-accounts.md`](./roadmap/deferred/server-features-and-accounts.md) | Cadrage des fonctionnalités serveur futures : comptes (éventuellement obligatoires), fonctions payantes, bases de données utilisateur et de problèmes, garde-fous de conception |
 | [`visual-analysis-aids.md`](./roadmap/deferred/visual-analysis-aids.md) | Aides visuelles d'analyse sur l'échiquier : flèches de meilleur coup, variantes secondaires (Multi-PV), menace, réponse attendue, suite d'ouverture et pièces menacées |
 
@@ -313,10 +344,14 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + test `agents-line-limit` ; Lot 5 supplanté par la PR #299 — `bun test` adopté avec `TD-002`), clos le 2026-12-19 |
+| [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |
+| [`archive/plan-optimisation-minutes-ci.md`](./roadmap/archive/plan-optimisation-minutes-ci.md) | Chantier d'optimisation des minutes GitHub Actions en sept lots, clos le 2026-11-29 : fiabilisation de `code-scope.ts` sur `pull_request.synchronize`, isolation mutuelle charte graphique / application dans `e2e-ui` (Option B), portée E2E sur `main`, accélération de `e2e-ui`, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests` et caches de `visual-validation.yml` |
+| [`archive/plan-fiches-composants.md`](./roadmap/archive/plan-fiches-composants.md) | Chantier « composants et états manquants de la charte graphique » (`DS-01` à `DS-10`), clos le 2026-11-28 : tableau d'états porté de 8 à 13, fiches composants portées de 18 à 25 (tableau, barre d'outils, bandeau, dépôt, navigation, feuille mobile, évaluation, variantes champ/progression/thème), décisions sur les écarts doc/code consignées |
 | [`archive/refonte-architecture.md`](./roadmap/archive/refonte-architecture.md) | Chantier d'architecture en six lots, clos le 2026-11-26 : mesure du paquet de démarrage (324,7 → 200,76 kB compressés), découpage par écran, dictionnaires à la demande, frontières internes de `src/modules`, détection de langue, câblage d'`App.tsx` sans mutation de référence au rendu, sortie des captures du dépôt |
 | [`archive/plan-cliquet-max-lines.md`](./roadmap/archive/plan-cliquet-max-lines.md) | Chantier « suppression du cliquet `max-lines` », clos le 2026-11-26 : dix fichiers de production sous 500 lignes de code, cliquet supprimé ; conserve les dix lots, les mesures et l'inventaire de la passe d'avis à 300 |
-| [`archive/responsive-mobile-chrome-safari-plan.md`](./roadmap/archive/responsive-mobile-chrome-safari-plan.md) | Ancien plan mobile responsive Chrome/Safari, **non réécrit** : il porte les identifiants antérieurs et sert de source à l'annexe A de la roadmap actuelle |
-| [`archive/mobile-native-architecture-and-testing.md`](./roadmap/archive/mobile-native-architecture-and-testing.md) | Ancienne note d'architecture et de test des applications natives, remplacée par la roadmap actuelle |
+| [`archive/responsive-mobile-chrome-safari-plan.md`](./roadmap/archive/responsive-mobile-chrome-safari-plan.md) | Ancien plan mobile responsive Chrome/Safari, **non réécrit** : il porte les identifiants antérieurs et sert de source à l'annexe A de la feuille de route multi-plateforme |
+| [`archive/mobile-native-architecture-and-testing.md`](./roadmap/archive/mobile-native-architecture-and-testing.md) | Ancienne note d'architecture et de test des applications natives, remplacée par la feuille de route multi-plateforme |
 
 ### Guides pratiques (`how-to/`)
 
@@ -324,6 +359,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 |---|---|
 | [`pre-publication-checklist.md`](./how-to/pre-publication-checklist.md) | Check-list de mise en ligne publique : SEO, mentions légales et RGPD, licences, en-têtes de sécurité, performance, exploitation, accessibilité |
 | [`mobile-test-plan.md`](./how-to/mobile-test-plan.md) | Point d’entrée commun : choix du plan, versions plan/build/campagne, matrice, données publiques et diagnostics, historique du plan combiné |
+| [`tests-automatises.md`](./how-to/tests-automatises.md) | Conventions et précautions pour les tests unitaires, navigateur et visuels |
 | [`web-android-test-plan.md`](./how-to/web-android-test-plan.md) | Plan exécutable Web Android / Chrome : gestes et navigation Android, clavier, moteur, cas P0/P1, critères de sortie et journal par build |
 | [`web-safari-test-plan.md`](./how-to/web-safari-test-plan.md) | Plan exécutable Web Safari / iPhone et iPad : safe areas, clavier/zoom, audio interrompu, mémoire, cas P0/P1, critères de sortie et journal par build |
 | [`g0-prevalidation-report.md`](./how-to/g0-prevalidation-report.md) | Relevé de préparation G0 : installation figée, contrôles statiques/unitaires, E2E locaux et limites ; ni backlog parallèle ni acceptation physique |

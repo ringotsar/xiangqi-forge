@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import {
   HOME_MORE_MODES,
   HOME_PRIMARY_MODES,
@@ -239,7 +239,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('solo-panel')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
-    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(byTestId('setup-board-preview')).not.toBeNull();
     expect(initSpy).not.toHaveBeenCalled();
     expect(evaluateSpy).not.toHaveBeenCalled();
 
@@ -459,39 +459,86 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       root.render(<App />);
     });
 
-    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
-    await clickTestId('dark-mode-toggle');
-    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(true);
-    expect(byTestId('theme-option-system')?.textContent).toContain(
-      TRANSLATIONS.fr.header.themeSystem,
-    );
-    expect(byTestId('theme-option-light')?.textContent).toContain(
-      TRANSLATIONS.fr.header.themeLight,
-    );
-    expect(byTestId('theme-option-dark')?.textContent).toContain(TRANSLATIONS.fr.header.themeDark);
+    const themeGroup = byTestId('dark-mode-toggle');
+    expect(themeGroup?.getAttribute('role')).toBe('radiogroup');
+    expect(themeGroup?.getAttribute('aria-label')).toBe(TRANSLATIONS.fr.header.selectTheme);
+    expect(byTestId('theme-selector-chevron')).toBeNull();
+
+    const systemRadio = byTestId('theme-option-system') as HTMLButtonElement | null;
+    const lightRadio = byTestId('theme-option-light') as HTMLButtonElement | null;
+    const darkRadio = byTestId('theme-option-dark') as HTMLButtonElement | null;
+    expect(systemRadio?.getAttribute('role')).toBe('radio');
+    expect(systemRadio?.getAttribute('aria-checked')).toBe('true');
+    expect(systemRadio?.tabIndex).toBe(0);
+    expect(lightRadio?.getAttribute('aria-checked')).toBe('false');
+    expect(lightRadio?.tabIndex).toBe(-1);
+    expect(darkRadio?.getAttribute('aria-checked')).toBe('false');
+    expect(darkRadio?.tabIndex).toBe(-1);
+    expect(systemRadio?.getAttribute('aria-label')).toBe(TRANSLATIONS.fr.header.themeSystem);
+    expect(lightRadio?.getAttribute('aria-label')).toBe(TRANSLATIONS.fr.header.themeLight);
+    expect(darkRadio?.getAttribute('aria-label')).toBe(TRANSLATIONS.fr.header.themeDark);
+
     await clickTestId('theme-option-light');
-    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
+    expect(lightRadio?.getAttribute('aria-checked')).toBe('true');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    await clickTestId('dark-mode-toggle');
     await clickTestId('theme-option-dark');
+    expect(darkRadio?.getAttribute('aria-checked')).toBe('true');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    // Keyboard navigation and accessible tooltip on the segmented theme control
+    act(() => {
+      darkRadio?.focus();
+    });
+    const darkTip = themeGroup?.querySelector('[role="tooltip"]');
+    expect(darkTip?.textContent).toBe(TRANSLATIONS.fr.header.themeDark);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(themeGroup?.querySelector('[role="tooltip"]')).toBeNull();
+
+    act(() => {
+      themeGroup?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(systemRadio?.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(systemRadio);
+
+    act(() => {
+      themeGroup?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    expect(darkRadio?.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(darkRadio);
+
+    act(() => {
+      themeGroup?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    });
+    expect(systemRadio?.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(systemRadio);
+
+    act(() => {
+      themeGroup?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(darkRadio?.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(darkRadio);
 
     const headerControls = byTestId('home-screen')?.querySelectorAll('header button');
     expect(
       Array.from(headerControls ?? [], (button) => button.getAttribute('data-testid')),
-    ).toEqual(['dark-mode-toggle', 'language-selector-trigger']);
+    ).toEqual([
+      'theme-option-system',
+      'theme-option-light',
+      'theme-option-dark',
+      'language-selector-trigger',
+    ]);
 
-    // Language selector switches Home text in real time
+    // Language selector switches Home text and theme radio labels in real time
     await clickTestId('language-selector-trigger');
     await clickTestId('language-option-en');
     expect(byTestId('home-action-humanVsBot')?.textContent).toContain(
       TRANSLATIONS.en.ui.home.playBot,
     );
-    await clickTestId('dark-mode-toggle');
-    expect(byTestId('theme-option-dark')?.getAttribute('aria-selected')).toBe('true');
-    expect(byTestId('theme-option-system')?.textContent).toContain(
-      TRANSLATIONS.en.header.themeSystem,
-    );
+    expect(themeGroup?.getAttribute('aria-label')).toBe(TRANSLATIONS.en.header.selectTheme);
+    expect(systemRadio?.getAttribute('aria-label')).toBe(TRANSLATIONS.en.header.themeSystem);
+    expect(darkRadio?.getAttribute('aria-checked')).toBe('true');
     await clickTestId('theme-option-system');
 
     // General settings is the only entry point to the engine form from Home.
@@ -541,19 +588,87 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     );
     await clickTestId('language-option-en');
 
-    await clickTestId('dark-mode-toggle');
-    expect(byTestId('theme-option-system')?.querySelector(':scope > svg')).not.toBeNull();
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-settings');
+    const settings = byTestId('general-settings-dialog');
+    const settingsThemeTrigger = settings?.querySelector<HTMLButtonElement>(
+      '[data-testid="dark-mode-toggle"]',
+    );
+    expect(settingsThemeTrigger).not.toBeNull();
+    act(() => {
+      settingsThemeTrigger?.click();
+    });
+    expect(settings?.querySelector('[data-testid="theme-option-system"] > svg')).not.toBeNull();
     expect(
-      byTestId('theme-option-light')
-        ?.querySelector(':scope > svg')
+      settings
+        ?.querySelector('[data-testid="theme-option-light"] > svg')
         ?.classList.contains('invisible'),
     ).toBe(true);
-    await clickTestId('theme-option-light');
-    await clickTestId('dark-mode-toggle');
+    const settingsLightOption = settings?.querySelector<HTMLElement>(
+      '[data-testid="theme-option-light"]',
+    );
+    act(() => {
+      settingsLightOption?.click();
+    });
+    act(() => {
+      settingsThemeTrigger?.click();
+    });
     expect(
-      byTestId('theme-option-light')
-        ?.querySelector(':scope > svg')
+      settings
+        ?.querySelector('[data-testid="theme-option-light"] > svg')
         ?.classList.contains('invisible'),
     ).toBe(false);
+  });
+
+  it('renders semantic interface token classes across light/dark toggle and More sheet', async () => {
+    act(() => root.render(<App />));
+
+    const rootEl = byTestId('home-screen');
+    expect(rootEl?.className).toContain('from-surface-paper');
+    expect(rootEl?.className).toContain('to-surface-paper-end');
+    expect(rootEl?.className).toContain('text-text-primary');
+
+    const cta = byTestId('home-action-humanVsBot');
+    expect(cta?.className).toContain('from-brand-cinnabar-start');
+    expect(cta?.className).toContain('via-brand-cinnabar');
+    expect(cta?.className).toContain('to-brand-cinnabar-end');
+    expect(cta?.querySelector('.bg-white\\/25')).toBeNull();
+    expect(cta?.querySelectorAll('svg').length).toBe(1);
+    expect(cta?.querySelector('.text-lg')).not.toBeNull();
+    expect(cta?.className).toContain('gap-6');
+
+    const secondaryCard = byTestId('home-action-lab');
+    expect(secondaryCard?.className).toContain('bg-surface-card/95');
+    expect(secondaryCard?.className).toContain('dark:bg-surface-card/90');
+    expect(secondaryCard?.className).toContain('border-border-warm');
+    expect(secondaryCard?.querySelectorAll('svg').length).toBe(1);
+    expect(secondaryCard?.querySelector('.text-lg')).not.toBeNull();
+    expect(secondaryCard?.className).toContain('gap-6');
+
+    const moreBtn = byTestId('home-btn-more');
+    expect(moreBtn?.className).toContain('bg-surface-card-muted/90');
+    expect(moreBtn?.className).toContain('gap-5');
+    expect(moreBtn?.className).toContain('hover:bg-surface-card-muted-hover');
+    expect(moreBtn?.className).not.toContain('dark:hover:bg-surface-card-muted-hover');
+
+    await clickTestId('theme-option-dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(byTestId('home-screen')?.className).toContain('from-surface-paper');
+
+    await clickTestId('home-btn-more');
+    const modal = byTestId('home-more-modal');
+    const modalPanel = modal?.firstElementChild;
+    expect(modalPanel?.className).toContain('home-more-sheet');
+    expect(modalPanel?.className).toContain('from-surface-paper');
+    expect(modalPanel?.className).toContain('to-surface-paper-end');
+    expect(modalPanel?.className).toContain('border-border-warm');
+    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('ui-btn-secondary');
+    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('gap-6');
+    expect(byTestId('home-more-humanVsHumanLocal')?.querySelector('.text-lg')).not.toBeNull();
+    expect(byTestId('home-more-humanVsHumanLocal')?.querySelectorAll('svg').length).toBe(1);
+    expect(byTestId('home-more-close')?.className).toContain('min-h-11');
+
+    await clickTestId('theme-option-light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 });

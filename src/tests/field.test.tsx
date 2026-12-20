@@ -1,0 +1,215 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { Field, Input, Select, Textarea } from '../modules/ui-primitives';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  host.remove();
+});
+
+describe('Field + Input / Select / Textarea', () => {
+  it('associates label with Input and links error via aria-describedby', () => {
+    act(() => {
+      root.render(
+        <Field label="Nom du joueur" error="Champ requis">
+          <Input placeholder="Han Xin" />
+        </Field>,
+      );
+    });
+
+    const label = host.querySelector('label')!;
+    const input = host.querySelector('input')!;
+    const err = host.querySelector('[role="alert"]')!;
+
+    expect(label.getAttribute('for')).toBe(input.id);
+    expect(input.getAttribute('aria-describedby')).toBe(err.id);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.className).toContain('focus-visible:outline-focus-ring');
+    expect(input.className).toContain('focus-visible:outline-2');
+    expect(err.textContent).toBe('Champ requis');
+  });
+
+  it('supports Select and Textarea with disabled state', () => {
+    act(() => {
+      root.render(
+        <div>
+          <Field label="Cadence">
+            <Select
+              disabled
+              options={[{ value: 'blitz', label: 'Blitz' }]}
+              value="blitz"
+              onValueChange={vi.fn()}
+            />
+          </Field>
+          <Field label="Notes" hint="Optionnel">
+            <Textarea />
+          </Field>
+        </div>,
+      );
+    });
+
+    const select = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    const textarea = host.querySelector('textarea')!;
+    expect(select.disabled).toBe(true);
+    expect(select.className).toContain('focus-visible:outline-focus-ring');
+    expect(textarea.className).toContain('focus-visible:outline-focus-ring');
+  });
+
+  it('opens the custom Select listbox, rotates its chevron, and selects with click or keyboard', () => {
+    const onValueChange = vi.fn();
+    act(() => {
+      root.render(
+        <Field label="Cadence">
+          <Select
+            options={[
+              { value: 'unlimited', label: 'Temps illimité' },
+              { value: 'blitz', label: 'Blitz' },
+              { value: 'rapid', label: 'Rapide' },
+            ]}
+            value="unlimited"
+            onValueChange={onValueChange}
+          />
+        </Field>,
+      );
+    });
+
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    const labelId = trigger.getAttribute('aria-labelledby')!;
+    const label = document.getElementById(labelId)!;
+    expect(label.textContent).toBe('Cadence');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
+      label.click();
+    });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
+      trigger.click();
+    });
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const chevron = trigger.querySelector('svg');
+    expect(chevron?.getAttribute('class')).toContain('rotate-180');
+
+    const blitzOption = host.querySelector<HTMLLIElement>('li[role="option"][data-value="blitz"]')!;
+    act(() => {
+      blitzOption.click();
+    });
+
+    expect(onValueChange).toHaveBeenCalledWith('blitz');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    // Keyboard navigation: ArrowDown opens, ArrowDown moves focus, Enter commits
+    act(() => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    expect(listbox.getAttribute('aria-labelledby')).toBe(labelId);
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    expect(onValueChange).toHaveBeenLastCalledWith('blitz');
+  });
+
+  it('closes on backdrop click without leaking click, restores focus, and supports Escape, Home, End, disabled options, and mobile drawer', () => {
+    const onValueChange = vi.fn();
+    const onOutsideClick = vi.fn();
+    act(() => {
+      root.render(
+        <div>
+          <Field label="Cadence">
+            <Select
+              options={[
+                { value: 'a', label: 'A', disabled: true },
+                { value: 'b', label: 'B' },
+                { value: 'c', label: 'C' },
+                { value: 'd', label: 'D' },
+                { value: 'e', label: 'E' },
+                { value: 'f', label: 'F', disabled: true },
+              ]}
+              value="b"
+              onValueChange={onValueChange}
+            />
+          </Field>
+          <button type="button" onClick={onOutsideClick}>
+            Outside
+          </button>
+        </div>,
+      );
+    });
+
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    act(() => {
+      trigger.click();
+    });
+
+    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    expect(listbox.parentElement?.getAttribute('data-mobile-drawer')).toBe('true');
+
+    // Clicking disabled option does not commit or close.
+    const disabledOpt = host.querySelector<HTMLLIElement>('li[role="option"][data-value="a"]')!;
+    act(() => {
+      disabledOpt.click();
+    });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Home/End skip disabled options.
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    const endActive = listbox.querySelector('li[data-active="true"]');
+    expect(endActive?.getAttribute('data-value')).toBe('e');
+
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    });
+    const homeActive = listbox.querySelector('li[data-active="true"]');
+    expect(homeActive?.getAttribute('data-value')).toBe('b');
+
+    // Escape closes and returns focus to the trigger.
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    // Reopen and click backdrop: closes, restores focus, does not trigger underlying button.
+    act(() => {
+      trigger.click();
+    });
+    const backdrop = host.querySelector<HTMLDivElement>('[data-select-backdrop="true"]')!;
+    expect(backdrop).not.toBeNull();
+    act(() => {
+      backdrop.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    act(() => {
+      backdrop.click();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(onOutsideClick).not.toHaveBeenCalled();
+  });
+});

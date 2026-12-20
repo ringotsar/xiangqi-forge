@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
@@ -96,6 +96,20 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     await settleScreen();
   };
 
+  const selectDropdownOption = async (trigger: HTMLElement, value: string): Promise<void> => {
+    act(() => {
+      trigger.click();
+    });
+    const option = document.querySelector<HTMLElement>(`li[role="option"][data-value="${value}"]`);
+    if (!option) {
+      throw new Error(`Missing dropdown option "${value}"`);
+    }
+    act(() => {
+      option.click();
+    });
+    await settleScreen();
+  };
+
   const setInputValue = (el: HTMLInputElement | HTMLSelectElement, value: string): void => {
     const proto =
       el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
@@ -134,12 +148,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       root.render(<App />);
     });
 
-    // humanVsBot setup
+    // humanVsBot setup (desktop 1024px shows a read-only preview board left of the setup card)
     await clickTestId('home-action-humanVsBot');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('language-selector-trigger')).toBeNull();
     expect(byTestId('dark-mode-toggle')).toBeNull();
-    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(byTestId('setup-board-preview')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
     expect(engineService.evaluate).not.toHaveBeenCalled();
 
@@ -231,13 +246,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     await clickTestId('solo-difficulty-easy');
     expect(byTestId('solo-difficulty-easy')?.getAttribute('aria-pressed')).toBe('true');
     await clickTestId('solo-side-black');
-    expect(byTestId('solo-side-black')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId('solo-side-black')?.getAttribute('aria-checked')).toBe('true');
     await clickTestId('solo-side-random');
     await clickTestId('solo-side-red');
-    expect(byTestId('solo-side-red')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId('solo-side-red')?.getAttribute('aria-checked')).toBe('true');
 
-    const cadenceSelect = document.querySelector<HTMLSelectElement>('#time-control')!;
-    setInputValue(cadenceSelect, TIME_CONTROLS[1]!.id);
+    const cadenceSelect = document.querySelector<HTMLElement>('#time-control')!;
+    await selectDropdownOption(cadenceSelect, TIME_CONTROLS[1]!.id);
     expect(byTestId('active-time-control')?.textContent).toContain('3 min + 2 s');
 
     // Start game -> board is displayed
@@ -260,7 +275,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     await clickTestId('solo-start-btn');
     await clickTestId('interrupt-game-confirm-btn');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
-    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(byTestId('setup-board-preview')).not.toBeNull();
     expect(engineService.pause).toHaveBeenCalled();
 
     // Editing a draft and backing out preserves the live board and does not create a save.
@@ -316,7 +332,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       await clickTestId('solo-start-btn');
       expect(byTestId('interrupt-game-modal')).toBeNull();
       expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
-      expect(byTestId('xiangqi-board-svg')).toBeNull();
+      expect(byTestId('board-area')).toBeNull();
+      expect(byTestId('setup-board-preview')).not.toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -328,14 +345,12 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     });
 
     await clickTestId('home-action-humanVsBot');
-    const soloPace = byTestId('solo-response-pace') as HTMLSelectElement;
+    const soloPace = byTestId('solo-response-pace')!;
     expect(soloPace).not.toBeNull();
-    // The first choice keeps the persona's own delay and names it.
-    expect(soloPace.value).toBe('default');
-    const defaultOption = Array.from(soloPace.options).find((option) => option.value === 'default');
-    expect(defaultOption?.textContent).toContain('0,8');
-    setInputValue(soloPace, '0');
-    expect((byTestId('solo-response-pace') as HTMLSelectElement).value).toBe('0');
+    // Default choice is 1 s; offered choices are none, 1 s, 2 s, 5 s.
+    expect(soloPace.textContent).toContain('1 s');
+    await selectDropdownOption(soloPace, '0');
+    expect(byTestId('solo-response-pace')?.textContent).toContain('Aucun');
 
     // The hidden engine is still deferred while the preparation is on screen.
     expect(engineService.init).not.toHaveBeenCalled();
@@ -350,12 +365,12 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
     await clickTestId('home-btn-more');
     await clickTestId('home-more-botVsBot');
-    const shared = byTestId('simulation-pace') as HTMLSelectElement;
-    expect(shared.value).toBe('600');
-    setInputValue(shared, '1500');
-    expect((byTestId('simulation-pace') as HTMLSelectElement).value).toBe('1500');
-    expect((byTestId('simulation-red-minMoveDelayMs') as HTMLInputElement).value).toBe('1500');
-    expect((byTestId('simulation-black-minMoveDelayMs') as HTMLInputElement).value).toBe('1500');
+    const shared = byTestId('simulation-pace')!;
+    expect(shared.textContent).toContain('0,6');
+    await selectDropdownOption(shared, '2000');
+    expect(byTestId('simulation-pace')?.textContent).toContain('2 s');
+    expect((byTestId('simulation-red-minMoveDelayMs') as HTMLInputElement).value).toBe('2000');
+    expect((byTestId('simulation-black-minMoveDelayMs') as HTMLInputElement).value).toBe('2000');
   });
 
   it('validates and edits custom cadence in a modal on humanVsHumanLocal and reconfigures after end', async () => {
@@ -369,38 +384,35 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('xiangqi-board-svg')).toBeNull();
 
     // Select 'custom' -> opens modal; closing without submitting preserves preset cadence
-    const select = document.querySelector<HTMLSelectElement>('#time-control')!;
+    const select = document.querySelector<HTMLElement>('#time-control')!;
     const initialPresetLabel = byTestId('active-time-control')?.textContent;
-    setInputValue(select, 'custom');
+    await selectDropdownOption(select, 'custom');
     expect(byTestId('custom-cadence-modal')).not.toBeNull();
     await clickTestId('custom-cadence-close');
     expect(byTestId('custom-cadence-modal')).toBeNull();
     expect(byTestId('active-time-control')?.textContent).toBe(initialPresetLabel);
 
-    // Open again, reject 0 min 0 s + 0 s, then accept 3 min 30 s + 2 s
-    setInputValue(select, 'custom');
+    // Open again, reject 0 min + 0 s, verify no seconds input, then accept 3 min + 2 s
+    await selectDropdownOption(select, 'custom');
     const minutesInput = document.querySelector<HTMLInputElement>('#custom-minutes')!;
-    const secondsInput = document.querySelector<HTMLInputElement>('#custom-seconds')!;
+    expect(document.querySelector<HTMLInputElement>('#custom-seconds')).toBeNull();
     const incInput = document.querySelector<HTMLInputElement>('#custom-increment')!;
     setInputValue(minutesInput, '0');
-    setInputValue(secondsInput, '0');
     setInputValue(incInput, '0');
     await clickTestId('custom-cadence-submit');
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Durée');
 
     setInputValue(minutesInput, '3');
-    setInputValue(secondsInput, '30');
     setInputValue(incInput, '2');
     await clickTestId('custom-cadence-submit');
     expect(byTestId('custom-cadence-modal')).toBeNull();
-    expect(byTestId('active-time-control')?.textContent).toContain('3 min 30 s + 2 s');
-    expect(byTestId('next-time-control')?.textContent).toContain('3 min 30 s + 2 s');
+    expect(byTestId('active-time-control')?.textContent).toContain('3 min + 2 s');
+    expect(byTestId('next-time-control')?.textContent).toContain('3 min + 2 s');
 
     // Edit existing custom cadence via the dedicated edit button
     await clickTestId('btn-edit-custom-cadence');
     expect(byTestId('custom-cadence-modal')).not.toBeNull();
     setInputValue(document.querySelector<HTMLInputElement>('#custom-minutes')!, '5');
-    setInputValue(document.querySelector<HTMLInputElement>('#custom-seconds')!, '0');
     await clickTestId('custom-cadence-submit');
     expect(byTestId('active-time-control')?.textContent).toContain('5 min + 2 s');
 
@@ -535,5 +547,70 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('solo-fallback-alert')).not.toBeNull();
     expect(byTestId('lab-opponent-nodes')?.textContent).toBe('2,500');
     expect(byTestId('lab-analysis-engine')?.textContent).toContain('NNUE');
+  });
+
+  it('shows the board preview on desktop humanVsBot and hides it on compact viewports', () => {
+    const originalInnerWidth = window.innerWidth;
+    const setViewportWidth = (width: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: width,
+      });
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+    };
+
+    try {
+      const renderSetup = () => {
+        act(() => {
+          root.render(
+            <ThemeProvider>
+              <LanguageProvider>
+                <SetupScreen
+                  mode="humanVsBot"
+                  onGoHome={vi.fn()}
+                  playerSide="red"
+                  onSideChange={vi.fn()}
+                  difficulty="medium"
+                  onDifficultyChange={vi.fn()}
+                  customSettings={DEFAULT_BOT_CUSTOM_SETTINGS}
+                  onOpenCustomSettings={vi.fn()}
+                  timeControl={TIME_CONTROLS[2]!}
+                  onTimeControlChange={vi.fn()}
+                  engineMode="fairy-stockfish-nnue"
+                  onOpenAnalysisSettings={vi.fn()}
+                  labAids={LAB_AIDS_AT_START}
+                  onLabAidChange={vi.fn()}
+                  isFallbackActive={false}
+                  onStartGame={vi.fn()}
+                  boardPreview={<div data-testid="fake-board-preview" />}
+                />
+              </LanguageProvider>
+            </ThemeProvider>,
+          );
+        });
+      };
+
+      setViewportWidth(390);
+      renderSetup();
+      expect(byTestId('setup-split-layout')).toBeNull();
+      expect(byTestId('setup-board-preview')).toBeNull();
+      expect(byTestId('solo-panel')).not.toBeNull();
+
+      setViewportWidth(1280);
+      renderSetup();
+      expect(byTestId('setup-split-layout')).not.toBeNull();
+      expect(byTestId('setup-board-preview')).not.toBeNull();
+      expect(byTestId('fake-board-preview')).not.toBeNull();
+      expect(byTestId('solo-panel')).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+    }
   });
 });

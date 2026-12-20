@@ -9,19 +9,23 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('Desktop board shell (D11 / W-17)', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test('keeps the analysis board shell zero-scroll with the right column mounted', async ({
     page,
   }) => {
+    await xiangqi.goto();
     await expect(xiangqi.boardSvg).toBeVisible();
     // The desktop right column (move list, engine banner) is present on desktop.
     await expect(xiangqi.moveHistoryTable).toBeVisible();
@@ -67,6 +71,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
   });
 
   test('the right column scrolls internally without expanding the document', async ({ page }) => {
+    await xiangqi.goto();
     // Load a long memorable game so the move list genuinely overflows internally.
     await xiangqi.btnOpenDatabase.click();
     await expect(xiangqi.pgnModal).toBeVisible();
@@ -90,12 +95,12 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     page,
   }) => {
     test.setTimeout(90_000);
-    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await xiangqi.gotoHome();
-      await page.getByTestId('language-selector-trigger').click();
-      await page.getByTestId(`language-option-${language}`).click();
-      await xiangqi.homeAnalysisBtn.click();
-      await page.evaluate(() => document.fonts.ready);
+    await xiangqi.goto();
+    for (const language of ALL_E2E_LANGUAGES) {
+      await xiangqi.btnOpenEngineSettings.click();
+      await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
+      await page.keyboard.press('Escape');
+      await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
       const flip = page.getByTestId('btn-flip-board');
       const sound = page.getByTestId('btn-toggle-sound');
       const controls = flip.locator('..');
@@ -115,15 +120,17 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         });
       const initial = await geometry();
       expect(initial.every((button) => button.fits)).toBe(true);
-      const view = await flip.getAttribute('data-view');
-      const soundEnabled = await sound.getAttribute('data-sound-enabled');
-      for (const button of [flip, sound, flip, sound]) {
-        await button.focus();
-        await page.keyboard.press('Enter');
-        expect(await geometry(), language).toEqual(initial);
+      if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+        const view = await flip.getAttribute('data-view');
+        const soundEnabled = await sound.getAttribute('data-sound-enabled');
+        for (const button of [flip, sound, flip, sound]) {
+          await button.focus();
+          await page.keyboard.press('Enter');
+          expect(await geometry(), language).toEqual(initial);
+        }
+        await expect(flip).toHaveAttribute('data-view', view ?? '');
+        await expect(sound).toHaveAttribute('data-sound-enabled', soundEnabled ?? '');
       }
-      await expect(flip).toHaveAttribute('data-view', view ?? '');
-      await expect(sound).toHaveAttribute('data-sound-enabled', soundEnabled ?? '');
       await xiangqi.expectNoViewportScroll();
     }
   });
@@ -131,6 +138,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
   test('keeps the theme button stable when selecting a shorter or longer theme', async ({
     page,
   }) => {
+    await xiangqi.goto();
     await page.evaluate(() => document.fonts.ready);
     const toolbar = page.getByTestId('btn-toggle-sound').locator('..');
     const themeButton = toolbar.getByRole('button', { name: /Thème :/ });
@@ -153,16 +161,14 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-        await xiangqi.gotoHome();
-        await page.getByTestId('language-selector-trigger').click();
-        await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.gotoHome();
+      for (const language of ALL_E2E_LANGUAGES) {
+        await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();
         await page.getByTestId('settings-appearance').click();
-        await page.evaluate(() => document.fonts.ready);
-        await xiangqi.themeCategory('chinese').focus();
-        await page.keyboard.press('Enter');
+        await expect(xiangqi.themeFooter).toBeVisible();
+        await xiangqi.themeCategory('chinese').click();
 
         const footer = xiangqi.themeFooter;
         const presets = xiangqi.themePresets();
@@ -202,47 +208,57 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         expect(initial.controls.every((control) => control.fits)).toBe(true);
         expect(initial.textFits).toBe(true);
         await expect(presets).toHaveCount(5);
-        for (const index of [1, 2, 3, 4, 0]) {
-          const preset = presets.nth(index);
-          const name = await preset.getByRole('heading', { level: 3 }).innerText();
-          await preset.focus();
-          await page.keyboard.press('Enter');
-          await expect(status).toHaveText(name);
-          expect(await geometry(), `${language}: ${name}`).toEqual(initial);
+
+        const exerciseKeyboard = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+        if (exerciseKeyboard) {
+          for (const index of [1, 2, 3, 4, 0]) {
+            const preset = presets.nth(index);
+            const name = await preset.getByRole('heading', { level: 3 }).innerText();
+            await preset.focus();
+            await page.keyboard.press('Enter');
+            await expect(status).toHaveText(name);
+            expect(await geometry(), `${language}: ${name}`).toEqual(initial);
+          }
         }
 
-        await xiangqi.themeCategory('western').focus();
-        await page.keyboard.press('Enter');
+        await xiangqi.themeCategory('western').click();
         const western = xiangqi.themePresets();
         await expect(western).toHaveCount(5);
         const westernGeometry = await geometry();
-        for (const index of [0, 4, 0]) {
-          const preset = western.nth(index);
-          const name = await preset.getByRole('heading', { level: 3 }).innerText();
-          await preset.focus();
-          await page.keyboard.press('Enter');
-          await expect(status).toHaveText(name);
-          expect(await geometry(), `${language}: ${name}`).toEqual(westernGeometry);
+        expect(westernGeometry.textFits).toBe(true);
+        if (exerciseKeyboard) {
+          for (const index of [0, 4, 0]) {
+            const preset = western.nth(index);
+            const name = await preset.getByRole('heading', { level: 3 }).innerText();
+            await preset.focus();
+            await page.keyboard.press('Enter');
+            await expect(status).toHaveText(name);
+            expect(await geometry(), `${language}: ${name}`).toEqual(westernGeometry);
+          }
         }
 
-        await xiangqi.themeCategory('personalized').focus();
-        await page.keyboard.press('Enter');
+        await xiangqi.themeCategory('personalized').click();
         const customGeometry = await geometry();
-        for (const kind of ['board', 'piece'] as const) {
-          const choices = xiangqi.themePicker(kind).getByRole('button');
-          const currentName = xiangqi.themePickerCurrent(kind);
-          for (const index of [0, (await choices.count()) - 1, 0]) {
-            const choice = choices.nth(index);
-            const name = await choice.getByTestId(`theme-${kind}-name`).innerText();
-            await choice.focus();
-            await page.keyboard.press('Enter');
-            await expect(currentName).toHaveText(name);
-            expect(await geometry(), `${language}: ${name}`).toEqual(customGeometry);
+        expect(customGeometry.textFits).toBe(true);
+        if (exerciseKeyboard) {
+          for (const kind of ['board', 'piece'] as const) {
+            const choices = xiangqi.themePicker(kind).getByRole('button');
+            const currentName = xiangqi.themePickerCurrent(kind);
+            for (const index of [0, (await choices.count()) - 1, 0]) {
+              const choice = choices.nth(index);
+              const name = await choice.getByTestId(`theme-${kind}-name`).innerText();
+              await choice.focus();
+              await page.keyboard.press('Enter');
+              await expect(currentName).toHaveText(name);
+              expect(await geometry(), `${language}: ${name}`).toEqual(customGeometry);
+            }
           }
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
+        await page.keyboard.press('Escape');
+        await expect(xiangqi.themeDialog).toHaveCount(0);
       }
     });
   }

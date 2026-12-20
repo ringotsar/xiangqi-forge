@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import {
   SAFE_FEN_REGEX,
   SAFE_URL_STRING_REGEX,

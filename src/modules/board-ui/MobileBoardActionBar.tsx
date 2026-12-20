@@ -10,6 +10,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 import {
   ChevronFirst,
@@ -115,14 +116,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.tagName === 'SELECT' ||
-        target?.isContentEditable ||
-        document.querySelector('[role="dialog"]')
-      ) {
+      if (isShortcutUnavailable(event)) {
         return;
       }
 
@@ -490,8 +484,8 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
       aria-label={t('ui.board.actionBarLabel')}
       className={
         isRail
-          ? 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
-          : 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+          ? 'board-mobile-actions bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+          : 'board-mobile-actions bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
       }
     >
       <div

@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import React from 'react';
 import { ErrorBoundary } from '../modules/board-ui/ErrorBoundary';
 

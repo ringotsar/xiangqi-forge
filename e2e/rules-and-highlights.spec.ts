@@ -10,16 +10,16 @@ import { XiangqiPage } from './pages/XiangqiPage';
 test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test('should display selection ring and legal destination targets when clicking a piece', async ({
     page,
   }) => {
     // Switch to local human-vs-human mode and launch the match from setup
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     // Select Red Central Cannon at col 1, row 2
@@ -45,7 +45,8 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
     page,
   }) => {
     // Switch to local human-vs-human mode and launch the match from setup
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     // 1. Try to move Red Pawn at (0, 3) backwards to (0, 2)
@@ -65,7 +66,8 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
 
   test('should enforce King Palace restrictions', async ({ page }) => {
     // Switch to local human-vs-human mode and launch the match from setup
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     // Click Red General / King at (4, 0)
@@ -86,6 +88,7 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
   });
 
   test('should display visual warning aura when a King is in check', async ({ page }) => {
+    await xiangqi.goto();
     // Import position where Red Rook delivers direct check to Black King
     await xiangqi.btnOpenImport.click();
 

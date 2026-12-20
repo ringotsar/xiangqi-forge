@@ -109,9 +109,11 @@ cœur déclaré quand c'est possible) et 256 Mio de table de hachage **par insta
 mémoire total. Un iPad peut s'annoncer comme `Macintosh` ; cette identité avec plus d'un point de
 contact reçoit aussi les limites mobiles. Les Macs ordinaires et les bureaux Windows tactiles ne sont
 pas bridés. `engine-resources.test.ts` couvre la détection et les bornes effectives ; la validation
-mémoire sur appareil réel reste nécessaire. Le serveur de développement et l'aperçu Vite autorisent
-les hôtes `.e2b.app` et conservent les en-têtes COOP/COEP ; l'isolation d'origine ne se désactive pas
-pour faire passer un test de navigateur.
+mémoire sur appareil réel reste nécessaire. Le serveur de développement et l'aperçu Vite conservent
+les hôtes locaux acceptés par défaut de Vite et les en-têtes COOP/COEP. Un nom supplémentaire
+appartenant à un bac à sable ou à un réseau local doit être déclaré explicitement par
+`DEV_ALLOWED_HOSTS` ou `PREVIEW_ALLOWED_HOSTS` ; l'isolation d'origine ne se désactive pas pour
+faire passer un test de navigateur.
 
 ## 7. Une évaluation appartient à la position nommée par son champ `fen`
 

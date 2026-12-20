@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         ref={asideRef}
         tabIndex={-1}
-        className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-dvh lg:max-h-dvh lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] ${
+        className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-dvh lg:max-h-dvh lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-transform lg:transition-[transform,width] duration-200 ease-in-out shrink-0 select-none pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] ${
           isCollapsed ? 'w-[68px]' : 'w-64 max-w-[85vw] lg:max-w-none'
         } ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >

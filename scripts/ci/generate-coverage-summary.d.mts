@@ -5,22 +5,34 @@
 export interface CoverageMetricTotal {
   total: number;
   covered: number;
-  skipped?: number | undefined;
   pct: number;
 }
 
 export interface CoverageTotal {
   lines: CoverageMetricTotal;
-  statements: CoverageMetricTotal;
   functions: CoverageMetricTotal;
-  branches: CoverageMetricTotal;
 }
+
+export interface CoverageThresholds {
+  lines: number;
+  functions: number;
+}
+
+export const COVERAGE_THRESHOLDS: CoverageThresholds;
 
 export function formatPercentageBadge(pct: number): string;
 
-export function buildCoverageSummaryMarkdown(total: CoverageTotal): string;
+export function parseLcovTotals(lcovContent: string): CoverageTotal | null;
+
+export function checkCoverageThresholds(
+  total: CoverageTotal,
+  thresholds?: CoverageThresholds,
+): string[];
+
+export function buildCoverageSummaryMarkdown(total: CoverageTotal, failures?: string[]): string;
 
 export function runCoverageSummary(
-  summaryFilePath: string,
+  lcovFilePath: string,
   outputStepSummaryPath?: string | undefined,
+  thresholds?: CoverageThresholds,
 ): boolean;

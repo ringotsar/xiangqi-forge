@@ -32,7 +32,7 @@ test.describe('Accessibility', () => {
     await xiangqi.gotoHome();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('theme-option-dark').focus();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
@@ -65,7 +65,6 @@ test.describe('Accessibility', () => {
 
       // Switch to dark theme on Home, then re-audit the setup screen.
       await xiangqi.setupBackHomeBtn.click();
-      await page.getByTestId('dark-mode-toggle').click();
       await page.getByTestId('theme-option-dark').click();
       await expect(page.locator('html')).toHaveClass(/dark/);
       await xiangqi.openModeFromHome(mode);
@@ -74,13 +73,12 @@ test.describe('Accessibility', () => {
 
       // Restore light theme on Home for the next mode.
       await xiangqi.setupBackHomeBtn.click();
-      await page.getByTestId('dark-mode-toggle').click();
       await page.getByTestId('theme-option-light').click();
     }
 
     // Audit the custom cadence dialog in light mode
     await xiangqi.openModeFromHome('humanVsHumanLocal');
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
+    await xiangqi.selectTimeControl('custom');
     await expect(xiangqi.customCadenceModal).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
   });

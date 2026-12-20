@@ -19,7 +19,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -52,9 +52,13 @@ function templateFiles(): string[] {
 
 /** Valeur de la clé `title:` à la racine d'un gabarit. */
 function declaredTitle(content: string): string {
-  const match = /^title:\s*'?([^'\n]*?)'?\s*$/m.exec(content);
-  if (!match) throw new Error('le gabarit ne déclare pas de clé title: à la racine');
-  return (match[1] ?? '').trim();
+  const line = content.split('\n').find((entry) => entry.startsWith('title:'));
+  if (line === undefined) throw new Error('le gabarit ne déclare pas de clé title: à la racine');
+  const value = line.slice('title:'.length).trim();
+  if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) {
+    return value.slice(1, -1).trim();
+  }
+  return value;
 }
 
 describe('gabarits d’issue : ils décrivent un symptôme, pas un plan', () => {

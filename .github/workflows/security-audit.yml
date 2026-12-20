@@ -16,7 +16,7 @@ concurrency:
 jobs:
   osv-scan:
     name: Dependency Vulnerability Scan (OSV-Scanner)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Checkout repository
@@ -24,17 +24,33 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache OSV-Scanner binary (v2.7.1)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ci-tools
+          key: ${{ runner.os }}-ci-tools-osv-v2.7.1
+          restore-keys: |
+            ${{ runner.os }}-ci-tools-osv-v2.7.1+
+
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         shell: bash
         run: |
           set -euo pipefail
-          tool_dir="$RUNNER_TEMP/osv-scanner"
-          bin="$tool_dir/osv-scanner"
-          mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
-            -o "$bin"
-          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
+          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.7.1"
+          bin="$cache_dir/osv-scanner"
+          expected_sha='fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$bin"
+            tmp="$RUNNER_TEMP/osv-scanner.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            chmod +x "$tmp"
+            mv "$tmp" "$bin"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check
           chmod +x "$bin"
           "$bin" scan -L bun.lock
 

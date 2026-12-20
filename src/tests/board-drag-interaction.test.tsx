@@ -8,7 +8,7 @@
 import { act, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../modules/audio';

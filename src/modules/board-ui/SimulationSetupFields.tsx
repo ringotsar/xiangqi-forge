@@ -4,7 +4,11 @@ import {
   type SimulationBot,
   type SimulationSetup,
 } from '@xiangqi-forge/core/game-mode';
-import { describeLocalizedControl, TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
+import {
+  describeLocalizedControl,
+  isUnlimitedTimeControl,
+  TIME_CONTROLS,
+} from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
 import { ResponsePaceSelect } from './ResponsePaceSelect';
 
@@ -133,7 +137,7 @@ export function SimulationSetupFields({
           }
         >
           <option value="">{t('ui.setup.simulationUntimed')}</option>
-          {TIME_CONTROLS.map((control) => (
+          {TIME_CONTROLS.filter((control) => !isUnlimitedTimeControl(control)).map((control) => (
             <option key={control.id} value={control.id}>
               {describeLocalizedControl(control, t)}
             </option>

@@ -10,6 +10,12 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
+import {
+  FOCUS_OUTLINE_CLASS,
+  SegmentedControl,
+  isAdaptiveDrawerOptionCount,
+  useAnimatedPresence,
+} from '../ui-primitives';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -18,24 +24,67 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'header.themeDark',
 };
 
+const HomeSegmentedThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
+
+  return (
+    <SegmentedControl<ThemeMode>
+      shape="pill"
+      testId="dark-mode-toggle"
+      ariaLabel={t('header.selectTheme')}
+      value={theme}
+      onValueChange={setTheme}
+      className={`shrink-0 ${className}`.trim()}
+      options={THEME_OPTIONS.map((option) => {
+        const OptionIcon = THEME_ICONS[option.mode];
+        return {
+          value: option.mode,
+          label: t(option.labelKey),
+          testId: `theme-option-${option.mode}`,
+          icon: <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
+        };
+      })}
+    />
+  );
+};
+
 /** Lets the user select the application's system, light, or dark theme. */
 export const DarkModeToggle: React.FC<{
   className?: string;
   showLabel?: boolean;
   variant?: 'default' | 'homeSegmented';
 }> = ({ className = '', showLabel = false, variant = 'default' }) => {
+  if (variant === 'homeSegmented') {
+    return <HomeSegmentedThemeToggle className={className} />;
+  }
+
+  return <DropdownThemeToggle className={className} showLabel={showLabel} />;
+};
+
+const DropdownThemeToggle: React.FC<{
+  className?: string;
+  showLabel?: boolean;
+}> = ({ className = '', showLabel = false }) => {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, isShown } = useAnimatedPresence(isOpen);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const Icon = THEME_ICONS[theme];
+  const isMobileDrawer = isAdaptiveDrawerOptionCount(THEME_OPTIONS.length);
 
   useEffect(() => {
     if (isOpen) listRef.current?.focus();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.getElementById(`${listId}-${focusedIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen, focusedIndex, listId]);
 
   const open = () => {
     setFocusedIndex(
@@ -88,27 +137,34 @@ export const DarkModeToggle: React.FC<{
         break;
       }
       case 'Tab':
-        setIsOpen(false);
+        if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
+          event.preventDefault();
+        } else {
+          setIsOpen(false);
+        }
         break;
     }
   };
 
   const triggerClass = showLabel
     ? 'w-full min-h-11 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70'
-    : variant === 'homeSegmented'
-      ? 'min-w-11 h-11 px-3 rounded-full text-[#C81D24] dark:text-[#EF4444] hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B]'
-      : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
+    : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
 
   return (
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-transparent"
+          className={`fixed inset-0 z-[55] ${
+            isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
+          }`}
           aria-hidden="true"
           onPointerDown={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            close();
+          }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
           }}
           onClick={(event) => {
             event.preventDefault();
@@ -117,7 +173,11 @@ export const DarkModeToggle: React.FC<{
           }}
         />
       )}
-      <div className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${isOpen ? 'z-50' : ''}`}>
+      <div
+        className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${
+          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
+        }`}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -134,7 +194,7 @@ export const DarkModeToggle: React.FC<{
               open();
             }
           }}
-          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600`.trim()}
+          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors ${FOCUS_OUTLINE_CLASS}`.trim()}
         >
           <span className="flex items-center gap-2 min-w-0">
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -149,16 +209,22 @@ export const DarkModeToggle: React.FC<{
             aria-hidden="true"
           />
         </button>
-        {isOpen && (
+        {shouldRender && (
           <ul
             ref={listRef}
             id={listId}
             role="listbox"
+            data-open={isShown ? 'true' : 'false'}
+            data-drop-direction="down"
+            {...(isMobileDrawer ? { 'data-mobile-drawer': 'true' } : {})}
+            aria-hidden={!isOpen || undefined}
             aria-label={t('header.selectTheme')}
             aria-activedescendant={`${listId}-${focusedIndex}`}
-            tabIndex={0}
+            tabIndex={-1}
             onKeyDown={handleListKeyDown}
-            className={`absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none`}
+            className={`dropdown-popover absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none ${
+              isMobileDrawer ? 'max-sm:max-h-[60dvh] max-sm:overflow-y-auto modal-scroll ' : ''
+            }${isOpen ? '' : 'pointer-events-none'}`.trim()}
           >
             {THEME_OPTIONS.map((option, index) => {
               const OptionIcon = THEME_ICONS[option.mode];
@@ -171,7 +237,7 @@ export const DarkModeToggle: React.FC<{
                   data-testid={`theme-option-${option.mode}`}
                   onClick={() => select(option.mode)}
                   onMouseEnter={() => setFocusedIndex(index)}
-                  className={`px-2.5 py-2 text-xs font-medium flex items-center justify-between gap-3 cursor-pointer ${
+                  className={`px-2.5 py-2 ${isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 max-sm:text-sm ' : ''}text-xs font-medium flex items-center justify-between gap-3 cursor-pointer ${
                     theme === option.mode
                       ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200'
                       : index === focusedIndex

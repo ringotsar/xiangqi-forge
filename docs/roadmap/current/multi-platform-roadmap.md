@@ -1,6 +1,6 @@
 # Feuille de route — Web responsive et applications natives Android / iOS
 
-> **Plan unique de référence.** Dernière mise à jour : 2026-11-18 (base `main` `e8b581a` ;
+> **Feuille de route multi-plateforme (web responsive et applications natives).** Dernière mise à jour : 2026-11-18 (base `main` `e8b581a` ;
 > avancement `ADR-020`, `C-00`, `C-01`, `C-02` et durcissement E2E WebKit `W-12`).
 >
 > Ce document remplace et archive :
@@ -11,7 +11,7 @@
 > mais **ne sont plus la référence d'exécution**. Toute évolution de ce plan se fait ici.
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `🟨 Code livré (validation E2E/appareil en attente)` · `✅ Livré`.
-> Les tableaux de phase constituent le backlog de référence : pas de liste parallèle.
+> Les tableaux de phase constituent le backlog de ce chantier : pas de liste parallèle.
 
 ---
 
@@ -550,7 +550,7 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 | C-06 | Port UCI & historique | `UciTransport`, `WebWorkerUciTransport`, envoi `position fen <init> moves ...`, capacités par plateforme, provenance sur `EngineEvaluation` (famille/mode, repli) | Mêmes résultats UCI ; historique transmis pour que la recherche moteur tienne compte des répétitions ; contrats verts | ⬜ |
 | C-07 | Découpler les hooks | Supprimer `window`/`document`/`localStorage` directs ; injecter les ports ; préserver `positionFens`, accès `O(1)` par `ply` et séparation `getReliableEvaluations` / `displayedEvaluation` | Cœur testable en Node pur, compatible React 18/19 | ⬜ |
 | C-08 | Géométrie et machine de drag | `posToCoords`, `coordsToPos`, snapping, `getHandDrawnLinePath`, `getScissorCutPoints`, primitives d'overlays découplées de `EnginePvMove` (issues de `pv-arrow.ts` : droite, L cavalier, voûte canon, rayon, anneau), FSM de drag | Aucun type DOM/SVG ni dépendance `engine` dans la géométrie | ⬜ |
-| C-09 | Tokens de design | Déplacer `BoardTheme`, `PieceTheme`, presets, capacités ; extraire une palette sémantique d'overlays/annotations (remplaçant les hex codés en dur dans `BoardHighlights.tsx`) | Catalogue unique, zéro couleur d'overlay en dur, tests de complétude | ⬜ |
+| C-09 | Tokens de design | Déplacer `BoardTheme`, `PieceTheme`, presets, capacités ; extraire une palette sémantique d'overlays/annotations (remplaçant les hex codés en dur dans `BoardHighlights.tsx`) — détail des 5 lots dans [`plan-tokens-design.md`](../archive/plan-tokens-design.md) | Catalogue unique, zéro couleur d'overlay en dur, tests de complétude | ✅ Livré (2026-11-30) |
 | C-10 | Icônes déclaratives | Convertir `PieceIcon.tsx` en `IconScene` | Rendu web identique (captures) | ⬜ |
 | C-11 | Renderers web | `IconScene`, `BoardScene` côté web ; calque d'annotations `pointer-events: none` vide par défaut (0 nœud rendu) et lisible sans `<filter>` SVG obligatoire | Aucun choix de thème dans les renderers ; `board-markup-parity` vert | ⬜ |
 | C-12 | Garde-fous | Étendre `module-boundaries.test.ts` (tous sous-modules purs de `packages/core`, interdiction d'API bundler non portables Vite/Metro comme `import.meta.glob` dans `packages/*`), `check-jsx-literals`, tsconfig | Violations = CI rouge | ⬜ |

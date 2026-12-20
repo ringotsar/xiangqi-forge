@@ -8,9 +8,9 @@
 
 **État :** plans préparés ; sous-portes `ADR-020` : `G0-Auto` E2E verts sur `main` (références visuelles `W-13` en attente), `G0-Android` `NON EXÉCUTÉ`, `G0-Safari` `BLOQUÉ` / `NON EXÉCUTÉ` (aucun iPhone disponible) ; `G0` global ouvert
 
-> La [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md) reste l’unique
-> backlog de développement et la référence des jalons. Ce document coordonne les preuves de
-> test ; il ne valide ni `G0` ni `C-00` par sa seule existence.
+> La [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md) reste la
+> référence du backlog et des jalons pour le chantier web mobile et natif. Ce document coordonne
+> les preuves de test ; il ne valide ni `G0` ni `C-00` par sa seule existence.
 
 ## 1. Choisir le plan de la version Web
 

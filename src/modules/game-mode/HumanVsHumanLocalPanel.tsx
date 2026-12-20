@@ -12,17 +12,20 @@ import { Users, Clock3, Download, Flag, Handshake, RefreshCw, Scale } from 'luci
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 /** Player names and actions for a local player-versus-player game. */
 export interface HumanVsHumanLocalPanelProps {
-  readonly matchStatus?: MatchStatus | undefined;
-  readonly isGameStarted?: boolean | undefined;
+  readonly matchStatus?: MatchStatus;
+  readonly isGameStarted?: boolean;
   readonly timeControl: TimeControl;
   readonly onTimeControlChange: (control: TimeControl) => void;
   readonly onStartGame: () => void;
@@ -31,11 +34,11 @@ export interface HumanVsHumanLocalPanelProps {
   readonly onDownloadPgn: () => void;
   readonly currentTurn: PieceColor;
   readonly currentPly: number;
-  readonly hasEndedGame?: boolean | undefined;
+  readonly hasEndedGame?: boolean;
   readonly drawNotification: string | null;
   readonly onConfigureNewGame: () => void;
-  readonly canClaim60MovesDraw?: boolean | undefined;
-  readonly onClaim60MovesDraw?: (() => void) | undefined;
+  readonly canClaim60MovesDraw?: boolean;
+  readonly onClaim60MovesDraw?: () => void;
 }
 
 /** Configures the two local players before starting a game. */
@@ -70,7 +73,6 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
 
   // Custom cadence form inputs state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
-  const [customSeconds, setCustomSeconds] = useState<string>('0');
   const [customIncrement, setCustomIncrement] = useState<string>('3');
   const [customError, setCustomError] = useState<string>('');
 
@@ -83,24 +85,20 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
     }
   };
 
-  const handleApplyCustomCadence = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleApplyCustomCadence = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: Number(customMinutes) * 60 + Number(customSeconds),
+      initialSeconds: Number(customMinutes) * 60,
       incrementSeconds: Number(customIncrement),
     });
 
     if (
       !result.success ||
       customMinutes.trim() === '' ||
-      customSeconds.trim() === '' ||
       customIncrement.trim() === '' ||
       !Number.isInteger(Number(customMinutes)) ||
-      Number(customMinutes) < 0 ||
-      !Number.isInteger(Number(customSeconds)) ||
-      Number(customSeconds) < 0 ||
-      Number(customSeconds) > 59
+      Number(customMinutes) < 1
     ) {
       setCustomError(t('humanVsHumanLocal.customError'));
       return;
@@ -156,9 +154,12 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             aria-label={t('ui.timeControl.nextGameLabel')}
             value={selectedTimeControlId}
             onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500"
+            className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
           >
-            {TIME_CONTROLS.map((ctrl) => (
+            <option value={UNLIMITED_TIME_CONTROL.id}>
+              {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
+            </option>
+            {TIME_CONTROLS.filter((ctrl) => !isUnlimitedTimeControl(ctrl)).map((ctrl) => (
               <option key={ctrl.id} value={ctrl.id}>
                 {describeLocalizedControl(ctrl, t)}
               </option>
@@ -168,27 +169,22 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
 
           {selectedTimeControlId === 'custom' && (
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {[
                   {
                     id: 'custom-minutes',
                     label: t('humanVsHumanLocal.customMinutes'),
                     value: customMinutes,
                     set: setCustomMinutes,
+                    min: 1,
                     max: 180,
-                  },
-                  {
-                    id: 'custom-seconds',
-                    label: t('humanVsHumanLocal.customSeconds'),
-                    value: customSeconds,
-                    set: setCustomSeconds,
-                    max: 59,
                   },
                   {
                     id: 'custom-increment',
                     label: t('humanVsHumanLocal.customIncrement'),
                     value: customIncrement,
                     set: setCustomIncrement,
+                    min: 0,
                     max: 600,
                   },
                 ].map((field) => (
@@ -201,7 +197,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
                     <input
                       id={field.id}
                       type="number"
-                      min="0"
+                      min={field.min}
                       max={field.max}
                       step="1"
                       required

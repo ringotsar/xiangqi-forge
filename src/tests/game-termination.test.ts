@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import {
   GameTermination,

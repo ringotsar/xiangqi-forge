@@ -14,10 +14,10 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Where `.github/ci/log-run.sh` writes the output of each command. */
+/** Where `.github/ci/log-run.sh` writes the output of each failing command. */
 export const LOG_DIRECTORY = '.ci-logs';
 
-/** How many trailing lines of a log are kept. Enough for ESLint, `tsc` and Prettier alike. */
+/** How many trailing lines of a log are kept. Enough for `bun lint`, `bun check` and `bun fmt` alike. */
 export const TAIL_LINES = 40;
 
 /** A log file, already read, ready to be formatted. */
@@ -30,7 +30,7 @@ export interface LogEntry {
 
 /** The last `count` lines of a text, without a trailing newline. */
 export function tail(text: string, count: number = TAIL_LINES): string {
-  const lines = text.replace(/\s+$/, '').split('\n');
+  const lines = text.trimEnd().split('\n');
   return lines.slice(Math.max(0, lines.length - count)).join('\n');
 }
 

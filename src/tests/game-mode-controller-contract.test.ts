@@ -5,12 +5,12 @@
  * `game-mode-controller-types.ts` is written by hand: it states what callers may use,
  * independently of how the hook happens to build it. That freedom is also a risk — add an
  * action to the hook and forget the interface, and every caller still compiles while the
- * documented surface lies. The assertion below is checked by `tsc`, not at runtime, so a
- * divergence fails `npm run typecheck` even though the behavioural tests stay green.
+ * documented surface lies. The assertion below is checked by `bun check`, not at runtime, so a
+ * divergence fails `bun run typecheck` even though the behavioural tests stay green.
  *
  * @packageDocumentation
  */
-import { describe, expectTypeOf, it } from 'vitest';
+import { describe, expectTypeOf, it } from 'bun:test';
 import { useGameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameModeController } from '../modules/game-mode/game-mode-controller-types';
 

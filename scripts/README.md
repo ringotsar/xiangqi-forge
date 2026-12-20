@@ -4,9 +4,9 @@ This folder groups development service, offline maintenance, CI verification, an
 
 ```text
 scripts/
-├── dev/               # Linux user service for automatic development-server startup
+├── dev/               # Cross-platform background service for automatic dev-server startup
 ├── fairy-stockfish/   # Offline WSL/Linux Fairy-Stockfish WASM + NNUE build & GPLv3 source archive
-├── ci/                # CI checks, Vitest coverage summary & post-deployment live verifier
+├── ci/                # CI checks, Bun coverage summary & post-deployment live verifier
 └── screenshots/       # Playwright screenshots of the real UI across Desktop, Mobile Chrome & Mobile Safari
 ```
 
@@ -16,10 +16,26 @@ scripts/
 
 ## Development server service
 
-`bun run dev:service:install` installs a per-checkout systemd user service;
+`bun run dev:service:install` installs a per-checkout background service (a `systemd` user
+service on Linux when `systemctl` is available, or a detached background process with PID/log
+files on Windows, macOS, and Linux without `systemd`);
 `bun run dev:service:remove` stops and removes it. The VS Code folder-open task invokes
 `bun scripts/dev/server.mjs start`. See the [development server instructions](../README.md#development-server)
 for prerequisites, diagnostics, and recovery after repeated failures.
+
+## Local proxy hosts
+
+Vite already accepts its loopback hosts. To expose a development or preview server through
+a deliberately allowed proxy or LAN hostname, set a comma-separated environment variable:
+
+```bash
+DEV_ALLOWED_HOSTS=".sandbox.example,dev.example.test" bun run dev -- --host 0.0.0.0
+PREVIEW_ALLOWED_HOSTS=".sandbox.example,preview.example.test" bun run preview -- --host 0.0.0.0
+```
+
+The variables are optional. Empty entries and surrounding whitespace are ignored. Do not add
+a sandbox wildcard to `vite.config.ts`: a local environment variable keeps the repository
+allowlist empty and narrow by default.
 
 ---
 
@@ -62,9 +78,9 @@ cp /opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js public/engine/st
 | File | Command | Purpose |
 | :--- | :--- | :--- |
 | `verify-deployment.ts` | `bun scripts/ci/verify-deployment.ts --url https://… [--dist dist \| --index-sha256 HASH]` | Post-deploy HTTP verifier run by the `verify-alpha`, `verify-beta`, and `verify-production` jobs: checks status `200`, COOP/COEP headers, `id="root"`, SHA-256 of served `index.html` against the tested `dist/index.html` or the recorded pre-deployment hash, `/assets/…` and engine files, host redirect safety, and Cloudflare Access service-token status (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`). Imports `packages/core/src/utils/` directly under Bun with no install needed. |
-| `generate-coverage-summary.mjs` (+ `.d.mts`) | `bun run coverage:summary` | Reads `coverage/coverage-summary.json` from Vitest v8 and appends a Markdown coverage table to `$GITHUB_STEP_SUMMARY`. Covered by `src/tests/generate-coverage-summary.test.ts`. |
+| `generate-coverage-summary.mjs` (+ `.d.mts`) | `bun run coverage:summary` | Reads `coverage/lcov.info` from `bun test`, appends a Markdown coverage table to `$GITHUB_STEP_SUMMARY`, and enforces the global `lines`/`functions` floors (see `TD-002` in `docs/reference/dette-technique.md`). Covered by `src/tests/generate-coverage-summary.test.ts`. |
 | `check-jsx-literals.mjs` | `bun run check:jsx-literals` | Informative scan listing JSX text nodes that look like human copy outside `t()`. Always exits `0` (findings require human review). |
-| `generate-design-system-rules.mjs` | `bun scripts/ci/generate-design-system-rules.mjs` | Rebuilds the browser copy of the core move rules used by the locally opened design reference; a Vitest check detects changes to its source files. |
+| `generate-design-system-rules.mjs` | `bun scripts/ci/generate-design-system-rules.mjs` | Rebuilds the browser copy of the core move rules used by the locally opened design reference; a unit test check detects changes to its source files. |
 
 ---
 

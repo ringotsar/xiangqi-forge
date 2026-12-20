@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { estimateEngineElo, getEloCategory } from '@xiangqi-forge/core/engine';
 import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '@xiangqi-forge/core/engine';
 

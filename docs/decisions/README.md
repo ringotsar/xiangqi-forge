@@ -47,8 +47,11 @@ means `ADR-011`: the number never changed when the prefix did.
 | ADR-022 | Keep live analysis running during the game, **including the modes where no aid is displayed** (`humanVsBot`, `humanVsHumanLocal`): it does not serve the display but the evaluation dictionary the game review reads. Turning analysis off outside `analysis` mode, with a review computed on demand after the game, remains an open option **subject to a quality measurement** with the light engines `fairy-stockfish-hce` / `fairy-stockfish-nnue`; it is not decided here. Assumed consequence: the memory cost of permanent analysis (128 MiB per instance) is not reduced by this decision | ✅ Accepted | 2026-11-23 | recorded | [`ADR-022`](./ADR-022-live-analysis-for-review.md), [`revue-evaluations-en-direct.md`](../explanation/revue-evaluations-en-direct.md), roadmap §0.5 |
 | ADR-023 | Free the opponent worker at the end of every game and let the bot's own engine judge a draw it may claim or accept | ⬜ Proposed | — | not recorded | Open question named by [`ADR-022`](./ADR-022-live-analysis-for-review.md) §4; assess with the memory measurements in [`memoire-moteurs-wasm.md`](../explanation/memoire-moteurs-wasm.md) |
 | ADR-024 | Localise the built-in historical-games catalogue: the 13 games of `memorable-games-data.ts` are French editorial content today (titles, annotations, historical context), outside the `TranslationDictionary`; they join the i18n layer once a lot is opened for them | ⬜ Open | 2026-11-23 | recorded | [`ADR-024`](./ADR-024-editorial-catalogue-localisation.md); work item in [`deferred/editorial-catalogue-localisation.md`](../roadmap/deferred/editorial-catalogue-localisation.md); `AGENTS.md` §5.3 and §0.11 bis |
-| ADR-025 | **Documentation governance.** Every fact has exactly one owner, and a document that cites a fact links to its owner instead of copying it. The graph invariants — each relative link resolves, each file under `docs/` appears in the index, no badge contradicts `package.json`, no document cites a `localStorage` key the preference registry does not declare, no theme catalogue is copied — are enforced by one Vitest suite that reads files as text (`src/tests/docs-integrity.test.ts`), not by a linter, a service or a review habit. A documentation-only pull request stays inert for the build but runs that suite through a dependency-free `npx vitest` step. The documentation under `docs/**` is French, with `AGENTS.md`, this register and the root `README.md` as stated exceptions | ✅ Accepted | 2026-11-23 | recorded | `docs/README.md` (charter), [§6](#6-documentation-governance-the-reasoning) below, `AGENTS.md` §6, `.github/ci/code-scope.ts` |
-| ADR-026 | Maintain a local interactive design reference and the owner's validated visual direction for new designs, distinct from existing application behaviour | ✅ Accepted | 2026-11-24 | recorded | [`ADR-026`](./ADR-026-visual-design-reference.md); dropdown chevron spacing accepted |
+| ADR-025 | **Documentation governance.** Every fact has exactly one owner, and a document that cites a fact links to its owner instead of copying it. The graph invariants — each relative link resolves, each file under `docs/` appears in the index, no badge contradicts `package.json`, no document cites a `localStorage` key the preference registry does not declare, no theme catalogue is copied — are enforced by one `bun test` suite that reads files as text (`src/tests/docs-integrity.test.ts`), not by a linter, a service or a review habit. A documentation-only pull request stays inert for the build but runs that suite directly via `bun test` without installing dependencies. The documentation under `docs/**` is French, with `AGENTS.md`, this register and the root `README.md` as stated exceptions | ✅ Accepted | 2026-11-23 | recorded | `docs/README.md` (charter), [§6](#6-documentation-governance-the-reasoning) below, `AGENTS.md` §6, `.github/ci/code-scope.ts` |
+| ADR-026 | Maintain a local interactive design reference and the owner's validated visual direction for new designs, distinct from existing application behaviour | ✅ Accepted (visual direction); ↩️ §2 superseded by ADR-028 | 2026-11-24 | recorded | [`ADR-026`](./ADR-026-visual-design-reference.md); dropdown chevron spacing accepted |
+| ADR-027 | Host the application's reusable React component library in `src/modules/ui-primitives` (Option A) with leaf-module, token, focus, and API conventions; defer `@xiangqi-forge/ui` (Option B) unless a second consumer appears | ✅ Accepted | 2026-12-02 | recorded | [`ADR-027`](./ADR-027-component-library-home.md), [`plan-bibliotheque-composants.md`](../roadmap/archive/plan-bibliotheque-composants.md) |
+| ADR-028 | Publish the interactive design reference on `design.xiangqiforge.com` behind Cloudflare Access via a dedicated third Worker (`xiangqi-forge-design`), keeping `design-system.html` as the single source of truth and `ADR-026` §1 visual choices unchanged | ✅ Accepted | 2026-12-04 | recorded | [`ADR-028`](./ADR-028-design-system-online-publication.md); supersedes `ADR-026` §2; issue #171 |
+| ADR-029 | Replace Vitest with `bun test` (Bun `1.5.0`) and drop the manual `pure`/`dom` split (`vitest-projects.ts`), keeping a single `--parallel --isolate=global` command and documenting suspended coverage thresholds (`statements`, `branches`) under `TD-002` | ✅ Accepted | 2026-12-19 | recorded | [`ADR-029`](./ADR-029-bun-test-runner-and-single-suite.md), [`TD-002`](../reference/dette-technique.md), PR #299 |
 
 Six decisions are still open — `ADR-009`, `ADR-010`, `ADR-012`, `ADR-013`, `ADR-014` and `ADR-024` —
 plus `ADR-023`, proposed. `ADR-009` to `ADR-014` carry no revision condition because none has been
@@ -95,7 +98,7 @@ argument written down is how this register arrived with a majority of lines carr
 
 A decision explains *why a choice was made between options*. It is not:
 
-* a **task** — `W-15`, `C-03`, `P-12` are work items, owned by the roadmap;
+* a **task** — `W-15`, `C-03`, `P-12` are work items, owned by a roadmap in `docs/roadmap/current/`;
 * a **gate** — `G0`, `G0-Android` are checkpoints, owned by the test plans;
 * a **specification** — what the application does belongs in a product reference document, and none exists yet;
 * a **measurement** — a figure with no choice attached belongs in an analysis under
@@ -104,16 +107,16 @@ A decision explains *why a choice was made between options*. It is not:
 ## 4. Identifier code
 
 The repository uses short prefixes for work items and gates. They are listed here because no other
-document owns them; the roadmap is French and temporary, this register is not.
+document owns them; the roadmaps are French and temporary, this register is not.
 
 | Prefix | Meaning | Example | Owner |
 |---|---|---|---|
 | `ADR-` | Architecture decision record (this folder) | `ADR-019` | this register |
-| `C-` | Phase 1 core extraction task | `C-16` | roadmap |
-| `W-` | Web responsive work item | `W-15` | roadmap |
-| `N-` | Native (Android/iOS) work item | `N-02` | roadmap |
-| `P-` | Platform-wide feature task | `P-12` | roadmap |
-| `R-` | Rust engine task | `R-01` | roadmap |
+| `C-` | Phase 1 core extraction task | `C-16` | multi-platform roadmap |
+| `W-` | Web responsive work item | `W-15` | multi-platform roadmap |
+| `N-` | Native (Android/iOS) work item | `N-02` | multi-platform roadmap |
+| `P-` | Platform-wide feature task | `P-12` | multi-platform roadmap |
+| `R-` | Rust engine task | `R-01` | multi-platform roadmap |
 | `M-` | Manual mobile test case, in `docs/how-to/` | `M-29` | test plans |
 | `G` | Gate: `G0`–`G4`, with `G0-Auto`, `G0-Android`, `G0-Safari` | `G0-Android` | test plans |
 | `F` | Mobile web audit finding (archived plan) | `F1` | archive, frozen |
@@ -178,14 +181,14 @@ decision file: what was rejected, what would reopen it, and what it leaves open.
 * **Letting a documentation-only pull request skip every check.** The classifier that keeps a
   Markdown edit from building the bundle would also have skipped the one suite that reads Markdown,
   so a broken link would have gone green. The suite now runs on its own, without installing the
-  workspace, through `.github/ci/vitest.docs.config.mjs`.
+  workspace, directly via `bun test src/tests/docs-integrity.test.ts src/tests/issue-templates.test.ts`.
 
 ### Revision condition
 
 This decision is reopened if the suite starts failing for reasons unrelated to documentation — a
 test that cries wolf gets deleted, and deleting it would restore the status quo — or if the
 repository gains a documentation site, at which point the build of that site becomes the owner of
-the link check and the Vitest assertion becomes redundant.
+the link check and `src/tests/docs-integrity.test.ts` becomes redundant.
 
 ### What this decision does not settle
 
@@ -196,4 +199,4 @@ the link check and the Vitest assertion becomes redundant.
 * **Where a product reference lives.** `ADR-025` does not create one; the register's §3 notes that no
   specification document exists yet, and `docs/reference/` is where it would go.
 * **The sound gain on touch devices** and the other open items of the settings refactor belong to
-  `PREF-02` and the roadmap, not here.
+  `PREF-02` and the settings-refactor roadmap, not here.

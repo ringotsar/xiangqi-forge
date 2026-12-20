@@ -2,6 +2,8 @@
 public/engine/
 dist/
 dist-ssr/
+docs-dist/
+design-dist/
 build/
 out/
 coverage/
@@ -15,7 +17,10 @@ bun.lock
 # Keep formatting scope aligned with the CI path filters.
 *.md
 docs/
+assets-src/
 .vscode/
+.agents/
+.opencode/
 *.code-workspace
 
 # Existing maintenance tools are outside the formatting migration.

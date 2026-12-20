@@ -32,19 +32,23 @@ jobs:
   checks:
     # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
       run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
+      e2e-ui-scope: ${{ steps.classify-ui.outputs.e2e-ui-scope }}
+      e2e-ui-specs: ${{ steps.classify-ui.outputs.e2e-ui-specs }}
       run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
       run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
       run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
+      actions: read
       contents: read
+      deployments: read
       pull-requests: read # Gitleaks lists PR commits before scanning
     steps:
       - name: Checkout repository
@@ -52,33 +56,29 @@ jobs:
         with:
           fetch-depth: 0
 
-      # On PRs only: it decides what the rest of this job, and the rest of the
-      # pipeline, has to do. A job still costs one billed minute once it starts,
-      # but a documentation-only change now finishes in seconds instead of running
-      # install, lint and tsc for nothing.
-      - name: Setup Bun (1.4.4)
+      # Decide what the rest of this job and the pipeline have to do. Pull requests
+      # use their base SHA; pushes use the previous commit on the branch.
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Classify the change (can it reach code, tests or the build?)
         id: classify-code
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/code-scope.ts
 
-      # A documentation-only pull request is inert for the build, but not unguarded:
+      # A documentation-only change is inert for the build, but not unguarded:
       # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
       # broken link or a stale version is precisely what such a change produces. This step keeps
-      # the guards alive in the one case the classifier classifies as inert. It needs neither an
-      # install nor Bun — Node and a checkout are enough, so it runs before `Setup Node.js`.
-      # vitest@5.1.1 breaks npm 10's dependency resolution (« edgesOut » crash) before a single
-      # test runs; the pin matches the vitest version the repository itself runs.
+      # the guards alive in the one case the classifier classifies as inert. It needs no workspace
+      # install because Bun runs these text-only test files directly.
       - name: Documentation guards (docs-only change)
-        if: github.event_name == 'pull_request' && steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
-        run: npx --yes vitest@5.1.2 run --config .github/ci/vitest.docs.config.mjs
+        if: steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
+        run: bun test src/tests/docs-integrity.test.ts src/tests/issue-templates.test.ts
 
       # Not conditional: a secret can be pasted into a README just as easily as into code.
       - name: Secret Scanning (Gitleaks)
@@ -86,23 +86,42 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
+        if: steps.classify-code.outputs.code-changed != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ci-tools
+          key: ${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12
+          restore-keys: |
+            ${{ runner.os }}-ci-tools-osv-v2.7.1+
+            ${{ runner.os }}-ci-tools-osv-v2.7.1
+
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
-          tool_dir="$RUNNER_TEMP/osv-scanner"
-          bin="$tool_dir/osv-scanner"
-          mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
-            -o "$bin"
-          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.7.1"
+          bin="$cache_dir/osv-scanner"
+          expected_sha='fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$bin"
+            tmp="$RUNNER_TEMP/osv-scanner.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            chmod +x "$tmp"
+            mv "$tmp" "$bin"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check
           chmod +x "$bin"
           "$bin" scan -L bun.lock
 
       - name: Setup Node.js (LTS 22)
         if: steps.classify-code.outputs.code-changed != 'false'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -119,33 +138,27 @@ jobs:
         if: steps.classify-code.outputs.code-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Lint TypeScript and React Hooks (ESLint)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh lint bun run lint
-
-      - name: Check formatting (Prettier)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh format bun run format:check
-
-      - name: Type-check (TypeScript)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh typecheck bun run typecheck
-
-      - name: Verify i18n JSX Text Literals
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh jsx-literals bun run check:jsx-literals
-
-      - name: Lint GitHub Actions workflows (actionlint v1.7.12)
+      - name: Static, i18n, workflow and release checks (parallel)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/actionlint-v1.7.12"
+          archive="$cache_dir/actionlint.tar.gz"
+          expected_sha='8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$archive"
+            tmp="$RUNNER_TEMP/actionlint.tar.gz.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            mv "$tmp" "$archive"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check
           tool_dir="$RUNNER_TEMP/actionlint"
-          archive="$tool_dir/actionlint.tar.gz"
           mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            -o "$archive"
-          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$tool_dir" actionlint
           # actionlint hands every `run:` block to shellcheck when it finds it on
           # PATH. Quoting and `set -euo pipefail` mistakes in promote.yml decide
@@ -155,14 +168,54 @@ jobs:
             echo 'shellcheck is missing from this runner.' >&2
             exit 1
           }
-          PATH="$tool_dir:$PATH" bun run lint:workflows
-          shellcheck .github/ci/*release.sh .github/ci/*rollback.sh
 
-      - name: Test release provenance and approved rollbacks
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: |
-          python3 .github/ci/test_release.py
-          python3 .github/ci/test_rollback.py
+          rm -rf .ci-logs
+          mkdir -p .ci-logs
+
+          # Group the read-only checks into four lanes so 2-vCPU and 4-vCPU runners
+          # saturate their cores without launching all Node/Python VMs simultaneously.
+          bash .github/ci/log-run.sh --quiet typecheck bun run typecheck &
+          pid_1=$!
+          (
+            lane2_rc=0
+            bash .github/ci/log-run.sh --quiet lint bun run lint || lane2_rc=1
+            bash .github/ci/log-run.sh --quiet jsx-literals bun run check:jsx-literals || lane2_rc=1
+            exit "$lane2_rc"
+          ) &
+          pid_2=$!
+          bash .github/ci/log-run.sh --quiet format bun run format:check &
+          pid_3=$!
+          (
+            lane4_rc=0
+            PATH="$tool_dir:$PATH" bash .github/ci/log-run.sh --quiet actionlint bun run lint:workflows || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet shellcheck shellcheck .github/ci/log-run.sh .github/ci/*release.sh .github/ci/*rollback.sh || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet release-provenance python3 .github/ci/test_release.py || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet rollback-guards python3 .github/ci/test_rollback.py || lane4_rc=1
+            exit "$lane4_rc"
+          ) &
+          pid_4=$!
+
+          failed=0
+          for pid in "$pid_1" "$pid_2" "$pid_3" "$pid_4"; do
+            wait "$pid" || failed=1
+          done
+
+          for check in lint format typecheck jsx-literals actionlint shellcheck release-provenance rollback-guards; do
+            out_file=".ci-logs/${check}.out"
+            if [ -f "$out_file" ]; then
+              if [ -f ".ci-logs/${check}.log" ]; then
+                echo "=== FAIL: ${check} ==="
+                cat "$out_file"
+              else
+                echo "::group::${check}"
+                cat "$out_file"
+                echo "::endgroup::"
+              fi
+              rm -f "$out_file"
+            fi
+          done
+
+          exit "$failed"
 
       - name: Detect comment-only TypeScript changes
         id: classify-changes
@@ -171,23 +224,6 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/comment-only.ts
-
-      # Classifies which E2E legs can be affected by a PR.
-      # Fails safe: any unset output defaults to running the corresponding leg.
-      - name: Classify PR E2E target suites
-        id: classify-ui
-        if: github.event_name == 'pull_request' && steps.classify-code.outputs.code-changed != 'false'
-        continue-on-error: true
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: bun .github/ci/ui-scope.ts
-
-      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
-      # reason sits in a log archive, one step down. Formatting the logs the commands above left
-      # costs nothing — the job already pays a whole minute for less than one of work.
-      - name: Summarise the failing command
-        if: failure()
-        run: bun .github/ci/failure-summary.ts
 
       # Decides whether the heavy half of the pipeline still has to run for this merge. It answers
       # `true` unless it can prove the merge carries the tree the pull request already had: a
@@ -200,36 +236,76 @@ jobs:
           FORCE_FULL_SUITE: ${{ vars.FORCE_FULL_SUITE }}
         run: bun .github/ci/tree-guard.ts
 
+      # Classifies which E2E legs and UI slice can be affected by a PR or by a `main` push
+      # that still needs the heavy suite.
+      # Fails safe: any unset output defaults to running the corresponding leg.
+      - name: Classify E2E target suites
+        id: classify-ui
+        if: >-
+          steps.classify-code.outputs.code-changed != 'false' &&
+          (github.event_name == 'pull_request' ||
+            (github.event_name == 'push' && steps.guard.outputs.run-heavy == 'true'))
+        continue-on-error: true
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: bun .github/ci/ui-scope.ts
+
+      # A real failure (lint, fmt, check, i18n) prints nothing readable on the run page: the
+      # reason sits in a log archive, one step down. Formatting the logs the commands above left
+      # costs nothing — the job already pays a whole minute for less than one of work.
+      - name: Summarise the failing command
+        if: failure()
+        run: bun .github/ci/failure-summary.ts
+
   build:
     # One compilation, shared by every browser leg and by the deployment: the
     # bytes the tests exercise are then exactly the bytes that ship, and four
-    # duplicate builds disappear from the critical path.
+    # duplicate builds disappear from the critical path. Runs in parallel with
+    # `checks` so browser legs can start immediately after `checks` passes, and
+    # uses `code-scope.ts` so documentation-only changes exit before installing
+    # or compiling.
     #
     # It is a required check of its own. A job skipped through `needs` is
     # reported as `skipped`, which branch protection counts as a success, so a
     # build failure hidden behind this job would let a pull request merge.
     name: Production Build (shared artifact)
-    needs: [checks]
-    if: needs.checks.outputs.code-changed != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
+    outputs:
+      code-changed: ${{ steps.classify-code.outputs.code-changed }}
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Classify the change (can it reach code, tests or the build?)
+        id: classify-code
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun .github/ci/code-scope.ts
+
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.classify-code.outputs.code-changed != 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-
       - name: Cache Bun dependencies
+        if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -238,14 +314,17 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Type-checking already ran in `checks` (a merge gate): this job proves the
-      # bundle compiles, which `tsc` alone does not.
+      # bundle compiles, which a type check alone does not.
       - name: Compile the production bundle
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: bun run build:vite
 
       - name: Record the build checksum
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: |
           set -euo pipefail
           test -f dist/index.html
@@ -256,6 +335,7 @@ jobs:
       # publishing or needing a token: a configuration typo fails here instead
       # of at the end of a pipeline on `main`.
       - name: Validate the deployment configuration (wrangler --dry-run)
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/wrangler-dry-run"
@@ -272,6 +352,7 @@ jobs:
       # provenance of a deployment is still pinned by the attempt number
       # recorded next to it, not by the artifact name.
       - name: Upload the tested build
+        if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xiangqi-forge-dist
@@ -284,10 +365,10 @@ jobs:
           # deletes first and uploads next, so an upload interrupted halfway
           # leaves the run with no build at all: re-run every job then.
           overwrite: true
-          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 3 }}
+          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   unit-tests:
-    name: Unit & Integration Tests (Vitest)
+    name: Unit & Integration Tests (bun test)
     needs: [checks]
     # Paid once per pull request, when it becomes ready for review, on the diff that will merge; and
     # again on `main` only when the tree guard cannot prove the merge already tested these bytes.
@@ -296,7 +377,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.run-heavy == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -305,14 +386,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -325,11 +406,33 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Unit Tests with Coverage (Vitest)
+      - name: Unit Tests with Coverage (bun test)
+        id: coverage
         run: bun run test:coverage
 
-      - name: Generate Coverage Summary
-        if: always()
+      - name: Dev-service Tests (only when scripts/dev or its test changed)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base_sha="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then
+            echo "Running dev-service tests: no base SHA available."
+            bun run test:dev-service
+          elif ! git fetch --no-tags --depth=1 origin "$base_sha"; then
+            echo "Running dev-service tests (fail-safe): git fetch failed for $base_sha."
+            bun run test:dev-service
+          elif ! changed_files="$(git diff --name-only "$base_sha" HEAD 2>/dev/null)"; then
+            echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
+            bun run test:dev-service
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig\.json$|tsconfig\.tests\.json$|\.github/workflows/ci\.yml$)'; then
+            bun run test:dev-service
+          else
+            echo "Skipping dev-service tests: no relevant changes detected."
+          fi
+
+      - name: Generate Coverage Summary & Enforce Thresholds
+        if: always() && steps.coverage.outcome == 'success'
         run: bun run coverage:summary
 
   e2e-ui:
@@ -341,10 +444,11 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    runs-on: ubuntu-26.04
+    timeout-minutes: 13
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -352,14 +456,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -374,7 +478,9 @@ jobs:
 
       # The bundle was compiled once in `build` and its checksum published with
       # it: `vite preview` serves exactly the bytes that will be deployed.
+      # Skipped when only the standalone `file://` design charter is exercised.
       - name: Download the tested build
+        if: needs.checks.outputs.e2e-ui-scope != 'charter'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xiangqi-forge-dist
@@ -395,7 +501,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -417,6 +523,9 @@ jobs:
         run: bun run test:e2e:install-deps
 
       - name: E2E Tests (Playwright ui)
+        env:
+          E2E_UI_SCOPE: ${{ needs.checks.outputs.e2e-ui-scope }}
+          E2E_UI_SPECS: ${{ needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure
@@ -434,9 +543,10 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
       - name: Checkout repository
@@ -445,14 +555,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -486,7 +596,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -525,9 +635,10 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
       - name: Checkout repository
@@ -536,14 +647,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -577,7 +688,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -613,10 +724,14 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    # Pinned to macOS 26 (Apple Silicon) for native WebKit parity and speed; kept
+    # explicit (not `macos-latest`) so a runner rotation cannot mismatch the cache.
+    # Capped at 5 min (measured ~1m05s even on cache miss) to limit macOS billing on stalls.
+    runs-on: macos-26
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -624,14 +739,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -656,32 +771,18 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
-      # The image is part of the key on purpose: `runner.os` is just "Linux", so
-      # a browser cached on another Ubuntu release is restored here and fails to
-      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
-      # repair a binary linked against a newer ICU.
+      # Bake both the macOS image version and architecture into the key so a
+      # runner upgrade cannot restore a WebKit binary built for another OS/arch.
       - name: Restore Playwright webkit from cache
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          path: ~/Library/Caches/ms-playwright
+          key: ${{ runner.os }}-macos-26-${{ runner.arch }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
-      # The two branches below split on the *browser* cache only. System packages are installed in
-      # both, and no cache holds them unless the step before this one restored one.
-      - name: Install webkit and system packages [browser cache miss]
+      - name: Install webkit [browser cache miss]
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps webkit
-
-      - name: Restore apt archives
-        uses: ./.github/actions/apt-archive-cache
-        with:
-          prefix: webkit
-
-      - name: Install system packages [browser cache hit]
-        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 5
-        run: bunx playwright install-deps webkit
+        run: bunx playwright install webkit
 
       - name: E2E Mobile Tests (mobile-safari)
         run: bun run test:e2e:mobile-safari
@@ -710,8 +811,11 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
+      needs.build.result == 'success' &&
       !cancelled() && !failure()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 6
     environment:
       name: alpha
@@ -723,14 +827,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -788,7 +892,7 @@ jobs:
       github.event_name == 'push' &&
       needs.deploy-alpha.result == 'success' &&
       !cancelled()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     environment:
       name: alpha
@@ -805,7 +909,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Download the tested build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -830,7 +934,7 @@ jobs:
     name: Explain proposed Alpha rollback
     needs: [deploy-alpha, verify-alpha]
     if: ${{ !cancelled() && needs.deploy-alpha.result == 'success' && needs.verify-alpha.result == 'failure' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions:
       actions: read
@@ -870,7 +974,7 @@ jobs:
     name: Roll back Alpha after approval
     needs: [deploy-alpha, prepare-alpha-rollback]
     if: ${{ !cancelled() && needs.prepare-alpha-rollback.result == 'success' && needs.prepare-alpha-rollback.outputs.eligible == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 8
     permissions:
       actions: read
@@ -884,13 +988,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
       - name: Install Wrangler
         run: bun install --frozen-lockfile --ignore-scripts
       - name: Restore previous version and verify the site

@@ -1,0 +1,152 @@
+{
+  "brand.accent": {
+    "light": "#c81d24",
+    "dark": "#ef4444",
+    "usage": "Losange et points du nom de marque sur accueil sombre (identique à brand.cinnabar en clair)",
+    "source": "§3.1 / §3.3"
+  },
+  "brand.cinnabar": {
+    "light": "#c81d24",
+    "dark": "#c81d24",
+    "usage": "Losange et points du nom de marque en clair ; étape centrale du dégradé de l’action principale",
+    "source": "§3.1"
+  },
+  "brand.cinnabar.end": {
+    "light": "#b80d14",
+    "dark": "#b80d14",
+    "usage": "Fin du dégradé de l’action principale",
+    "source": "§3.1"
+  },
+  "brand.cinnabar.start": {
+    "light": "#dc2626",
+    "dark": "#dc2626",
+    "usage": "Début du dégradé de l’action principale",
+    "source": "§3.1"
+  },
+  "brand.highlight": {
+    "light": "#ef4444",
+    "dark": "#ef4444",
+    "usage": "Début du dégradé de l’action principale au survol",
+    "source": "§3.1"
+  },
+  "brand.ink": {
+    "light": "#0f172a",
+    "dark": "#f8fafc",
+    "usage": "Nom de marque et textes principaux de l’accueil (texte clair en sombre)",
+    "source": "§3.1 / §3.3 / §3.5"
+  },
+  "border.badge.warm": {
+    "light": "#f3dfbe",
+    "dark": "#f5d6a7",
+    "usage": "Bordure de la pastille d’icône des cartes secondaires",
+    "source": "§3.2 / §3.3"
+  },
+  "border.warm": {
+    "light": "#e6ddd0",
+    "dark": "#263145",
+    "usage": "Bordures fines des cartes secondaires et des capsules (1 px)",
+    "source": "§3.2 / §3.3 / §3.5"
+  },
+  "border.warm.muted": {
+    "light": "#ddd3c3",
+    "dark": "#283449",
+    "usage": "Bordure du bouton « Plus » (1 px)",
+    "source": "§3.2 / §3.3"
+  },
+  "border.warm.strong": {
+    "light": "#e6ddd0",
+    "dark": "#2a3548",
+    "usage": "Bordure des capsules de thème et de langue (identique à border.warm en clair)",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.badge.warm": {
+    "light": "#fdf0da",
+    "dark": "#fde6c4",
+    "usage": "Pastille circulaire des icônes des cartes secondaires",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.card": {
+    "light": "#fffdf9",
+    "dark": "#141c2b",
+    "usage": "Cartes d’actions secondaires et capsules d’en-tête",
+    "source": "§3.2 / §3.3 / §3.5"
+  },
+  "surface.card.hover": {
+    "light": "#ffffff",
+    "dark": "#1a2436",
+    "usage": "Fond au survol des cartes secondaires et des capsules",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.card.muted": {
+    "light": "#ede6da",
+    "dark": "#1e293b",
+    "usage": "Bouton tertiaire (••• Plus) et action discrète ou indisponible",
+    "source": "§3.2 / §3.5"
+  },
+  "surface.card.muted.hover": {
+    "light": "#e5ddd0",
+    "dark": "#1b2538",
+    "usage": "Fond au survol du bouton tertiaire (••• Plus)",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.canvas": {
+    "light": "#faf6ee",
+    "dark": "#1e293b",
+    "usage": "Fond sur lequel sont dessinés les composants (aperçus clair et sombre)",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.paper": {
+    "light": "#faf6ee",
+    "dark": "#0b111e",
+    "usage": "Fond général parchemin / papier de riz (premier arrêt du dégradé de repli)",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.paper.end": {
+    "light": "#f4ede0",
+    "dark": "#070b14",
+    "usage": "Fin du dégradé du fond général",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.sheet": {
+    "light": "#fffdf9",
+    "dark": "#0f172a",
+    "usage": "Fenêtre / tiroir « Plus » (même surface que les cartes en clair)",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.sheet.item": {
+    "light": "#faf6ee",
+    "dark": "#141c2b",
+    "usage": "Éléments de la fenêtre « Plus »",
+    "source": "§3.2 / §3.3"
+  },
+  "surface.sheet.item.hover": {
+    "light": "#f4ede0",
+    "dark": "#1c273b",
+    "usage": "Fond au survol des éléments de la fenêtre « Plus »",
+    "source": "§3.2 / §3.3"
+  },
+  "text.accroche": {
+    "light": "#3f4652",
+    "dark": "#cbd5e1",
+    "usage": "Accroche sous le nom de marque (slate-300 en sombre)",
+    "source": "§3.2 / §3.3"
+  },
+  "text.primary": {
+    "light": "#0f172a",
+    "dark": "#f8fafc",
+    "usage": "Titres de cartes, nom de l’application",
+    "source": "§3.2 / §3.5"
+  },
+  "text.secondary": {
+    "light": "#475569",
+    "dark": "#cbd5e1",
+    "usage": "Descriptions des cartes secondaires (slate-300 en sombre)",
+    "source": "§3.2 / §3.5"
+  },
+  "focus.ring": {
+    "light": "#b91c1c",
+    "dark": "#f87171",
+    "usage": "Contour de focus clavier uniforme (focus-visible, outline 2 px / décalage 2 px) sur tous les composants interactifs",
+    "source": "§3.6"
+  }
+}

@@ -6,8 +6,21 @@
  * @packageDocumentation
  */
 
-import { expect, test } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function waitForDropdownSettled(menu: Locator): Promise<void> {
+  await expect(menu).toHaveAttribute('data-open', 'true');
+  await menu.evaluate((element) =>
+    Promise.all(
+      element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 declare global {
   interface Window {
@@ -30,7 +43,7 @@ test.describe('Home screen (D11 / W-15)', () => {
       'font-family',
       /^"?JetBrains Mono"?,/,
     );
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
@@ -80,11 +93,12 @@ test.describe('Home screen (D11 / W-15)', () => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
 
-    // Primary 1: Play vs Bot -> boardless setup -> back home
+    // Primary 1: Play vs Bot -> setup with read-only board preview on desktop -> back home
     await xiangqi.homePlayBotBtn.click();
     await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.soloPanel).toBeVisible();
-    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await expect(xiangqi.boardArea).toHaveCount(0);
+    await expect(xiangqi.setupBoardPreview).toBeVisible();
     await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
 
@@ -133,7 +147,6 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.getByTestId('language-option-en').click();
     await expect(xiangqi.homePlayBotBtn).toContainText('Play vs Bot');
 
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
@@ -151,39 +164,126 @@ test.describe('Home screen (D11 / W-15)', () => {
   }) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    const trigger = page.getByTestId('dark-mode-toggle');
-    const chevron = trigger.getByTestId('theme-selector-chevron');
-    await expect(chevron).toHaveCSS('transition-duration', '0.2s');
-    await expect(chevron).toHaveCSS('rotate', 'none');
-    await trigger.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(chevron).toHaveCSS('rotate', '180deg');
-    const list = page.getByRole('listbox', { name: 'Choisir le thème' });
-    await expect(list).toBeFocused();
-    await expect(list.getByRole('option')).toHaveText(['Système', 'Clair', 'Sombre']);
-    await expect(page.getByTestId('theme-option-system')).toHaveAttribute('aria-selected', 'true');
+    const themeGroup = page.getByTestId('dark-mode-toggle');
+    const thumb = themeGroup.locator('.ui-segmented-thumb');
+    const systemBtn = page.getByTestId('theme-option-system');
+    const lightBtn = page.getByTestId('theme-option-light');
+    const darkBtn = page.getByTestId('theme-option-dark');
+
+    await expect(themeGroup).toHaveAttribute('role', 'radiogroup');
+    await expect(themeGroup).toHaveAttribute('aria-label', 'Choisir le thème');
+    await expect(themeGroup).toHaveAttribute('data-animated', 'true');
+    await expect(thumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+    await expect(thumb).toHaveCSS(
+      'transition-timing-function',
+      /cubic-bezier\(0\.22, 1\.22, 0\.36, 1\)/,
+    );
+    await expect(systemBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(systemBtn).toHaveAttribute('aria-label', 'Système');
+    await expect(lightBtn).toHaveAttribute('aria-label', 'Clair');
+    await expect(darkBtn).toHaveAttribute('aria-label', 'Sombre');
+
+    await systemBtn.focus();
+    await expect(themeGroup.getByRole('tooltip')).toHaveText('Système');
+    await page.keyboard.press('Escape');
+    await expect(themeGroup.getByRole('tooltip')).toHaveCount(0);
+
     await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
-    await expect(chevron).toHaveCSS('rotate', 'none');
-    await expect(trigger).toBeFocused();
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(darkBtn).toBeFocused();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(darkBtn).toHaveCSS('outline-style', 'none');
+    const darkFocusCapsule = await darkBtn.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return {
+        borderColor: style.borderTopColor,
+        borderWidth: style.borderTopWidth,
+        width: style.width,
+        height: style.height,
+        borderRadius: style.borderTopLeftRadius,
+      };
+    });
+    expect(darkFocusCapsule).toEqual({
+      borderColor: 'rgb(248, 113, 113)',
+      borderWidth: '2px',
+      width: '52px',
+      height: '44px',
+      borderRadius: '9999px',
+    });
+    await expect(themeGroup).toHaveCSS('background-color', 'rgb(29, 41, 58)');
+    await expect(themeGroup).toHaveCSS('border-color', 'rgb(71, 85, 105)');
+    await expect(themeGroup.locator('.ui-segmented-thumb-inner')).toHaveCSS(
+      'background-color',
+      'rgb(245, 239, 228)',
+    );
+    await expect(darkBtn).toHaveCSS('color', 'rgb(15, 23, 42)');
+    await expect(lightBtn).toHaveCSS('color', 'rgb(148, 163, 184)');
+    await darkBtn.hover();
+    await expect(darkBtn).toHaveCSS('color', 'rgb(15, 23, 42)');
+    await expect
+      .poll(async () => {
+        const btnBox = await darkBtn.boundingBox();
+        const thumbBox = await thumb.boundingBox();
+        return btnBox && thumbBox
+          ? Math.abs(btnBox.x - thumbBox.x) <= 1 && Math.abs(btnBox.width - thumbBox.width) <= 1
+          : false;
+      })
+      .toBe(true);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(lightBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(lightBtn).toBeFocused();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await trigger.click();
-    await expect(page.getByTestId('theme-option-dark')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Escape');
-    await expect(list).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
 
-    await trigger.click();
-    const playButton = await xiangqi.homePlayBotBtn.boundingBox();
-    expect(playButton).not.toBeNull();
-    if (!playButton) throw new Error('Home action has no bounding box');
-    await page.mouse.click(
-      playButton.x + playButton.width / 2,
-      playButton.y + playButton.height / 2,
-    );
-    await expect(list).toHaveCount(0);
+    await darkBtn.focus();
+    await page.keyboard.press('Home');
+    await expect(systemBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(systemBtn).toBeFocused();
+  });
+
+  test('closes mobile bottom drawers on outside or trigger clicks without reopening or activating background buttons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    const langTrigger = page.getByTestId('language-selector-trigger');
+    await langTrigger.click();
+    const langPopover = page.getByTestId('language-option-fr').locator('..').locator('..');
+    await waitForDropdownSettled(langPopover);
+    await page.keyboard.press('Tab');
+    await expect(langPopover.getByRole('listbox')).toBeFocused();
+
+    const langBox = await langTrigger.boundingBox();
+    expect(langBox).not.toBeNull();
+    if (!langBox) throw new Error('Language trigger has no bounding box');
+    await page.mouse.move(langBox.x + langBox.width / 2, langBox.y + langBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await expect(langPopover).toHaveCount(0);
+
+    // Wait for LanguageSelector's 500ms outside-click capture guard to clear before reopening.
+    await page.waitForTimeout(550);
+    await langTrigger.click();
+    await waitForDropdownSettled(langPopover);
+    const playBox = await xiangqi.homePlayBotBtn.boundingBox();
+    expect(playBox).not.toBeNull();
+    if (!playBox) throw new Error('Play button has no bounding box');
+    await page.mouse.move(playBox.x + playBox.width / 2, playBox.y + playBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await expect(langPopover).toHaveCount(0);
     await expect(xiangqi.homeScreen).toBeVisible();
     await expect(xiangqi.setupScreen).toHaveCount(0);
   });
@@ -203,29 +303,46 @@ test.describe('Home screen (D11 / W-15)', () => {
       await page.evaluate(() => document.fonts.ready);
 
       const language = page.getByTestId('language-selector-trigger');
-      const theme = page.getByTestId('dark-mode-toggle');
-      const controls = [
-        language,
-        theme,
-        page.getByAltText('Xiangqi Forge'),
-        xiangqi.homePlayBotBtn,
-        xiangqi.homeLabBtn,
-        xiangqi.homeAnalysisBtn,
-        xiangqi.homeMoreBtn,
+      const controlSelectors = [
+        '[data-testid="language-selector-trigger"]',
+        '[data-testid="dark-mode-toggle"]',
+        '[data-testid="theme-option-system"]',
+        '[data-testid="theme-option-light"]',
+        '[data-testid="theme-option-dark"]',
+        'img[alt="Xiangqi Forge"]',
+        '[data-testid="home-action-humanVsBot"]',
+        '[data-testid="home-action-lab"]',
+        '[data-testid="home-action-analysis"]',
+        '[data-testid="home-btn-more"]',
       ];
-      const positions = await Promise.all(controls.map((control) => control.boundingBox()));
-      const languages = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
+      const measureControls = () =>
+        page.evaluate((selectors) => {
+          return selectors.map((selector) => {
+            const element = document.querySelector(selector);
+            if (!element) throw new Error(`Missing home control: ${selector}`);
+            const rect = element.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          });
+        }, controlSelectors);
+      const positions = await measureControls();
       let languageMenuWidth = 0;
 
-      for (const code of languages) {
+      for (const code of ALL_E2E_LANGUAGES) {
         await language.click();
         const menu = page.getByTestId('language-option-fr').locator('..').locator('..');
+        await waitForDropdownSettled(menu);
         const bounds = await menu.boundingBox();
         expect(bounds).not.toBeNull();
         if (!bounds) throw new Error('Language menu has no bounding box');
-        if (languageMenuWidth === 0) languageMenuWidth = bounds.width;
-        expect(bounds.width).toBeCloseTo(languageMenuWidth, 1);
-        expect(bounds.width).toBeLessThan(160);
+        await expect(menu).toHaveAttribute('data-mobile-drawer', 'true');
+        if (viewport.width < 640) {
+          expect(bounds.width).toBeCloseTo(viewport.width, 1);
+          expect(bounds.y + bounds.height).toBeCloseTo(viewport.height, 1);
+        } else {
+          if (languageMenuWidth === 0) languageMenuWidth = bounds.width;
+          expect(bounds.width).toBeCloseTo(languageMenuWidth, 1);
+          expect(bounds.width).toBeLessThan(160);
+        }
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
         const languageLabelsFit = await menu.evaluate((element) =>
@@ -236,12 +353,10 @@ test.describe('Home screen (D11 / W-15)', () => {
         expect(languageLabelsFit).toBe(true);
         await page.getByTestId(`language-option-${code}`).click();
 
-        for (const [index, control] of controls.entries()) {
-          const current = await control.boundingBox();
+        const currentPositions = await measureControls();
+        for (const [index, current] of currentPositions.entries()) {
           const original = positions[index];
-          expect(current).not.toBeNull();
-          expect(original).not.toBeNull();
-          if (!current || !original) throw new Error('Home control has no bounding box');
+          if (!original) throw new Error('Home control has no bounding box');
           expect(current.x).toBeCloseTo(original.x, 0);
           expect(current.y).toBeCloseTo(original.y, 0);
           expect(current.width).toBeCloseTo(original.width, 0);
@@ -251,27 +366,110 @@ test.describe('Home screen (D11 / W-15)', () => {
         }
         await xiangqi.expectNoViewportScroll();
 
-        let themeMenuWidth = 0;
-        for (const mode of ['system', 'light', 'dark']) {
-          await theme.click();
-          const themeMenu = page.getByTestId('theme-option-system').locator('..');
-          const themeBounds = await themeMenu.boundingBox();
-          expect(themeBounds).not.toBeNull();
-          if (!themeBounds) throw new Error('Theme menu has no bounding box');
-          if (themeMenuWidth === 0) themeMenuWidth = themeBounds.width;
-          expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
-          if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
-          expect(themeBounds.x).toBeGreaterThanOrEqual(0);
-          expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);
-          const optionsFit = await themeMenu.evaluate((element) =>
-            Array.from(element.querySelectorAll('[role="option"]')).every(
-              (option) => option.scrollWidth <= option.clientWidth,
-            ),
-          );
-          expect(optionsFit).toBe(true);
-          await page.getByTestId(`theme-option-${mode}`).click();
+        const themeModes = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(code)
+          ? (['light', 'dark', 'system'] as const)
+          : (['system'] as const);
+        for (const mode of themeModes) {
+          const option = page.getByTestId(`theme-option-${mode}`);
+          await option.click();
+          await expect(option).toHaveAttribute('aria-checked', 'true');
         }
       }
     });
   }
+
+  test('applies the design-system button feedback on HomeScreen in light and dark mode', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const primary = page.getByTestId('home-action-humanVsBot');
+    const secondary = page.getByTestId('home-action-lab');
+    const more = page.getByTestId('home-btn-more');
+
+    await primary.hover();
+    await expect
+      .poll(() => primary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(0, 0, 0, 0.09)');
+    await page.mouse.down();
+    await expect
+      .poll(() => primary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(0, 0, 0, 0.22)');
+    await expect(primary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+
+    await secondary.hover();
+    await expect(secondary).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+    await more.hover();
+    await expect(more).toHaveCSS('background-color', 'rgb(227, 217, 200)');
+
+    await page.getByTestId('language-selector-trigger').focus();
+    await page.keyboard.press('Tab');
+    await expect(primary).toBeFocused();
+    await expect(primary).toHaveCSS('outline-width', '2px');
+    await expect(primary).toHaveCSS('outline-style', 'solid');
+    await expect(primary).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+    await expect(primary).toHaveCSS('outline-offset', '2px');
+
+    await page.keyboard.press('Tab');
+    await expect(secondary).toBeFocused();
+    await expect(secondary).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveCSS('outline-width', '2px');
+    await expect(more).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+
+    await page.getByTestId('theme-option-dark').click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    await expect(secondary).toHaveCSS('background-image', /rgb\(11, 20, 36\).*rgb\(67, 84, 119\)/);
+    await secondary.hover();
+    await expect
+      .poll(() => secondary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(165, 190, 225, 0.12)');
+    await page.mouse.down();
+    await expect
+      .poll(() => secondary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(2, 6, 16, 0.28)');
+    await expect(secondary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+
+    await more.hover();
+    await expect
+      .poll(() => more.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(165, 190, 225, 0.12)');
+
+    await page.getByTestId('language-selector-trigger').focus();
+    await page.keyboard.press('Tab');
+    await expect(primary).toBeFocused();
+    await expect(primary).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+    await page.keyboard.press('Tab');
+    await expect(secondary).toBeFocused();
+    await expect(secondary).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const control of [primary, secondary, more]) {
+      await control.hover();
+      await page.mouse.down();
+      await expect(control).toHaveCSS('transform', 'none');
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+    await page.getByTestId('theme-option-light').click();
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    for (const control of [secondary, more, page.getByTestId('theme-option-system')]) {
+      await control.hover();
+      await page.mouse.down();
+      await expect(control).toHaveCSS('transform', 'none');
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+  });
 });

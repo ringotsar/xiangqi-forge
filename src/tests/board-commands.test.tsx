@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { BoardToolbar, PlaybackControls } from '../modules/board-ui/GameControls';
 import { MobileBoardActionBar } from '../modules/board-ui/MobileBoardActionBar';
 import {

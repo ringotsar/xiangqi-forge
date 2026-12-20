@@ -1,0 +1,256 @@
+name: Gemini Manual PR Review
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.label.name == 'gemini-review'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    # Scope concurrency to the filtered job so unrelated PR labels never cancel an active review.
+    concurrency:
+      group: gemini-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history lets the preparation step diff against the PR base branch.
+          # Gemini itself cannot run git because shell commands are disabled.
+          fetch-depth: 0
+          # Avoid leaving git credentials on disk during the agentic CLI run.
+          persist-credentials: false
+
+      - name: Prepare PR diff and incremental review file
+        id: prepare_review
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          rm -rf .gemini-review
+          mkdir -p .gemini-review
+          : > .gemini-review/review.md
+          git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
+          git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
+          # Do not load executable policy or ignore rules from the PR checkout.
+          policy_dir="${RUNNER_TEMP}/gemini-review-config"
+          rm -rf "${policy_dir}"
+          mkdir -p "${policy_dir}"
+          cat > "${policy_dir}/review-policy.toml" <<'POLICY'
+          # User-tier policy loaded explicitly through settings.policyPaths. It overrides
+          # the default YOLO allow-all rule for write_file in the ephemeral review job.
+          # settings.tools.core allowlists only read_file, grep_search and write_file;
+          # the CLI denies every other built-in or discovered tool in YOLO mode. Hooks,
+          # agents, plan, tracker, todos, skills and auto-memory are disabled in the workflow.
+          # The exact stable-JSON argsPattern is deliberately fail-closed: a CLI update
+          # that changes serialization denies the draft instead of widening write access.
+          # Publication fails closed when complete, nonempty telemetry proves zero successful
+          # writes, so CLI drift cannot be hidden. After an interruption, only a substantive
+          # durable draft may bypass that proof because batched telemetry can omit its final
+          # write; summary fallback remains blocked. Incomplete telemetry permits recovery.
+          # The CLI version is resolved from npm on every run
+          # and shared by the cache key and installer.
+          [[rule]]
+          toolName = "write_file"
+          argsPattern = '\x00"file_path":"\.gemini-review/review\.md"\x00'
+          decision = "allow"
+          priority = 999
+
+          [[rule]]
+          toolName = "write_file"
+          decision = "deny"
+          priority = 998
+          denyMessage = "Only .gemini-review/review.md may be written during this review."
+          POLICY
+          cat > "${policy_dir}/review-ignore" <<'IGNORE'
+          # Override the root .gitignore only for the generated Gemini review inputs/draft.
+          !.gemini-review/
+          .gemini-review/*
+          !.gemini-review/diff.stat
+          !.gemini-review/diff.patch
+          !.gemini-review/review.md
+          IGNORE
+          test -s "${policy_dir}/review-policy.toml"
+          test -s "${policy_dir}/review-ignore"
+          {
+            echo "policy-path=${policy_dir}/review-policy.toml"
+            echo "ignore-path=$(realpath --relative-to="${PWD}" "${policy_dir}/review-ignore")"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Resolve Gemini CLI version
+        id: gemini_cli_version
+        run: |
+          set -euo pipefail
+          version="$(npm view @google/gemini-cli@latest version)"
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9\.-]+)?(\+[a-zA-Z0-9\.-]+)?$ ]]; then
+            echo "Unexpected Gemini CLI version format" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache npm packages for Gemini CLI
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          # Cache only the exact version resolved above. Never restore an older CLI cache.
+          key: ${{ runner.os }}-gemini-cli-npm-${{ steps.gemini_cli_version.outputs.version }}
+
+      - name: Run Gemini Code Review
+        id: gemini_review
+        # Leave headroom within the 20-minute job to recover and post partial findings.
+        timeout-minutes: 15
+        # A step timeout fails this step, not the job; outcome keeps that failure below.
+        continue-on-error: true
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        env:
+          # Required in headless CI so Gemini CLI trusts the checked-out workspace.
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          # Keep raw telemetry outside the workspace; the diagnostics step removes it after parsing.
+          GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-helium
+          gemini_cli_version: ${{ steps.gemini_cli_version.outputs.version }}
+          # Diagnostics report the installed CLI and observed models.
+          # Load AGENTS.md as project context. Runner-temporary policy and ignore
+          # files are generated by the workflow, never loaded from the PR checkout.
+          # The custom ignore reopens only the generated diff and review draft.
+          # The core allowlist permits only reading, searching and the confined draft.
+          # Disable background writers and hooks. Local telemetry excludes prompts
+          # and traces; only allowlisted metadata is annotated later.
+          settings: |
+            {
+              "policyPaths": ["${{ steps.prepare_review.outputs.policy-path }}"],
+              "context": {
+                "fileName": ["AGENTS.md"],
+                "fileFiltering": {
+                  "customIgnoreFilePaths": ["${{ steps.prepare_review.outputs.ignore-path }}"]
+                }
+              },
+              "tools": {
+                "core": ["read_file", "grep_search", "write_file"],
+                "exclude": ["run_shell_command", "replace"]
+              },
+              "hooksConfig": { "enabled": false },
+              "useWriteTodos": false,
+              "general": { "plan": { "enabled": false } },
+              "experimental": {
+                "enableAgents": false,
+                "taskTracker": false,
+                "autoMemory": false
+              },
+              "skills": { "enabled": false },
+              "telemetry": {
+                "enabled": true,
+                "target": "local",
+                "logPrompts": false,
+                "traces": false
+              }
+            }
+          prompt: |
+            Perform a thorough code review of this pull request.
+            Start by reading `.gemini-review/diff.stat` and `.gemini-review/diff.patch`
+            using the file-reading tools.
+            Limit additional file reads to what is strictly necessary: only open a full file
+            if the diff alone is insufficient to verify a bug, security issue, or invariant.
+
+            The empty `.gemini-review/review.md` file is the durable review draft.
+            Always pass exactly the relative path `.gemini-review/review.md` as `file_path`;
+            absolute paths and every other destination are denied by the CLI policy.
+            Before the final review, every write must contain at least one actual finding with
+            an affected file and line number. Never write only an HTML comment, a progress or
+            status message such as "Analyse en cours" or "Initialisation", or another placeholder.
+            For every finding, follow this order strictly:
+            1. Immediately overwrite the file with the complete Markdown review written so far,
+               including the new finding and all earlier findings.
+            2. Only after that write, continue reading files or verifying the finding.
+            Do not wait for final confirmation or the end of the review to save a finding. If a
+            detail is still unverified, record that uncertainty in the finding instead of delaying
+            the write. When finished, overwrite it with the entire final review.
+            Treat the repository as read-only except for that single file: no shell commands,
+            no replace edits, and never create or modify any other file.
+
+            Focus on:
+            1. Potential bugs and unhandled edge cases.
+            2. Security issues and data leaks (URLs via `safe-url.ts`, Zod validation).
+            3. Functional or performance regressions.
+            4. Test coverage and relevance (`bun test` / E2E `XiangqiPage`).
+            5. Repository invariants from `AGENTS.md` (`packages/core` / `board-ui` / `engineService` vs `opponentEngine` boundaries, 8-language i18n, strict TypeScript with no `any` or `!`).
+
+            Be concise and precise, and cite affected files and line numbers.
+            Write the entire final review comment in French, formatted as ready-to-post Markdown,
+            in `.gemini-review/review.md`.
+
+      - name: Report Gemini execution diagnostics
+        id: gemini_diagnostics
+        # A step timeout is 'failure'. Job cancellation intentionally skips stale
+        # publication and cleanup; the ephemeral hosted runner discards its disk.
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          TELEMETRY_PATH: ${{ runner.temp }}/gemini-review-telemetry.log
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { runDiagnostics } = await import(
+              pathToFileURL(resolve('.github/ci/gemini-review-diagnostics.mjs')).href
+            );
+            await runDiagnostics({
+              fs: require('node:fs'),
+              execFileSync: require('node:child_process').execFileSync,
+              env: process.env,
+              core,
+              json: JSON,
+            });
+      - name: Post review comment or recover partial findings
+        # Do not publish a stale draft when an earlier step prevented Gemini from running.
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+          GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          GEMINI_DIAGNOSTICS_OUTCOME: ${{ steps.gemini_diagnostics.outcome }}
+          WRITE_FILE_SUCCEEDED_COUNT: ${{ steps.gemini_diagnostics.outputs.write-file-succeeded-count }}
+          WRITE_FILE_TELEMETRY_COMPLETE: ${{ steps.gemini_diagnostics.outputs.write-file-telemetry-complete }}
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { runPublication } = await import(
+              pathToFileURL(resolve('.github/ci/gemini-review-publication.mjs')).href
+            );
+            await runPublication({
+              fs: require('node:fs'),
+              env: process.env,
+              core,
+              github,
+              context,
+            });
+      - name: Remove trigger label
+        if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                name: 'gemini-review',
+              });
+            } catch (error) {
+              if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+                core.info("Label 'gemini-review' was already removed.");
+                return;
+              }
+              throw error;
+            }

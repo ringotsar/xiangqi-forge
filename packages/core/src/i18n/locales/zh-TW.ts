@@ -164,6 +164,7 @@ export const zhTW = {
       waiting: '等待中',
       timeRemaining: '{camp}剩餘時間',
       presets: {
+        unlimited: '無限時',
         bullet: '超快棋',
         blitz: '快棋',
         rapid: '快速棋',

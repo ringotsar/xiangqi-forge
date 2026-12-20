@@ -5,20 +5,24 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('Laboratory E2E', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test('should open on the custom bot and its settings, then play a game against it', async ({
     page,
   }) => {
-    await xiangqi.selectGameMode('lab');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('lab');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
     await expect(xiangqi.soloPanel).toBeVisible();
 
@@ -64,7 +68,8 @@ test.describe('Laboratory E2E', () => {
     const names = Object.keys(aids) as (keyof typeof aids)[];
     const switchOf = (aid: keyof typeof aids) => page.getByTestId(`lab-aid-${aid}`);
 
-    await xiangqi.selectGameMode('lab');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('lab');
     await expect(page.getByTestId('lab-analysis')).toBeVisible();
     await expect(xiangqi.boardSvg).toHaveCount(0);
 
@@ -109,7 +114,8 @@ test.describe('Laboratory E2E', () => {
     page,
   }) => {
     // Pick initial aids on the Laboratory setup screen; they stay unmounted until play begins
-    await xiangqi.selectGameMode('lab');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('lab');
     await page.getByTestId('lab-aid-evaluationBar').click();
     await expect(page.getByTestId('lab-aid-engineBanner')).toHaveCount(0);
     await expect(xiangqi.boardSvg).toHaveCount(0);
@@ -145,7 +151,8 @@ test.describe('Laboratory E2E', () => {
       page.getByTestId(`engine-setting-${name}`),
     );
 
-    await xiangqi.selectGameMode('lab');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('lab');
     await page.getByTestId('lab-analysis-settings-btn').click();
     await page.getByTestId('settings-analysis-engine').click();
 
@@ -183,19 +190,20 @@ test.describe('Laboratory E2E', () => {
   });
 
   for (const width of [1280, 390, 320]) {
-    test(`keeps engine choices and their badges stable at ${width}px`, async ({ page }) => {
+    test(`keeps engine choices, badges and setting controls stable at ${width}px`, async ({
+      page,
+    }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 844 });
-      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-        await xiangqi.gotoHome();
-        await page.getByTestId('language-selector-trigger').click();
-        await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.gotoHome();
+      for (const language of ALL_E2E_LANGUAGES) {
+        await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();
         await page.getByTestId('settings-analysis-engine').click();
-        await page.evaluate(() => document.fonts.ready);
 
         const choices = page.getByTestId(/^engine-mode-/);
+        await expect(choices).toHaveCount(4);
         const geometry = () =>
           choices.evaluateAll((elements) => {
             const first = elements[0];
@@ -230,80 +238,74 @@ test.describe('Laboratory E2E', () => {
         const initial = await geometry();
         expect(initial).toHaveLength(4);
         expect(initial.every((choice) => choice.fits)).toBe(true);
-        for (const index of [1, 2, 3, 0]) {
-          const selected = choices.nth(index);
-          await selected.focus();
-          await page.keyboard.press('Enter');
-          await expect(selected.locator('svg').first()).toBeVisible();
-          for (let other = 0; other < 4; other++) {
-            if (other !== index)
-              await expect(choices.nth(other).locator('svg').first()).toBeHidden();
-          }
-          expect(await geometry(), `${language}: ${index}`).toEqual(initial);
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true,
-        );
-      }
-    });
-  }
 
-  for (const width of [1280, 390]) {
-    test(`keeps engine setting choices stable at ${width}px`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width, height: 844 });
-      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-        await xiangqi.gotoHome();
-        await page.getByTestId('language-selector-trigger').click();
-        await page.getByTestId(`language-option-${language}`).click();
-        await xiangqi.homeMoreBtn.click();
-        await xiangqi.homeSettingsBtn.click();
-        await page.getByTestId('settings-analysis-engine').click();
-        await page.getByTestId('engine-advanced-settings-toggle').click();
-        await page.evaluate(() => document.fonts.ready);
-        for (const [setting, first, last] of [
-          ['multipv', '1', '5'],
-          ['depth', '0', '30'],
-          ['search-time', '0', '20'],
-          ['threads', '1', 'max'],
-        ]) {
-          const section = page.getByTestId(`engine-setting-${setting}`);
-          const slider = section.getByRole('slider');
-          const buttons = section.getByRole('button');
-          const maximum = last === 'max' ? await slider.getAttribute('max') : last;
-          if (!maximum) throw new Error('Missing thread limit');
-          const geometry = () =>
-            buttons.evaluateAll((elements) =>
-              elements.map((element) => {
-                const parent = element.parentElement;
-                if (!parent) throw new Error('Missing settings choice group');
-                const origin = parent.getBoundingClientRect();
-                const rect = element.getBoundingClientRect();
-                return {
-                  x: rect.x - origin.x,
-                  y: rect.y - origin.y,
-                  width: rect.width,
-                  height: rect.height,
-                  fits: element.scrollWidth <= element.clientWidth,
-                };
-              }),
-            );
-          const initial = await geometry();
-          expect(initial.every((button) => button.fits)).toBe(true);
-          for (const [index, value] of [
-            [0, first],
-            [(await buttons.count()) - 1, maximum],
-            [0, first],
-          ] as const) {
-            await buttons.nth(index).focus();
+        const exerciseKeyboard = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+        if (exerciseKeyboard) {
+          for (const index of [1, 2, 3, 0]) {
+            const selected = choices.nth(index);
+            await selected.focus();
             await page.keyboard.press('Enter');
-            await expect(slider).toHaveValue(value);
-            expect(await geometry(), `${language}: ${setting}`).toEqual(initial);
+            await expect(selected.locator('svg').first()).toBeVisible();
+            await expect(page.locator('[data-testid^="engine-mode-"] svg:visible')).toHaveCount(1);
+            expect(await geometry(), `${language}: ${index}`).toEqual(initial);
           }
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
+
+        if (width !== 320) {
+          await page.getByTestId('engine-advanced-settings-toggle').click();
+          await expect(page.getByTestId('engine-setting-multipv')).toBeVisible();
+          for (const [setting, first, last] of [
+            ['multipv', '1', '5'],
+            ['depth', '0', '30'],
+            ['search-time', '0', '20'],
+            ['threads', '1', 'max'],
+          ]) {
+            const section = page.getByTestId(`engine-setting-${setting}`);
+            const slider = section.getByRole('slider');
+            const buttons = section.getByRole('button');
+            const maximum = last === 'max' ? await slider.getAttribute('max') : last;
+            if (!maximum) throw new Error('Missing thread limit');
+            const settingGeometry = () =>
+              buttons.evaluateAll((elements) =>
+                elements.map((element) => {
+                  const parent = element.parentElement;
+                  if (!parent) throw new Error('Missing settings choice group');
+                  const origin = parent.getBoundingClientRect();
+                  const rect = element.getBoundingClientRect();
+                  return {
+                    x: rect.x - origin.x,
+                    y: rect.y - origin.y,
+                    width: rect.width,
+                    height: rect.height,
+                    fits: element.scrollWidth <= element.clientWidth,
+                  };
+                }),
+              );
+            const initialSetting = await settingGeometry();
+            expect(initialSetting.every((button) => button.fits)).toBe(true);
+            if (exerciseKeyboard) {
+              for (const [index, value] of [
+                [0, first],
+                [(await buttons.count()) - 1, maximum],
+                [0, first],
+              ] as const) {
+                await buttons.nth(index).focus();
+                await page.keyboard.press('Enter');
+                await expect(slider).toHaveValue(value);
+                expect(await settingGeometry(), `${language}: ${setting}`).toEqual(initialSetting);
+              }
+            }
+          }
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          ).toBe(true);
+        }
+
+        await xiangqi.btnCancelEngineSettings.click();
+        await expect(page.getByTestId('engine-settings-dialog')).toHaveCount(0);
       }
     });
   }

@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import ReactDOMServer from 'react-dom/server';
 import { GameOverModal } from '../modules/solo-game/GameOverModal';
 import { LanguageProvider } from '../modules/i18n';

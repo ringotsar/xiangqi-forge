@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import config from '../../wrangler.json';
+import designConfig from '../../wrangler.design.json';
 
 const targets = [
   ['xiangqi-forge', config, ['xiangqiforge.com', 'www.xiangqiforge.com']],
@@ -20,5 +21,15 @@ describe('Cloudflare deployment configuration', () => {
       directory: './dist',
       not_found_handling: 'single-page-application',
     });
+  });
+
+  it('configures a dedicated Worker for design.xiangqiforge.com', () => {
+    expect(designConfig.name).toBe('xiangqi-forge-design');
+    expect(designConfig.workers_dev).toBe(false);
+    expect(designConfig.preview_urls).toBe(false);
+    expect(designConfig.routes).toEqual([
+      { pattern: 'design.xiangqiforge.com', custom_domain: true },
+    ]);
+    expect(designConfig.assets).toEqual({ directory: './design-dist' });
   });
 });

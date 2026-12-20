@@ -6,8 +6,9 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { useSoundShortcut } from '../modules/audio/useSoundShortcut';
+import { useXiangqiAudio } from '../modules/audio/useXiangqiAudio';
 import { audioService } from '../modules/audio/audio-service';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -127,5 +128,24 @@ describe('M is wired to the real sound service', () => {
 
     press({ key: 'm' });
     expect(audioService.getSettings().enabled).toBe(initial);
+  });
+
+  it('keeps newly mounted useXiangqiAudio consumers synchronized when M toggles sound', () => {
+    const initial = audioService.getSettings().enabled;
+    function ToolbarWithShortcut() {
+      const { soundEnabled, toggleSound } = useXiangqiAudio();
+      useSoundShortcut({ onToggle: toggleSound });
+      return <button type="button" data-sound-enabled={String(soundEnabled)} />;
+    }
+
+    act(() => root.render(<ToolbarWithShortcut />));
+    const button = host.querySelector('button')!;
+    expect(button.getAttribute('data-sound-enabled')).toBe(String(initial));
+
+    press({ key: 'm' });
+    expect(button.getAttribute('data-sound-enabled')).toBe(String(!initial));
+
+    press({ key: 'm' });
+    expect(button.getAttribute('data-sound-enabled')).toBe(String(initial));
   });
 });

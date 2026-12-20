@@ -1,13 +1,12 @@
 # Xiangqi Forge (象棋分析器)
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19.3.1-61dafb?logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8.3.8-646cff?logo=vite)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4.3.5-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-5.1.1-yellow?logo=vitest)](https://vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright-1.65.1-45ba4b?logo=playwright)](https://playwright.dev/)
-[![Zod](https://img.shields.io/badge/Zod-4.6.7-3068b7?logo=zod)](https://zod.dev/)
-[![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-61dafb?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-38bdf8?logo=tailwindcss&logoColor=black)](https://tailwindcss.com/)
+[![Playwright](https://img.shields.io/badge/Playwright-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/)
+[![Zod](https://img.shields.io/badge/Zod-3068b7?logo=zod&logoColor=white)](https://zod.dev/)
+[![Bun](https://img.shields.io/badge/Bun-fbf0df?logo=bun&logoColor=black)](https://bun.sh/)
 
 **Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—with the board, the engine and the analysis running entirely in your browser.
 
@@ -105,17 +104,18 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 ```
 xiangqi-forge/
 ├── packages/
-│   └── core/src/              # `@xiangqi-forge/core` — pure, DOM-free domain layer
-│       ├── xiangqi-core/      # Rules, board logic & FEN
-│       ├── engine/            # UCI engine wrapper, settings schema, safe URLs
-│       ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
-│       ├── pgn-export/        # PGN serializer & download helpers
-│       ├── game-mode/         # Free play / vs-AI / review mode switching
-│       ├── solo-game/         # Bot presets, difficulties, game-over logic
-│       ├── time-control/      # Clocks, time controls & forfeits
-│       ├── game-review/       # Move classification & accuracy scoring
-│       ├── game-database/     # Historical game data & adapters
-│       └── i18n/              # Typed translation dictionaries
+│   ├── core/src/              # `@xiangqi-forge/core` — pure, DOM-free domain layer
+│   │   ├── xiangqi-core/      # Rules, board logic & FEN
+│   │   ├── engine/            # UCI engine wrapper, settings schema, safe URLs
+│   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
+│   │   ├── pgn-export/        # PGN serializer & download helpers
+│   │   ├── game-mode/         # Free play / vs-AI / review mode switching
+│   │   ├── solo-game/         # Bot presets, difficulties, game-over logic
+│   │   ├── time-control/      # Clocks, time controls & forfeits
+│   │   ├── game-review/       # Move classification & accuracy scoring
+│   │   ├── game-database/     # Historical game data & adapters
+│   │   └── i18n/              # Typed translation dictionaries
+│   └── design/src/            # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
 ├── src/
 │   ├── modules/               # React layer over the core package
 │   │   ├── board-ui/          # SVG board, pieces, eval bar, modals, themes
@@ -125,7 +125,7 @@ xiangqi-forge/
 │   │   ├── i18n/              # Language provider, flags, core re-exports
 │   │   ├── theme/             # Dark/light mode & custom palette contexts
 │   │   └── keyboard/          # Keyboard shortcuts
-│   └── tests/                 # Vitest suites (unit & integration tests)
+│   └── tests/                 # Bun test suites (unit & integration tests)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -141,7 +141,7 @@ listens to the window belongs in `src/modules`. Some domains exist on both sides
 - **Build Tool**: [Vite 8](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
-- **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.1)
+- **Testing**: [Bun test](https://bun.com/docs/cli/test) (unit & integration) & [Playwright](https://playwright.dev/) (E2E)
 - **Chess Engine**: [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) compiled to WebAssembly with NNUE neural network support
 
 ---
@@ -153,10 +153,12 @@ xiangqi-forge/
 ├── index.html                     # Application HTML entry point & theme pre-loader
 ├── package.json                   # Bun workspaces root (`packages/*`, `apps/*`) & scripts
 ├── packages/
-│   └── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
-│       └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
-│                                  # engine, solo-game, game-mode, game-review, game-database, utils
-├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` paths)
+│   ├── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
+│   │   └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
+│   │                              # engine, solo-game, game-mode, game-review, game-database, utils
+│   └── design/                    # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
+│       └── src/                   # themes, theme-presets, theme-types, overlay-tokens, ui-tokens
+├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` & `@xiangqi-forge/design` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
 ├── docs/                          # Architecture, analyses, roadmaps & test plans
@@ -186,8 +188,9 @@ xiangqi-forge/
     │   ├── preferences/           # Preference registry: the only owner of `localStorage` keys
     │   ├── solo-game/             # Solo game panel & game-over modal
     │   ├── theme/                 # DarkModeToggle, ThemeContext
-    │   └── time-control/          # Clock state and time controls
-    └── tests/                     # Vitest suites covering all modules
+    │   ├── time-control/          # Clock state and time controls
+    │   └── ui-primitives/         # Shared UI component library (Button, IconButton, ModalShell, SegmentedControl, Tooltip, Switch, Field, Alert, Badge)
+    └── tests/                     # Bun test suites covering all modules
 ```
 
 ---
@@ -196,9 +199,12 @@ xiangqi-forge/
 
 ### Prerequisites
 
-CI uses [Bun](https://bun.sh/) 1.4.4 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
+CI uses [Bun](https://bun.sh/) 1.5.0 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
 (22.13 or later) for development tools. See `package.json` for other supported Node majors.
-Use Bun to preserve the committed `bun.lock`; the scripts also work with npm.
+Use Bun to preserve the committed `bun.lock`. Bun 1.5 or later is **required** for the quality
+gates and the build: `typecheck`, `lint`, `format` and `build` run Bun's native tools
+(`bun check`, `bun lint`, `bun fmt`) and fail without it. `install`, `dev`, `preview` and `test`
+still run with npm.
 
 ### Installation
 
@@ -215,6 +221,13 @@ bun install
 npm install
 ```
 
+In an additional Git worktree, run `bun install --frozen-lockfile --prefer-offline` to reuse
+Bun's global package cache without altering `bun.lock`. Do not share `node_modules/` across
+worktrees with a symlink or junction: local `workspace:*` links (`@xiangqi-forge/core`,
+`@xiangqi-forge/design`) must point to the current worktree. To override the cache location
+globally, set the `BUN_INSTALL_CACHE_DIR` environment variable instead of adding a
+machine-specific path to `bunfig.toml`.
+
 ### Development Server
 
 Start the local Vite development server:
@@ -229,34 +242,62 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-On Linux with a running user systemd instance, VS Code can start the server automatically
-without keeping a terminal open. Install the user service once:
+With Bun installed, VS Code can start the server automatically without keeping a terminal open.
+Install the per-checkout service once:
 
 ```bash
 bun run dev:service:install
 ```
 
-Allow automatic folder tasks when VS Code asks, then open the repository in VS Code. The
-service remains running after the terminal or VS Code closes and restarts after failures,
-subject to systemd's default start limit. If repeated failures stop it, inspect
-`systemctl --user status 'xiangqi-forge-dev-*'` and
-`journalctl --user -u 'xiangqi-forge-dev-*' -n 50 --no-pager`, fix the cause, then run
-`systemctl --user reset-failed 'xiangqi-forge-dev-*'` and
-`bun scripts/dev/server.mjs start`. Vite prints its actual address in the journal if port
-5173 is already in use. Remove the service with `bun run dev:service:remove`. The automatic
-VS Code task requires Bun and Linux; other platforms can continue to start Vite manually.
+Allow automatic folder tasks when VS Code asks, then open the repository in VS Code.
+
+- **Linux (with user `systemd`)**: installs a user unit (`xiangqi-forge-dev-*`) that stays running
+  after the terminal or VS Code closes and restarts after failures, subject to systemd's default
+  start limit. If repeated failures stop it, inspect
+  `systemctl --user status 'xiangqi-forge-dev-*'` and
+  `journalctl --user -u 'xiangqi-forge-dev-*' -n 50 --no-pager`, fix the cause, then run
+  `systemctl --user reset-failed 'xiangqi-forge-dev-*'` and `bun scripts/dev/server.mjs start`.
+- **Windows, macOS, and Linux without `systemd`**: starts `bun run dev` as a detached
+  background process and records its PID and log file in the user's local application data / config
+  directory (`%LOCALAPPDATA%\xiangqi-forge\dev-service` on Windows,
+  `~/Library/Application Support/xiangqi-forge/dev-service` on macOS, or
+  `~/.config/xiangqi-forge/dev-service` on Linux). When `XDG_CONFIG_HOME` is set, it takes
+  precedence on every platform and files are stored under
+  `$XDG_CONFIG_HOME/xiangqi-forge/dev-service`.
+
+The detached backend verifies the process identity before stopping it and preserves its tracking
+files if it cannot confirm termination. Every portable command (`install`, `start`, `remove`) also
+verifies its **own** process identity before taking the service lock and refuses to run when that
+lookup fails: an owner record without a verifiable identity cannot be distinguished from a reused
+PID, so failing closed is what stops another command from stealing a live lock (on Windows this
+lookup costs one PowerShell invocation per command). The primary service `.lock` directory left by
+crashed or interrupted commands is reclaimed automatically once the owner process is confirmed
+dead, or after a short grace period when its `owner.json` is empty, corrupt, or missing a process
+identity — the same grace period applies whether or not the recorded PID is the calling process.
+The `.control.lock` serializes primary-lock acquisition, recovery, and release; it is deliberately
+**not** reclaimed automatically because there is no independent atomic primitive to safely
+arbitrate recovery of that lock. If a command times out on `.control.lock`, first confirm that no
+service-management command is still running, then remove that `.control.lock` directory manually;
+its `owner.json` records the PID, available process identity, and ownership token for diagnosis.
+Lock waits default to 15 seconds and can be changed with `XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS`,
+which must be a positive integer number of milliseconds — an invalid value fails the command
+instead of silently falling back to the default. Older PID-only tracking files cannot be verified:
+inspect the process before stopping it and removing its PID file manually. Do not delete tracking
+files while the server is still running.
+
+Vite prints its actual address in the logs if port 5173 is already in use. Remove the service and
+stop any running process with `bun run dev:service:remove`.
 
 ### Production Build
 
 Compile TypeScript and build the optimized production assets:
 
 ```bash
-# With Bun
 bun run build
-
-# Or with npm
-npm run build
 ```
+
+> The build starts with `bun check` (four TypeScript projects), so Bun is required —
+> `npm run build` fails without it.
 
 To preview the built app locally:
 
@@ -282,7 +323,7 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 > normally, with the commit badge in the dev footer simply left empty. This does not
 > affect production builds, which never call git.
 >
-> The package declares `packageManager: bun@1.4.4`.
+> The package declares `packageManager: bun@1.5.0`.
 > Production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
 > `Cross-Origin-Embedder-Policy: require-corp` (required for the threaded WASM engine) —
 > set both by `public/_headers` on Cloudflare and by `vite.config.ts` for `dev`/`preview`.
@@ -290,38 +331,36 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 ### Local Quality Checks
 
 ```bash
-bun run lint           # ESLint: TypeScript and React Hooks
-bun run format         # Prettier: write formatted files
-bun run format:check   # Prettier: check only, as in CI
+bun run lint           # Bun lint (bunfig.toml): TypeScript, React Hooks, and max-lines
+bun run format         # Bun fmt: write formatted files (.prettierrc.json)
+bun run format:check   # Bun fmt: check only, as in CI
 bun run lint:workflows # Requires actionlint on PATH
 ```
 
 Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) to match CI.
-ESLint and Prettier are installed from `bun.lock`. VS Code recommends both extensions and
-formats supported files on save once the Prettier extension is installed (configuré dans `.vscode/settings.json`).
-Pour éviter tout blocage en CI, pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur) avant de pousser vos commits.
+Formatting and linting use Bun's built-in `bun fmt` and `bun lint` (configured via
+`.prettierrc.json` and `bunfig.toml`; the 223-line limit on `AGENTS.md` is enforced by
+`src/tests/agents-line-limit.test.ts`). VS Code still recommends the Prettier extension and formats
+supported files on save once installed (configured in `.vscode/settings.json`).
+To avoid CI failures, run `bun run format` (or enable format-on-save in your editor) before pushing your commits.
 Keep the vendored `public/engine/` files and generated outputs out of formatting.
 GitHub Actions runs the read-only checks in the existing `checks` job.
 
 ### Running Tests
 
-Run the test suite using Vitest:
+Run the unit test suite using `bun test`:
 
 ```bash
-# Run all tests once
+# Run all tests once (requires Bun)
 bun run test
-# or
-npm test
 
-# Run tests in watch mode
+# Run tests in watch mode (requires Bun)
 bun run test:watch
-# or
-npm run test:watch
 ```
 
-> `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
+> Use `bun run test` for the full parallel suite (skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/`).
 
-The Vitest unit and integration suites verify:
+The unit and integration suites verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
@@ -429,7 +468,7 @@ For the **Custom API** mode, the remote server must adhere to the following inte
 
 - **Protocol & CORS**: HTTP/HTTPS with support for preflight `OPTIONS` requests and CORS headers (`Access-Control-Allow-Origin: *`).
 - **Endpoint**: `POST /evaluate`
-- **Request Payload** :
+- **Request Payload**:
   ```json
   {
     "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
@@ -527,7 +566,7 @@ not itself transfer copyright. The following workflow is for authorized contribu
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
 3. Ensure all tests pass (`bun run test` or `npm test`)
-4. Verify build succeeds (`bun run build` or `npm run build`)
+4. Verify build succeeds (`bun run build`)
 5. Follow the conventions in [`AGENTS.md`](./AGENTS.md) (module boundaries, i18n, test placement)
 6. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 7. Push to the branch (`git push origin feature/amazing-feature`)
