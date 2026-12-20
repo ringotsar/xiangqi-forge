@@ -121,17 +121,28 @@ describe('PGN Parser Xiangqi', () => {
     expect(nags.map((n) => n.value)).toEqual(['!', '!?', '?!', '!!', '??']);
   });
 
-  it.each(['1. C2.5 } H2+3', '1. C2.5 ] H2+3', '1. h2e2 }', '}', ']', '1. C2.5}]H8+7'])(
-    'skips a stray closing delimiter instead of hanging: %s',
-    (pgn) => {
-      const tokens = tokenizePgn(pgn);
-      expect(tokens.every((t) => !t.value.includes('}') && !t.value.includes(']'))).toBe(true);
-      expect(() => parsePgn(pgn)).not.toThrow();
-    },
-  );
+  it.each([
+    ['1. C2.5 } H2+3', ['C2.5', 'H2+3']],
+    ['1. C2.5 ] H2+3', ['C2.5', 'H2+3']],
+    ['1. h2e2 }', ['h2e2']],
+    ['}', []],
+    [']', []],
+    ['1. C2.5}]H8+7', ['C2.5', 'H8+7']],
+  ] as const)('skips a stray closing delimiter instead of hanging: %s', (pgn, expectedMoves) => {
+    const tokens = tokenizePgn(pgn);
+    expect(tokens.every((t) => !t.value.includes('}') && !t.value.includes(']'))).toBe(true);
+    expect(tokens.filter((t) => t.type === 'move').map((t) => t.value)).toEqual([...expectedMoves]);
 
-  it('keeps the moves around a stray closing brace', () => {
+    const result = parsePgn(pgn);
+    expect(result.mainLine.map((node) => node.rawMove)).toEqual([...expectedMoves]);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('keeps the moves around stray closing delimiters', () => {
     const result = parsePgn('1. C2.5 } H8+7 ] 2. H2+3 *');
     expect(result.mainLine.map((node) => node.rawMove)).toEqual(['C2.5', 'H8+7', 'H2+3']);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
   });
 });
