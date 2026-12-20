@@ -159,4 +159,30 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.mainLine).toHaveLength(1);
     expect(result.errors).toHaveLength(0);
   });
+
+  it('should unescape a backslash followed by an escaped quote mid-value', () => {
+    const result = parsePgn('[Red "Alice \\\\\\"Bob"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Red).toBe('Alice \\"Bob');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it('should stop malformed unclosed tags on CRLF and CR line endings', () => {
+    const crlfResult = parsePgn('[Event "oops]\r\n[Site "Xiangqi Forge"]\r\n1. C2.5 *');
+    expect(crlfResult.headers.Event).toBeUndefined();
+    expect(crlfResult.headers.Site).toBe('Xiangqi Forge');
+    expect(crlfResult.mainLine).toHaveLength(1);
+
+    const crResult = parsePgn('[Event "oops]\r[Site "Xiangqi Forge"]\r1. C2.5 *');
+    expect(crResult.headers.Event).toBeUndefined();
+    expect(crResult.headers.Site).toBe('Xiangqi Forge');
+    expect(crResult.mainLine).toHaveLength(1);
+  });
+
+  it('should parse a valid tag containing a closing bracket inside quotes', () => {
+    const result = parsePgn('[Red "Alice ] Bob"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Red).toBe('Alice ] Bob');
+    expect(result.mainLine).toHaveLength(1);
+  });
 });

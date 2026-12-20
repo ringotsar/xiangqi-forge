@@ -8,5 +8,5 @@
  * @packageDocumentation
  */
 export * from './types';
-export * from './tokenizer';
+export { tokenizePgn } from './tokenizer';
 export * from './parser';

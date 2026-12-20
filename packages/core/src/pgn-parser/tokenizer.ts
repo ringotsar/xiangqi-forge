@@ -26,7 +26,7 @@ export interface Token {
 
 // Disjoint alternatives (`\\.` vs `[^"\\]`) keep matching linear while still
 // accepting unescaped backslashes from third-party PGNs (e.g. Windows paths).
-const TAG_PAIR_REGEX = /^\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*$/;
+const TAG_PAIR_REGEX = /^\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*$/s;
 const MOVE_NUMBER_REGEX = /^\d+\.+$/;
 const NUMERIC_NAG_REGEX = /^\$\d+$/;
 const DIGIT_REGEX = /\d/;
