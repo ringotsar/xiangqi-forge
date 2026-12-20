@@ -72,7 +72,10 @@ function unescapeTagValue(encodedValue: string): string {
   return tagValue;
 }
 
-function readTagToken(pgnText: string, start: number): { token: Token | null; nextIndex: number } {
+function readRawTagContent(
+  pgnText: string,
+  start: number,
+): { tagContent: string; nextIndex: number } {
   let tagContent = '';
   let index = start + 1;
   let inQuotes = false;
@@ -83,30 +86,33 @@ function readTagToken(pgnText: string, start: number): { token: Token | null; ne
     // A PGN tag value must stay on one line; stop on raw line breaks so a
     // malformed unclosed quote cannot swallow subsequent tags or moves.
     if (tagChar === '\n' || tagChar === '\r') break;
+    if (tagChar === ']' && !inQuotes && !escaped) break;
+
     if (escaped) {
-      tagContent += tagChar;
       escaped = false;
     } else if (tagChar === '\\' && inQuotes) {
-      tagContent += tagChar;
       escaped = true;
-    } else if (tagChar === ']' && !inQuotes) {
-      break;
-    } else {
-      if (tagChar === '"') inQuotes = !inQuotes;
-      tagContent += tagChar;
+    } else if (tagChar === '"') {
+      inQuotes = !inQuotes;
     }
+    tagContent += tagChar;
     index++;
   }
 
   if (index < pgnText.length && pgnText[index] === ']') {
     index++;
   }
+  return { tagContent, nextIndex: index };
+}
+
+function readTagToken(pgnText: string, start: number): { token: Token | null; nextIndex: number } {
+  const { tagContent, nextIndex } = readRawTagContent(pgnText, start);
 
   // Disjoint alternatives keep matching linear while still accepting
   // unescaped backslashes from third-party PGNs (e.g. Windows paths).
   const match = TAG_PAIR_REGEX.exec(tagContent);
   if (!match) {
-    return { token: null, nextIndex: index };
+    return { token: null, nextIndex };
   }
 
   return {
@@ -116,7 +122,7 @@ function readTagToken(pgnText: string, start: number): { token: Token | null; ne
       tagName: match[1] ?? '',
       tagValue: unescapeTagValue(match[2] ?? ''),
     },
-    nextIndex: index,
+    nextIndex,
   };
 }
 
@@ -198,6 +204,40 @@ function readWordTokens(pgnText: string, start: number): { tokens: Token[]; next
   return { tokens: word ? classifyWordTokens(word) : [], nextIndex: index };
 }
 
+function readNextTokens(pgnText: string, index: number): { tokens: Token[]; nextIndex: number } {
+  const ch = pgnText[index] ?? '';
+
+  if (/\s/.test(ch)) {
+    return { tokens: [], nextIndex: index + 1 };
+  }
+
+  switch (ch) {
+    case ';':
+    case '%': {
+      const result = readLineComment(pgnText, index);
+      return { tokens: [result.token], nextIndex: result.nextIndex };
+    }
+    case '[': {
+      const result = readTagToken(pgnText, index);
+      return { tokens: result.token ? [result.token] : [], nextIndex: result.nextIndex };
+    }
+    case '{': {
+      const result = readBracedComment(pgnText, index);
+      return { tokens: [result.token], nextIndex: result.nextIndex };
+    }
+    case '(':
+      return { tokens: [{ type: 'varOpen', value: '(' }], nextIndex: index + 1 };
+    case ')':
+      return { tokens: [{ type: 'varClose', value: ')' }], nextIndex: index + 1 };
+    case '$': {
+      const result = readNagToken(pgnText, index);
+      return { tokens: [result.token], nextIndex: result.nextIndex };
+    }
+    default:
+      return readWordTokens(pgnText, index);
+  }
+}
+
 /**
  * Splits PGN text into headers, moves, comments, variations, annotations, and results.
  *
@@ -209,48 +249,7 @@ export function tokenizePgn(pgnText: string): Token[] {
   let index = 0;
 
   while (index < pgnText.length) {
-    const ch = pgnText[index] ?? '';
-
-    if (/\s/.test(ch)) {
-      index++;
-      continue;
-    }
-
-    if (ch === ';' || ch === '%') {
-      const result = readLineComment(pgnText, index);
-      tokens.push(result.token);
-      index = result.nextIndex;
-      continue;
-    }
-
-    if (ch === '[') {
-      const result = readTagToken(pgnText, index);
-      if (result.token) tokens.push(result.token);
-      index = result.nextIndex;
-      continue;
-    }
-
-    if (ch === '{') {
-      const result = readBracedComment(pgnText, index);
-      tokens.push(result.token);
-      index = result.nextIndex;
-      continue;
-    }
-
-    if (ch === '(' || ch === ')') {
-      tokens.push({ type: ch === '(' ? 'varOpen' : 'varClose', value: ch });
-      index++;
-      continue;
-    }
-
-    if (ch === '$') {
-      const result = readNagToken(pgnText, index);
-      tokens.push(result.token);
-      index = result.nextIndex;
-      continue;
-    }
-
-    const result = readWordTokens(pgnText, index);
+    const result = readNextTokens(pgnText, index);
     tokens.push(...result.tokens);
     index = result.nextIndex;
   }
