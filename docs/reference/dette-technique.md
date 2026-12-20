@@ -11,7 +11,7 @@ ils existent, et la condition exacte qui permet de les retirer.
 - **Fichier concerné :** [`.github/actionlint.yaml`](../../.github/actionlint.yaml).
 - **Cause :** `ci.yml` épingle `actionlint v1.7.12` (dernière version publiée au 2026-12-19, datée
   du 2026-03-30). Sa liste interne de labels de runners GitHub s'arrête à `ubuntu-24.04` et rejette
-  les 22 `runs-on: ubuntu-26.04` avec l'erreur `[runner-label]`. Le support d'`ubuntu-26.04` est
+  les 20 `runs-on: ubuntu-26.04` avec l'erreur `[runner-label]`. Le support d'`ubuntu-26.04` est
   fusionné en amont dans `rhysd/actionlint`, mais pas encore publié dans une release officielle.
 - **Contournement :** `.github/actionlint.yaml` déclare `ubuntu-26.04` sous
   `self-hosted-runner.labels` afin de conserver toutes les autres vérifications d'`actionlint` (dont

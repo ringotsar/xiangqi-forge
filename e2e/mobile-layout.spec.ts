@@ -79,11 +79,13 @@ test.describe('Mobile layout', () => {
   });
 
   test(
-    'has no horizontal overflow at 320, 360, 375, 390 and 430 px',
+    'has no horizontal overflow across portrait widths (bounds only on WebKit)',
     { tag: '@webkit' },
-    async ({ page }) => {
+    async ({ page }, testInfo) => {
       await xiangqi.goto();
-      for (const width of PORTRAIT_WIDTHS) {
+      // WebKit checks only the narrowest and widest portrait bounds; Chromium checks all five.
+      const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
+      for (const width of widths) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(50);
         await expectNoHorizontalOverflow(page);
@@ -428,14 +430,19 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
   test(
     'renders all three setup screens without board or scroll across portrait and landscape viewports',
     { tag: '@webkit' },
-    async ({ page }) => {
-      const viewports = [
-        { width: 320, height: 568, label: 'compact portrait 320x568' },
-        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
-        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
-        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
-        { width: 844, height: 390, label: 'mobile landscape 844x390' },
-      ];
+    async ({ page }, testInfo) => {
+      const allViewports = [
+        { width: 320, height: 568, label: 'compact portrait 320x568', webkit: true },
+        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780', webkit: false },
+        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844', webkit: false },
+        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915', webkit: false },
+        { width: 844, height: 390, label: 'mobile landscape 844x390', webkit: true },
+      ] as const;
+      // WebKit checks the two extreme formats (compact portrait & landscape); Chromium checks all five.
+      const viewports =
+        testInfo.project.name === 'mobile-safari'
+          ? allViewports.filter((vp) => vp.webkit)
+          : allViewports;
       const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
 
       const xiangqi = new XiangqiPage(page);
@@ -559,9 +566,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
  */
 test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
   const FORMATS = [
-    { name: 'portrait court 320x568', width: 320, height: 568 },
-    { name: 'portrait 390x844', width: 390, height: 844 },
-    { name: 'paysage 844x390', width: 844, height: 390 },
+    { name: 'portrait court 320x568', width: 320, height: 568, webkit: true },
+    { name: 'portrait 390x844', width: 390, height: 844, webkit: false },
+    { name: 'paysage 844x390', width: 844, height: 390, webkit: true },
   ] as const;
 
   const MODES = [
@@ -576,7 +583,10 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     for (const mode of MODES) {
       test(
         `${mode.id} holds its board, clocks and commands on ${format.name}`,
-        { tag: mode.id === 'humanVsHumanLocal' ? ['@webkit'] : [] },
+        {
+          // WebKit runs one compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
+          tag: mode.id === 'humanVsHumanLocal' && format.webkit ? ['@webkit'] : [],
+        },
         async ({ page }) => {
           const xiangqi = new XiangqiPage(page);
           await page.setViewportSize({ width: format.width, height: format.height });
@@ -791,53 +801,60 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
-  test('keeps sheet tabs stable across selections', { tag: '@webkit' }, async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await xiangqi.goto();
-    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await page.getByTestId('btn-mobile-sheet-options').click();
-      await page.getByTestId('mobile-open-general-settings').click();
-      await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
-      await page.keyboard.press('Escape');
-      await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
-      await page.getByTestId('btn-mobile-sheet-moves').click();
-      const tabs = page.getByRole('tablist').getByRole('tab');
-      await expect(tabs).toHaveCount(3);
-      await page.evaluate(() => document.fonts.ready);
-      const geometry = () =>
-        tabs.evaluateAll((elements) =>
-          elements.map((element) => {
-            const parent = element.parentElement;
-            if (!parent) throw new Error('Missing tab list');
-            const origin = parent.getBoundingClientRect();
-            const rect = element.getBoundingClientRect();
-            return {
-              x: rect.x - origin.x,
-              y: rect.y - origin.y,
-              width: rect.width,
-              height: rect.height,
-            };
-          }),
-        );
-      const initial = await geometry();
-      expect(initial).toHaveLength(3);
-      for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
-        const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
-        await selected.focus();
-        await page.keyboard.press('Enter');
-        await expect(selected).toHaveAttribute('aria-selected', 'true');
-        expect(await geometry(), language).toEqual(initial);
-      }
-      for (const rect of initial) {
-        expect(rect.width).toBeGreaterThanOrEqual(44);
-        expect(rect.height).toBeGreaterThanOrEqual(44);
-      }
-      await expectNoHorizontalOverflow(page);
-      await page.getByTestId('btn-close-mobile-sheet').click();
-      await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
-    }
-  });
+  const SHEET_TAB_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
+  // WebKit runs one Western (`fr`) and one Asian (`zh-CN`) locale; Chromium keeps all eight.
+  const WEBKIT_SHEET_TAB_LANGUAGES = new Set<string>(['fr', 'zh-CN']);
+
+  for (const language of SHEET_TAB_LANGUAGES) {
+    test(
+      `keeps sheet tabs stable across selections (${language})`,
+      { tag: WEBKIT_SHEET_TAB_LANGUAGES.has(language) ? ['@webkit'] : [] },
+      async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await xiangqi.goto();
+        await page.getByTestId('btn-mobile-sheet-options').click();
+        await page.getByTestId('mobile-open-general-settings').click();
+        await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
+        await page.keyboard.press('Escape');
+        await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
+        await page.getByTestId('btn-mobile-sheet-moves').click();
+        const tabs = page.getByRole('tablist').getByRole('tab');
+        await expect(tabs).toHaveCount(3);
+        await page.evaluate(() => document.fonts.ready);
+        const geometry = () =>
+          tabs.evaluateAll((elements) =>
+            elements.map((element) => {
+              const parent = element.parentElement;
+              if (!parent) throw new Error('Missing tab list');
+              const origin = parent.getBoundingClientRect();
+              const rect = element.getBoundingClientRect();
+              return {
+                x: rect.x - origin.x,
+                y: rect.y - origin.y,
+                width: rect.width,
+                height: rect.height,
+              };
+            }),
+          );
+        const initial = await geometry();
+        expect(initial).toHaveLength(3);
+        for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
+          const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
+          await selected.focus();
+          await page.keyboard.press('Enter');
+          await expect(selected).toHaveAttribute('aria-selected', 'true');
+          expect(await geometry(), language).toEqual(initial);
+        }
+        for (const rect of initial) {
+          expect(rect.width).toBeGreaterThanOrEqual(44);
+          expect(rect.height).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.getByTestId('btn-close-mobile-sheet').click();
+        await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+      },
+    );
+  }
 
   test('mobile options open global settings without stacking drawers', async ({ page }) => {
     await xiangqi.goto();
