@@ -77,7 +77,7 @@ A change is **done** only when:
 
 ### 3.1 Branches, worktrees, and the pre-PR gate
 
-**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch and merge via a pull request. Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel, and commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
+**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch and merge via a pull request. Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel, run `bun install --frozen-lockfile --prefer-offline` in each fresh worktree (never symlink `node_modules/` across worktrees because of `workspace:*` links), and commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
 **Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
