@@ -24,6 +24,12 @@ import {
 import { generateLegalMoves, isKingInCheck, isMoveLegal } from './rules';
 import { getRepetitionTermination, normalizePositionFen } from './repetition';
 
+/**
+ * Removes trailing check (`+`) and checkmate (`#`) suffixes in linear time.
+ *
+ * @param raw - Trimmed move token that may end with check or checkmate punctuation.
+ * @returns The token without trailing `+` or `#` characters.
+ */
 function stripTrailingCheckMarks(raw: string): string {
   // Strip trailing check/checkmate signs (+, #) without regex backtracking.
   let endIdx = raw.length;
@@ -33,6 +39,17 @@ function stripTrailingCheckMarks(raw: string): string {
   return endIdx === raw.length ? raw : raw.slice(0, endIdx);
 }
 
+/**
+ * Checks whether a user-supplied move token matches a candidate legal move in WXF or
+ * traditional Chinese notation, tolerating `=`/`.`, whitespace, and `N`/`B` aliases.
+ *
+ * @param wxf - Candidate move formatted in World Xiangqi Federation notation.
+ * @param chinese - Candidate move formatted in traditional Chinese notation.
+ * @param clean - Trimmed move token stripped of trailing check or checkmate punctuation.
+ * @param compactClean - `clean` with all whitespace removed.
+ * @param normalizedInput - Uppercased `compactClean` with `=` mapped to `.` and leading `N`/`B` mapped to `H`/`E`.
+ * @returns `true` when the token matches either formatted representation of the candidate move.
+ */
 function matchesFormattedMove(
   wxf: string,
   chinese: string,
@@ -94,32 +111,56 @@ export class XiangqiGame {
     return this.board;
   }
 
-  /** @returns The color whose turn it is. */
+  /**
+   * Identifies the side required to make the next move.
+   *
+   * @returns `'red'` or `'black'`.
+   */
   public getTurn(): PieceColor {
     return this.turn;
   }
 
-  /** @returns A shallow copy of the move history. */
+  /**
+   * Exposes the sequence of moves recorded since the initial position.
+   *
+   * @returns A shallow copy of the internal move list.
+   */
   public getHistory(): Move[] {
     return [...this.history];
   }
 
-  /** @returns The current position serialized as Xiangqi FEN. */
+  /**
+   * Serializes the current board, side to move, and move counters in Xiangqi FEN format.
+   *
+   * @returns A single-line Xiangqi FEN string.
+   */
   public getFen(): string {
     return boardToFen(this.board, this.turn, this.halfMoveClock, this.fullMoveNumber);
   }
 
-  /** @returns `true` when the side to move is in check. */
+  /**
+   * Reports whether the general of the side to move is currently attacked or facing the opposing general.
+   *
+   * @returns `true` when the side to move is in check.
+   */
   public isCheck(): boolean {
     return isKingInCheck(this.board, this.turn);
   }
 
-  /** @returns Source and destination coordinates for legal moves. */
+  /**
+   * Computes every legal move available to the side to move from the current position.
+   *
+   * @returns Zero-based source and destination coordinate pairs for all legal moves.
+   */
   public getLegalMoves(): { from: Position; to: Position }[] {
     return generateLegalMoves(this.board, this.turn);
   }
 
-  /** @returns The number of half-moves since the most recent capture. */
+  /**
+   * Counts plies elapsed since the most recent capture (pawn advances do not reset this counter in Xiangqi).
+   *
+   * @returns Non-negative half-move count.
+   */
   public getHalfMoveClock(): number {
     return this.halfMoveClock;
   }

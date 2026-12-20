@@ -138,6 +138,16 @@ export function isAcrossRiver(row: number, color: PieceColor): boolean {
   return color === 'red' ? row >= 5 : row <= 4;
 }
 
+/**
+ * Maps an internal piece descriptor to its single-character Xiangqi FEN symbol.
+ *
+ * @remarks
+ * Standard Xiangqi FEN uses `B`/`b` for elephants (`e`) and `N`/`n` for horses (`h`),
+ * with uppercase letters for Red and lowercase letters for Black.
+ *
+ * @param piece - Piece to encode.
+ * @returns One-character FEN piece symbol.
+ */
 function pieceToFenChar(piece: Piece): string {
   let char = piece.type.toUpperCase();
   // Standard FEN uses B for elephant and N for horse.
@@ -146,6 +156,12 @@ function pieceToFenChar(piece: Piece): string {
   return piece.color === 'black' ? char.toLowerCase() : char;
 }
 
+/**
+ * Run-length encodes one board rank from file `0` through file `8` into a FEN rank segment.
+ *
+ * @param row - Row array of nine squares, or `undefined` when missing.
+ * @returns Encoded rank string without slash separators.
+ */
 function serializeFenRow(row: (Piece | null)[] | undefined): string {
   let emptyCount = 0;
   let rowStr = '';
@@ -166,6 +182,18 @@ function serializeFenRow(row: (Piece | null)[] | undefined): string {
   return emptyCount > 0 ? `${rowStr}${emptyCount}` : rowStr;
 }
 
+/**
+ * Decodes one FEN rank segment and writes the resulting pieces into `board` at rank `r`.
+ *
+ * @remarks
+ * Mutates `board` in place via {@link setBoardPiece} and assigns deterministic piece IDs
+ * in the form `<color>_<type>_r<row>c<col>`.
+ *
+ * @param rowStr - Single slash-delimited FEN rank string.
+ * @param r - Zero-based target rank (`0` is Red's back rank, `9` is Black's back rank).
+ * @param board - Mutable board receiving decoded pieces.
+ * @throws Error when the decoded rank exceeds or does not equal nine files.
+ */
 function parseFenRow(rowStr: string, r: number, board: (Piece | null)[][]): void {
   let c = 0;
 

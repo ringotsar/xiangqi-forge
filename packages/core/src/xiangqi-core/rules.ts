@@ -77,6 +77,18 @@ const HORSE_HOPS = [
   { dc: -2, dr: -1, legC: -1, legR: 0 },
 ] as const;
 
+/**
+ * Appends `{ col, row }` to `moves` when the square lies on the board and is not occupied by a friendly piece.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param col - Candidate destination file (`0`–`8`).
+ * @param row - Candidate destination rank (`0`–`9`).
+ * @param color - Color of the moving piece.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function pushIfCapturableOrEmpty(
   board: (Piece | null)[][],
   col: number,
@@ -91,6 +103,18 @@ function pushIfCapturableOrEmpty(
   }
 }
 
+/**
+ * Appends one-step palace-restricted candidate moves for generals (orthogonal) and advisors (diagonal).
+ *
+ * @remarks
+ * Mutates `moves` in place and confines destinations to the moving side's Nine Palaces.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square inside the board.
+ * @param color - Color of the moving piece.
+ * @param deltas - Allowed `(dc, dr)` step vectors.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectPalaceStepMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -107,11 +131,29 @@ function collectPalaceStepMoves(
   }
 }
 
+/**
+ * Reports whether `row` lies in the opponent's half of the board across the river.
+ *
+ * @param row - Zero-based rank coordinate (`0`–`9`).
+ * @param isRed - `true` for Red (opponent side starts at rank `5`), `false` for Black (opponent side ends at rank `4`).
+ * @returns `true` when `row` is past the river for that side.
+ */
 function crossesElephantRiver(row: number, isRed: boolean): boolean {
   // River boundary: Red cannot go >= 5; Black cannot go <= 4.
   return isRed ? row >= 5 : row <= 4;
 }
 
+/**
+ * Appends elephant moves: two intersections diagonally, confined to its own side of the river and blocked by an occupied midpoint ("elephant eye").
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the elephant.
+ * @param color - Color of the moving elephant.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectElephantMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -132,6 +174,17 @@ function collectElephantMoves(
   }
 }
 
+/**
+ * Appends horse moves: one orthogonal step followed by one diagonal step, blocked when the adjacent orthogonal square ("horse leg") is occupied.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the horse.
+ * @param color - Color of the moving horse.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectHorseMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -151,6 +204,19 @@ function collectHorseMoves(
   }
 }
 
+/**
+ * Scans one orthogonal ray for a rook, appending empty squares and stopping after the first piece (capturing it if opposing).
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the rook.
+ * @param dc - File step (`-1`, `0`, or `1`).
+ * @param dr - Rank step (`-1`, `0`, or `1`).
+ * @param color - Color of the moving rook.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectRookRay(
   board: (Piece | null)[][],
   from: Position,
@@ -176,6 +242,17 @@ function collectRookRay(
   }
 }
 
+/**
+ * Appends rook moves along all four orthogonal rays from `from`.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the rook.
+ * @param color - Color of the moving rook.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectRookMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -187,6 +264,19 @@ function collectRookMoves(
   }
 }
 
+/**
+ * Scans one orthogonal ray for a cannon: collects empty squares before the first blocking piece (screen), then captures only the first opposing piece beyond it.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the cannon.
+ * @param dc - File step (`-1`, `0`, or `1`).
+ * @param dr - Rank step (`-1`, `0`, or `1`).
+ * @param color - Color of the moving cannon.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectCannonRay(
   board: (Piece | null)[][],
   from: Position,
@@ -223,6 +313,17 @@ function collectCannonRay(
   }
 }
 
+/**
+ * Appends cannon moves along all four orthogonal rays from `from`.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the cannon.
+ * @param color - Color of the moving cannon.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectCannonMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -234,6 +335,17 @@ function collectCannonMoves(
   }
 }
 
+/**
+ * Appends soldier moves: one step forward, plus one step left or right after crossing the river.
+ *
+ * @remarks
+ * Mutates `moves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of the soldier.
+ * @param color - Color of the moving soldier.
+ * @param moves - Accumulator receiving valid destination squares.
+ */
 function collectSoldierMoves(
   board: (Piece | null)[][],
   from: Position,
@@ -251,6 +363,16 @@ function collectSoldierMoves(
   }
 }
 
+/**
+ * Simulates moving `piece` from `from` to `to` on a cloned board and checks whether `turn`'s general remains safe.
+ *
+ * @param board - Position before the move (never mutated).
+ * @param from - Zero-based source square.
+ * @param to - Zero-based destination square.
+ * @param piece - Piece being moved.
+ * @param turn - Side whose general safety is checked after the move.
+ * @returns `true` only when both board writes succeed and `turn`'s general is not left in check.
+ */
 function leavesKingSafe(
   board: (Piece | null)[][],
   from: Position,
@@ -265,6 +387,18 @@ function leavesKingSafe(
   return !isKingInCheck(nextBoard, turn);
 }
 
+/**
+ * Filters pseudo-legal moves of `piece` at `from` by general safety and appends legal pairs to `legalMoves`.
+ *
+ * @remarks
+ * Mutates `legalMoves` in place.
+ *
+ * @param board - Current position indexed by zero-based rank then file.
+ * @param from - Zero-based source square of `piece`.
+ * @param piece - Moving piece belonging to `turn`.
+ * @param turn - Side to move.
+ * @param legalMoves - Accumulator receiving legal `{ from, to }` move pairs.
+ */
 function collectLegalMovesFromSquare(
   board: (Piece | null)[][],
   from: Position,
