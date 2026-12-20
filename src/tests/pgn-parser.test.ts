@@ -143,4 +143,20 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.headers.Site).toBe('C:\\games\\xiangqi');
     expect(result.mainLine).toHaveLength(1);
   });
+
+  it('should ignore a tag missing its closing bracket before a newline', () => {
+    const result = parsePgn('[Event "oops"\n[Site "Xiangqi Forge"]\n1. C2.5 *');
+    expect(result.headers.Event).toBeUndefined();
+    expect(result.headers.Site).toBe('Xiangqi Forge');
+    expect(result.mainLine).toHaveLength(1);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('should stop a tag with an unescaped backslash before the closing quote at end of line', () => {
+    const result = parsePgn('[Site "C:\\"]\n[Red "Alice"]\n1. C2.5 *');
+    expect(result.headers.Site).toBeUndefined();
+    expect(result.headers.Red).toBe('Alice');
+    expect(result.mainLine).toHaveLength(1);
+    expect(result.errors).toHaveLength(0);
+  });
 });

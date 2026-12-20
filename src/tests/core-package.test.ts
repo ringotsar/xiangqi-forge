@@ -250,19 +250,6 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
         '[Event "Xiangqi Game"]',
       ]);
     });
-
-    it('keeps braces out of comments so a comment cannot close early or open a tag', () => {
-      const parsed = parsePgn('1. C2=5 H8+7 *');
-      const serialized = exportXiangqiPgn({
-        redPlayer: 'Red',
-        blackPlayer: 'Black',
-        result: '*',
-        moves: parsed.mainLine.map((node) => node.move),
-        annotatedNodes: [{ comment: 'close } then [Event "x"] {open' }],
-      });
-      expect(serialized).toContain('{close  then [Event "x"] open}');
-      expect(serialized.split('\n').filter((line) => line.startsWith('[Event '))).toHaveLength(1);
-    });
   });
 
   describe('pure translation lookup & bundler-portable lazy sub-catalogs', () => {

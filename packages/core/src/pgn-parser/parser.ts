@@ -75,7 +75,7 @@ function unescapeTagValue(encodedValue: string): string {
 function readRawTagContent(
   pgnText: string,
   start: number,
-): { tagContent: string; nextIndex: number } {
+): { tagContent: string; nextIndex: number; closed: boolean } {
   let tagContent = '';
   let index = start + 1;
   let inQuotes = false;
@@ -86,7 +86,7 @@ function readRawTagContent(
     // A PGN tag value must stay on one line; stop on raw line breaks so a
     // malformed unclosed quote cannot swallow subsequent tags or moves.
     if (tagChar === '\n' || tagChar === '\r') break;
-    if (tagChar === ']' && !inQuotes && !escaped) break;
+    if (tagChar === ']' && !inQuotes) break;
 
     if (escaped) {
       escaped = false;
@@ -99,14 +99,18 @@ function readRawTagContent(
     index++;
   }
 
-  if (index < pgnText.length && pgnText[index] === ']') {
+  const closed = index < pgnText.length && pgnText[index] === ']';
+  if (closed) {
     index++;
   }
-  return { tagContent, nextIndex: index };
+  return { tagContent, nextIndex: index, closed };
 }
 
 function readTagToken(pgnText: string, start: number): { token: Token | null; nextIndex: number } {
-  const { tagContent, nextIndex } = readRawTagContent(pgnText, start);
+  const { tagContent, nextIndex, closed } = readRawTagContent(pgnText, start);
+  if (!closed) {
+    return { token: null, nextIndex };
+  }
 
   // Disjoint alternatives keep matching linear while still accepting
   // unescaped backslashes from third-party PGNs (e.g. Windows paths).
