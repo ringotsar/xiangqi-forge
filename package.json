@@ -44,11 +44,11 @@
     "test:e2e:install-deps": "playwright install-deps chromium",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "check:jsx-literals": "node scripts/ci/check-jsx-literals.mjs",
-    "screenshots:generate": "node scripts/screenshots/generate-screenshots.mjs",
-    "docs:build": "node scripts/docs/prepare.mjs && typedoc && vitepress build .cache/docs-source",
+    "check:jsx-literals": "bun scripts/ci/check-jsx-literals.mjs",
+    "screenshots:generate": "bun scripts/screenshots/generate-screenshots.mjs",
+    "docs:build": "bun scripts/docs/prepare.mjs && typedoc && vitepress build .cache/docs-source",
     "docs:deploy": "wrangler deploy --config wrangler.docs.json",
-    "docs:design": "node scripts/docs/prepare-design.mjs",
+    "docs:design": "bun scripts/docs/prepare-design.mjs",
     "docs:design-deploy": "wrangler deploy --config wrangler.design.json"
   },
   "dependencies": {

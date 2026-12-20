@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Select } from './Select';
 
 /** Props passed to the render-prop or cloned child inside {@link Field}. */
@@ -44,10 +44,25 @@ function isCustomSelectElement(element: React.ReactElement<FieldControlProps>): 
 export const Field: React.FC<FieldProps> = ({ label, error, hint, children, className = '' }) => {
   const generatedId = useId();
   const labelId = useId();
+  const labelRef = useRef<HTMLSpanElement>(null);
   const controlId = children.props.id ?? generatedId;
   const messageId = useId();
   const hasMessage = Boolean(error || hint);
   const isCustomSelect = isCustomSelectElement(children);
+
+  useEffect(() => {
+    const labelElement = labelRef.current;
+    if (!isCustomSelect || !labelElement) return;
+    // Focus the combobox trigger on label click without exposing the label as a button
+    // or triggering a native <label htmlFor> synthetic click that opens the listbox.
+    const handleLabelClick = () => {
+      document.getElementById(controlId)?.focus();
+    };
+    labelElement.addEventListener('click', handleLabelClick);
+    return () => {
+      labelElement.removeEventListener('click', handleLabelClick);
+    };
+  }, [isCustomSelect, controlId]);
 
   const existingDescribedBy = children.props['aria-describedby'];
   const describedBy = hasMessage
@@ -61,12 +76,27 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
     ...(error ? { 'aria-invalid': true } : {}),
   });
 
+  let messageNode: React.ReactNode = null;
+  if (error) {
+    messageNode = (
+      <p id={messageId} role="alert" className="text-xs text-red-700 dark:text-red-400">
+        {error}
+      </p>
+    );
+  } else if (hint) {
+    messageNode = (
+      <p id={messageId} className="text-xs text-text-secondary">
+        {hint}
+      </p>
+    );
+  }
+
   return (
     <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
       {isCustomSelect ? (
         <span
+          ref={labelRef}
           id={labelId}
-          onClick={() => document.getElementById(controlId)?.focus()}
           className="text-xs font-bold text-text-primary cursor-default"
         >
           {label}
@@ -77,15 +107,7 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
         </label>
       )}
       {control}
-      {error ? (
-        <p id={messageId} role="alert" className="text-xs text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={messageId} className="text-xs text-text-secondary">
-          {hint}
-        </p>
-      ) : null}
+      {messageNode}
     </div>
   );
 };

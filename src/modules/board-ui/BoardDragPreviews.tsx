@@ -57,6 +57,12 @@ export function BoardDragPreviews({
         previewModel &&
         (() => {
           const { targetCoords, isOrigin, isLegal, isCapture, tetherOpacity } = previewModel;
+          let tetherStroke = '#10b981';
+          if (!isLegal) {
+            tetherStroke = '#ef4444';
+          } else if (isCapture) {
+            tetherStroke = '#f43f5e';
+          }
 
           return (
             <g data-testid="magnetic-preview" className="pointer-events-none select-none">
@@ -67,7 +73,7 @@ export function BoardDragPreviews({
                 y1={targetCoords.y}
                 x2={dragState.currentX}
                 y2={dragState.currentY}
-                stroke={!isLegal ? '#ef4444' : isCapture ? '#f43f5e' : '#10b981'}
+                stroke={tetherStroke}
                 strokeWidth="2.4"
                 strokeDasharray="4 3"
                 opacity={tetherOpacity}

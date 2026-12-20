@@ -11,6 +11,21 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];
+const PORTRAIT_HEIGHT = 844;
+const PORTRAIT_VIEWPORT = { width: 390, height: PORTRAIT_HEIGHT } as const;
+const LANDSCAPE_VIEWPORT = { width: PORTRAIT_HEIGHT, height: 390 } as const;
+
+async function waitForViewportSettled(page: Page, width: number, height: number) {
+  await expect
+    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })))
+    .toEqual({ width, height });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
 
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => {
@@ -86,8 +101,9 @@ test.describe('Mobile layout', () => {
       // WebKit checks only the narrowest and widest portrait bounds; Chromium checks all five.
       const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
       for (const width of widths) {
-        await page.setViewportSize({ width, height: 844 });
-        await page.waitForTimeout(50);
+        const viewport = { width, height: PORTRAIT_HEIGHT };
+        await page.setViewportSize(viewport);
+        await waitForViewportSettled(page, viewport.width, viewport.height);
         await expectNoHorizontalOverflow(page);
       }
     },
@@ -223,7 +239,7 @@ test.describe('Mobile layout', () => {
           expect(captured).toEqual(await xiangqi.pieceArtwork('board', color, 'h'));
         }
         for (const width of PORTRAIT_WIDTHS) {
-          await page.setViewportSize({ width, height: 844 });
+          await page.setViewportSize({ width, height: PORTRAIT_HEIGHT });
           await expectNoHorizontalOverflow(page);
           await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
           await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
@@ -257,8 +273,8 @@ test.describe('Mobile layout', () => {
       await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
       await expect(xiangqi.materialDiff('black')).toHaveText('+1');
       for (const viewport of [
-        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
-        { width: 844, height: 390 },
+        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),
+        LANDSCAPE_VIEWPORT,
       ]) {
         await page.setViewportSize(viewport);
         await expectNoHorizontalOverflow(page);
@@ -296,8 +312,8 @@ test.describe('Mobile layout', () => {
     { tag: '@webkit' },
     async ({ page }) => {
       await xiangqi.goto();
-      await page.setViewportSize({ width: 844, height: 390 });
-      await page.waitForTimeout(150);
+      await page.setViewportSize(LANDSCAPE_VIEWPORT);
+      await waitForViewportSettled(page, LANDSCAPE_VIEWPORT.width, LANDSCAPE_VIEWPORT.height);
 
       await expectNoHorizontalOverflow(page);
       await expect(xiangqi.mobileHeader).toBeVisible();
@@ -305,8 +321,8 @@ test.describe('Mobile layout', () => {
 
       const board = await xiangqi.boardSvg.boundingBox();
       expect(board).not.toBeNull();
-      expect(board!.width).toBeLessThanOrEqual(844);
-      expect(board!.height).toBeLessThanOrEqual(390);
+      expect(board!.width).toBeLessThanOrEqual(LANDSCAPE_VIEWPORT.width);
+      expect(board!.height).toBeLessThanOrEqual(LANDSCAPE_VIEWPORT.height);
     },
   );
 });
@@ -315,9 +331,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
   const HOME_VIEWPORTS = [
     { label: 'compact portrait 320x568', width: 320, height: 568 },
     { label: 'Galaxy S26 portrait 360x780', width: 360, height: 780 },
-    { label: 'iPhone 14 portrait 390x844', width: 390, height: 844 },
+    { label: 'iPhone 14 portrait 390x844', ...PORTRAIT_VIEWPORT },
     { label: 'Pixel 7 / S26+ portrait 412x915', width: 412, height: 915 },
-    { label: 'compact landscape 844x390', width: 844, height: 390 },
+    { label: 'compact landscape 844x390', ...LANDSCAPE_VIEWPORT },
   ];
 
   test(
@@ -353,10 +369,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       const xiangqi = new XiangqiPage(page);
       await xiangqi.gotoHome();
 
-      for (const viewport of [
-        { width: 320, height: 568 },
-        { width: 844, height: 390 },
-      ]) {
+      for (const viewport of [{ width: 320, height: 568 }, LANDSCAPE_VIEWPORT]) {
         await page.setViewportSize(viewport);
         for (const mode of ['system', 'light', 'dark']) {
           await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
@@ -434,9 +447,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       const allViewports = [
         { width: 320, height: 568, label: 'compact portrait 320x568', webkit: true },
         { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780', webkit: false },
-        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844', webkit: false },
+        { ...PORTRAIT_VIEWPORT, label: 'iPhone 14 portrait 390x844', webkit: false },
         { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915', webkit: false },
-        { width: 844, height: 390, label: 'mobile landscape 844x390', webkit: true },
+        { ...LANDSCAPE_VIEWPORT, label: 'mobile landscape 844x390', webkit: true },
       ] as const;
       // WebKit checks the two extreme formats (compact portrait & landscape); Chromium checks all five.
       const viewports =
@@ -567,8 +580,8 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
   const FORMATS = [
     { name: 'portrait court 320x568', width: 320, height: 568, webkit: true },
-    { name: 'portrait 390x844', width: 390, height: 844, webkit: false },
-    { name: 'paysage 844x390', width: 844, height: 390, webkit: true },
+    { name: 'portrait 390x844', ...PORTRAIT_VIEWPORT, webkit: false },
+    { name: 'paysage 844x390', ...LANDSCAPE_VIEWPORT, webkit: true },
   ] as const;
 
   const MODES = [
@@ -620,7 +633,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
   test('panel open and close leaves the game state intact', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
 
     await page.getByTestId('btn-mobile-sheet-moves').click();
@@ -638,7 +651,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
   test('exploring the history does not recentre the move strip', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
 
     const strip = page.getByTestId('mobile-move-strip');
@@ -678,7 +691,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     { tag: '@webkit' },
     async ({ page }) => {
       const xiangqi = new XiangqiPage(page);
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(PORTRAIT_VIEWPORT);
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome('humanVsBot');
       await page.getByTestId('solo-start-btn').click();
@@ -716,11 +729,11 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     async ({ page }) => {
       await xiangqi.goto();
       for (const viewport of [
-        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
-        { width: 844, height: 390 },
+        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),
+        LANDSCAPE_VIEWPORT,
       ]) {
         await page.setViewportSize(viewport);
-        await page.waitForTimeout(80);
+        await waitForViewportSettled(page, viewport.width, viewport.height);
         await xiangqi.expectNoViewportScroll();
         await expect(xiangqi.boardSvg).toBeVisible();
         await expectNoHorizontalOverflow(page);
@@ -750,7 +763,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   test('portrait move strip navigates history and falls back to the drawer on short screens', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
     await xiangqi.playMove(1, 2, 4, 2);
     const strip = page.getByTestId('mobile-move-strip');
@@ -763,10 +776,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.expectNoViewportScroll();
     await expectNoHorizontalOverflow(page);
 
-    for (const viewport of [
-      { width: 320, height: 568 },
-      { width: 844, height: 390 },
-    ]) {
+    for (const viewport of [{ width: 320, height: 568 }, LANDSCAPE_VIEWPORT]) {
       await page.setViewportSize(viewport);
       await expect(strip).toBeHidden();
       await page.getByTestId('btn-mobile-sheet-moves').click();
@@ -810,7 +820,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
       `keeps sheet tabs stable across selections (${language})`,
       { tag: WEBKIT_SHEET_TAB_LANGUAGES.has(language) ? ['@webkit'] : [] },
       async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
+        await page.setViewportSize(PORTRAIT_VIEWPORT);
         await xiangqi.goto();
         await page.getByTestId('btn-mobile-sheet-options').click();
         await page.getByTestId('mobile-open-general-settings').click();
