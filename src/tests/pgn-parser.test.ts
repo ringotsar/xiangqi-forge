@@ -97,7 +97,7 @@ describe('PGN Parser Xiangqi', () => {
 
     const result = parsePgn(pgnWithNags);
     expect(result.errors).toHaveLength(0);
-    expect(result.mainLine.length).toBe(8);
+    expect(result.mainLine).toHaveLength(8);
 
     // Direct glyphs
     expect(result.mainLine[0]?.nags).toContain('!');
