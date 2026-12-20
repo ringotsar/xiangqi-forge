@@ -33,7 +33,13 @@ const DIGIT_REGEX = /\d/;
 const RESULT_TOKENS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
 const WORD_DELIMITERS = new Set(['[', ']', '{', '}', '(', ')', ';', '%']);
 
-// Line comments start with ';' or '%' and run until CR or LF.
+/**
+ * Reads a line comment starting with `;` or `%` up to the next CR or LF character.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index of the leading `;` or `%` delimiter.
+ * @returns The trimmed comment token and the index immediately following the comment text.
+ */
 function readLineComment(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let comment = '';
   let index = start + 1;
@@ -44,7 +50,12 @@ function readLineComment(pgnText: string, start: number): { token: Token; nextIn
   return { token: { type: 'comment', value: comment.trim() }, nextIndex: index };
 }
 
-// Only PGN-escaped `\\` and `\"` are decoded; other backslashes are kept intact.
+/**
+ * Decodes PGN-escaped backslashes and double quotes inside a tag value.
+ *
+ * @param encodedValue - Raw text captured between a tag's opening and closing quotes.
+ * @returns The unescaped value, preserving any backslash not followed by `\` or `"`.
+ */
 function unescapeTagValue(encodedValue: string): string {
   let tagValue = '';
   for (let valueIndex = 0; valueIndex < encodedValue.length; valueIndex++) {
@@ -62,6 +73,17 @@ function unescapeTagValue(encodedValue: string): string {
   return tagValue;
 }
 
+/**
+ * Scans the inner content of a PGN tag starting at `[` until its closing `]` or a raw line break.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index of the opening `[` delimiter.
+ * @returns The raw inner tag text, the next cursor index, and whether a closing `]` was consumed.
+ *
+ * @remarks
+ * Stopping on raw `\r` or `\n` keeps a malformed unclosed quote from swallowing
+ * subsequent tags or moves.
+ */
 function readRawTagContent(
   pgnText: string,
   start: number,
@@ -96,7 +118,16 @@ function readRawTagContent(
   return { tagContent, nextIndex: index, closed };
 }
 
-// Require a closing `]` before emitting a tag so truncated lines are ignored.
+/**
+ * Parses a PGN header tag `[Name "Value"]` starting at `[`.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index of the opening `[` delimiter.
+ * @returns A `tag` token (or `null` if the tag is unclosed or malformed) and the next cursor index.
+ *
+ * @remarks
+ * Requires a closing `]` before running `TAG_PAIR_REGEX` so truncated lines are discarded.
+ */
 function readTagToken(pgnText: string, start: number): { token: Token | null; nextIndex: number } {
   const { tagContent, nextIndex, closed } = readRawTagContent(pgnText, start);
   if (!closed) {
@@ -119,7 +150,13 @@ function readTagToken(pgnText: string, start: number): { token: Token | null; ne
   };
 }
 
-// Braced comments track nesting depth so inner `{...}` pairs stay inside one token.
+/**
+ * Reads a braced PGN comment `{...}`, tracking nested braces so inner pairs stay grouped.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index of the opening `{` delimiter.
+ * @returns The trimmed comment token and the index immediately after the matching `}`.
+ */
 function readBracedComment(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let comment = '';
   let index = start + 1;
@@ -137,7 +174,13 @@ function readBracedComment(pgnText: string, start: number): { token: Token; next
   return { token: { type: 'comment', value: comment.trim() }, nextIndex: index };
 }
 
-// Standalone numeric annotation glyphs (e.g. `$1`, `$6`).
+/**
+ * Reads a standalone numeric annotation glyph such as `$1` or `$6`.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index of the leading `$` character.
+ * @returns The `nag` token and the index of the first non-digit character after it.
+ */
 function readNagToken(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let nag = '$';
   let index = start + 1;
@@ -148,6 +191,17 @@ function readNagToken(pgnText: string, start: number): { token: Token; nextIndex
   return { token: { type: 'nag', value: nag }, nextIndex: index };
 }
 
+/**
+ * Classifies a whitespace- and delimiter-separated word into one or two PGN tokens.
+ *
+ * @param word - Non-empty raw word read from the move-text stream.
+ * @returns A single result/move-number/move token, or a `[move, nag]` pair when trailing
+ * glyph punctuation (`!`, `?`) or a numeric NAG (`$n`) is attached.
+ *
+ * @remarks
+ * Uses a backwards scan for trailing `!`/`?` and an anchored check for trailing `$n`
+ * to guarantee linear-time matching without regex backtracking.
+ */
 function classifyWordTokens(word: string): Token[] {
   if (RESULT_TOKENS.has(word)) {
     return [{ type: 'result', value: word }];
@@ -187,6 +241,13 @@ function classifyWordTokens(word: string): Token[] {
   return [{ type: 'move', value: word }];
 }
 
+/**
+ * Reads the next word up to whitespace or a PGN delimiter and classifies it into tokens.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param start - Index where word scanning begins.
+ * @returns Zero, one, or two classified tokens and the cursor index where scanning stopped.
+ */
 function readWordTokens(pgnText: string, start: number): { tokens: Token[]; nextIndex: number } {
   let word = '';
   let index = start;
@@ -199,6 +260,13 @@ function readWordTokens(pgnText: string, start: number): { tokens: Token[]; next
   return { tokens: word ? classifyWordTokens(word) : [], nextIndex: index };
 }
 
+/**
+ * Dispatches the character at `index` to the matching lexical reader.
+ *
+ * @param pgnText - Source PGN text being scanned.
+ * @param index - Current cursor index (strictly less than `pgnText.length`).
+ * @returns Tokens produced at `index` (empty for whitespace or invalid tags) and the next index.
+ */
 function readNextTokens(pgnText: string, index: number): { tokens: Token[]; nextIndex: number } {
   const ch = pgnText[index] ?? '';
 
