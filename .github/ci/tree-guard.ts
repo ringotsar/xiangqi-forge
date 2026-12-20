@@ -22,6 +22,7 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { changedPaths } from './git-paths';
+import { resolveExecutable } from './resolve-executable';
 
 /** Surfaces whose own change invalidates the verdict the guard is about to give. */
 const guardedSurface: readonly RegExp[] = [/^\.github\//, /^bun\.lock$/, /^package\.json$/];
@@ -49,7 +50,7 @@ export function shouldRunHeavy({ sameTree, mergeChangedPaths, forceFull }: Guard
 }
 
 function git(args: readonly string[]): string {
-  return execFileSync('git', [...args], {
+  return execFileSync(resolveExecutable('git'), [...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 32 * 1024 * 1024,

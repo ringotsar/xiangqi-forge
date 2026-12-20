@@ -204,16 +204,21 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     triggerRef.current?.focus();
   };
 
-  const compactSizeClass = showChevronInCompact
-    ? 'w-[62px] h-11 px-3 gap-1.5'
-    : touchTarget
-      ? 'w-11 h-11 p-1.5'
-      : 'w-8 h-8 p-1.5';
+  let compactSizeClass = 'w-8 h-8 p-1.5';
+  if (showChevronInCompact) {
+    compactSizeClass = 'w-[62px] h-11 px-3 gap-1.5';
+  } else if (touchTarget) {
+    compactSizeClass = 'w-11 h-11 p-1.5';
+  }
   let defaultWidth = '';
-  if (compact) {
-    defaultWidth = showChevronInCompact ? '' : touchTarget ? 'w-11' : 'w-8';
-  } else if (!className.includes('w-')) {
+  if (compact && !showChevronInCompact) {
+    defaultWidth = touchTarget ? 'w-11' : 'w-8';
+  } else if (!compact && !className.includes('w-')) {
     defaultWidth = 'w-32';
+  }
+  let openLayerClass = '';
+  if (shouldRender) {
+    openLayerClass = isMobileDrawer ? 'sm:z-[60]' : 'z-[60]';
   }
   const dropdownPositionClass = dropDirection === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5';
   const compactAnchorClass =
@@ -288,9 +293,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
       <div
         ref={containerRef}
-        className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${
-          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
-        }`.trim()}
+        className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${openLayerClass}`.trim()}
       >
         {/* Trigger Button */}
         <button

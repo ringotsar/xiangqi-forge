@@ -1692,22 +1692,27 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toHaveCSS('opacity', '0');
 
-  const iconOffset = () =>
+  const iconState = () =>
     list.evaluate((element) => {
       const triggerRect = element.querySelector('.dropdown-trigger')?.getBoundingClientRect();
-      const iconRect = element.querySelector('svg')?.getBoundingClientRect();
-      if (!triggerRect || !iconRect) throw new Error('Missing dropdown trigger or chevron');
+      const icon = element.querySelector('svg');
+      const iconRect = icon?.getBoundingClientRect();
+      if (!triggerRect || !icon || !iconRect)
+        throw new Error('Missing dropdown trigger or chevron');
       return {
         x: iconRect.x + iconRect.width / 2 - triggerRect.x,
         y: iconRect.y + iconRect.height / 2 - triggerRect.y,
+        transform: getComputedStyle(icon).transform,
       };
     });
-  const closedCenter = await iconOffset();
+  const closed = await iconState();
   await trigger.click();
-  await page.waitForTimeout(100);
-  const turningCenter = await iconOffset();
-  expect(turningCenter.x).toBeCloseTo(closedCenter.x, 1);
-  expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
+  await expect(list).toHaveAttribute('data-open', 'true');
+  // Wait until the CSS rotation transition actually starts or completes before checking pivot stability.
+  await expect.poll(async () => (await iconState()).transform).not.toBe(closed.transform);
+  const turning = await iconState();
+  expect(turning.x).toBeCloseTo(closed.x, 1);
+  expect(turning.y).toBeCloseTo(closed.y, 1);
 
   // While mobile drawer is open, Tab stays inside the drawer and clicking over the covered trigger closes without reopening
   await expect(listbox).toBeFocused();
@@ -1819,7 +1824,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
   await page.locator('#comp-carte [data-card-theme="dark"]').click();
   await page.locator('#couleurs [data-theme="dark"]').click();
-  for (const canvasSelector of [
+  const canvasSelectors = [
     'body',
     '.charter-sidebar .section-index',
     '#reference',
@@ -1830,17 +1835,34 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     '.dark-home-demo',
     '#etats .preview',
     '#comp-bouton .comp-mini-demo',
-  ]) {
-    const stage = page.locator(canvasSelector);
-    await expect(stage).toHaveCSS('background-color', 'rgb(30, 41, 59)');
-    await expect
-      .poll(() =>
-        stage.evaluate((element) =>
-          getComputedStyle(element).getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
-        ),
-      )
-      .toBe('#1e293b');
-  }
+  ];
+  await expect
+    .poll(() =>
+      page.evaluate((selectors) => {
+        return selectors.map((selector) => {
+          const matches = document.querySelectorAll(selector);
+          const element = matches[0];
+          if (matches.length !== 1 || !element) {
+            return { selector, count: matches.length, bg: null, token: null };
+          }
+          const style = getComputedStyle(element);
+          return {
+            selector,
+            count: matches.length,
+            bg: style.backgroundColor,
+            token: style.getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
+          };
+        });
+      }, canvasSelectors),
+    )
+    .toEqual(
+      canvasSelectors.map((selector) => ({
+        selector,
+        count: 1,
+        bg: 'rgb(30, 41, 59)',
+        token: '#1e293b',
+      })),
+    );
   await page.locator('#demo-component-choice .dropdown-trigger').click();
   await expect(choiceMenu).toHaveCSS('opacity', '1');
   await page.locator('#board-lab-board-theme .dropdown-trigger').click();

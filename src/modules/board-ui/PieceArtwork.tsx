@@ -111,6 +111,12 @@ export const PieceArtwork: React.FC<PieceArtworkProps> = ({
 
   const shadowFilterId = `shadow_${piece.id}${isSuspended ? '_suspended' : ''}`;
 
+  let shadow = { dx: 1, dy: 2, stdDeviation: 2, floodOpacity: 0.45 };
+  if (isSuspended) {
+    shadow = { dx: 0, dy: 10, stdDeviation: 6, floodOpacity: 0.65 };
+  } else if (isMoving) {
+    shadow = { dx: 2, dy: 4, stdDeviation: 3.5, floodOpacity: 0.6 };
+  }
   return (
     <>
       <defs>
@@ -122,10 +128,10 @@ export const PieceArtwork: React.FC<PieceArtworkProps> = ({
         </radialGradient>
         <filter id={shadowFilterId} x="-40%" y="-40%" width="180%" height="180%">
           <feDropShadow
-            dx={isSuspended ? 0 : isMoving ? 2 : 1}
-            dy={isSuspended ? 10 : isMoving ? 4 : 2}
-            stdDeviation={isSuspended ? 6 : isMoving ? 3.5 : 2}
-            floodOpacity={isSuspended ? 0.65 : isMoving ? 0.6 : 0.45}
+            dx={shadow.dx}
+            dy={shadow.dy}
+            stdDeviation={shadow.stdDeviation}
+            floodOpacity={shadow.floodOpacity}
             floodColor="#000"
           />
         </filter>

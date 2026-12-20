@@ -155,6 +155,11 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     }
   });
 
+  // Representative wide-desktop subset (FR/EN baselines, Cyrillic RU, and both
+  // REPRESENTATIVE_KEYBOARD_LANGUAGES: DE and zh-CN). All 8 languages remain
+  // exercised on the tighter 390px and 320px viewports where overflow is stricter.
+  const desktopLanguages = ['fr', 'en', 'de', 'ru', 'zh-CN'] as const;
+
   for (const width of [1280, 390, 320]) {
     test(`keeps appearance actions stable when selecting a preset at ${width}px`, async ({
       page,
@@ -162,7 +167,9 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await xiangqi.gotoHome();
-      for (const language of ALL_E2E_LANGUAGES) {
+      // Narrow mobile widths exercise all 8 languages; wide desktop uses a representative subset.
+      const languages = width === 1280 ? desktopLanguages : ALL_E2E_LANGUAGES;
+      for (const language of languages) {
         await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();

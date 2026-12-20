@@ -17,6 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cachedProcessIdentity } from '../../scripts/dev/process-identity-cache.mjs';
+import { resolveExecutable, windowsSystemExecutable } from '../../.github/ci/resolve-executable';
 import { afterEach, describe, expect, it } from 'bun:test';
 
 const root = process.cwd();
@@ -37,7 +38,9 @@ afterEach(() => {
   for (const pid of spawnedPids.splice(0)) {
     try {
       if (process.platform === 'win32') {
-        execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+        execFileSync(windowsSystemExecutable('taskkill.exe'), ['/PID', String(pid), '/T', '/F'], {
+          stdio: 'ignore',
+        });
       } else {
         try {
           process.kill(-pid, 'SIGKILL');
@@ -70,7 +73,8 @@ function systemdFixture() {
     XDG_CONFIG_HOME: config,
     TEST_LOG: log,
   };
-  const run = (action: string) => execFileSync('bun', [script, action], { env, encoding: 'utf8' });
+  const run = (action: string) =>
+    execFileSync(process.execPath, [script, action], { env, encoding: 'utf8' });
   return { config, env, log, run };
 }
 
@@ -85,7 +89,8 @@ function portableFixture() {
     XIANGQI_DEV_SERVICE_BACKEND: 'detached',
     XIANGQI_DEV_SERVICE_ARGS: JSON.stringify(['-e', 'setInterval(() => {}, 1000)']),
   };
-  const run = (action: string) => execFileSync('bun', [script, action], { env, encoding: 'utf8' });
+  const run = (action: string) =>
+    execFileSync(process.execPath, [script, action], { env, encoding: 'utf8' });
   return { stateDir, env, run };
 }
 
@@ -297,14 +302,14 @@ describe('development service', () => {
         XDG_CONFIG_HOME: path.join(directory, 'config'),
       };
       delete env.XIANGQI_DEV_SERVICE_BACKEND;
-      const bun = execFileSync('which', ['bun'], { encoding: 'utf8' }).trim();
+      const bun = resolveExecutable('bun');
       execFileSync(bun, [script, 'install'], { env });
       expect(existsSync(path.join(directory, 'config', 'xiangqi-forge', 'dev-service'))).toBe(true);
     });
 
     it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
       const { config, env, run } = systemdFixture();
-      const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      const missing = spawnSync(process.execPath, [script, 'start'], { env, encoding: 'utf8' });
       expect(missing.status).not.toBe(0);
       expect(missing.stderr).toContain('Service is not installed');
 
@@ -313,7 +318,7 @@ describe('development service', () => {
       const unitPath = path.join(unitDirectory, readdirSync(unitDirectory)[0]);
       writeFileSync(unitPath, 'Unmanaged service\n');
       for (const action of ['install', 'start', 'remove']) {
-        const result = spawnSync('bun', [script, action], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [script, action], { env, encoding: 'utf8' });
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('unmanaged service');
         expect(readFileSync(unitPath, 'utf8')).toBe('Unmanaged service\n');
@@ -359,7 +364,7 @@ describe('development service', () => {
         const manifestFile = readdirSync(stateDir)[0];
         const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
         writeFileSync(pidPath, format === 'legacy PID' ? String(process.pid) : '{not-json');
-        const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('Cannot verify legacy or invalid PID file');
         expect(existsSync(pidPath)).toBe(true);
@@ -371,13 +376,16 @@ describe('development service', () => {
       const { stateDir, env, run } = portableFixture();
       run('install');
       env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify({ invalid: true });
-      const invalidArgs = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      const invalidArgs = spawnSync(process.execPath, [script, 'start'], { env, encoding: 'utf8' });
       expect(invalidArgs.status).not.toBe(0);
       expect(invalidArgs.stderr).toContain('must be a JSON array of strings');
       expect(readdirSync(stateDir)).toHaveLength(1);
 
       env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify(['-e', 'process.exit(1)']);
-      const immediateExit = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      const immediateExit = spawnSync(process.execPath, [script, 'start'], {
+        env,
+        encoding: 'utf8',
+      });
       expect(immediateExit.status).not.toBe(0);
       expect(immediateExit.stderr).toMatch(
         /exited immediately|Cannot verify the started process identity/,
@@ -389,7 +397,7 @@ describe('development service', () => {
       const { env, run } = portableFixture();
       run('install');
       for (const value of ['0', '-5', 'abc']) {
-        const result = spawnSync('bun', [script, 'start'], {
+        const result = spawnSync(process.execPath, [script, 'start'], {
           env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: value },
           encoding: 'utf8',
         });
@@ -418,7 +426,7 @@ describe('development service', () => {
       run('install');
       const launch = () =>
         new Promise<{ code: number | null; output: string }>((resolve, reject) => {
-          const child = spawn('bun', [script, 'start'], { env });
+          const child = spawn(process.execPath, [script, 'start'], { env });
           let output = '';
           child.stdout.on('data', (data) => {
             output += data;
@@ -449,7 +457,7 @@ describe('development service', () => {
         code: number | null;
         output: string;
       }>((resolve, reject) => {
-        const child = spawn('bun', [script, 'start'], { env });
+        const child = spawn(process.execPath, [script, 'start'], { env });
         let output = '';
         child.stdout.on('data', (data) => {
           output += data;
@@ -489,7 +497,7 @@ describe('development service', () => {
           const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
           const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
           const watcher = await startLockWatcher(lockDir);
-          const command = spawn('bun', [script, 'start'], { env });
+          const command = spawn(process.execPath, [script, 'start'], { env });
           let output = '';
           command.stdout.on('data', (data) => {
             output += data;
@@ -544,7 +552,7 @@ describe('development service', () => {
 
       const launch = () =>
         new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
-          const child = spawn('bun', [script, 'start'], {
+          const child = spawn(process.execPath, [script, 'start'], {
             env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '350' },
           });
           let stderr = '';
@@ -583,7 +591,7 @@ describe('development service', () => {
 
       const launch = () =>
         new Promise<{ code: number | null; output: string }>((resolve, reject) => {
-          const child = spawn('bun', [script, 'start'], { env });
+          const child = spawn(process.execPath, [script, 'start'], { env });
           let output = '';
           child.stdout.on('data', (data) => {
             output += data;
@@ -651,7 +659,11 @@ describe('development service', () => {
           owner.on('close', () => resolve());
         });
 
-        execFileSync('taskkill', ['/PID', String(owner.pid), '/T', '/F'], { stdio: 'ignore' });
+        execFileSync(
+          windowsSystemExecutable('taskkill.exe'),
+          ['/PID', String(owner.pid), '/T', '/F'],
+          { stdio: 'ignore' },
+        );
         await ownerClosed;
 
         const output = run('start');
@@ -704,7 +716,7 @@ describe('development service', () => {
 
       // Fresh record: the live PID cannot be told apart from a reused one, so the
       // lock survives until the grace period expires instead of forever.
-      const fresh = spawnSync('bun', [script, 'start'], {
+      const fresh = spawnSync(process.execPath, [script, 'start'], {
         env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '400' },
         encoding: 'utf8',
       });
@@ -754,7 +766,7 @@ describe('development service', () => {
       const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
       mkdirSync(lockDir);
 
-      const result = spawnSync('bun', [script, 'start'], {
+      const result = spawnSync(process.execPath, [script, 'start'], {
         env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '300' },
         encoding: 'utf8',
       });
@@ -784,7 +796,7 @@ describe('development service', () => {
       );
       utimesSync(controlLockDir, past, past);
 
-      const result = spawnSync('bun', [script, 'start'], {
+      const result = spawnSync(process.execPath, [script, 'start'], {
         env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '400' },
         encoding: 'utf8',
       });
@@ -822,7 +834,7 @@ describe('development service', () => {
         }),
       );
 
-      const result = spawnSync('bun', [script, 'start'], {
+      const result = spawnSync(process.execPath, [script, 'start'], {
         env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '600' },
         encoding: 'utf8',
       });
@@ -867,17 +879,21 @@ childProcess.execFileSync = function (file, args, ...rest) {
 syncBuiltinESMExports();
 `,
         );
-        const result = spawnSync('node', ['--require', identityLookupShim, script, 'start'], {
-          env: {
-            ...env,
-            XIANGQI_DEV_SERVICE_IDENTITY_READY_FILE: readyFile,
-            XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
-              '-e',
-              `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
-            ]),
+        const result = spawnSync(
+          resolveExecutable('node'),
+          ['--require', identityLookupShim, script, 'start'],
+          {
+            env: {
+              ...env,
+              XIANGQI_DEV_SERVICE_IDENTITY_READY_FILE: readyFile,
+              XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
+                '-e',
+                `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
+              ]),
+            },
+            encoding: 'utf8',
           },
-          encoding: 'utf8',
-        });
+        );
         if (existsSync(readyFile)) {
           const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
           spawnedPids.push(launchedPid);
@@ -939,7 +955,7 @@ syncBuiltinESMExports();
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
       const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
       writeFileSync(pidPath, JSON.stringify({ pid: child.pid, identity: `${boot}:${fields[19]}` }));
-      const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+      const result = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
       expect(result.status).not.toBe(0);
       expect(existsSync(pidPath)).toBe(true);
       expect(existsSync(path.join(stateDir, manifestFile))).toBe(true);
@@ -947,10 +963,13 @@ syncBuiltinESMExports();
 
     it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
       const { stateDir, env, run } = portableFixture();
-      const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      const missing = spawnSync(process.execPath, [script, 'start'], { env, encoding: 'utf8' });
       expect(missing.status).not.toBe(0);
       expect(missing.stderr).toContain('Service is not installed');
-      const missingRemove = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+      const missingRemove = spawnSync(process.execPath, [script, 'remove'], {
+        env,
+        encoding: 'utf8',
+      });
       expect(missingRemove.status).not.toBe(0);
       expect(missingRemove.stderr).toContain('Service is not installed');
 
@@ -959,7 +978,7 @@ syncBuiltinESMExports();
       const manifestPath = path.join(stateDir, manifestFile);
       writeFileSync(manifestPath, 'Unmanaged service\n');
       for (const action of ['install', 'start', 'remove']) {
-        const result = spawnSync('bun', [script, action], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [script, action], { env, encoding: 'utf8' });
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('unmanaged service');
         expect(readFileSync(manifestPath, 'utf8')).toBe('Unmanaged service\n');

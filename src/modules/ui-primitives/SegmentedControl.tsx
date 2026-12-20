@@ -208,7 +208,7 @@ export function SegmentedControl<T extends string = string>({
             className="ui-segmented-btn"
           >
             {option.icon}
-            {shape === 'pill' ? (option.icon ? null : option.label) : option.label}
+            {shape === 'pill' && option.icon ? null : option.label}
           </button>
         );
 

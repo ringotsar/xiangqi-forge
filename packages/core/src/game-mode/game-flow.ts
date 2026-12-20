@@ -131,15 +131,21 @@ export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): G
   const decisive = (
     reason: 'checkmate' | 'stalemate',
     terminationCode: 'checkmate' | 'stalemate',
-  ): GameResult => ({
-    winner: versusBot ? (author === 'bot' ? 'bot' : 'human') : mover,
-    reason,
-    // A person only moves the pieces of their own colour against the bot.
-    resultScore: scoreForWinner(versusBot && author === 'human' ? humanColor : mover),
-    terminationCode,
-    totalPlies,
-    date,
-  });
+  ): GameResult => {
+    let winner: GameResult['winner'] = mover;
+    if (versusBot) {
+      winner = author === 'bot' ? 'bot' : 'human';
+    }
+    return {
+      winner,
+      reason,
+      // A person only moves the pieces of their own colour against the bot.
+      resultScore: scoreForWinner(versusBot && author === 'human' ? humanColor : mover),
+      terminationCode,
+      totalPlies,
+      date,
+    };
+  };
 
   if (position.isCheckmate()) {
     return decisive('checkmate', 'checkmate');

@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { TAIL_LINES, buildSummary, readLogs, tail } from '../../.github/ci/failure-summary';
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
 
+const bashBin = (): string => resolveExecutable('bash');
 const LOG_RUN_SCRIPT = resolve(process.cwd(), '.github/ci/log-run.sh');
 
 describe('failure summary', () => {
@@ -77,9 +79,9 @@ describe('failure summary', () => {
     });
 
     it('validates shell syntax and rejects missing arguments with exit code 2', () => {
-      execFileSync('bash', ['-n', LOG_RUN_SCRIPT]);
-      const noArgs = spawnSync('bash', [LOG_RUN_SCRIPT], { cwd: directory, encoding: 'utf8' });
-      const quietOnly = spawnSync('bash', [LOG_RUN_SCRIPT, '--quiet', 'lint'], {
+      execFileSync(bashBin(), ['-n', LOG_RUN_SCRIPT]);
+      const noArgs = spawnSync(bashBin(), [LOG_RUN_SCRIPT], { cwd: directory, encoding: 'utf8' });
+      const quietOnly = spawnSync(bashBin(), [LOG_RUN_SCRIPT, '--quiet', 'lint'], {
         cwd: directory,
         encoding: 'utf8',
       });
@@ -90,7 +92,7 @@ describe('failure summary', () => {
 
     it('streams sequential output and omits passing commands from .ci-logs/*.log', () => {
       const pass = spawnSync(
-        'bash',
+        bashBin(),
         [LOG_RUN_SCRIPT, 'format', 'printf', 'All matched files use Prettier code style!\n'],
         { cwd: directory, encoding: 'utf8' },
       );
@@ -100,8 +102,8 @@ describe('failure summary', () => {
       expect(readLogs(join(directory, '.ci-logs'))).toEqual([]);
 
       const fail = spawnSync(
-        'bash',
-        [LOG_RUN_SCRIPT, 'typecheck', 'bash', '-c', 'echo "error TS2322" >&2; exit 3'],
+        bashBin(),
+        [LOG_RUN_SCRIPT, 'typecheck', bashBin(), '-c', 'echo "error TS2322" >&2; exit 3'],
         { cwd: directory, encoding: 'utf8' },
       );
       expect(fail.status).toBe(3);
@@ -114,9 +116,13 @@ describe('failure summary', () => {
     it('buffers concurrent --quiet checks without interleaving and records only failures in .log', async () => {
       const runQuiet = (name: string, script: string): Promise<number | null> =>
         new Promise((resolveExit, reject) => {
-          const child = spawn('bash', [LOG_RUN_SCRIPT, '--quiet', name, 'bash', '-c', script], {
-            cwd: directory,
-          });
+          const child = spawn(
+            bashBin(),
+            [LOG_RUN_SCRIPT, '--quiet', name, bashBin(), '-c', script],
+            {
+              cwd: directory,
+            },
+          );
           child.on('error', reject);
           child.on('close', (code) => resolveExit(code));
         });

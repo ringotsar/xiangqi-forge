@@ -690,7 +690,13 @@ async function withPortableLock(operation) {
     const handler = () => {
       // Finish the action's state/tracking writes and lock cleanup before exiting.
       terminationSignal = signal;
-      process.exitCode = signal === 'SIGINT' ? 130 : signal === 'SIGHUP' ? 129 : 143;
+      if (signal === 'SIGINT') {
+        process.exitCode = 130;
+      } else if (signal === 'SIGHUP') {
+        process.exitCode = 129;
+      } else {
+        process.exitCode = 143;
+      }
     };
     process.on(signal, handler);
     return [signal, handler];

@@ -10,12 +10,15 @@ import {
   runCodeScope,
 } from '../../.github/ci/code-scope';
 import { changedPaths, isZeroSha } from '../../.github/ci/git-paths';
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
+
+const gitBin = (): string => resolveExecutable('git');
 
 let templateRepo: string;
 let templateBase: string;
 
 function gitIn(cwd: string, ...args: string[]): string {
-  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  return execFileSync(gitBin(), args, { cwd, encoding: 'utf8' }).trim();
 }
 
 beforeAll(() => {
