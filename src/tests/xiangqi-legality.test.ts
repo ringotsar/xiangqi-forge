@@ -8,6 +8,7 @@ import * as xiangqiCoreBarrel from '@xiangqi-forge/core/xiangqi-core';
 import {
   XiangqiGame,
   createEmptyBoard,
+  generateLegalMoves,
   getPseudoLegalMoves,
   isFlyingGeneral,
   isInsideBoard,
@@ -15,6 +16,7 @@ import {
   isMoveLegal,
   parseFen,
   type Piece,
+  type Position,
 } from '@xiangqi-forge/core/xiangqi-core';
 import { setBoardPiece } from '../../packages/core/src/xiangqi-core/board';
 
@@ -157,8 +159,9 @@ describe('Xiangqi Legality & Rules Engine', () => {
     expect(isInsideBoard(0, 10)).toBe(false);
   });
 
-  it('should keep setBoardPiece internal and handle valid and malformed writes', () => {
+  it('should keep setBoardPiece and toBoardPosition internal and handle valid and malformed writes', () => {
     expect(Object.hasOwn(xiangqiCoreBarrel, 'setBoardPiece')).toBe(false);
+    expect(Object.hasOwn(xiangqiCoreBarrel, 'toBoardPosition')).toBe(false);
 
     const board = createEmptyBoard();
     const piece: Piece = { id: 'r-test', type: 'r', color: 'red' };
@@ -217,11 +220,25 @@ describe('Xiangqi Legality & Rules Engine', () => {
     expect(Reflect.apply(getPseudoLegalMoves, undefined, [board, constructorPos])).toEqual([]);
 
     expect(isMoveLegal(board, { col: -1, row: 0 }, validPos, 'red')).toBe(false);
+    expect(isMoveLegal(board, validPos, { col: 0, row: 1.5 }, 'red')).toBe(false);
     expect(Reflect.apply(isMoveLegal, undefined, [board, protoPos, validPos, 'red'])).toBe(false);
     expect(Reflect.apply(isMoveLegal, undefined, [board, validPos, constructorPos, 'red'])).toBe(
       false,
     );
     expect(Reflect.apply(isMoveLegal, undefined, [board, null, validPos, 'red'])).toBe(false);
+    expect(Reflect.apply(isMoveLegal, undefined, [board, validPos, null, 'red'])).toBe(false);
+
+    const malformedBoard: unknown[] = ['not-an-array'];
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [null, validPos])).toEqual([]);
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [undefined, validPos])).toEqual([]);
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [malformedBoard, validPos])).toEqual([]);
+    expect(Reflect.apply(isMoveLegal, undefined, [null, validPos, validPos, 'red'])).toBe(false);
+    expect(Reflect.apply(isMoveLegal, undefined, [malformedBoard, validPos, validPos, 'red'])).toBe(
+      false,
+    );
+    expect(Reflect.apply(generateLegalMoves, undefined, [null, 'red'])).toEqual([]);
+    expect(Reflect.apply(generateLegalMoves, undefined, [undefined, 'red'])).toEqual([]);
+    expect(Reflect.apply(generateLegalMoves, undefined, [malformedBoard, 'red'])).toEqual([]);
 
     expect(game.makeMove(validPos, { col: 1.5, row: 0 })).toBeNull();
     expect(Reflect.apply(game.makeMove, game, [protoPos, validPos])).toBeNull();
@@ -230,5 +247,59 @@ describe('Xiangqi Legality & Rules Engine', () => {
 
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(Array.prototype, 'polluted')).toBe(false);
+  });
+
+  it('should read Position coordinate getters only once across rules and makeMove', () => {
+    const createOneShotPosition = (col: number, row: number) => {
+      let colReads = 0;
+      let rowReads = 0;
+      const position: Position = {
+        get col(): number {
+          colReads++;
+          if (colReads > 1) {
+            throw new Error('col getter read more than once');
+          }
+          return col;
+        },
+        get row(): number {
+          rowReads++;
+          if (rowReads > 1) {
+            throw new Error('row getter read more than once');
+          }
+          return row;
+        },
+      };
+      return {
+        position,
+        counts: () => ({ colReads, rowReads }),
+      };
+    };
+
+    const game = new XiangqiGame();
+    const board = game.getBoard();
+
+    const pseudoFrom = createOneShotPosition(1, 0);
+    expect(getPseudoLegalMoves(board, pseudoFrom.position)).toEqual([
+      { col: 2, row: 2 },
+      { col: 0, row: 2 },
+    ]);
+    expect(pseudoFrom.counts()).toEqual({ colReads: 1, rowReads: 1 });
+
+    const legalFrom = createOneShotPosition(1, 0);
+    const legalTo = createOneShotPosition(2, 2);
+    expect(isMoveLegal(board, legalFrom.position, legalTo.position, 'red')).toBe(true);
+    expect(legalFrom.counts()).toEqual({ colReads: 1, rowReads: 1 });
+    expect(legalTo.counts()).toEqual({ colReads: 1, rowReads: 1 });
+
+    const moveFrom = createOneShotPosition(1, 0);
+    const moveTo = createOneShotPosition(2, 2);
+    const move = game.makeMove(moveFrom.position, moveTo.position);
+    expect(move).not.toBeNull();
+    expect(moveFrom.counts()).toEqual({ colReads: 1, rowReads: 1 });
+    expect(moveTo.counts()).toEqual({ colReads: 1, rowReads: 1 });
+    expect(move?.from).toEqual({ col: 1, row: 0 });
+    expect(move?.to).toEqual({ col: 2, row: 2 });
+    expect(Object.getOwnPropertyDescriptor(move?.from, 'col')?.get).toBeUndefined();
+    expect(Object.getOwnPropertyDescriptor(move?.to, 'row')?.get).toBeUndefined();
   });
 });

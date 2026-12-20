@@ -9,7 +9,14 @@
  */
 import { Piece, PieceColor, Position } from './types';
 import { BOARD_COLS, BOARD_ROWS } from './constants';
-import { cloneBoard, findKing, isInPalace, isInsideBoard, setBoardPiece } from './board';
+import {
+  cloneBoard,
+  findKing,
+  isInPalace,
+  isInsideBoard,
+  setBoardPiece,
+  toBoardPosition,
+} from './board';
 
 /**
  * Reports whether the generals face one another on an unobstructed file.
@@ -46,12 +53,16 @@ export function isFlyingGeneral(board: (Piece | null)[][]): boolean {
  * @returns Candidate destination squares; an empty list is returned for an empty source.
  */
 export function getPseudoLegalMoves(board: (Piece | null)[][], from: Position): Position[] {
-  if (!from || typeof from !== 'object' || !isInsideBoard(from.col, from.row)) return [];
-  const piece = board[from.row]?.[from.col];
+  if (!Array.isArray(board)) return [];
+  const fromPos = toBoardPosition(from);
+  if (!fromPos) return [];
+  const sourceRow = board[fromPos.row];
+  if (!Array.isArray(sourceRow)) return [];
+  const piece = sourceRow[fromPos.col];
   if (!piece) return [];
 
   const moves: Position[] = [];
-  const { col, row } = from;
+  const { col, row } = fromPos;
   const color = piece.color;
   const isRed = color === 'red';
 
@@ -294,26 +305,24 @@ export function isMoveLegal(
   to: Position,
   turn: PieceColor,
 ): boolean {
-  if (
-    !from ||
-    typeof from !== 'object' ||
-    !to ||
-    typeof to !== 'object' ||
-    !isInsideBoard(from.col, from.row) ||
-    !isInsideBoard(to.col, to.row)
-  ) {
+  if (!Array.isArray(board) || !board.every(Array.isArray)) {
     return false;
   }
-  const piece = board[from.row]?.[from.col];
+  const fromPos = toBoardPosition(from);
+  const toPos = toBoardPosition(to);
+  if (!fromPos || !toPos) {
+    return false;
+  }
+  const piece = board[fromPos.row]?.[fromPos.col];
   if (!piece || piece.color !== turn) return false;
 
-  const pseudoMoves = getPseudoLegalMoves(board, from);
-  const isPseudoValid = pseudoMoves.some((m) => m.col === to.col && m.row === to.row);
+  const pseudoMoves = getPseudoLegalMoves(board, fromPos);
+  const isPseudoValid = pseudoMoves.some((m) => m.col === toPos.col && m.row === toPos.row);
   if (!isPseudoValid) return false;
 
   // Make move on clone
   const nextBoard = cloneBoard(board);
-  if (!setBoardPiece(nextBoard, to, piece) || !setBoardPiece(nextBoard, from, null)) {
+  if (!setBoardPiece(nextBoard, toPos, piece) || !setBoardPiece(nextBoard, fromPos, null)) {
     return false;
   }
 
@@ -337,6 +346,7 @@ export function generateLegalMoves(
   board: (Piece | null)[][],
   turn: PieceColor,
 ): { from: Position; to: Position }[] {
+  if (!Array.isArray(board) || !board.every(Array.isArray)) return [];
   const legalMoves: { from: Position; to: Position }[] = [];
 
   for (let r = 0; r < BOARD_ROWS; r++) {

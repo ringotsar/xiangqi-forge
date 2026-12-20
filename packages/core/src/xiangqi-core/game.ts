@@ -14,7 +14,7 @@ import {
   RULE_60_MOVES_CLAIMABLE_PLIES,
   RULE_60_MOVES_MANDATORY_PLIES,
 } from './constants';
-import { boardToFen, cloneBoard, parseFen, setBoardPiece } from './board';
+import { boardToFen, cloneBoard, parseFen, setBoardPiece, toBoardPosition } from './board';
 import {
   formatChineseNotation,
   formatUciMove,
@@ -212,26 +212,30 @@ export class XiangqiGame {
    * const move = game.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
    */
   public makeMove(from: Position, to: Position): Move | null {
-    if (!isMoveLegal(this.board, from, to, this.turn)) {
+    const fromPos = toBoardPosition(from);
+    const toPos = toBoardPosition(to);
+    if (!fromPos || !toPos || !isMoveLegal(this.board, fromPos, toPos, this.turn)) {
       return null;
     }
 
-    const movingPiece = this.board[from.row]?.[from.col];
+    const movingPiece = this.board[fromPos.row]?.[fromPos.col];
     if (!movingPiece) return null;
 
-    const captured = this.board[to.row]?.[to.col] ?? undefined;
+    const captured = this.board[toPos.row]?.[toPos.col] ?? undefined;
 
     // Notation formatting BEFORE updating board
-    const wxf = formatWxfNotation(from, to, movingPiece, this.board);
-    const chinese = formatChineseNotation(from, to, movingPiece, this.board);
-    const uci = formatUciMove(from, to);
+    const wxf = formatWxfNotation(fromPos, toPos, movingPiece, this.board);
+    const chinese = formatChineseNotation(fromPos, toPos, movingPiece, this.board);
+    const uci = formatUciMove(fromPos, toPos);
 
-    // Apply move atomically
-    if (!setBoardPiece(this.board, to, movingPiece)) {
+    // Verify both rows exist before mutating so a move cannot drop the piece
+    if (!Array.isArray(this.board[toPos.row]) || !Array.isArray(this.board[fromPos.row])) {
       return null;
     }
-    if (!setBoardPiece(this.board, from, null)) {
-      setBoardPiece(this.board, to, captured ?? null);
+    if (
+      !setBoardPiece(this.board, toPos, movingPiece) ||
+      !setBoardPiece(this.board, fromPos, null)
+    ) {
       return null;
     }
 
@@ -253,8 +257,8 @@ export class XiangqiGame {
     const fenAfter = this.getFen();
 
     const move: Move = {
-      from,
-      to,
+      from: fromPos,
+      to: toPos,
       piece: movingPiece,
       captured,
       uci,

@@ -62,6 +62,25 @@ export function isInsideBoard(col: number, row: number): boolean {
 }
 
 /**
+ * Captures a plain `{ col, row }` snapshot when `pos` holds valid integer
+ * board coordinates, preventing repeated property reads on untrusted inputs.
+ *
+ * @internal
+ * @param pos Candidate square coordinates.
+ * @returns A fresh plain coordinate object, or `null` when `pos` is invalid.
+ */
+export function toBoardPosition(pos: Position): Position | null {
+  if (!pos || typeof pos !== 'object') {
+    return null;
+  }
+  const { col, row } = pos;
+  if (!isInsideBoard(col, row)) {
+    return null;
+  }
+  return { col, row };
+}
+
+/**
  * Writes a piece onto the board when `pos` refers to valid integer coordinates
  * inside board bounds and the target row is an array.
  *
