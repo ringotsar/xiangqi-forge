@@ -246,7 +246,8 @@ function classifyWordTokens(word: string): Token[] {
  *
  * @param pgnText - Source PGN text being scanned.
  * @param start - Index where word scanning begins.
- * @returns Zero, one, or two classified tokens and the cursor index where scanning stopped.
+ * @returns Zero, one, or two classified tokens and the next cursor index (after the word,
+ * or `start + 1` when skipping an unhandled stray delimiter such as `]` or `}`).
  */
 function readWordTokens(pgnText: string, start: number): { tokens: Token[]; nextIndex: number } {
   let word = '';
@@ -311,7 +312,8 @@ function readNextTokens(pgnText: string, index: number): { tokens: Token[]; next
  *
  * @param pgnText - Raw PGN content to scan from start to end.
  * @returns Tokens in source order. Never throws on malformed input; truncated or
- * invalid tag pairs are skipped so tokenization can continue on the next line.
+ * invalid tag pairs and stray closing delimiters (`]`, `}`) are skipped so tokenization
+ * can continue.
  *
  * @remarks
  * Runs in linear time with respect to `pgnText.length`: tag matching uses disjoint

@@ -186,15 +186,22 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.mainLine).toHaveLength(1);
   });
 
+  it.each(['}', ']'])('produces no tokens for a lone stray closing delimiter: %s', (pgn) => {
+    expect(tokenizePgn(pgn)).toEqual([]);
+    const result = parsePgn(pgn);
+    expect(result.mainLine).toHaveLength(0);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
   it.each([
     ['1. C2.5 } H2+3', ['C2.5', 'H2+3']],
     ['1. C2.5 ] H2+3', ['C2.5', 'H2+3']],
     ['1. h2e2 }', ['h2e2']],
-    ['}', []],
-    [']', []],
     ['1. C2.5}]H8+7', ['C2.5', 'H8+7']],
   ] as const)('skips a stray closing delimiter instead of hanging: %s', (pgn, expectedMoves) => {
     const tokens = tokenizePgn(pgn);
+    expect(tokens.every((t) => t.type === 'moveNumber' || t.type === 'move')).toBe(true);
     expect(tokens.every((t) => !t.value.includes('}') && !t.value.includes(']'))).toBe(true);
     expect(tokens.filter((t) => t.type === 'move').map((t) => t.value)).toEqual([...expectedMoves]);
 
@@ -209,5 +216,30 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.mainLine.map((node) => node.rawMove)).toEqual(['C2.5', 'H8+7', 'H2+3']);
     expect(result.errors).toHaveLength(0);
     expect(result.warnings).toHaveLength(0);
+  });
+
+  it('skips an extra closing delimiter right after a valid comment or tag', () => {
+    const commentTokens = tokenizePgn('{note}} 1. C2.5');
+    expect(commentTokens).toEqual([
+      { type: 'comment', value: 'note' },
+      { type: 'moveNumber', value: '1.' },
+      { type: 'move', value: 'C2.5' },
+    ]);
+    const commentResult = parsePgn('{note}} 1. C2.5');
+    expect(commentResult.mainLine.map((node) => node.rawMove)).toEqual(['C2.5']);
+    expect(commentResult.errors).toHaveLength(0);
+    expect(commentResult.warnings).toHaveLength(0);
+
+    const tagTokens = tokenizePgn('[Red "Alice"]] 1. C2.5');
+    expect(tagTokens).toEqual([
+      { type: 'tag', value: 'Red "Alice"', tagName: 'Red', tagValue: 'Alice' },
+      { type: 'moveNumber', value: '1.' },
+      { type: 'move', value: 'C2.5' },
+    ]);
+    const tagResult = parsePgn('[Red "Alice"]] 1. C2.5');
+    expect(tagResult.headers.Red).toBe('Alice');
+    expect(tagResult.mainLine.map((node) => node.rawMove)).toEqual(['C2.5']);
+    expect(tagResult.errors).toHaveLength(0);
+    expect(tagResult.warnings).toHaveLength(0);
   });
 });
