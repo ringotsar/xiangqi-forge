@@ -729,8 +729,9 @@ jobs:
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
     # Pinned to macOS 26 (Apple Silicon) for native WebKit parity and speed; kept
     # explicit (not `macos-latest`) so a runner rotation cannot mismatch the cache.
+    # Capped at 5 min (measured ~1m05s even on cache miss) to limit macOS billing on stalls.
     runs-on: macos-26
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

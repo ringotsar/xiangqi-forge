@@ -151,8 +151,8 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 * Captures d'écran uniquement en cas d'échec en CI.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
-### E. Jobs `e2e-mobile-chrome` et `e2e-mobile-safari` (Tests Navigateur Mobile — timeout: 8–9 min)
-Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` les exclut (`run-e2e-mobile-chrome` / `run-e2e-mobile-safari` à `false`). Valident les résolutions mobiles sur **deux runners indépendants** : `mobile-chrome` (Chromium sur `ubuntu-26.04`) et `mobile-safari` (WebKit natif sur **`macos-26`**, ~1 min au lieu de ~5 min sous Linux).
+### E. Jobs `e2e-mobile-chrome` et `e2e-mobile-safari` (Tests Navigateur Mobile — timeout: 9 min et 5 min)
+Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` les exclut (`run-e2e-mobile-chrome` / `run-e2e-mobile-safari` à `false`). Valident les résolutions mobiles sur **deux runners indépendants** : `mobile-chrome` (Chromium sur `ubuntu-26.04`) et `mobile-safari` (WebKit natif sur **`macos-26`**, ~1 min au lieu de ~5 min sous Linux ; **timeout ramené à 5 min** pour limiter la facture macOS — multiplicateur **×10** sur dépôt privé, gratuit sur dépôt public).
 * **Téléchargement du bundle testé (`actions/download-artifact`)** : même artefact que les legs desktop, servi par `vite preview`, sans recompilation.
 * **Caches différenciés selon l'OS** :
   * Sur `ubuntu-26.04` (`e2e-mobile-chrome`), `Restore Playwright chromium from cache` couvre `~/.cache/ms-playwright` avec la clé `${{ runner.os }}-ubuntu-26.04-playwright-chromium-<version>`, et `Restore apt archives` couvre les paquets Debian (`prefix: chromium`) avec un plafond de **6 min** sur `[browser cache hit]`.
@@ -252,7 +252,8 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 | **Gemini CLI (revue manuelle)** | `~/.npm` | `${{ runner.os }}-gemini-cli-npm-<version npm résolue>`, sans repli |
 | **Outils CI externes** (`osv-scanner`, `actionlint`) | `~/.cache/ci-tools` | `${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12` (`ci.yml`) et `${{ runner.os }}-ci-tools-osv-v2.7.1` (`security-audit.yml`), avec contrôle `sha256sum --check` à chaque exécution |
 | **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<version>` |
-| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<browser>-<version>` |
+| **Playwright mobile** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-chromium-<version>` |
+| **Playwright mobile** (WebKit, `macos-26`) | `~/Library/Caches/ms-playwright` | `${{ runner.os }}-macos-26-${{ runner.arch }}-playwright-webkit-<version>` |
 | **Playwright validation visuelle** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-chromium-webkit-<version>` |
 | **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-26.04-apt-v2-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
 
@@ -303,22 +304,24 @@ vingtaine d'exécutions par jour qui retéléchargeaient les mêmes 32,1 Mo.
 l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis
 refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et
 `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer
-l'image imposée à `runs-on:` impose donc de changer aussi les six clés — c'est le prix d'un cache
-partagé entre versions d'OS.
+l'image imposée à `runs-on:` impose donc de changer aussi les clés de cache associées — c'est le
+prix d'un cache partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les huit workflows et dans l'action composite — 28 occurrences, soit 22 `runs-on:`,
-5 clés de cache Playwright et 1 clé de cache `apt` — et
-`src/tests/workflow-runner-image.test.ts` échoue dès que deux fichiers, ou un fichier et les clés de
-cache, ne disent plus la même image. Le test lit aussi `.github/actions/**`, sans quoi la clé `apt`
-serait le seul littéral capable de dériver en silence. Le test affiche alors la valeur trouvée fichier par fichier.
+clair dans les huit workflows et dans l'action composite — 27 occurrences, soit 21 `runs-on:`
+(20 Ubuntu et 1 `macos-26` pour `e2e-mobile-safari`), 5 clés de cache Linux (4 Playwright + 1 `apt`)
+et 1 clé de cache Playwright macOS — et `src/tests/workflow-runner-image.test.ts` échoue dès que
+deux fichiers, ou un fichier et les clés de cache, ne disent plus la même image. Le test lit aussi
+`.github/actions/**`, sans quoi la clé `apt` serait le seul littéral capable de dériver en silence.
+Le test affiche alors la valeur trouvée fichier par fichier.
 
 C'est ce que demandait la consigne « un changement d'image doit être une seule modification », sans
 en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,
 où ni revue, ni `git log`, ni un clone ne le montrent ; un workflow réutilisable aurait imposé de
 réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
-changement d'image reste 25 remplacements, **mais un oubli devient impossible** — la CI refuse le
-run avant qu'un navigateur incompatible n'arrive sur le runner.
+changement d'image Ubuntu reste 25 remplacements (et `macos-26` 2 remplacements : `runs-on` + clé de
+cache), **mais un oubli devient impossible** — la CI refuse le run avant qu'un navigateur incompatible
+n'arrive sur le runner.
 
 Il n'y a pas de cache de tests partagé entre runs, et plus aucun artefact de couverture n'est publié :
 le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).

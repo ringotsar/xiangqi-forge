@@ -79,7 +79,7 @@ test.describe('Mobile layout', () => {
   });
 
   test(
-    'has no horizontal overflow at 320, 360, 375, 390 and 430 px',
+    'has no horizontal overflow across portrait widths (bounds only on WebKit)',
     { tag: '@webkit' },
     async ({ page }, testInfo) => {
       await xiangqi.goto();

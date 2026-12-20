@@ -100,17 +100,28 @@ function jobRunnerImage(content: string, jobId: string): string | null {
   return null;
 }
 
-/** macOS Playwright cache keys (`${{ runner.os }}-macos-<ver>-${{ runner.arch }}-playwright-…`). */
-function macosCacheKeys(content: string): string[] {
+/** Raw macOS Playwright cache keys (any key containing `macos-` and `playwright-`). */
+function macosCacheKeyLines(content: string): string[] {
   const found: string[] = [];
   for (const line of content.split('\n')) {
-    const match =
-      /^\s*key:\s*\$\{\{\s*runner\.os\s*\}\}-(macos-\d+)-\$\{\{\s*runner\.arch\s*\}\}-playwright-/.exec(
-        line,
-      );
-    if (match?.[1]) found.push(match[1]);
+    if (/^\s*key:.*macos-.*playwright-/.test(line)) {
+      found.push(line.trim());
+    }
   }
   return found;
+}
+
+/** Extracts the `path:` value declared inside a named step block. */
+function stepCachePath(content: string, stepName: string): string | null {
+  const lines = content.split('\n');
+  const start = lines.findIndex((line) => line.trim() === `- name: ${stepName}`);
+  if (start === -1) return null;
+  for (const line of lines.slice(start + 1)) {
+    if (line.trimStart().startsWith('- name:')) break;
+    const match = /^\s*path:\s*(.+)$/.exec(line);
+    if (match?.[1]) return match[1].trim();
+  }
+  return null;
 }
 
 describe('Workflow runner image', () => {
@@ -121,8 +132,8 @@ describe('Workflow runner image', () => {
   const keys = workflows.flatMap((workflow) =>
     cacheKeyImages(workflow.content).map((image) => ({ file: workflow.name, image })),
   );
-  const macKeys = workflows.flatMap((workflow) =>
-    macosCacheKeys(workflow.content).map((image) => ({ file: workflow.name, image })),
+  const macKeyLines = workflows.flatMap((workflow) =>
+    macosCacheKeyLines(workflow.content).map((line) => ({ file: workflow.name, line })),
   );
 
   it('finds the workflows it is supposed to guard', () => {
@@ -173,9 +184,16 @@ describe('Workflow runner image', () => {
     for (const entry of keys) {
       expect(entry.image, `${entry.file} : clé de cache sur une autre image`).toBe(image);
     }
-    expect(macKeys, 'clé de cache Playwright macOS attendue').toEqual([
-      { file: '.github/workflows/ci.yml', image: MACOS_RUNNER_IMAGE },
+    expect(macKeyLines, 'clé de cache Playwright macOS attendue').toEqual([
+      {
+        file: '.github/workflows/ci.yml',
+        line: `key: \${{ runner.os }}-${MACOS_RUNNER_IMAGE}-\${{ runner.arch }}-playwright-webkit-\${{ steps.playwright-version.outputs.version }}`,
+      },
     ]);
+    const ciWorkflow = workflows.find((workflow) => workflow.name === '.github/workflows/ci.yml');
+    expect(
+      ciWorkflow ? stepCachePath(ciWorkflow.content, 'Restore Playwright webkit from cache') : null,
+    ).toBe('~/Library/Caches/ms-playwright');
   });
 
   it('caches and reports only top-level .deb files, not APT’s private partial directory', () => {
