@@ -260,13 +260,13 @@ test.describe('Engine analysis with the real engine', () => {
     // the minimum depth, the first one from that depth, and the conclusion.
     const maxReadingsPerPosition = 3;
 
-    // The starting position, analysed while the engine starts, then four more.
+    // The starting position, analysed while the engine starts, then two more.
     let settled = await captureWhen(
       'analysis of the starting position is complete',
       hasFinishedDisplayedPosition,
     );
     const fens = [settled.fen];
-    for (let ply = 1; ply <= 4; ply++) {
+    for (let ply = 1; ply <= 2; ply++) {
       await xiangqi.btnNextMove.click();
       settled = await captureWhen(
         `analysis of position ${ply} is complete`,

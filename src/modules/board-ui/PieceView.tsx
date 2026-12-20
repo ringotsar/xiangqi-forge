@@ -209,7 +209,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
       isHorseLMove || isCannonJump
         ? undefined
         : `translate(${x}px, ${y}px) ${isSuspended ? 'scale(1.14)' : ''}`,
-    opacity: isCaptured ? 0 : opacity !== undefined ? opacity : 1,
+    opacity: isCaptured ? 0 : (opacity ?? 1),
     transition: isSuspended || isHorseLMove || isCannonJump ? 'none' : undefined,
     ...(isHorseLMove && horseMovement
       ? {

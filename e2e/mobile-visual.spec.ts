@@ -90,8 +90,13 @@ async function prepareVisualPage(
     await expect(page.locator('html')).not.toHaveClass(/dark/);
   }
 
-  // Settle time for layout transitions and SVG element stabilization
-  await page.waitForTimeout(100);
+  // Wait for fonts and two animation frames so layout and SVG stabilize deterministically.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
 }
 
 test.describe('Mobile visual regression', () => {

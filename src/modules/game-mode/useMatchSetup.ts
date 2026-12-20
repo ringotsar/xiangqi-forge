@@ -316,8 +316,12 @@ export function useMatchSetup({
         soloResourcesRef.current = opponentResourcesFrom(engineService.getSettings());
       }
 
-      const chosenColor: PieceColor =
-        safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
+      let chosenColor: PieceColor;
+      if (safeSide === 'random') {
+        chosenColor = Math.random() < 0.5 ? 'red' : 'black';
+      } else {
+        chosenColor = safeSide;
+      }
       setActualHumanColor(chosenColor);
       humanColorRef.current = chosenColor;
 

@@ -283,6 +283,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   } else if (isLandscapeMobile) {
     viewportVariant = 'landscape';
   }
+  const bannerVisible = canShowDetailedBanner ? showAnalysisBanner : aids.engineBanner;
   const gameModeKey = [
     appScreen,
     viewportVariant,
@@ -290,7 +291,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameSession.totalPlies,
     gameSession.currentPly,
     gameModeController.matchStatus,
-    (canShowDetailedBanner ? showAnalysisBanner : aids.engineBanner) ? 1 : 0,
+    bannerVisible ? 1 : 0,
     aids.evaluationBar ? 1 : 0,
     gameReviewSession.isGameReviewBannerVisible ? 1 : 0,
   ].join(':');

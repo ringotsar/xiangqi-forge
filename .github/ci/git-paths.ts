@@ -5,10 +5,12 @@
  */
 import { execFileSync } from 'node:child_process';
 
+import { resolveExecutable } from './resolve-executable';
+
 /** Cumulative list of files a change adds, edits, deletes or renames, relative to its base. */
 export function changedPaths(cwd: string, baseSha: string): string[] {
   const output = execFileSync(
-    'git',
+    resolveExecutable('git'),
     ['diff', '--name-only', '--no-renames', '-z', baseSha, 'HEAD'],
     { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 32 * 1024 * 1024 },
   );
