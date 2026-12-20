@@ -138,6 +138,64 @@ export function isAcrossRiver(row: number, color: PieceColor): boolean {
   return color === 'red' ? row >= 5 : row <= 4;
 }
 
+function pieceToFenChar(piece: Piece): string {
+  let char = piece.type.toUpperCase();
+  // Standard FEN uses B for elephant and N for horse.
+  if (char === 'E') char = 'B';
+  if (char === 'H') char = 'N';
+  return piece.color === 'black' ? char.toLowerCase() : char;
+}
+
+function serializeFenRow(row: (Piece | null)[] | undefined): string {
+  let emptyCount = 0;
+  let rowStr = '';
+
+  for (let c = 0; c < BOARD_COLS; c++) {
+    const piece = row?.[c];
+    if (!piece) {
+      emptyCount++;
+      continue;
+    }
+    if (emptyCount > 0) {
+      rowStr += emptyCount;
+      emptyCount = 0;
+    }
+    rowStr += pieceToFenChar(piece);
+  }
+
+  return emptyCount > 0 ? `${rowStr}${emptyCount}` : rowStr;
+}
+
+function parseFenRow(rowStr: string, r: number, board: (Piece | null)[][]): void {
+  let c = 0;
+
+  for (const char of rowStr) {
+    if (/[1-9]/.test(char)) {
+      c += Number.parseInt(char, 10);
+      continue;
+    }
+    if (c >= BOARD_COLS) {
+      throw new Error(`Invalid FEN: row ${r} exceeds ${BOARD_COLS} columns`);
+    }
+    const color: PieceColor = char === char.toUpperCase() ? 'red' : 'black';
+    const type: PieceType = PIECE_CHAR_TO_TYPE[char.toLowerCase()] ?? 'p';
+    setBoardPiece(
+      board,
+      { col: c, row: r },
+      {
+        type,
+        color,
+        id: `${color}_${type}_r${r}c${c}`,
+      },
+    );
+    c++;
+  }
+
+  if (c !== BOARD_COLS) {
+    throw new Error(`Invalid FEN: row ${r} has ${c} columns, expected ${BOARD_COLS}`);
+  }
+}
+
 /**
  * Serializes a board position and counters as Xiangqi FEN.
  *
@@ -159,35 +217,7 @@ export function boardToFen(
 
   // FEN starts from top (row 9, Black back rank) down to row 0 (Red back rank)
   for (let r = BOARD_ROWS - 1; r >= 0; r--) {
-    let emptyCount = 0;
-    let rowStr = '';
-
-    for (let c = 0; c < BOARD_COLS; c++) {
-      const piece = board[r]?.[c];
-      if (!piece) {
-        emptyCount++;
-      } else {
-        if (emptyCount > 0) {
-          rowStr += emptyCount;
-          emptyCount = 0;
-        }
-
-        let char = piece.type.toUpperCase();
-        // Standard FEN uses B for elephant and N for horse
-        if (char === 'E') char = 'B';
-        if (char === 'H') char = 'N';
-
-        if (piece.color === 'black') {
-          char = char.toLowerCase();
-        }
-        rowStr += char;
-      }
-    }
-
-    if (emptyCount > 0) {
-      rowStr += emptyCount;
-    }
-    rows.push(rowStr);
+    rows.push(serializeFenRow(board[r]));
   }
 
   const turnChar = turn === 'red' ? 'w' : 'b';
@@ -228,34 +258,7 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
   // rowStrings[0] corresponds to row 9, rowStrings[9] corresponds to row 0
   for (let rIndex = 0; rIndex < BOARD_ROWS; rIndex++) {
     const r = BOARD_ROWS - 1 - rIndex;
-    const rowStr = rowStrings[rIndex] ?? '';
-    let c = 0;
-
-    for (let i = 0; i < rowStr.length; i++) {
-      const char = rowStr[i] ?? '';
-      if (/[1-9]/.test(char)) {
-        c += Number.parseInt(char, 10);
-      } else {
-        if (c >= BOARD_COLS) {
-          throw new Error(`Invalid FEN: row ${r} exceeds ${BOARD_COLS} columns`);
-        }
-        const isUpper = char === char.toUpperCase();
-        const color: PieceColor = isUpper ? 'red' : 'black';
-        const lowerChar = char.toLowerCase();
-        const type: PieceType = PIECE_CHAR_TO_TYPE[lowerChar] ?? 'p';
-
-        board[r]![c] = {
-          type,
-          color,
-          id: `${color}_${type}_r${r}c${c}`,
-        };
-        c++;
-      }
-    }
-
-    if (c !== BOARD_COLS) {
-      throw new Error(`Invalid FEN: row ${r} has ${c} columns, expected ${BOARD_COLS}`);
-    }
+    parseFenRow(rowStrings[rIndex] ?? '', r, board);
   }
 
   const turn: PieceColor = turnStr === 'w' || turnStr === 'r' ? 'red' : 'black';
@@ -279,7 +282,7 @@ export function findKing(board: (Piece | null)[][], color: PieceColor): Position
   for (let r = 0; r < BOARD_ROWS; r++) {
     for (let c = 0; c < BOARD_COLS; c++) {
       const piece = board[r]?.[c];
-      if (piece && piece.color === color && piece.type === 'k') {
+      if (piece?.color === color && piece.type === 'k') {
         return { col: c, row: r };
       }
     }

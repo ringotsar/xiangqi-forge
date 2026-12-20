@@ -24,6 +24,31 @@ import {
 import { generateLegalMoves, isKingInCheck, isMoveLegal } from './rules';
 import { getRepetitionTermination, normalizePositionFen } from './repetition';
 
+function stripTrailingCheckMarks(raw: string): string {
+  // Strip trailing check/checkmate signs (+, #) without regex backtracking.
+  let endIdx = raw.length;
+  while (endIdx > 0 && (raw[endIdx - 1] === '+' || raw[endIdx - 1] === '#')) {
+    endIdx--;
+  }
+  return endIdx === raw.length ? raw : raw.slice(0, endIdx);
+}
+
+function matchesFormattedMove(
+  wxf: string,
+  chinese: string,
+  clean: string,
+  compactClean: string,
+  normalizedInput: string,
+): boolean {
+  if (wxf === clean || wxf.replace('.', '=') === clean) {
+    return true;
+  }
+  if (chinese === clean || chinese.replace(/\s+/g, '') === compactClean) {
+    return true;
+  }
+  return wxf.replaceAll('=', '.').toUpperCase() === normalizedInput;
+}
+
 /**
  * Manages a Xiangqi position, legal moves, notation, history, and termination.
  *
@@ -315,15 +340,10 @@ export class XiangqiGame {
     const rawClean = notation.trim();
     if (!rawClean) return null;
 
-    // Strip trailing check/checkmate signs (+, #) without regex backtracking
-    let endIdx = rawClean.length;
-    while (endIdx > 0 && (rawClean[endIdx - 1] === '+' || rawClean[endIdx - 1] === '#')) {
-      endIdx--;
-    }
-    const clean = endIdx === rawClean.length ? rawClean : rawClean.slice(0, endIdx);
+    const clean = stripTrailingCheckMarks(rawClean);
 
     // 1. Try UCI first (4 or 5 chars e.g. b1c3, b2e2, a10a9)
-    if (/^[a-i](10|[0-9])[a-i](10|[0-9])$/i.test(clean)) {
+    if (/^[a-i](10|\d)[a-i](10|\d)$/i.test(clean)) {
       const uciResult = this.makeUciMove(clean);
       if (uciResult) return uciResult;
     }
@@ -331,11 +351,11 @@ export class XiangqiGame {
     // 2. Prepare normalized WXF candidate
     // In WXF, '=' is equivalent to '.' (e.g. C2=5 is C2.5)
     // Also N is often used for H (Knight for Horse), B for E (Bishop for Elephant)
-    const normalizedInput = clean
-      .replace(/=/g, '.')
+    const compactClean = clean.replace(/\s+/g, '');
+    const normalizedInput = compactClean
+      .replaceAll('=', '.')
       .replace(/^N/i, 'H')
       .replace(/^B/i, 'E')
-      .replace(/\s+/g, '')
       .toUpperCase();
 
     const legalMoves = this.getLegalMoves();
@@ -348,26 +368,14 @@ export class XiangqiGame {
       const wxf = formatWxfNotation(lm.from, lm.to, piece, this.board);
       const chinese = formatChineseNotation(lm.from, lm.to, piece, this.board);
 
-      if (wxf === clean || wxf.replace('.', '=') === clean) {
-        return this.makeMove(lm.from, lm.to);
-      }
-
-      if (chinese === clean || chinese.replace(/\s+/g, '') === clean.replace(/\s+/g, '')) {
-        return this.makeMove(lm.from, lm.to);
-      }
-
-      const normWxf = wxf.replace(/=/g, '.').toUpperCase();
-      if (normWxf === normalizedInput) {
+      if (matchesFormattedMove(wxf, chinese, clean, compactClean, normalizedInput)) {
         return this.makeMove(lm.from, lm.to);
       }
     }
 
     // Second pass: handle UCI format without check symbol (e.g. b1c3# or b1c3+)
     const uciClean = clean.replace(/[+#x:]/g, '');
-    const uciResult = this.makeUciMove(uciClean);
-    if (uciResult) return uciResult;
-
-    return null;
+    return this.makeUciMove(uciClean);
   }
 
   /**
