@@ -14,20 +14,25 @@ import path from 'node:path';
  * @throws When the executable cannot be found in `PATH`.
  */
 export function resolveExecutable(command: string): string {
+  if (!command || command.includes(path.posix.sep) || command.includes(path.win32.sep)) {
+    throw new Error(`Executable name "${command}" must be a bare command name.`);
+  }
   const pathEnv = process.env.PATH ?? '';
   const isWindows = process.platform === 'win32';
   const hasExtension = isWindows && path.extname(command) !== '';
+  const windowsDirectExtensions = new Set(['.EXE', '.COM']);
   const extensions =
     isWindows && !hasExtension
-      ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM')
+      ? (process.env.PATHEXT ?? '.EXE;.COM')
           .split(';')
-          .map((extension) => extension.trim())
-          .filter(Boolean)
+          .map((extension) => extension.trim().toUpperCase())
+          .filter((extension) => windowsDirectExtensions.has(extension))
       : [''];
+  const candidateExtensions = extensions.length > 0 ? extensions : ['.EXE', '.COM'];
 
   for (const directory of pathEnv.split(path.delimiter)) {
-    if (!directory) continue;
-    for (const extension of extensions) {
+    if (!directory || !path.isAbsolute(directory)) continue;
+    for (const extension of candidateExtensions) {
       const candidate = path.resolve(directory, `${command}${extension}`);
       try {
         if (!statSync(candidate).isFile()) continue;

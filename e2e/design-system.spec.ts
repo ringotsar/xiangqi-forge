@@ -1840,11 +1840,15 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     .poll(() =>
       page.evaluate((selectors) => {
         return selectors.map((selector) => {
-          const element = document.querySelector(selector);
-          if (!element) return { selector, bg: null, token: null };
+          const matches = document.querySelectorAll(selector);
+          const element = matches[0];
+          if (matches.length !== 1 || !element) {
+            return { selector, count: matches.length, bg: null, token: null };
+          }
           const style = getComputedStyle(element);
           return {
             selector,
+            count: matches.length,
             bg: style.backgroundColor,
             token: style.getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
           };
@@ -1854,6 +1858,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     .toEqual(
       canvasSelectors.map((selector) => ({
         selector,
+        count: 1,
         bg: 'rgb(30, 41, 59)',
         token: '#1e293b',
       })),

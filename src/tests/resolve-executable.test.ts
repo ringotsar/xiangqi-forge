@@ -17,17 +17,31 @@ function makeTempDir(): string {
   return dir;
 }
 
+function restoreEnv(name: string, value: string | undefined): void {
+  if (value === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = value;
+  }
+}
+
 afterEach(() => {
-  process.env.PATH = originalPath;
-  process.env.PATHEXT = originalPathExt;
-  process.env.SystemRoot = originalSystemRoot;
-  process.env.WINDIR = originalWinDir;
+  restoreEnv('PATH', originalPath);
+  restoreEnv('PATHEXT', originalPathExt);
+  restoreEnv('SystemRoot', originalSystemRoot);
+  restoreEnv('WINDIR', originalWinDir);
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 describe('resolveExecutable', () => {
+  it('rejects command names containing path separators', () => {
+    expect(() => resolveExecutable('../git')).toThrow('must be a bare command name');
+    expect(() => resolveExecutable('bin\\git')).toThrow('must be a bare command name');
+    expect(() => resolveExecutable('')).toThrow('must be a bare command name');
+  });
+
   it('throws when the executable is missing from PATH', () => {
     process.env.PATH = makeTempDir();
     expect(() => resolveExecutable('definitely-missing-binary-xyz')).toThrow(
@@ -35,15 +49,15 @@ describe('resolveExecutable', () => {
     );
   });
 
-  it('ignores empty PATH segments and resolves an executable in a later directory', () => {
+  it('ignores empty and relative PATH segments and resolves in an absolute directory', () => {
     const dir = makeTempDir();
     const isWindows = process.platform === 'win32';
     const fileName = isWindows ? 'sample-tool.EXE' : 'sample-tool';
     const fullPath = path.resolve(dir, fileName);
     writeFileSync(fullPath, 'binary-placeholder', isWindows ? undefined : { mode: 0o755 });
 
-    process.env.PATH = `${path.delimiter}${path.delimiter}${dir}${path.delimiter}`;
-    if (isWindows) process.env.PATHEXT = '.EXE;.CMD';
+    process.env.PATH = `${path.delimiter}.${path.delimiter}relative/bin${path.delimiter}${dir}${path.delimiter}`;
+    if (isWindows) process.env.PATHEXT = '.EXE;.COM';
 
     expect(resolveExecutable('sample-tool')).toBe(fullPath);
   });
@@ -58,20 +72,20 @@ describe('resolveExecutable', () => {
     );
   });
 
-  it.skipIf(process.platform !== 'win32')('honors PATHEXT order on Windows', () => {
-    const dir = makeTempDir();
-    const cmdPath = path.resolve(dir, 'ordered-tool.CMD');
-    const exePath = path.resolve(dir, 'ordered-tool.EXE');
-    writeFileSync(cmdPath, '@echo off\n');
-    writeFileSync(exePath, 'stub');
+  it.skipIf(process.platform !== 'win32')(
+    'skips .CMD/.BAT shims and resolves direct executables on Windows',
+    () => {
+      const dir = makeTempDir();
+      const cmdPath = path.resolve(dir, 'ordered-tool.CMD');
+      const exePath = path.resolve(dir, 'ordered-tool.EXE');
+      writeFileSync(cmdPath, '@echo off\n');
+      writeFileSync(exePath, 'stub');
 
-    process.env.PATH = dir;
-    process.env.PATHEXT = '.CMD;.EXE';
-    expect(resolveExecutable('ordered-tool')).toBe(cmdPath);
-
-    process.env.PATHEXT = '.EXE;.CMD';
-    expect(resolveExecutable('ordered-tool')).toBe(exePath);
-  });
+      process.env.PATH = dir;
+      process.env.PATHEXT = '.CMD;.BAT;.EXE;.COM';
+      expect(resolveExecutable('ordered-tool')).toBe(exePath);
+    },
+  );
 });
 
 describe('windowsSystemExecutable', () => {
