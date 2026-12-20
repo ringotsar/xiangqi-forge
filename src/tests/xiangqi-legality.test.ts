@@ -4,9 +4,17 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'bun:test';
-import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
-import { isFlyingGeneral, isKingInCheck } from '@xiangqi-forge/core/xiangqi-core';
-import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
+import {
+  XiangqiGame,
+  createEmptyBoard,
+  isFlyingGeneral,
+  isInsideBoard,
+  isKingInCheck,
+  isMoveLegal,
+  parseFen,
+  setBoardPiece,
+  type Piece,
+} from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Xiangqi Legality & Rules Engine', () => {
   it('should detect Flying General (face-à-face des Généraux) violation', () => {
@@ -132,5 +140,47 @@ describe('Xiangqi Legality & Rules Engine', () => {
     // UCI with check sign
     const uciMove = game.makeMoveByNotation('h0g2+');
     expect(uciMove).not.toBeNull();
+  });
+
+  it('should reject non-integer and out-of-bounds coordinates in isInsideBoard', () => {
+    expect(isInsideBoard(0, 0)).toBe(true);
+    expect(isInsideBoard(8, 9)).toBe(true);
+    expect(isInsideBoard(1.5, 0)).toBe(false);
+    expect(isInsideBoard(0, 2.25)).toBe(false);
+    expect(isInsideBoard(Number.NaN, 0)).toBe(false);
+    expect(isInsideBoard(0, Number.POSITIVE_INFINITY)).toBe(false);
+    expect(isInsideBoard(-1, 0)).toBe(false);
+    expect(isInsideBoard(9, 0)).toBe(false);
+    expect(isInsideBoard(0, -1)).toBe(false);
+    expect(isInsideBoard(0, 10)).toBe(false);
+  });
+
+  it('should ignore invalid and prototype-key coordinates in setBoardPiece without polluting prototypes', () => {
+    const board = createEmptyBoard();
+    const piece: Piece = { id: 'r-test', type: 'r', color: 'red' };
+
+    setBoardPiece(board, { col: 1.5, row: 0 }, piece);
+    setBoardPiece(board, { col: -1, row: 0 }, piece);
+    setBoardPiece(board, { col: 0, row: 10 }, piece);
+    Reflect.apply(setBoardPiece, undefined, [board, { col: '__proto__', row: 0 }, piece]);
+    Reflect.apply(setBoardPiece, undefined, [board, { col: 'polluted', row: '__proto__' }, piece]);
+    Reflect.apply(setBoardPiece, undefined, [
+      board,
+      { col: 'polluted', row: 'constructor' },
+      piece,
+    ]);
+
+    expect(board.every((row) => row.every((cell) => cell === null))).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(Array.prototype, 'polluted')).toBe(false);
+
+    // Legal moves and malformed runtime calls must also leave prototypes untouched.
+    const game = new XiangqiGame();
+    expect(isMoveLegal(game.getBoard(), { col: -1, row: 0 }, { col: 0, row: 0 }, 'red')).toBe(
+      false,
+    );
+    expect(game.makeMove({ col: 0, row: 0 }, { col: 1.5, row: 0 })).toBeNull();
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(Array.prototype, 'polluted')).toBe(false);
   });
 });

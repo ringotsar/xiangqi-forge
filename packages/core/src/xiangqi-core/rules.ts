@@ -9,7 +9,7 @@
  */
 import { Piece, PieceColor, Position } from './types';
 import { BOARD_COLS, BOARD_ROWS } from './constants';
-import { cloneBoard, findKing, isInPalace, isInsideBoard } from './board';
+import { cloneBoard, findKing, isInPalace, isInsideBoard, setBoardPiece } from './board';
 
 /**
  * Reports whether the generals face one another on an unobstructed file.
@@ -302,8 +302,8 @@ export function isMoveLegal(
 
   // Make move on clone
   const nextBoard = cloneBoard(board);
-  nextBoard[to.row]![to.col] = piece;
-  nextBoard[from.row]![from.col] = null;
+  setBoardPiece(nextBoard, to, piece);
+  setBoardPiece(nextBoard, from, null);
 
   // Check if own king is in check after move
   return !isKingInCheck(nextBoard, turn);
@@ -335,8 +335,8 @@ export function generateLegalMoves(
         const pseudoMoves = getPseudoLegalMoves(board, from);
         for (const to of pseudoMoves) {
           const nextBoard = cloneBoard(board);
-          nextBoard[to.row]![to.col] = piece;
-          nextBoard[from.row]![from.col] = null;
+          setBoardPiece(nextBoard, to, piece);
+          setBoardPiece(nextBoard, from, null);
 
           if (!isKingInCheck(nextBoard, turn)) {
             legalMoves.push({ from, to });

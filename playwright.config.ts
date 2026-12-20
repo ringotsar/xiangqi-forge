@@ -2,11 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
 const uiScope = process.env.E2E_UI_SCOPE ?? '';
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const uiSpecsPatterns = (process.env.E2E_UI_SPECS ?? '')
   .split(',')
   .map((entry) => entry.trim())
   .filter((entry) => /^e2e\/[A-Za-z0-9._-]+\.spec\.ts$/.test(entry))
-  .map((entry) => new RegExp(`(?:^|/)${entry.replace(/\./g, '\\.')}$`));
+  .map((entry) => new RegExp(`(?:^|/)${escapeRegExp(entry)}$`));
 const uiTestMatch =
   uiSpecsPatterns.length > 0
     ? uiSpecsPatterns

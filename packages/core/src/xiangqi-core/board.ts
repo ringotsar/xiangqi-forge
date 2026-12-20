@@ -51,7 +51,38 @@ export function cloneBoard(board: (Piece | null)[][]): (Piece | null)[][] {
  * @returns `true` when both coordinates are on the board.
  */
 export function isInsideBoard(col: number, row: number): boolean {
-  return col >= 0 && col < BOARD_COLS && row >= 0 && row < BOARD_ROWS;
+  return (
+    Number.isInteger(col) &&
+    Number.isInteger(row) &&
+    col >= 0 &&
+    col < BOARD_COLS &&
+    row >= 0 &&
+    row < BOARD_ROWS
+  );
+}
+
+/**
+ * Writes a piece onto the board when `pos` refers to valid integer coordinates
+ * inside board bounds and the target row is an array.
+ *
+ * @remarks
+ * Rejects out-of-bounds, non-integer, and malformed runtime coordinates so
+ * dynamic indexing cannot mutate prototype properties.
+ *
+ * @param board Mutable board indexed by row then column.
+ * @param pos Zero-based destination coordinates.
+ * @param piece Piece to place, or `null` to clear the square.
+ */
+export function setBoardPiece(board: (Piece | null)[][], pos: Position, piece: Piece | null): void {
+  const { col, row } = pos;
+  if (!isInsideBoard(col, row)) {
+    return;
+  }
+  const targetRow = board[row];
+  if (!Array.isArray(targetRow)) {
+    return;
+  }
+  targetRow[col] = piece;
 }
 
 /**

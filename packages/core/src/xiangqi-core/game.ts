@@ -14,7 +14,7 @@ import {
   RULE_60_MOVES_CLAIMABLE_PLIES,
   RULE_60_MOVES_MANDATORY_PLIES,
 } from './constants';
-import { boardToFen, cloneBoard, parseFen } from './board';
+import { boardToFen, cloneBoard, parseFen, setBoardPiece } from './board';
 import {
   formatChineseNotation,
   formatUciMove,
@@ -227,8 +227,8 @@ export class XiangqiGame {
     const uci = formatUciMove(from, to);
 
     // Apply move
-    this.board[to.row]![to.col] = movingPiece;
-    this.board[from.row]![from.col] = null;
+    setBoardPiece(this.board, to, movingPiece);
+    setBoardPiece(this.board, from, null);
 
     // Switch turn
     this.turn = this.turn === 'red' ? 'black' : 'red';
