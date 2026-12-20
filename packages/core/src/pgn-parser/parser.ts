@@ -55,21 +55,52 @@ export function tokenizePgn(pgnText: string): Token[] {
     if (ch === '[') {
       let tagContent = '';
       index++;
-      while (index < len && pgnText[index] !== ']') {
-        tagContent += pgnText[index];
+      let inQuotes = false;
+      let escaped = false;
+      while (index < len) {
+        const tagChar = pgnText[index] ?? '';
+        if (escaped) {
+          tagContent += tagChar;
+          escaped = false;
+          index++;
+          continue;
+        }
+        if (tagChar === '\\' && inQuotes) {
+          tagContent += tagChar;
+          escaped = true;
+          index++;
+          continue;
+        }
+        if (tagChar === '"') inQuotes = !inQuotes;
+        if (tagChar === ']' && !inQuotes) break;
+        tagContent += tagChar;
         index++;
       }
       if (index < len && pgnText[index] === ']') {
         index++; // Skip ']'
       }
 
-      const match = tagContent.match(/^\s*([A-Za-z0-9_]+)\s+"([^"]*)"\s*$/);
+      const match = tagContent.match(/^\s*([A-Za-z0-9_]+)\s+"((?:\\[\\"]|[^"\\])*)"\s*$/);
       if (match) {
+        const encodedValue = match[2] ?? '';
+        let tagValue = '';
+        for (let valueIndex = 0; valueIndex < encodedValue.length; valueIndex++) {
+          const valueChar = encodedValue[valueIndex] ?? '';
+          if (valueChar === '\\' && valueIndex + 1 < encodedValue.length) {
+            const nextChar = encodedValue[valueIndex + 1] ?? '';
+            if (nextChar === '\\' || nextChar === '"') {
+              tagValue += nextChar;
+              valueIndex++;
+              continue;
+            }
+          }
+          tagValue += valueChar;
+        }
         tokens.push({
           type: 'tag',
           value: tagContent,
           tagName: match[1],
-          tagValue: match[2],
+          tagValue,
         });
       }
       continue;

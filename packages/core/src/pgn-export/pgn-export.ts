@@ -100,7 +100,9 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
   }
 
   // Tag pairs section
-  const tagLines = headers.map(([tag, val]) => `[${tag} "${val}"]`).join('\n');
+  const tagLines = headers
+    .map(([tag, val]) => `[${tag} "${val.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replace(/[\r\n]/g, ' ')}"]`)
+    .join('\n');
 
   // Moves text section
   const notationType = options.notationType || 'wxf';
@@ -135,7 +137,7 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
     }
 
     if (node?.comment) {
-      const cleanComment = node.comment.replace(/[{}]/g, '');
+      const cleanComment = node.comment.replace(/[{}]/g, '').replace(/[\r\n]+/g, ' ');
       moveTokens.push(`{${cleanComment}}`);
     }
   }

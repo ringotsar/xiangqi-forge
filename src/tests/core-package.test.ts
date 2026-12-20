@@ -50,6 +50,21 @@ import { GameCatalog, toSampleGames, type GameEntry } from '@xiangqi-forge/core/
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () => {
+  it('round-trips escaped PGN tag values and keeps comments on one line', () => {
+    const exported = exportXiangqiPgn({
+      redPlayer: 'Red ] "\\ player\r\n[Event "injected"]',
+      blackPlayer: 'Black',
+      result: '*',
+      moves: [],
+      annotatedNodes: [{ comment: 'close }\r\n[Event "injected"] {open' }],
+    });
+    const parsed = parsePgn(exported);
+    expect(parsed.headers.Red).toBe('Red ] "\\ player [Event "injected"]');
+    expect(exported.split('\n').filter((line) => line.startsWith('[Event '))).toHaveLength(1);
+    expect(exported).toContain('{close  [Event "injected"] open}');
+    expect(exported).not.toMatch(/\n\[Event "injected"\\]/);
+  });
+
   it('declares Bun workspaces and exposes TypeScript source subpaths with no intermediate build', () => {
     const rootPkg = JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf-8'),
