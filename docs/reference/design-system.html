@@ -5092,8 +5092,23 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         td.replaceChildren(createRatioPill(k, state[k].color, state[k].alpha));
       });
       const bg = currentBoardTheme.boardBg;
-      document.getElementById('board-lab-bg-info').innerHTML =
-        `Fond mesuré : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:${bg}"></span>${bg}</span></code> (${escapeText(currentBoardTheme.name)}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`;
+      const bgInfo = document.getElementById('board-lab-bg-info');
+      const code = document.createElement('code');
+      const hexValue = document.createElement('span');
+      hexValue.className = 'hex-value';
+      const swatch = document.createElement('span');
+      swatch.className = 'hex-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.backgroundColor = bg;
+      hexValue.append(swatch, document.createTextNode(bg));
+      code.appendChild(hexValue);
+      bgInfo.replaceChildren(
+        document.createTextNode('Fond mesuré : '),
+        code,
+        document.createTextNode(
+          ` (${currentBoardTheme.name}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`,
+        ),
+      );
     }
 
     function renderBoardLab() {
@@ -5127,6 +5142,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         const col = document.createElement('input');
         col.type = 'color';
         col.value = s.color;
+        col.dataset.layerColor = L.key;
         col.setAttribute('aria-label', `Couleur : ${L.label}`);
         tdColor.appendChild(col);
 
@@ -5154,7 +5170,8 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           if (L.key === 'bestMove' || L.key === 'multiPv') {
             const other = L.key === 'bestMove' ? 'multiPv' : 'bestMove';
             state[other].color = col.value;
-            document.querySelector(`[aria-label="Couleur : ${ANALYSIS_LAYERS.find((layer) => layer.key === other).label}"]`).value = col.value;
+            const peer = tb.querySelector(`input[data-layer-color="${other}"]`);
+            if (peer) peer.value = col.value;
           }
           renderBoardLab();
         });

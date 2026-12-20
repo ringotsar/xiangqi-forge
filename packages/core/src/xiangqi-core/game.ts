@@ -226,9 +226,14 @@ export class XiangqiGame {
     const chinese = formatChineseNotation(from, to, movingPiece, this.board);
     const uci = formatUciMove(from, to);
 
-    // Apply move
-    setBoardPiece(this.board, to, movingPiece);
-    setBoardPiece(this.board, from, null);
+    // Apply move atomically
+    if (!setBoardPiece(this.board, to, movingPiece)) {
+      return null;
+    }
+    if (!setBoardPiece(this.board, from, null)) {
+      setBoardPiece(this.board, to, captured ?? null);
+      return null;
+    }
 
     // Switch turn
     this.turn = this.turn === 'red' ? 'black' : 'red';

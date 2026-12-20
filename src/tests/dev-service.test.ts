@@ -83,7 +83,7 @@ function portableFixture() {
   temporaryDirectories.push(directory);
   const config = path.join(directory, 'config');
   const stateDir = path.join(config, 'xiangqi-forge', 'dev-service');
-  const env: NodeJS.ProcessEnv = {
+  const env = {
     ...process.env,
     XDG_CONFIG_HOME: config,
     XIANGQI_DEV_SERVICE_BACKEND: 'detached',
@@ -916,7 +916,6 @@ syncBuiltinESMExports();
       async () => {
         const { stateDir, env, run } = portableFixture();
         const childFile = path.join(stateDir, 'child-ready');
-        env.XIANGQI_DEV_SERVICE_CHILD_FILE = childFile;
         env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify([
           '-e',
           `
@@ -926,12 +925,14 @@ syncBuiltinESMExports();
           process.execPath,
           [
             '-e',
-            "process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(process.env.XIANGQI_DEV_SERVICE_CHILD_FILE, String(process.pid)); setInterval(() => {}, 1000);",
+            "process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setInterval(() => {}, 1000);",
+            process.argv[1],
           ],
           { stdio: 'ignore' },
         );
         setInterval(() => {}, 1000);
       `,
+          childFile,
         ]);
         run('install');
         run('start');

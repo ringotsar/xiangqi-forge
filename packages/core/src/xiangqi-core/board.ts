@@ -66,23 +66,33 @@ export function isInsideBoard(col: number, row: number): boolean {
  * inside board bounds and the target row is an array.
  *
  * @remarks
- * Rejects out-of-bounds, non-integer, and malformed runtime coordinates so
- * dynamic indexing cannot mutate prototype properties.
+ * Rejects malformed runtime inputs, out-of-bounds or non-integer coordinates,
+ * and non-array rows so dynamic indexing cannot mutate prototype properties.
  *
+ * @internal
  * @param board Mutable board indexed by row then column.
  * @param pos Zero-based destination coordinates.
  * @param piece Piece to place, or `null` to clear the square.
+ * @returns `true` when the square was updated, `false` when the write was rejected.
  */
-export function setBoardPiece(board: (Piece | null)[][], pos: Position, piece: Piece | null): void {
+export function setBoardPiece(
+  board: (Piece | null)[][],
+  pos: Position,
+  piece: Piece | null,
+): boolean {
+  if (!Array.isArray(board) || !pos || typeof pos !== 'object') {
+    return false;
+  }
   const { col, row } = pos;
   if (!isInsideBoard(col, row)) {
-    return;
+    return false;
   }
   const targetRow = board[row];
   if (!Array.isArray(targetRow)) {
-    return;
+    return false;
   }
   targetRow[col] = piece;
+  return true;
 }
 
 /**

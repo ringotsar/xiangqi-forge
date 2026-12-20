@@ -4,17 +4,19 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'bun:test';
+import * as xiangqiCoreBarrel from '@xiangqi-forge/core/xiangqi-core';
 import {
   XiangqiGame,
   createEmptyBoard,
+  getPseudoLegalMoves,
   isFlyingGeneral,
   isInsideBoard,
   isKingInCheck,
   isMoveLegal,
   parseFen,
-  setBoardPiece,
   type Piece,
 } from '@xiangqi-forge/core/xiangqi-core';
+import { setBoardPiece } from '../../packages/core/src/xiangqi-core/board';
 
 describe('Xiangqi Legality & Rules Engine', () => {
   it('should detect Flying General (face-à-face des Généraux) violation', () => {
@@ -155,31 +157,77 @@ describe('Xiangqi Legality & Rules Engine', () => {
     expect(isInsideBoard(0, 10)).toBe(false);
   });
 
-  it('should ignore invalid and prototype-key coordinates in setBoardPiece without polluting prototypes', () => {
+  it('should keep setBoardPiece internal and handle valid and malformed writes', () => {
+    expect(Object.hasOwn(xiangqiCoreBarrel, 'setBoardPiece')).toBe(false);
+
     const board = createEmptyBoard();
     const piece: Piece = { id: 'r-test', type: 'r', color: 'red' };
 
-    setBoardPiece(board, { col: 1.5, row: 0 }, piece);
-    setBoardPiece(board, { col: -1, row: 0 }, piece);
-    setBoardPiece(board, { col: 0, row: 10 }, piece);
-    Reflect.apply(setBoardPiece, undefined, [board, { col: '__proto__', row: 0 }, piece]);
-    Reflect.apply(setBoardPiece, undefined, [board, { col: 'polluted', row: '__proto__' }, piece]);
-    Reflect.apply(setBoardPiece, undefined, [
-      board,
-      { col: 'polluted', row: 'constructor' },
-      piece,
-    ]);
+    expect(setBoardPiece(board, { col: 4, row: 5 }, piece)).toBe(true);
+    expect(board[5]?.[4]).toBe(piece);
+    expect(setBoardPiece(board, { col: 4, row: 5 }, null)).toBe(true);
+    expect(board[5]?.[4]).toBeNull();
+
+    expect(setBoardPiece(board, { col: 1.5, row: 0 }, piece)).toBe(false);
+    expect(setBoardPiece(board, { col: -1, row: 0 }, piece)).toBe(false);
+    expect(setBoardPiece(board, { col: 0, row: 10 }, piece)).toBe(false);
+    expect(Reflect.apply(setBoardPiece, undefined, [board, null, piece])).toBe(false);
+    expect(Reflect.apply(setBoardPiece, undefined, [board, undefined, piece])).toBe(false);
+    expect(Reflect.apply(setBoardPiece, undefined, [null, { col: 0, row: 0 }, piece])).toBe(false);
+
+    const malformedBoard: unknown[] = [];
+    malformedBoard[0] = 'not-an-array';
+    expect(
+      Reflect.apply(setBoardPiece, undefined, [malformedBoard, { col: 0, row: 0 }, piece]),
+    ).toBe(false);
+
+    expect(
+      Reflect.apply(setBoardPiece, undefined, [board, { col: '__proto__', row: 0 }, piece]),
+    ).toBe(false);
+    expect(
+      Reflect.apply(setBoardPiece, undefined, [
+        board,
+        { col: 'polluted', row: '__proto__' },
+        piece,
+      ]),
+    ).toBe(false);
+    expect(
+      Reflect.apply(setBoardPiece, undefined, [
+        board,
+        { col: 'polluted', row: 'constructor' },
+        piece,
+      ]),
+    ).toBe(false);
 
     expect(board.every((row) => row.every((cell) => cell === null))).toBe(true);
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(Array.prototype, 'polluted')).toBe(false);
+  });
 
-    // Legal moves and malformed runtime calls must also leave prototypes untouched.
+  it('should reject invalid and prototype-key coordinates on public read/move APIs', () => {
     const game = new XiangqiGame();
-    expect(isMoveLegal(game.getBoard(), { col: -1, row: 0 }, { col: 0, row: 0 }, 'red')).toBe(
+    const board = game.getBoard();
+    const protoPos = { col: 'polluted', row: '__proto__' };
+    const constructorPos = { col: 'polluted', row: 'constructor' };
+    const validPos = { col: 0, row: 0 };
+
+    expect(getPseudoLegalMoves(board, { col: -1, row: 0 })).toEqual([]);
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [board, null])).toEqual([]);
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [board, protoPos])).toEqual([]);
+    expect(Reflect.apply(getPseudoLegalMoves, undefined, [board, constructorPos])).toEqual([]);
+
+    expect(isMoveLegal(board, { col: -1, row: 0 }, validPos, 'red')).toBe(false);
+    expect(Reflect.apply(isMoveLegal, undefined, [board, protoPos, validPos, 'red'])).toBe(false);
+    expect(Reflect.apply(isMoveLegal, undefined, [board, validPos, constructorPos, 'red'])).toBe(
       false,
     );
-    expect(game.makeMove({ col: 0, row: 0 }, { col: 1.5, row: 0 })).toBeNull();
+    expect(Reflect.apply(isMoveLegal, undefined, [board, null, validPos, 'red'])).toBe(false);
+
+    expect(game.makeMove(validPos, { col: 1.5, row: 0 })).toBeNull();
+    expect(Reflect.apply(game.makeMove, game, [protoPos, validPos])).toBeNull();
+    expect(Reflect.apply(game.makeMove, game, [validPos, constructorPos])).toBeNull();
+    expect(Reflect.apply(game.makeMove, game, [null, validPos])).toBeNull();
+
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(Array.prototype, 'polluted')).toBe(false);
   });

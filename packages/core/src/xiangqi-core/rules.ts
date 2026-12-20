@@ -46,6 +46,7 @@ export function isFlyingGeneral(board: (Piece | null)[][]): boolean {
  * @returns Candidate destination squares; an empty list is returned for an empty source.
  */
 export function getPseudoLegalMoves(board: (Piece | null)[][], from: Position): Position[] {
+  if (!from || typeof from !== 'object' || !isInsideBoard(from.col, from.row)) return [];
   const piece = board[from.row]?.[from.col];
   if (!piece) return [];
 
@@ -293,6 +294,16 @@ export function isMoveLegal(
   to: Position,
   turn: PieceColor,
 ): boolean {
+  if (
+    !from ||
+    typeof from !== 'object' ||
+    !to ||
+    typeof to !== 'object' ||
+    !isInsideBoard(from.col, from.row) ||
+    !isInsideBoard(to.col, to.row)
+  ) {
+    return false;
+  }
   const piece = board[from.row]?.[from.col];
   if (!piece || piece.color !== turn) return false;
 
@@ -302,8 +313,9 @@ export function isMoveLegal(
 
   // Make move on clone
   const nextBoard = cloneBoard(board);
-  setBoardPiece(nextBoard, to, piece);
-  setBoardPiece(nextBoard, from, null);
+  if (!setBoardPiece(nextBoard, to, piece) || !setBoardPiece(nextBoard, from, null)) {
+    return false;
+  }
 
   // Check if own king is in check after move
   return !isKingInCheck(nextBoard, turn);
@@ -335,8 +347,9 @@ export function generateLegalMoves(
         const pseudoMoves = getPseudoLegalMoves(board, from);
         for (const to of pseudoMoves) {
           const nextBoard = cloneBoard(board);
-          setBoardPiece(nextBoard, to, piece);
-          setBoardPiece(nextBoard, from, null);
+          if (!setBoardPiece(nextBoard, to, piece) || !setBoardPiece(nextBoard, from, null)) {
+            continue;
+          }
 
           if (!isKingInCheck(nextBoard, turn)) {
             legalMoves.push({ from, to });
