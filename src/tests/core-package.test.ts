@@ -55,7 +55,7 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       redPlayer: 'Red ] "\\ player\r\n[Event "injected"]',
       blackPlayer: 'Black',
       result: '*',
-      moves: [],
+      moves: parsePgn('1. C2=5 H8+7 *').mainLine.map((node) => node.move),
       annotatedNodes: [{ comment: 'close }\r\n[Event "injected"] {open' }],
     });
     const parsed = parsePgn(exported);
