@@ -149,7 +149,7 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
     }
 
     if (node?.comment) {
-      const cleanComment = node.comment.replace(/[{}]/g, '');
+      const cleanComment = node.comment.replace(/[{}]/g, '').replace(/[\r\n]+/g, ' ');
       moveTokens.push(`{${cleanComment}}`);
     }
   }
