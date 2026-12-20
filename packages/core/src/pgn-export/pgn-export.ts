@@ -39,6 +39,20 @@ export interface ExportPgnOptions {
 }
 
 /**
+ * Escapes a tag value so it stays on one line inside its quotes.
+ *
+ * @remarks
+ * Backslashes and double quotes are escaped as PGN requires. Line breaks become
+ * spaces: a raw line starting with `[` would be read as a new tag section.
+ */
+function escapeTagValue(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r\n|\r|\n/g, ' ');
+}
+
+/**
  * Serializes a Xiangqi game, its metadata, and optional annotations as PGN.
  *
  * @param options Metadata, move list, result, and output notation settings.
@@ -100,9 +114,7 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
   }
 
   // Tag pairs section
-  const tagLines = headers
-    .map(([tag, val]) => `[${tag} "${val.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replace(/[\r\n]/g, ' ')}"]`)
-    .join('\n');
+  const tagLines = headers.map(([tag, val]) => `[${tag} "${escapeTagValue(val)}"]`).join('\n');
 
   // Moves text section
   const notationType = options.notationType || 'wxf';
