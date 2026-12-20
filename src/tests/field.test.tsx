@@ -96,6 +96,12 @@ describe('Field + Input / Select / Textarea', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     act(() => {
+      label.click();
+    });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
       trigger.click();
     });
 
