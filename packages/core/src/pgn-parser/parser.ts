@@ -59,6 +59,9 @@ export function tokenizePgn(pgnText: string): Token[] {
       let escaped = false;
       while (index < len) {
         const tagChar = pgnText[index] ?? '';
+        // A PGN tag value must stay on one line; stop on raw line breaks so a
+        // malformed unclosed quote cannot swallow subsequent tags or moves.
+        if (tagChar === '\n' || tagChar === '\r') break;
         if (escaped) {
           tagContent += tagChar;
           escaped = false;
@@ -80,7 +83,9 @@ export function tokenizePgn(pgnText: string): Token[] {
         index++; // Skip ']'
       }
 
-      const match = tagContent.match(/^\s*([A-Za-z0-9_]+)\s+"((?:\\[\\"]|[^"\\])*)"\s*$/);
+      // Disjoint alternatives keep matching linear while still accepting
+      // unescaped backslashes from third-party PGNs (e.g. Windows paths).
+      const match = tagContent.match(/^\s*([A-Za-z0-9_]+)\s+"((?:\\.|[^"\\])*)"\s*$/);
       if (match) {
         const encodedValue = match[2] ?? '';
         let tagValue = '';

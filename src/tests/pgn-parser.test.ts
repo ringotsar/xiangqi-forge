@@ -120,4 +120,27 @@ describe('PGN Parser Xiangqi', () => {
     expect(moves.map((m) => m.value)).toEqual(['C2.5', 'H8+7', 'R9+1', 'P3+1', 'A4+5', 'E7+5']);
     expect(nags.map((n) => n.value)).toEqual(['!', '!?', '?!', '!!', '??']);
   });
+
+  it('should unescape trailing escaped backslash before closing tag quote', () => {
+    const result = parsePgn('[Site "C:\\\\"]\n[Red "Alice"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Site).toBe('C:\\');
+    expect(result.headers.Red).toBe('Alice');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it('should stop an unclosed quoted tag at end of line without swallowing following tags or moves', () => {
+    const result = parsePgn('[Event "oops]\n[Site "Xiangqi Forge"]\n1. C2.5 H8+7 *');
+    expect(result.headers.Event).toBeUndefined();
+    expect(result.headers.Site).toBe('Xiangqi Forge');
+    expect(result.mainLine).toHaveLength(2);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('should preserve unescaped backslashes in imported tags', () => {
+    const result = parsePgn('[Site "C:\\games\\xiangqi"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Site).toBe('C:\\games\\xiangqi');
+    expect(result.mainLine).toHaveLength(1);
+  });
 });

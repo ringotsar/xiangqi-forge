@@ -59,10 +59,12 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       annotatedNodes: [{ comment: 'close }\r\n[Event "injected"] {open' }],
     });
     const parsed = parsePgn(exported);
+    expect(parsed.errors).toEqual([]);
     expect(parsed.headers.Red).toBe('Red ] "\\ player [Event "injected"]');
+    expect(parsed.mainLine[0]?.comment).toBe('close  [Event "injected"] open');
     expect(exported.split('\n').filter((line) => line.startsWith('[Event '))).toHaveLength(1);
     expect(exported).toContain('{close  [Event "injected"] open}');
-    expect(exported).not.toMatch(/\n\[Event "injected"\\]/);
+    expect(exported).not.toMatch(/\n\[Event "injected"\]/);
   });
 
   it('declares Bun workspaces and exposes TypeScript source subpaths with no intermediate build', () => {
@@ -231,11 +233,13 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       });
       expect(serialized).toContain('1. C2=5 H8+7 *');
     });
+  });
 
+  describe('PGN export escaping', () => {
     it('escapes quotes and backslashes in tag values and keeps each tag on one line', () => {
       const serialized = exportXiangqiPgn({
         redPlayer: 'Alice "The Wall"] \\ end',
-        blackPlayer: 'Bob\n[Event "Injected"]',
+        blackPlayer: 'Bob\r\n\n[Event "Injected"]',
         result: '*',
         moves: [],
       });
