@@ -6,6 +6,17 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
 
+const WINDOWS_DIRECT_EXTENSIONS = new Set(['.EXE', '.COM']);
+
+function candidateExtensionsFor(command: string, isWindows: boolean): readonly string[] {
+  if (!isWindows || path.extname(command) !== '') return [''];
+  const extensions = (process.env.PATHEXT ?? '.EXE;.COM')
+    .split(';')
+    .map((extension) => extension.trim().toUpperCase())
+    .filter((extension) => WINDOWS_DIRECT_EXTENSIONS.has(extension));
+  return extensions.length > 0 ? extensions : ['.EXE', '.COM'];
+}
+
 /**
  * Resolves a command name to its first executable file found in `PATH`.
  *
@@ -19,16 +30,7 @@ export function resolveExecutable(command: string): string {
   }
   const pathEnv = process.env.PATH ?? '';
   const isWindows = process.platform === 'win32';
-  const hasExtension = isWindows && path.extname(command) !== '';
-  const windowsDirectExtensions = new Set(['.EXE', '.COM']);
-  const extensions =
-    isWindows && !hasExtension
-      ? (process.env.PATHEXT ?? '.EXE;.COM')
-          .split(';')
-          .map((extension) => extension.trim().toUpperCase())
-          .filter((extension) => windowsDirectExtensions.has(extension))
-      : [''];
-  const candidateExtensions = extensions.length > 0 ? extensions : ['.EXE', '.COM'];
+  const candidateExtensions = candidateExtensionsFor(command, isWindows);
 
   for (const directory of pathEnv.split(path.delimiter)) {
     if (!directory || !path.isAbsolute(directory)) continue;
@@ -54,6 +56,6 @@ export function resolveExecutable(command: string): string {
  * @returns Full path to the binary under `%SystemRoot%\System32`.
  */
 export function windowsSystemExecutable(name: string): string {
-  const windowsRoot = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+  const windowsRoot = process.env.SystemRoot || process.env.WINDIR || String.raw`C:\Windows`;
   return path.join(windowsRoot, 'System32', name);
 }
