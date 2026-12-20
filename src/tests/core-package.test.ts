@@ -50,6 +50,23 @@ import { GameCatalog, toSampleGames, type GameEntry } from '@xiangqi-forge/core/
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () => {
+  it('round-trips escaped PGN tag values and keeps comments on one line', () => {
+    const exported = exportXiangqiPgn({
+      redPlayer: 'Red ] "\\ player\r\n[Event "injected"]',
+      blackPlayer: 'Black',
+      result: '*',
+      moves: parsePgn('1. C2=5 H8+7 *').mainLine.map((node) => node.move),
+      annotatedNodes: [{ comment: 'close }\r\n[Event "injected"] {open' }],
+    });
+    const parsed = parsePgn(exported);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.headers.Red).toBe('Red ] "\\ player [Event "injected"]');
+    expect(parsed.mainLine[0]?.comment).toBe('close  [Event "injected"] open');
+    expect(exported.split('\n').filter((line) => line.startsWith('[Event '))).toHaveLength(1);
+    expect(exported).toContain('{close  [Event "injected"] open}');
+    expect(exported).not.toMatch(/\n\[Event "injected"\]/);
+  });
+
   it('declares Bun workspaces and exposes TypeScript source subpaths with no intermediate build', () => {
     const rootPkg = JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf-8'),
@@ -215,6 +232,23 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
         moves: parsed.mainLine.map((node) => node.move),
       });
       expect(serialized).toContain('1. C2=5 H8+7 *');
+    });
+  });
+
+  describe('PGN export escaping', () => {
+    it('escapes quotes and backslashes in tag values and keeps each tag on one line', () => {
+      const serialized = exportXiangqiPgn({
+        redPlayer: 'Alice "The Wall"] \\ end',
+        blackPlayer: 'Bob\r\n\n[Event "Injected"]',
+        result: '*',
+        moves: [],
+      });
+      const lines = serialized.split('\n');
+      expect(lines).toContain('[Red "Alice \\"The Wall\\"] \\\\ end"]');
+      expect(lines).toContain('[Black "Bob [Event \\"Injected\\"]"]');
+      expect(lines.filter((line) => line.startsWith('[Event '))).toEqual([
+        '[Event "Xiangqi Game"]',
+      ]);
     });
   });
 
