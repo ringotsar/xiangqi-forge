@@ -2,6 +2,8 @@
  * Tokenizes Xiangqi PGN text into tags, moves, comments, variations, annotations, and results.
  *
  * @remarks
+ * Isolated as a pure lexical pass so `parser.ts` only handles move-tree assembly and
+ * metadata validation. Performs no game-rule, DOM, storage, or file I/O work.
  * Keeps tag values single-line and preserves escaped quotes/backslashes as well as
  * unescaped backslashes found in third-party PGN files.
  *
@@ -12,12 +14,18 @@
  * Single lexical token produced from raw PGN text.
  */
 export interface Token {
+  /** Lexical category identifying how the parser should consume this token. */
   type: 'tag' | 'moveNumber' | 'move' | 'comment' | 'varOpen' | 'varClose' | 'nag' | 'result';
+  /** Raw token text (or trimmed inner text for comments). */
   value: string;
+  /** Header key extracted from a `tag` token, e.g. `"Red"` or `"Event"`. */
   tagName?: string;
+  /** Unescaped header value extracted from a `tag` token. */
   tagValue?: string;
 }
 
+// Disjoint alternatives (`\\.` vs `[^"\\]`) keep matching linear while still
+// accepting unescaped backslashes from third-party PGNs (e.g. Windows paths).
 const TAG_PAIR_REGEX = /^\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*$/;
 const MOVE_NUMBER_REGEX = /^\d+\.+$/;
 const NUMERIC_NAG_REGEX = /^\$\d+$/;
@@ -25,6 +33,7 @@ const DIGIT_REGEX = /\d/;
 const RESULT_TOKENS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
 const WORD_DELIMITERS = new Set(['[', ']', '{', '}', '(', ')', ';', '%']);
 
+// Line comments start with ';' or '%' and run until CR or LF.
 function readLineComment(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let comment = '';
   let index = start + 1;
@@ -35,6 +44,7 @@ function readLineComment(pgnText: string, start: number): { token: Token; nextIn
   return { token: { type: 'comment', value: comment.trim() }, nextIndex: index };
 }
 
+// Only PGN-escaped `\\` and `\"` are decoded; other backslashes are kept intact.
 function unescapeTagValue(encodedValue: string): string {
   let tagValue = '';
   for (let valueIndex = 0; valueIndex < encodedValue.length; valueIndex++) {
@@ -86,14 +96,13 @@ function readRawTagContent(
   return { tagContent, nextIndex: index, closed };
 }
 
+// Require a closing `]` before emitting a tag so truncated lines are ignored.
 function readTagToken(pgnText: string, start: number): { token: Token | null; nextIndex: number } {
   const { tagContent, nextIndex, closed } = readRawTagContent(pgnText, start);
   if (!closed) {
     return { token: null, nextIndex };
   }
 
-  // Disjoint alternatives keep matching linear while still accepting
-  // unescaped backslashes from third-party PGNs (e.g. Windows paths).
   const match = TAG_PAIR_REGEX.exec(tagContent);
   if (!match) {
     return { token: null, nextIndex };
@@ -110,6 +119,7 @@ function readTagToken(pgnText: string, start: number): { token: Token | null; ne
   };
 }
 
+// Braced comments track nesting depth so inner `{...}` pairs stay inside one token.
 function readBracedComment(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let comment = '';
   let index = start + 1;
@@ -127,6 +137,7 @@ function readBracedComment(pgnText: string, start: number): { token: Token; next
   return { token: { type: 'comment', value: comment.trim() }, nextIndex: index };
 }
 
+// Standalone numeric annotation glyphs (e.g. `$1`, `$6`).
 function readNagToken(pgnText: string, start: number): { token: Token; nextIndex: number } {
   let nag = '$';
   let index = start + 1;
@@ -225,8 +236,19 @@ function readNextTokens(pgnText: string, index: number): { tokens: Token[]; next
 /**
  * Splits PGN text into headers, moves, comments, variations, annotations, and results.
  *
- * @param pgnText PGN content to tokenize.
- * @returns Tokens in source order; malformed or incomplete tokens are skipped where possible.
+ * @param pgnText - Raw PGN content to scan from start to end.
+ * @returns Tokens in source order. Never throws on malformed input; truncated or
+ * invalid tag pairs are skipped so tokenization can continue on the next line.
+ *
+ * @remarks
+ * Runs in linear time with respect to `pgnText.length`: tag matching uses disjoint
+ * regex alternatives and trailing glyph detection scans backwards without regexes.
+ *
+ * @example
+ * ```ts
+ * const tokens = tokenizePgn('[Red "Alice"] 1. C2=5! *');
+ * // [{ type: 'tag', ... }, { type: 'moveNumber', value: '1.' }, ...]
+ * ```
  */
 export function tokenizePgn(pgnText: string): Token[] {
   const tokens: Token[] = [];
