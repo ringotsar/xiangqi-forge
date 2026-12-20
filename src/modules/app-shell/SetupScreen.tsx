@@ -335,9 +335,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       data-mode={mode}
       className="setup-screen relative w-full h-dvh flex flex-col bg-surface-canvas text-text-primary font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
     >
-      {/* Subtle decorative radial accent */}
+      {/* Subtle decorative radial accent (CSS gradient avoids blur-3xl filter cost) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[32rem] h-[18rem] rounded-full bg-red-500/[0.05] dark:bg-red-500/[0.08] blur-3xl" />
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[44rem] h-[26rem] bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.08)_0%,rgba(239,68,68,0.03)_45%,rgba(239,68,68,0)_75%)] dark:bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.13)_0%,rgba(239,68,68,0.05)_45%,rgba(239,68,68,0)_75%)]" />
       </div>
 
       {soloSaveNotice && (
