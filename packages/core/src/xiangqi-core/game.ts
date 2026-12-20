@@ -14,7 +14,7 @@ import {
   RULE_60_MOVES_CLAIMABLE_PLIES,
   RULE_60_MOVES_MANDATORY_PLIES,
 } from './constants';
-import { boardToFen, cloneBoard, parseFen } from './board';
+import { boardToFen, cloneBoard, parseFen, setBoardPiece, toBoardPosition } from './board';
 import {
   formatChineseNotation,
   formatUciMove,
@@ -23,6 +23,48 @@ import {
 } from './coordinates';
 import { generateLegalMoves, isKingInCheck, isMoveLegal } from './rules';
 import { getRepetitionTermination, normalizePositionFen } from './repetition';
+
+/**
+ * Removes trailing check (`+`) and checkmate (`#`) suffixes in linear time.
+ *
+ * @param raw - Trimmed move token that may end with check or checkmate punctuation.
+ * @returns The token without trailing `+` or `#` characters.
+ */
+function stripTrailingCheckMarks(raw: string): string {
+  // Strip trailing check/checkmate signs (+, #) without regex backtracking.
+  let endIdx = raw.length;
+  while (endIdx > 0 && (raw[endIdx - 1] === '+' || raw[endIdx - 1] === '#')) {
+    endIdx--;
+  }
+  return endIdx === raw.length ? raw : raw.slice(0, endIdx);
+}
+
+/**
+ * Checks whether a user-supplied move token matches a candidate legal move in WXF or
+ * traditional Chinese notation, tolerating `=`/`.`, whitespace, and `N`/`B` aliases.
+ *
+ * @param wxf - Candidate move formatted in World Xiangqi Federation notation.
+ * @param chinese - Candidate move formatted in traditional Chinese notation.
+ * @param clean - Trimmed move token stripped of trailing check or checkmate punctuation.
+ * @param compactClean - `clean` with all whitespace removed.
+ * @param normalizedInput - Uppercased `compactClean` with `=` mapped to `.` and leading `N`/`B` mapped to `H`/`E`.
+ * @returns `true` when the token matches either formatted representation of the candidate move.
+ */
+function matchesFormattedMove(
+  wxf: string,
+  chinese: string,
+  clean: string,
+  compactClean: string,
+  normalizedInput: string,
+): boolean {
+  if (wxf === clean || wxf.replace('.', '=') === clean) {
+    return true;
+  }
+  if (chinese === clean || chinese.replace(/\s+/g, '') === compactClean) {
+    return true;
+  }
+  return wxf.replaceAll('=', '.').toUpperCase() === normalizedInput;
+}
 
 /**
  * Manages a Xiangqi position, legal moves, notation, history, and termination.
@@ -69,32 +111,56 @@ export class XiangqiGame {
     return this.board;
   }
 
-  /** @returns The color whose turn it is. */
+  /**
+   * Identifies the side required to make the next move.
+   *
+   * @returns `'red'` or `'black'`.
+   */
   public getTurn(): PieceColor {
     return this.turn;
   }
 
-  /** @returns A shallow copy of the move history. */
+  /**
+   * Exposes the sequence of moves recorded since the initial position.
+   *
+   * @returns A shallow copy of the internal move list.
+   */
   public getHistory(): Move[] {
     return [...this.history];
   }
 
-  /** @returns The current position serialized as Xiangqi FEN. */
+  /**
+   * Serializes the current board, side to move, and move counters in Xiangqi FEN format.
+   *
+   * @returns A single-line Xiangqi FEN string.
+   */
   public getFen(): string {
     return boardToFen(this.board, this.turn, this.halfMoveClock, this.fullMoveNumber);
   }
 
-  /** @returns `true` when the side to move is in check. */
+  /**
+   * Reports whether the general of the side to move is currently attacked or facing the opposing general.
+   *
+   * @returns `true` when the side to move is in check.
+   */
   public isCheck(): boolean {
     return isKingInCheck(this.board, this.turn);
   }
 
-  /** @returns Source and destination coordinates for legal moves. */
+  /**
+   * Computes every legal move available to the side to move from the current position.
+   *
+   * @returns Zero-based source and destination coordinate pairs for all legal moves.
+   */
   public getLegalMoves(): { from: Position; to: Position }[] {
     return generateLegalMoves(this.board, this.turn);
   }
 
-  /** @returns The number of half-moves since the most recent capture. */
+  /**
+   * Counts plies elapsed since the most recent capture (pawn advances do not reset this counter in Xiangqi).
+   *
+   * @returns Non-negative half-move count.
+   */
   public getHalfMoveClock(): number {
     return this.halfMoveClock;
   }
@@ -212,23 +278,32 @@ export class XiangqiGame {
    * const move = game.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
    */
   public makeMove(from: Position, to: Position): Move | null {
-    if (!isMoveLegal(this.board, from, to, this.turn)) {
+    const fromPos = toBoardPosition(from);
+    const toPos = toBoardPosition(to);
+    if (!fromPos || !toPos || !isMoveLegal(this.board, fromPos, toPos, this.turn)) {
       return null;
     }
 
-    const movingPiece = this.board[from.row]?.[from.col];
+    const movingPiece = this.board[fromPos.row]?.[fromPos.col];
     if (!movingPiece) return null;
 
-    const captured = this.board[to.row]?.[to.col] ?? undefined;
+    const captured = this.board[toPos.row]?.[toPos.col] ?? undefined;
 
     // Notation formatting BEFORE updating board
-    const wxf = formatWxfNotation(from, to, movingPiece, this.board);
-    const chinese = formatChineseNotation(from, to, movingPiece, this.board);
-    const uci = formatUciMove(from, to);
+    const wxf = formatWxfNotation(fromPos, toPos, movingPiece, this.board);
+    const chinese = formatChineseNotation(fromPos, toPos, movingPiece, this.board);
+    const uci = formatUciMove(fromPos, toPos);
 
-    // Apply move
-    this.board[to.row]![to.col] = movingPiece;
-    this.board[from.row]![from.col] = null;
+    // Verify both rows exist before mutating so a move cannot drop the piece
+    if (!Array.isArray(this.board[toPos.row]) || !Array.isArray(this.board[fromPos.row])) {
+      return null;
+    }
+    if (
+      !setBoardPiece(this.board, toPos, movingPiece) ||
+      !setBoardPiece(this.board, fromPos, null)
+    ) {
+      return null;
+    }
 
     // Switch turn
     this.turn = this.turn === 'red' ? 'black' : 'red';
@@ -248,8 +323,8 @@ export class XiangqiGame {
     const fenAfter = this.getFen();
 
     const move: Move = {
-      from,
-      to,
+      from: fromPos,
+      to: toPos,
       piece: movingPiece,
       captured,
       uci,
@@ -306,15 +381,10 @@ export class XiangqiGame {
     const rawClean = notation.trim();
     if (!rawClean) return null;
 
-    // Strip trailing check/checkmate signs (+, #) without regex backtracking
-    let endIdx = rawClean.length;
-    while (endIdx > 0 && (rawClean[endIdx - 1] === '+' || rawClean[endIdx - 1] === '#')) {
-      endIdx--;
-    }
-    const clean = endIdx === rawClean.length ? rawClean : rawClean.slice(0, endIdx);
+    const clean = stripTrailingCheckMarks(rawClean);
 
     // 1. Try UCI first (4 or 5 chars e.g. b1c3, b2e2, a10a9)
-    if (/^[a-i](10|[0-9])[a-i](10|[0-9])$/i.test(clean)) {
+    if (/^[a-i](10|\d)[a-i](10|\d)$/i.test(clean)) {
       const uciResult = this.makeUciMove(clean);
       if (uciResult) return uciResult;
     }
@@ -322,11 +392,11 @@ export class XiangqiGame {
     // 2. Prepare normalized WXF candidate
     // In WXF, '=' is equivalent to '.' (e.g. C2=5 is C2.5)
     // Also N is often used for H (Knight for Horse), B for E (Bishop for Elephant)
-    const normalizedInput = clean
-      .replace(/=/g, '.')
+    const compactClean = clean.replace(/\s+/g, '');
+    const normalizedInput = compactClean
+      .replaceAll('=', '.')
       .replace(/^N/i, 'H')
       .replace(/^B/i, 'E')
-      .replace(/\s+/g, '')
       .toUpperCase();
 
     const legalMoves = this.getLegalMoves();
@@ -339,26 +409,14 @@ export class XiangqiGame {
       const wxf = formatWxfNotation(lm.from, lm.to, piece, this.board);
       const chinese = formatChineseNotation(lm.from, lm.to, piece, this.board);
 
-      if (wxf === clean || wxf.replace('.', '=') === clean) {
-        return this.makeMove(lm.from, lm.to);
-      }
-
-      if (chinese === clean || chinese.replace(/\s+/g, '') === clean.replace(/\s+/g, '')) {
-        return this.makeMove(lm.from, lm.to);
-      }
-
-      const normWxf = wxf.replace(/=/g, '.').toUpperCase();
-      if (normWxf === normalizedInput) {
+      if (matchesFormattedMove(wxf, chinese, clean, compactClean, normalizedInput)) {
         return this.makeMove(lm.from, lm.to);
       }
     }
 
     // Second pass: handle UCI format without check symbol (e.g. b1c3# or b1c3+)
     const uciClean = clean.replace(/[+#x:]/g, '');
-    const uciResult = this.makeUciMove(uciClean);
-    if (uciResult) return uciResult;
-
-    return null;
+    return this.makeUciMove(uciClean);
   }
 
   /**

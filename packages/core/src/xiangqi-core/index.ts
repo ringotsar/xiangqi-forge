@@ -12,7 +12,16 @@ export * from './types';
 export * from './constants';
 export * from './material';
 export * from './coordinates';
-export * from './board';
+export {
+  boardToFen,
+  cloneBoard,
+  createEmptyBoard,
+  findKing,
+  isAcrossRiver,
+  isInPalace,
+  isInsideBoard,
+  parseFen,
+} from './board';
 export * from './rules';
 export * from './termination';
 export * from './repetition';
