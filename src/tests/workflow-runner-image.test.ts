@@ -49,16 +49,20 @@ function readWorkflows(): WorkflowSource[] {
   return [...readYamlFiles(WORKFLOWS_DIR), ...readYamlFiles(ACTIONS_DIR)];
 }
 
-/** Parses the runner image literal from a `runs-on:` line (empty string for list form). */
-function parseRunsOnValue(line: string): string | null {
-  const trimmed = line.trimStart();
-  if (!trimmed.startsWith('runs-on:')) return null;
-  const raw = trimmed.slice('runs-on:'.length);
+/** Strips an optional trailing YAML comment (preceded by whitespace) and surrounding quotes. */
+function stripYamlValue(raw: string): string {
   const comment = raw.indexOf('#');
   const prevChar = comment > 0 ? raw[comment - 1] : undefined;
   const withoutComment =
     comment > 0 && prevChar !== undefined && /\s/.test(prevChar) ? raw.slice(0, comment) : raw;
   return withoutComment.trim().replace(/^['"]|['"]$/g, '');
+}
+
+/** Parses the runner image literal from a `runs-on:` line (empty string for list form). */
+function parseRunsOnValue(line: string): string | null {
+  const trimmed = line.trimStart();
+  if (!trimmed.startsWith('runs-on:')) return null;
+  return stripYamlValue(trimmed.slice('runs-on:'.length));
 }
 
 /** Values declared by `runs-on:` lines; an empty string marks the list form. */
@@ -87,13 +91,24 @@ function cacheKeyImages(content: string): string[] {
 /** Image name pinned for the single macOS runner (`e2e-mobile-safari`). */
 const MACOS_RUNNER_IMAGE = 'macos-26';
 
-/** Extracts the `runs-on:` value declared inside a named job block in a workflow. */
-function jobRunnerImage(content: string, jobId: string): string | null {
+/** Extracts the lines belonging to a named job block inside a workflow file. */
+function jobBlockLines(content: string, jobId: string): string[] | null {
   const lines = content.split('\n');
   const start = lines.findIndex((line) => line === `  ${jobId}:`);
   if (start === -1) return null;
+  const block: string[] = [];
   for (const line of lines.slice(start + 1)) {
     if (/^ {2}[a-zA-Z0-9_-]+:$/.test(line)) break;
+    block.push(line);
+  }
+  return block;
+}
+
+/** Extracts the `runs-on:` value declared inside a named job block in a workflow. */
+function jobRunnerImage(content: string, jobId: string): string | null {
+  const block = jobBlockLines(content, jobId);
+  if (block === null) return null;
+  for (const line of block) {
     const value = parseRunsOnValue(line);
     if (value !== null) return value;
   }
@@ -111,15 +126,16 @@ function macosCacheKeyLines(content: string): string[] {
   return found;
 }
 
-/** Extracts the `path:` value declared inside a named step block. */
-function stepCachePath(content: string, stepName: string): string | null {
-  const lines = content.split('\n');
-  const start = lines.findIndex((line) => line.trim() === `- name: ${stepName}`);
+/** Extracts the `path:` value declared inside a named step block of a specific job. */
+function jobStepCachePath(content: string, jobId: string, stepName: string): string | null {
+  const block = jobBlockLines(content, jobId);
+  if (block === null) return null;
+  const start = block.findIndex((line) => line.trim() === `- name: ${stepName}`);
   if (start === -1) return null;
-  for (const line of lines.slice(start + 1)) {
+  for (const line of block.slice(start + 1)) {
     if (line.trimStart().startsWith('- name:')) break;
     const match = /^\s*path:\s*(.+)$/.exec(line);
-    if (match?.[1]) return match[1].trim();
+    if (match?.[1]) return stripYamlValue(match[1]);
   }
   return null;
 }
@@ -192,7 +208,13 @@ describe('Workflow runner image', () => {
     ]);
     const ciWorkflow = workflows.find((workflow) => workflow.name === '.github/workflows/ci.yml');
     expect(
-      ciWorkflow ? stepCachePath(ciWorkflow.content, 'Restore Playwright webkit from cache') : null,
+      ciWorkflow
+        ? jobStepCachePath(
+            ciWorkflow.content,
+            'e2e-mobile-safari',
+            'Restore Playwright webkit from cache',
+          )
+        : null,
     ).toBe('~/Library/Caches/ms-playwright');
   });
 
