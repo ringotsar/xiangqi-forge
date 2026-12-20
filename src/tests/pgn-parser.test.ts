@@ -97,7 +97,7 @@ describe('PGN Parser Xiangqi', () => {
 
     const result = parsePgn(pgnWithNags);
     expect(result.errors).toHaveLength(0);
-    expect(result.mainLine.length).toBe(8);
+    expect(result.mainLine).toHaveLength(8);
 
     // Direct glyphs
     expect(result.mainLine[0]?.nags).toContain('!');
@@ -119,5 +119,127 @@ describe('PGN Parser Xiangqi', () => {
 
     expect(moves.map((m) => m.value)).toEqual(['C2.5', 'H8+7', 'R9+1', 'P3+1', 'A4+5', 'E7+5']);
     expect(nags.map((n) => n.value)).toEqual(['!', '!?', '?!', '!!', '??']);
+  });
+
+  it('should unescape trailing escaped backslash before closing tag quote', () => {
+    const result = parsePgn('[Site "C:\\\\"]\n[Red "Alice"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Site).toBe('C:\\');
+    expect(result.headers.Red).toBe('Alice');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it('should stop an unclosed quoted tag at end of line without swallowing following tags or moves', () => {
+    const result = parsePgn('[Event "oops]\n[Site "Xiangqi Forge"]\n1. C2.5 H8+7 *');
+    expect(result.headers.Event).toBeUndefined();
+    expect(result.headers.Site).toBe('Xiangqi Forge');
+    expect(result.mainLine).toHaveLength(2);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('should preserve unescaped backslashes in imported tags', () => {
+    const result = parsePgn('[Site "C:\\games\\xiangqi"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Site).toBe('C:\\games\\xiangqi');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it('should ignore a tag missing its closing bracket before a newline', () => {
+    const result = parsePgn('[Event "oops"\n[Site "Xiangqi Forge"]\n1. C2.5 *');
+    expect(result.headers.Event).toBeUndefined();
+    expect(result.headers.Site).toBe('Xiangqi Forge');
+    expect(result.mainLine).toHaveLength(1);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('should stop a tag with an unescaped backslash before the closing quote at end of line', () => {
+    const result = parsePgn('[Site "C:\\"]\n[Red "Alice"]\n1. C2.5 *');
+    expect(result.headers.Site).toBeUndefined();
+    expect(result.headers.Red).toBe('Alice');
+    expect(result.mainLine).toHaveLength(1);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('should unescape a backslash followed by an escaped quote mid-value', () => {
+    const result = parsePgn('[Red "Alice \\\\\\"Bob"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Red).toBe('Alice \\"Bob');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it('should stop malformed unclosed tags on CRLF and CR line endings', () => {
+    const crlfResult = parsePgn('[Event "oops]\r\n[Site "Xiangqi Forge"]\r\n1. C2.5 *');
+    expect(crlfResult.headers.Event).toBeUndefined();
+    expect(crlfResult.headers.Site).toBe('Xiangqi Forge');
+    expect(crlfResult.mainLine).toHaveLength(1);
+
+    const crResult = parsePgn('[Event "oops]\r[Site "Xiangqi Forge"]\r1. C2.5 *');
+    expect(crResult.headers.Event).toBeUndefined();
+    expect(crResult.headers.Site).toBe('Xiangqi Forge');
+    expect(crResult.mainLine).toHaveLength(1);
+  });
+
+  it('should parse a valid tag containing a closing bracket inside quotes', () => {
+    const result = parsePgn('[Red "Alice ] Bob"]\n1. C2.5 *');
+    expect(result.errors).toHaveLength(0);
+    expect(result.headers.Red).toBe('Alice ] Bob');
+    expect(result.mainLine).toHaveLength(1);
+  });
+
+  it.each(['}', ']'])('produces no tokens for a lone stray closing delimiter: %s', (pgn) => {
+    expect(tokenizePgn(pgn)).toEqual([]);
+    const result = parsePgn(pgn);
+    expect(result.mainLine).toHaveLength(0);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it.each([
+    ['1. C2.5 } H2+3', ['C2.5', 'H2+3']],
+    ['1. C2.5 ] H2+3', ['C2.5', 'H2+3']],
+    ['1. h2e2 }', ['h2e2']],
+    ['1. C2.5}]H8+7', ['C2.5', 'H8+7']],
+  ] as const)('skips a stray closing delimiter instead of hanging: %s', (pgn, expectedMoves) => {
+    const tokens = tokenizePgn(pgn);
+    expect(tokens.every((t) => t.type === 'moveNumber' || t.type === 'move')).toBe(true);
+    expect(tokens.every((t) => !t.value.includes('}') && !t.value.includes(']'))).toBe(true);
+    expect(tokens.filter((t) => t.type === 'move').map((t) => t.value)).toEqual([...expectedMoves]);
+
+    const result = parsePgn(pgn);
+    expect(result.mainLine.map((node) => node.rawMove)).toEqual([...expectedMoves]);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('keeps the moves around stray closing delimiters', () => {
+    const result = parsePgn('1. C2.5 } H8+7 ] 2. H2+3 *');
+    expect(result.mainLine.map((node) => node.rawMove)).toEqual(['C2.5', 'H8+7', 'H2+3']);
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('skips an extra closing delimiter right after a valid comment or tag', () => {
+    const commentTokens = tokenizePgn('{note}} 1. C2.5');
+    expect(commentTokens).toEqual([
+      { type: 'comment', value: 'note' },
+      { type: 'moveNumber', value: '1.' },
+      { type: 'move', value: 'C2.5' },
+    ]);
+    const commentResult = parsePgn('{note}} 1. C2.5');
+    expect(commentResult.mainLine.map((node) => node.rawMove)).toEqual(['C2.5']);
+    expect(commentResult.errors).toHaveLength(0);
+    expect(commentResult.warnings).toHaveLength(0);
+
+    const tagTokens = tokenizePgn('[Red "Alice"]] 1. C2.5');
+    expect(tagTokens).toEqual([
+      { type: 'tag', value: 'Red "Alice"', tagName: 'Red', tagValue: 'Alice' },
+      { type: 'moveNumber', value: '1.' },
+      { type: 'move', value: 'C2.5' },
+    ]);
+    const tagResult = parsePgn('[Red "Alice"]] 1. C2.5');
+    expect(tagResult.headers.Red).toBe('Alice');
+    expect(tagResult.mainLine.map((node) => node.rawMove)).toEqual(['C2.5']);
+    expect(tagResult.errors).toHaveLength(0);
+    expect(tagResult.warnings).toHaveLength(0);
   });
 });
