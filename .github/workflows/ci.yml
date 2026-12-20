@@ -368,8 +368,7 @@ jobs:
           retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   unit-tests:
-    # Keep the historical check name until GitHub ruleset 27398878 is updated.
-    name: Unit & Integration Tests (Vitest)
+    name: Unit & Integration Tests (bun test)
     needs: [checks]
     # Paid once per pull request, when it becomes ready for review, on the diff that will merge; and
     # again on `main` only when the tree guard cannot prove the merge already tested these bytes.
