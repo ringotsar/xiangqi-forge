@@ -100,21 +100,31 @@ describe('Workflow runner image', () => {
     expect(runsOn).toHaveLength(21);
   });
 
-  it('declares one single runner image across every workflow', () => {
-    const values = [...new Set(runsOn.map((entry) => entry.image))];
-    const detail = runsOn.map((entry) => `${entry.file}: ${entry.image || '<liste>'}`).join(', ');
+  it('declares one single Ubuntu runner image across non-macOS workflows', () => {
+    const macosEntries = runsOn.filter((entry) => entry.image === 'macos-latest');
+    expect(macosEntries).toEqual([{ file: '.github/workflows/ci.yml', image: 'macos-latest' }]);
+    const ubuntuEntries = runsOn.filter((entry) => entry.image !== 'macos-latest');
+    const values = [...new Set(ubuntuEntries.map((entry) => entry.image))];
+    const detail = ubuntuEntries
+      .map((entry) => `${entry.file}: ${entry.image || '<liste>'}`)
+      .join(', ');
     expect(new Set(values).size, `images trouvées — ${detail}`).toBe(1);
   });
 
-  it('uses a literal Ubuntu image, not an empty or computed value', () => {
-    for (const entry of runsOn) {
+  it('uses a literal Ubuntu image on every non-macOS runner, not an empty or computed value', () => {
+    const ubuntuEntries = runsOn.filter((entry) => entry.image !== 'macos-latest');
+    for (const entry of ubuntuEntries) {
       expect(entry.image, `${entry.file} : runs-on vide ou en liste`).toMatch(RUNNER_IMAGE);
     }
   });
 
-  it('bakes the same image into every Playwright and apt cache key', () => {
-    const image = [...new Set(runsOn.map((entry) => entry.image))][0];
-    expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(6);
+  it('bakes the same Ubuntu image into every Linux Playwright and apt cache key', () => {
+    const ubuntuImages = [
+      ...new Set(runsOn.filter((entry) => entry.image !== 'macos-latest').map((e) => e.image)),
+    ];
+    const image = ubuntuImages[0];
+    // `e2e-mobile-safari` runs on `macos-latest` and uses a macOS Playwright cache key.
+    expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(5);
     for (const entry of keys) {
       expect(entry.image, `${entry.file} : clé de cache sur une autre image`).toBe(image);
     }
