@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+
+import { resolveExecutable } from './resolve-executable';
 import { appendFileSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,8 +27,13 @@ const documentationTags = new Set([
   'deprecated',
   'link',
 ]);
-const toolMarker =
-  /^\/\/\/|^(?:\/\/|\/\*)\s*[#!]|[#@]\s*__|\b(?:eslint|prettier|biome|oxlint|istanbul|[cv]8\s+ignore|webpack\w*|rollup|rolldown|vite-ignore|NOSONAR)\b/i;
+const toolMarkers: readonly RegExp[] = [
+  /^\/\/\//,
+  /^(?:\/\/|\/\*)\s*[#!]/,
+  /[#@]\s*__/,
+  /\b(?:eslint|prettier|biome|oxlint|istanbul)\b/i,
+  /\b(?:[cv]8\s+ignore|webpack\w*|rollup|rolldown|vite-ignore|NOSONAR)\b/i,
+];
 const lineBreak = /[\r\n\u2028\u2029]/;
 
 interface Token {
@@ -92,7 +99,7 @@ function ordinaryComments(trivia: string): string[] | undefined {
         const unknownTag = Array.from(comment.matchAll(/@([\w-]+)/g)).some(
           ([, tag]) => !tag || !documentationTags.has(tag),
         );
-        if (toolMarker.test(comment) || unknownTag) return undefined;
+        if (toolMarkers.some((pattern) => pattern.test(comment)) || unknownTag) return undefined;
         comments.push(comment);
         break;
       }
@@ -107,7 +114,7 @@ export function isCommentOnlyTypeScript(before: string, after: string): boolean 
   if (before === after) return false;
   const oldTokens = tokenize(before);
   const newTokens = tokenize(after);
-  if (!oldTokens || !newTokens || oldTokens.length !== newTokens.length) return false;
+  if (!oldTokens || oldTokens.length !== newTokens?.length) return false;
 
   let changedComment = false;
   for (const [index, oldToken] of oldTokens.entries()) {
@@ -129,7 +136,11 @@ export function isCommentOnlyTypeScript(before: string, after: string): boolean 
 }
 
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync(resolveExecutable('git'), args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 /** Checks the cumulative diff of the GitHub PR merge checkout against its actual base. */
@@ -152,7 +163,7 @@ export function isCommentOnlyPrDiff(cwd: string, baseSha: string): boolean {
   const entries = diff.slice(0, -1).split('\0');
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   const readBlob = (sha: string) =>
-    decoder.decode(execFileSync('git', ['cat-file', 'blob', sha], { cwd }));
+    decoder.decode(execFileSync(resolveExecutable('git'), ['cat-file', 'blob', sha], { cwd }));
 
   const isAppTypeScript = (candidate: string | undefined): candidate is string =>
     Boolean(
@@ -191,14 +202,25 @@ function productionBundleUnchanged(cwd: string, baseSha: string): boolean {
       [baseline, before],
       [cwd, after],
     ] as const) {
-      execFileSync('bun', ['run', 'build:vite', '--outDir', outDir, '--emptyOutDir'], {
-        cwd: root,
-        stdio: 'pipe',
-        timeout: 30_000,
-      });
+      execFileSync(
+        resolveExecutable('bun'),
+        ['run', 'build:vite', '--outDir', outDir, '--emptyOutDir'],
+        {
+          cwd: root,
+          stdio: 'pipe',
+          timeout: 30_000,
+        },
+      );
     }
     // Tailwind scans source text including comments, so equal TS tokens are not enough.
-    const { status } = spawnSync('git', ['diff', '--no-index', '--quiet', '--', before, after]);
+    const { status } = spawnSync(resolveExecutable('git'), [
+      'diff',
+      '--no-index',
+      '--quiet',
+      '--',
+      before,
+      after,
+    ]);
     return status === 0;
   } finally {
     try {

@@ -52,9 +52,11 @@ test.describe('Accessibility', () => {
     page,
   }, testInfo) => {
     const xiangqi = new XiangqiPage(page);
+    const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
     await xiangqi.gotoHome();
 
-    for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const) {
+    // Pass 1: full Axe audit in light theme across every mode (plus the custom cadence dialog).
+    for (const mode of modes) {
       await xiangqi.openModeFromHome(mode);
       await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
       if (mode === 'lab') {
@@ -62,25 +64,25 @@ test.describe('Accessibility', () => {
         await page.getByTestId('lab-aid-evaluationBar').click();
       }
       await expectNoViolations(new AxeBuilder({ page }), testInfo);
-
-      // Switch to dark theme on Home, then re-audit the setup screen.
+      if (mode === 'humanVsHumanLocal') {
+        await xiangqi.selectTimeControl('custom');
+        await expect(xiangqi.customCadenceModal).toBeVisible();
+        await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+        await page.keyboard.press('Escape');
+        await expect(xiangqi.customCadenceModal).toHaveCount(0);
+      }
       await xiangqi.setupBackHomeBtn.click();
-      await page.getByTestId('theme-option-dark').click();
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      await xiangqi.openModeFromHome(mode);
-      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
-      await expectNoViolations(new AxeBuilder({ page }), testInfo);
-
-      // Restore light theme on Home for the next mode.
-      await xiangqi.setupBackHomeBtn.click();
-      await page.getByTestId('theme-option-light').click();
     }
 
-    // Audit the custom cadence dialog in light mode
-    await xiangqi.openModeFromHome('humanVsHumanLocal');
-    await xiangqi.selectTimeControl('custom');
-    await expect(xiangqi.customCadenceModal).toBeVisible();
-    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+    // Pass 2: switch to dark theme once and audit color contrast (DOM structure is identical).
+    await page.getByTestId('theme-option-dark').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    for (const mode of modes) {
+      await xiangqi.openModeFromHome(mode);
+      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
+      await expectNoViolations(new AxeBuilder({ page }).withRules(['color-contrast']), testInfo);
+      await xiangqi.setupBackHomeBtn.click();
+    }
   });
 
   test('analysis board page', async ({ page }, testInfo) => {

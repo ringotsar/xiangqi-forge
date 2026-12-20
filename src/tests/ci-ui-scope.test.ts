@@ -1,4 +1,8 @@
 import { execFileSync } from 'node:child_process';
+
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
+
+const GIT_BIN = resolveExecutable('git');
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -354,7 +358,7 @@ describe('PR changed paths', () => {
   let base: string;
 
   function gitIn(cwd: string, ...args: string[]): string {
-    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    return execFileSync(GIT_BIN, args, { cwd, encoding: 'utf8' }).trim();
   }
 
   function git(...args: string[]): string {
@@ -394,7 +398,7 @@ describe('PR changed paths', () => {
     commit('Add a doc');
     writeFileSync(join(repo, 'notes with space.md'), 'one\ntwo\n');
     commit('Modify the doc');
-    execFileSync('git', ['rm', '--quiet', 'index.md'], { cwd: repo });
+    execFileSync(GIT_BIN, ['rm', '--quiet', 'index.md'], { cwd: repo });
     const head = commit('Delete the readme');
 
     expect(changedPaths(repo, base)).toEqual(['index.md', 'notes with space.md']);
@@ -441,7 +445,7 @@ describe('PR changed paths', () => {
 
       // Case 2: deleting that spec clears e2e-ui-specs rather than passing a missing file.
       const beforeDelete = git('rev-parse', 'HEAD');
-      execFileSync('git', ['rm', '--quiet', 'e2e/legacy.spec.ts'], { cwd: repo });
+      execFileSync(GIT_BIN, ['rm', '--quiet', 'e2e/legacy.spec.ts'], { cwd: repo });
       commit('Delete legacy spec');
       const deletedOutput = join(outDir, 'out-deleted.txt');
       runUiScope(

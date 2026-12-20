@@ -1704,7 +1704,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
     });
   const closedCenter = await iconOffset();
   await trigger.click();
-  await page.waitForTimeout(100);
+  await expect(list).toHaveAttribute('data-open', 'true');
   const turningCenter = await iconOffset();
   expect(turningCenter.x).toBeCloseTo(closedCenter.x, 1);
   expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
@@ -1819,7 +1819,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
   await page.locator('#comp-carte [data-card-theme="dark"]').click();
   await page.locator('#couleurs [data-theme="dark"]').click();
-  for (const canvasSelector of [
+  const canvasSelectors = [
     'body',
     '.charter-sidebar .section-index',
     '#reference',
@@ -1830,17 +1830,29 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     '.dark-home-demo',
     '#etats .preview',
     '#comp-bouton .comp-mini-demo',
-  ]) {
-    const stage = page.locator(canvasSelector);
-    await expect(stage).toHaveCSS('background-color', 'rgb(30, 41, 59)');
-    await expect
-      .poll(() =>
-        stage.evaluate((element) =>
-          getComputedStyle(element).getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
-        ),
-      )
-      .toBe('#1e293b');
-  }
+  ];
+  await expect
+    .poll(() =>
+      page.evaluate((selectors) => {
+        return selectors.map((selector) => {
+          const element = document.querySelector(selector);
+          if (!element) return { selector, bg: null, token: null };
+          const style = getComputedStyle(element);
+          return {
+            selector,
+            bg: style.backgroundColor,
+            token: style.getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
+          };
+        });
+      }, canvasSelectors),
+    )
+    .toEqual(
+      canvasSelectors.map((selector) => ({
+        selector,
+        bg: 'rgb(30, 41, 59)',
+        token: '#1e293b',
+      })),
+    );
   await page.locator('#demo-component-choice .dropdown-trigger').click();
   await expect(choiceMenu).toHaveCSS('opacity', '1');
   await page.locator('#board-lab-board-theme .dropdown-trigger').click();

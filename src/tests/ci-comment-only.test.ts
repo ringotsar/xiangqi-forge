@@ -1,4 +1,8 @@
 import { execFileSync } from 'node:child_process';
+
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
+
+const GIT_BIN = resolveExecutable('git');
 import {
   chmodSync,
   cpSync,
@@ -76,7 +80,7 @@ describe('PR comment-only classification', () => {
   const source = 'src/modules/example.ts';
 
   function gitIn(cwd: string, ...args: string[]): string {
-    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    return execFileSync(GIT_BIN, args, { cwd, encoding: 'utf8' }).trim();
   }
 
   function git(...args: string[]): string {

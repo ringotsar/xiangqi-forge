@@ -6,7 +6,7 @@ import { describe, expect, it } from 'bun:test';
 
 describe('préparation du site développeur', () => {
   it('publie les images de la charte et renvoie ses sources au dépôt', () => {
-    execFileSync('node', ['scripts/docs/prepare.mjs']);
+    execFileSync(process.execPath, ['scripts/docs/prepare.mjs']);
     const root = resolve('.cache/docs-source/public/reference');
     const html = readFileSync(resolve(root, 'design-system.html'), 'utf8');
     expect(html).not.toMatch(/(?:href|src)="\.\.\//);
@@ -26,7 +26,7 @@ describe('préparation du site développeur', () => {
   });
 
   it('prépare le site autonome de la charte graphique dans design-dist/', () => {
-    execFileSync('node', ['scripts/docs/prepare-design.mjs']);
+    execFileSync(process.execPath, ['scripts/docs/prepare-design.mjs']);
     const root = resolve('design-dist');
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');
     expect(html).not.toMatch(/(?:href|src)="\.\.\//);
@@ -42,7 +42,7 @@ describe('préparation du site développeur', () => {
   });
 
   it('charge la charte comme page statique depuis le sommaire et les guides', async () => {
-    execFileSync('node', ['scripts/docs/prepare.mjs']);
+    execFileSync(process.execPath, ['scripts/docs/prepare.mjs']);
     writeFileSync('.cache/docs-source/navigation.json', '[]');
     const { default: config } = await import('../../docs/.vitepress/config');
     const sidebar = config.themeConfig!.sidebar as Array<{

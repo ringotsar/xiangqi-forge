@@ -12,6 +12,18 @@ import { XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];
 
+async function waitForViewportSettled(page: Page, width: number, height: number) {
+  await expect
+    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })))
+    .toEqual({ width, height });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => {
     const root = document.documentElement;
@@ -87,7 +99,7 @@ test.describe('Mobile layout', () => {
       const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
       for (const width of widths) {
         await page.setViewportSize({ width, height: 844 });
-        await page.waitForTimeout(50);
+        await waitForViewportSettled(page, width, 844);
         await expectNoHorizontalOverflow(page);
       }
     },
@@ -297,7 +309,7 @@ test.describe('Mobile layout', () => {
     async ({ page }) => {
       await xiangqi.goto();
       await page.setViewportSize({ width: 844, height: 390 });
-      await page.waitForTimeout(150);
+      await waitForViewportSettled(page, 844, 390);
 
       await expectNoHorizontalOverflow(page);
       await expect(xiangqi.mobileHeader).toBeVisible();
@@ -720,7 +732,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
         { width: 844, height: 390 },
       ]) {
         await page.setViewportSize(viewport);
-        await page.waitForTimeout(80);
+        await waitForViewportSettled(page, viewport.width, viewport.height);
         await xiangqi.expectNoViewportScroll();
         await expect(xiangqi.boardSvg).toBeVisible();
         await expectNoHorizontalOverflow(page);

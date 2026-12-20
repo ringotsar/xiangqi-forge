@@ -150,6 +150,11 @@ const DropdownThemeToggle: React.FC<{
     ? 'w-full min-h-11 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70'
     : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
 
+  const hasOpenLayer = shouldRender;
+  let openLayerClass = '';
+  if (hasOpenLayer) {
+    openLayerClass = isMobileDrawer ? 'sm:z-[60]' : 'z-[60]';
+  }
   return (
     <>
       {isOpen && (
@@ -173,11 +178,7 @@ const DropdownThemeToggle: React.FC<{
           }}
         />
       )}
-      <div
-        className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${
-          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
-        }`}
-      >
+      <div className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${openLayerClass}`}>
         <button
           ref={triggerRef}
           type="button"
