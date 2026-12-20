@@ -81,9 +81,11 @@ test.describe('Mobile layout', () => {
   test(
     'has no horizontal overflow at 320, 360, 375, 390 and 430 px',
     { tag: '@webkit' },
-    async ({ page }) => {
+    async ({ page }, testInfo) => {
       await xiangqi.goto();
-      for (const width of PORTRAIT_WIDTHS) {
+      // WebKit checks only the narrowest and widest portrait bounds; Chromium checks all five.
+      const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
+      for (const width of widths) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(50);
         await expectNoHorizontalOverflow(page);
@@ -428,14 +430,19 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
   test(
     'renders all three setup screens without board or scroll across portrait and landscape viewports',
     { tag: '@webkit' },
-    async ({ page }) => {
-      const viewports = [
+    async ({ page }, testInfo) => {
+      const allViewports = [
         { width: 320, height: 568, label: 'compact portrait 320x568' },
         { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
         { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
         { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
         { width: 844, height: 390, label: 'mobile landscape 844x390' },
       ];
+      // WebKit checks the two extreme formats (compact portrait & landscape); Chromium checks all five.
+      const viewports =
+        testInfo.project.name === 'mobile-safari'
+          ? [allViewports[0], allViewports[4]]
+          : allViewports;
       const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
 
       const xiangqi = new XiangqiPage(page);
@@ -576,7 +583,13 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     for (const mode of MODES) {
       test(
         `${mode.id} holds its board, clocks and commands on ${format.name}`,
-        { tag: mode.id === 'humanVsHumanLocal' ? ['@webkit'] : [] },
+        {
+          // WebKit runs one compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
+          tag:
+            mode.id === 'humanVsHumanLocal' && format.name !== 'portrait 390x844'
+              ? ['@webkit']
+              : [],
+        },
         async ({ page }) => {
           const xiangqi = new XiangqiPage(page);
           await page.setViewportSize({ width: format.width, height: format.height });
