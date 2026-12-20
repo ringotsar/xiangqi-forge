@@ -4,13 +4,12 @@
  * @packageDocumentation
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-
-import { resolveExecutable } from './resolve-executable';
 import { appendFileSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { resolveExecutable } from './resolve-executable';
 
 const documentationTags = new Set([
   'packageDocumentation',

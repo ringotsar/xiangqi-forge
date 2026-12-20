@@ -79,15 +79,9 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
   return (
     <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
       {isCustomSelect ? (
-        <button
-          id={labelId}
-          type="button"
-          tabIndex={-1}
-          onClick={() => document.getElementById(controlId)?.focus()}
-          className="w-fit text-left text-xs font-bold text-text-primary cursor-default"
-        >
+        <span id={labelId} className="text-xs font-bold text-text-primary cursor-default">
           {label}
-        </button>
+        </span>
       ) : (
         <label htmlFor={controlId} className="text-xs font-bold text-text-primary">
           {label}

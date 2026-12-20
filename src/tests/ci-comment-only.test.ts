@@ -1,8 +1,4 @@
 import { execFileSync } from 'node:child_process';
-
-import { resolveExecutable } from '../../.github/ci/resolve-executable';
-
-const GIT_BIN = resolveExecutable('git');
 import {
   chmodSync,
   cpSync,
@@ -16,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { isCommentOnlyPrDiff, isCommentOnlyTypeScript } from '../../.github/ci/comment-only';
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
 
 describe('TypeScript comment-only edits', () => {
   it.each([
@@ -80,7 +77,7 @@ describe('PR comment-only classification', () => {
   const source = 'src/modules/example.ts';
 
   function gitIn(cwd: string, ...args: string[]): string {
-    return execFileSync(GIT_BIN, args, { cwd, encoding: 'utf8' }).trim();
+    return execFileSync(resolveExecutable('git'), args, { cwd, encoding: 'utf8' }).trim();
   }
 
   function git(...args: string[]): string {

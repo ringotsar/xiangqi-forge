@@ -91,13 +91,8 @@ describe('Field + Input / Select / Textarea', () => {
     const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
     const labelId = trigger.getAttribute('aria-labelledby')!;
     const label = document.getElementById(labelId)!;
+    expect(label.tagName).toBe('SPAN');
     expect(label.textContent).toBe('Cadence');
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-
-    act(() => {
-      label.click();
-    });
-    expect(document.activeElement).toBe(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     act(() => {

@@ -713,12 +713,13 @@ function sanitizeMarkdown(value) {
 
 /** @param {string} segment */
 function isProgressSegment(segment) {
-  const lower = segment.toLowerCase();
+  // Iterate by Unicode code points so surrogate pairs (non-BMP letters/digits) stay intact.
+  const codePoints = Array.from(segment.toLowerCase());
   let start = 0;
-  let end = lower.length;
-  while (start < end && !/[\p{L}\p{N}]/u.test(lower[start])) start += 1;
-  while (end > start && !/[\p{L}\p{N}]/u.test(lower[end - 1])) end -= 1;
-  const normalized = lower.slice(start, end).replace(/\s+/g, ' ').trim();
+  let end = codePoints.length;
+  while (start < end && !/[\p{L}\p{N}]/u.test(codePoints[start])) start += 1;
+  while (end > start && !/[\p{L}\p{N}]/u.test(codePoints[end - 1])) end -= 1;
+  const normalized = codePoints.slice(start, end).join('').replace(/\s+/g, ' ').trim();
   return PROGRESS_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
@@ -745,7 +746,7 @@ function withoutUrls(value) {
   let copied = 0;
   let cursor = 0;
   while (cursor < value.length) {
-    if (!isAsciiLetter(value[cursor])) {
+    if (!isAsciiLetter(value[cursor]) || (cursor > 0 && isSchemeCharacter(value[cursor - 1]))) {
       cursor += 1;
       continue;
     }

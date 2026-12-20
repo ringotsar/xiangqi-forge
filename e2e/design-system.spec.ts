@@ -1692,22 +1692,27 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toHaveCSS('opacity', '0');
 
-  const iconOffset = () =>
+  const iconState = () =>
     list.evaluate((element) => {
       const triggerRect = element.querySelector('.dropdown-trigger')?.getBoundingClientRect();
-      const iconRect = element.querySelector('svg')?.getBoundingClientRect();
-      if (!triggerRect || !iconRect) throw new Error('Missing dropdown trigger or chevron');
+      const icon = element.querySelector('svg');
+      const iconRect = icon?.getBoundingClientRect();
+      if (!triggerRect || !icon || !iconRect)
+        throw new Error('Missing dropdown trigger or chevron');
       return {
         x: iconRect.x + iconRect.width / 2 - triggerRect.x,
         y: iconRect.y + iconRect.height / 2 - triggerRect.y,
+        transform: getComputedStyle(icon).transform,
       };
     });
-  const closedCenter = await iconOffset();
+  const closed = await iconState();
   await trigger.click();
   await expect(list).toHaveAttribute('data-open', 'true');
-  const turningCenter = await iconOffset();
-  expect(turningCenter.x).toBeCloseTo(closedCenter.x, 1);
-  expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
+  // Wait until the CSS rotation transition actually starts or completes before checking pivot stability.
+  await expect.poll(async () => (await iconState()).transform).not.toBe(closed.transform);
+  const turning = await iconState();
+  expect(turning.x).toBeCloseTo(closed.x, 1);
+  expect(turning.y).toBeCloseTo(closed.y, 1);
 
   // While mobile drawer is open, Tab stays inside the drawer and clicking over the covered trigger closes without reopening
   await expect(listbox).toBeFocused();

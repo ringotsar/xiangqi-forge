@@ -1,14 +1,12 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-
-import { resolveExecutable } from '../../.github/ci/resolve-executable';
-
-const bashBin = (): string => resolveExecutable('bash');
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { TAIL_LINES, buildSummary, readLogs, tail } from '../../.github/ci/failure-summary';
+import { resolveExecutable } from '../../.github/ci/resolve-executable';
 
+const bashBin = (): string => resolveExecutable('bash');
 const LOG_RUN_SCRIPT = resolve(process.cwd(), '.github/ci/log-run.sh');
 
 describe('failure summary', () => {
