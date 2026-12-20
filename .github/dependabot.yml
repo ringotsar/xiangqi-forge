@@ -16,10 +16,9 @@ updates:
 
   - package-ecosystem: bun
     directory: /
-    # `typescript` n'est plus conservé que comme dépendance de développement de `typedoc`
-    # (ESLint et `typescript-eslint` ont été retirés avec la migration vers `bun lint`). Une
-    # montée majeure non encore validée avec `typedoc` ferait échouer le groupe entier, donc les
-    # autres mises à jour avec elle : retirer ce bloc le jour où `typedoc` déclare supporté.
+    # `typescript` est conservé pour `typedoc` (plafonné à 6.0.x) et `.github/ci/comment-only.ts`
+    # (qui importe l'API programmatique JS de `typescript`). Une montée majeure vers TS 7+
+    # ferait échouer le groupe entier : retirer ce bloc quand les deux seront compatibles TS 7.
     ignore:
       - dependency-name: typescript
         update-types:

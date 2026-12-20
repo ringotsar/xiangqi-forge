@@ -119,11 +119,11 @@ jobs:
           chmod +x "$bin"
           "$bin" scan -L bun.lock
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Cache Bun dependencies
         if: steps.classify-code.outputs.code-changed != 'false'
@@ -298,11 +298,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/code-scope.ts
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Cache Bun dependencies
         if: steps.classify-code.outputs.code-changed != 'false'
@@ -385,10 +385,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -455,10 +455,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -554,10 +554,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -646,10 +646,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -738,10 +738,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -826,10 +826,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -987,10 +987,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Setup Node.js (LTS 22)
+      - name: Setup Node.js (LTS 26)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
