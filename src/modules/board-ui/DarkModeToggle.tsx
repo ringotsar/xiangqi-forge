@@ -244,12 +244,6 @@ const DropdownThemeToggle: React.FC<{
                   aria-selected={theme === option.mode}
                   data-testid={`theme-option-${option.mode}`}
                   onClick={() => select(option.mode)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      select(option.mode);
-                    }
-                  }}
                   onMouseEnter={() => setFocusedIndex(index)}
                   className={`px-2.5 py-2 ${isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 max-sm:text-sm ' : ''}text-xs font-medium flex items-center justify-between gap-3 cursor-pointer ${optionToneClass}`}
                 >

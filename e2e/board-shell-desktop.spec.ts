@@ -155,6 +155,9 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     }
   });
 
+  // Representative wide-desktop subset (FR/EN baselines, Cyrillic RU, and both
+  // REPRESENTATIVE_KEYBOARD_LANGUAGES: DE and zh-CN). All 8 languages remain
+  // exercised on the tighter 390px and 320px viewports where overflow is stricter.
   const desktopLanguages = ['fr', 'en', 'de', 'ru', 'zh-CN'] as const;
 
   for (const width of [1280, 390, 320]) {

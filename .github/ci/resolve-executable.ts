@@ -17,6 +17,18 @@ function candidateExtensionsFor(command: string, isWindows: boolean): readonly s
   return extensions.length > 0 ? extensions : ['.EXE', '.COM'];
 }
 
+function assertBareName(name: string): void {
+  if (
+    !name ||
+    name === '.' ||
+    name === '..' ||
+    name.includes(path.posix.sep) ||
+    name.includes(path.win32.sep)
+  ) {
+    throw new Error(`Executable name "${name}" must be a bare command name.`);
+  }
+}
+
 /**
  * Resolves a command name to its first executable file found in `PATH`.
  *
@@ -25,9 +37,7 @@ function candidateExtensionsFor(command: string, isWindows: boolean): readonly s
  * @throws When the executable cannot be found in `PATH`.
  */
 export function resolveExecutable(command: string): string {
-  if (!command || command.includes(path.posix.sep) || command.includes(path.win32.sep)) {
-    throw new Error(`Executable name "${command}" must be a bare command name.`);
-  }
+  assertBareName(command);
   const pathEnv = process.env.PATH ?? '';
   const isWindows = process.platform === 'win32';
   const candidateExtensions = candidateExtensionsFor(command, isWindows);
@@ -56,6 +66,10 @@ export function resolveExecutable(command: string): string {
  * @returns Full path to the binary under `%SystemRoot%\System32`.
  */
 export function windowsSystemExecutable(name: string): string {
-  const windowsRoot = process.env.SystemRoot || process.env.WINDIR || String.raw`C:\Windows`;
+  assertBareName(name);
+  const candidates = [process.env.SystemRoot, process.env.WINDIR];
+  const windowsRoot =
+    candidates.find((value): value is string => Boolean(value && path.win32.isAbsolute(value))) ??
+    String.raw`C:\Windows`;
   return path.join(windowsRoot, 'System32', name);
 }

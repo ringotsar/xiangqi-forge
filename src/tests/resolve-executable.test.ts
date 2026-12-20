@@ -89,7 +89,22 @@ describe('resolveExecutable', () => {
 });
 
 describe('windowsSystemExecutable', () => {
-  it('uses SystemRoot, then WINDIR, then the default Windows directory', () => {
+  it('rejects invalid binary names', () => {
+    expect(() => windowsSystemExecutable('../taskkill.exe')).toThrow('must be a bare command name');
+    expect(() => windowsSystemExecutable('System32\\taskkill.exe')).toThrow(
+      'must be a bare command name',
+    );
+    expect(() => windowsSystemExecutable('..')).toThrow('must be a bare command name');
+    expect(() => windowsSystemExecutable('')).toThrow('must be a bare command name');
+  });
+
+  it('uses absolute SystemRoot, then WINDIR, then the default Windows directory', () => {
+    process.env.SystemRoot = 'relative\\win';
+    process.env.WINDIR = 'E:\\AltWin';
+    expect(windowsSystemExecutable('taskkill.exe')).toBe(
+      path.join('E:\\AltWin', 'System32', 'taskkill.exe'),
+    );
+
     process.env.SystemRoot = 'D:\\CustomWin';
     delete process.env.WINDIR;
     expect(windowsSystemExecutable('taskkill.exe')).toBe(
@@ -97,11 +112,6 @@ describe('windowsSystemExecutable', () => {
     );
 
     delete process.env.SystemRoot;
-    process.env.WINDIR = 'E:\\AltWin';
-    expect(windowsSystemExecutable('taskkill.exe')).toBe(
-      path.join('E:\\AltWin', 'System32', 'taskkill.exe'),
-    );
-
     delete process.env.WINDIR;
     expect(windowsSystemExecutable('taskkill.exe')).toBe(
       path.join('C:\\Windows', 'System32', 'taskkill.exe'),
