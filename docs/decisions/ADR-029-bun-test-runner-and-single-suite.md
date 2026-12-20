@@ -20,7 +20,7 @@ With Bun `1.5.0`'s built-in `bun test` runner supporting Vitest-compatible APIs,
    - Rewrite all test imports from `'vitest'` to `'bun:test'` (128 files under `src/tests/`).
    - Run coverage with `bun test --coverage --coverage-reporter=text --coverage-reporter=lcov` and enforce the preserved global floors (`lines >= 88 %`, `functions >= 81 %`) inside `scripts/ci/generate-coverage-summary.mjs` with strict per-record LCOV validation.
    - Accept temporarily suspending `statements >= 87 %` and `branches >= 80 %` (plus the absence of `coverage.include` for unimported files), tracked as **`TD-002`** in [`dette-technique.md`](../reference/dette-technique.md) until [`oven-sh/bun#7100`](https://github.com/oven-sh/bun/issues/7100) lands.
-   - Keep the GitHub Actions job display name `Unit & Integration Tests (Vitest)` in `.github/workflows/ci.yml` until ruleset `27398878` is updated.
+   - Name the GitHub Actions job `Unit & Integration Tests (bun test)` in `.github/workflows/ci.yml` (coordinated with GitHub ruleset `27398878`).
    - Format `ChildDrawingSun` SVG ray coordinates with `.toFixed(2)` (`src/modules/board-ui/board-drawing.tsx`) so `board-markup-parity.test.tsx` produces identical markup across V8 and JavaScriptCore.
    - Keep `src/tests/dev-service.test.ts` out of default `bun run test` / `bun run test:coverage` (exposed via `bun run test:dev-service`, and run conditionally in CI with fail-safe fallback when `scripts/dev/`, its test, or test/CI config changes).
 

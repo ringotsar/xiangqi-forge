@@ -221,6 +221,13 @@ bun install
 npm install
 ```
 
+In an additional Git worktree, run `bun install --frozen-lockfile --prefer-offline` to reuse
+Bun's global package cache without altering `bun.lock`. Do not share `node_modules/` across
+worktrees with a symlink or junction: local `workspace:*` links (`@xiangqi-forge/core`,
+`@xiangqi-forge/design`) must point to the current worktree. To override the cache location
+globally, set the `BUN_INSTALL_CACHE_DIR` environment variable instead of adding a
+machine-specific path to `bunfig.toml`.
+
 ### Development Server
 
 Start the local Vite development server:

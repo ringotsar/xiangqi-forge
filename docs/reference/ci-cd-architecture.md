@@ -422,7 +422,7 @@ Les sept statuts requis :
 
 1. `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
 2. `Production Build (shared artifact)`
-3. `Unit & Integration Tests (Vitest)`
+3. `Unit & Integration Tests (bun test)`
 4. `E2E Tests (ui)`
 5. `E2E Tests (engine)`
 6. `E2E Mobile Tests (mobile-chrome)`
