@@ -10,8 +10,8 @@ Les résultats ci-dessous concernent cet état local, **pas le seul SHA de base*
 HTTPS déployé. Aucun commit, push, lancement de CI distante ou déploiement n’est déclaré ici.
 
 > Ce relevé conserve les résultats obtenus et leurs limites. Ce n’est ni un nouveau backlog,
-> ni un journal de tests physiques. La [roadmap](../roadmap/current/multi-platform-roadmap.md)
-> reste la référence ; les campagnes réelles sont dans les plans
+> ni un journal de tests physiques. La [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md)
+> reste la référence pour `G0` ; les campagnes réelles sont dans les plans
 > [Web Android](./web-android-test-plan.md) et [Web Safari](./web-safari-test-plan.md).
 
 ## 1. Travail réalisé avant les appareils

@@ -17,7 +17,7 @@ import {
   HorseMovementWaypoints,
   CannonMovementWaypoints,
 } from './types';
-import { CLASSIC_WOOD_BOARD } from './themes';
+import { CLASSIC_WOOD_BOARD, resolveBoardOverlayTokens } from './themes';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { computeMaterialAnalysis } from './captured-pieces';
@@ -93,6 +93,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   showCapturedPieces = true,
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
+  const overlayTokens = useMemo(() => resolveBoardOverlayTokens(boardTheme), [boardTheme]);
   const { isFlippingActive, canAnimate } = usePerspectiveFlip(isFlipped, animated);
   const { marginX, cellSize, width, height, pieceRadius, posToCoords, coordsToPos } =
     useBoardGeometry(isFlipped, propMarginX, propMarginY);
@@ -262,7 +263,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               markerHeight="8"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#06b6d4" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill={overlayTokens.pvArrow.fill} />
             </marker>
 
             {/* Glow filter for highlights */}
@@ -307,6 +308,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             isFlippingActive={isFlippingActive}
             pieceRadius={pieceRadius}
             posToCoords={posToCoords}
+            overlayTokens={overlayTokens}
           />
 
           {/* Clickable Intersections Layer (radius = half a cell, so the 90 targets tile the whole board with no dead zones) */}

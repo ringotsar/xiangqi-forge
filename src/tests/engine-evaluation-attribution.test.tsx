@@ -7,7 +7,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import {
   EngineService,
   engineService,
@@ -422,6 +422,8 @@ describe('useEngineAnalysis: live game against the bot', () => {
     document.body.append(host);
     root = createRoot(host);
     act(() => root.render(<Harness />));
+    // Verify the persona's own minMoveDelayMs (override 1 s UI default).
+    act(() => controller.setSoloResponsePaceMs(null));
     worker = MockWorker.instances[0]!;
     act(() => worker.becomeReady());
   });

@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';

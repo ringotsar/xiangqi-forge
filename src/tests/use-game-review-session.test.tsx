@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { parsePgn, type ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import { LanguageProvider } from '../modules/i18n';
 import {

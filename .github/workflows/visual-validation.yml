@@ -24,7 +24,7 @@ concurrency:
 jobs:
   visual:
     name: Chromium and WebKit visual evidence
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       VISUAL_MODE: ${{ inputs.mode }}
@@ -35,14 +35,22 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Setup Bun (1.4.4)
+      - name: Setup Bun (1.5.0)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile --ignore-scripts
@@ -50,8 +58,34 @@ jobs:
       - name: Build the production candidate
         run: bun run build
 
-      - name: Install the pinned Playwright browsers and system dependencies
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
+          echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      # Bake the runner image into the key so a browser linked on another Ubuntu
+      # release is never restored onto ubuntu-26.04 (guarded by workflow-runner-image.test.ts).
+      - name: Restore Playwright Chromium and WebKit from cache
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}
+
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium-webkit
+
+      - name: Install Chromium, WebKit and system packages [browser cache miss]
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps chromium webkit
+
+      - name: Install system packages [browser cache hit]
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 6
+        run: bunx playwright install-deps chromium webkit
 
       - name: Record the environment and revision
         shell: bash

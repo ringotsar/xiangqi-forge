@@ -7,6 +7,15 @@
 import { Page, Locator, expect } from '@playwright/test';
 import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 
+/** All eight supported application languages exercised by layout/overflow checks. */
+export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
+
+/**
+ * Representative subset (long Latin strings + CJK glyphs) used for repeated keyboard-toggle
+ * stability loops after layout overflow has been verified across all eight languages.
+ */
+export const REPRESENTATIVE_KEYBOARD_LANGUAGES: ReadonlySet<string> = new Set(['de', 'zh-CN']);
+
 export class XiangqiPage {
   readonly page: Page;
   readonly homeScreen: Locator;
@@ -23,6 +32,7 @@ export class XiangqiPage {
   readonly homeSettingsBtn: Locator;
   readonly homeLicenseBtn: Locator;
   readonly setupScreen: Locator;
+  readonly setupBoardPreview: Locator;
   readonly setupBackHomeBtn: Locator;
   readonly customCadenceModal: Locator;
   readonly sidebarGoHomeBtn: Locator;
@@ -70,10 +80,12 @@ export class XiangqiPage {
   readonly licenseModal: Locator;
   readonly engineSourceDownload: Locator;
   readonly btnApplyEngineSettings: Locator;
+  readonly btnCancelEngineSettings: Locator;
   readonly mobileHeader: Locator;
   readonly mobileMenuButton: Locator;
   readonly mobileCloseButton: Locator;
   readonly sidebarBackdrop: Locator;
+  readonly generalSettingsDialog: Locator;
   readonly engineSettingsDialog: Locator;
   readonly themeDialog: Locator;
   readonly themeFooter: Locator;
@@ -98,6 +110,7 @@ export class XiangqiPage {
     this.homeSettingsBtn = page.getByTestId('home-more-settings');
     this.homeLicenseBtn = page.getByTestId('home-more-license');
     this.setupScreen = page.getByTestId('setup-screen');
+    this.setupBoardPreview = page.getByTestId('setup-board-preview');
     this.setupBackHomeBtn = page.getByTestId('setup-back-home');
     this.customCadenceModal = page.getByTestId('custom-cadence-modal');
     this.sidebarGoHomeBtn = page.getByTestId('sidebar-go-home');
@@ -147,10 +160,12 @@ export class XiangqiPage {
     this.licenseModal = page.getByTestId('license-modal');
     this.engineSourceDownload = page.getByTestId('download-gpl-zip');
     this.btnApplyEngineSettings = page.getByTestId('engine-settings-apply');
+    this.btnCancelEngineSettings = page.getByTestId('engine-settings-cancel');
     this.mobileHeader = page.getByTestId('mobile-header');
     this.mobileMenuButton = page.getByTestId('btn-mobile-menu');
     this.mobileCloseButton = page.getByTestId('btn-mobile-close');
     this.sidebarBackdrop = page.getByTestId('sidebar-backdrop');
+    this.generalSettingsDialog = page.getByTestId('general-settings-dialog');
     this.engineSettingsDialog = page.getByRole('dialog');
   }
 
@@ -174,6 +189,14 @@ export class XiangqiPage {
   async gotoHome() {
     await this.page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(this.homeScreen).toBeVisible();
+  }
+
+  /** Switches the interface language without reloading and waits for dictionary + fonts. */
+  async selectLanguage(language: string, scope: Page | Locator = this.page) {
+    await scope.getByTestId('language-selector-trigger').click();
+    await this.page.getByTestId(`language-option-${language}`).click();
+    await expect(this.page.locator('html')).toHaveAttribute('lang', language);
+    await this.page.evaluate(() => document.fonts.ready);
   }
 
   /** Navigates to the app and enters the analysis board workspace. */
@@ -458,5 +481,11 @@ export class XiangqiPage {
         traffic: [...(window.__engineTraffic ?? [])],
       };
     }, testIds);
+  }
+
+  /** Opens the custom cadence combobox on the setup screen and selects an option by value. */
+  async selectTimeControl(value: string): Promise<void> {
+    await this.page.locator('#time-control').click();
+    await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
   }
 }

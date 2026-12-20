@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {

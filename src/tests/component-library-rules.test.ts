@@ -1,0 +1,97 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'bun:test';
+
+const PRIMITIVES_DIR = path.resolve(__dirname, '../modules/ui-primitives');
+const MODULES_DIR = path.resolve(__dirname, '../modules');
+const TESTS_DIR = path.resolve(__dirname);
+
+function collectSourceFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (full === PRIMITIVES_DIR) continue;
+      results.push(...collectSourceFiles(full));
+    } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+describe('ui-primitives component library rules', () => {
+  const files = fs
+    .readdirSync(PRIMITIVES_DIR)
+    .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
+
+  it('forbids literal hex or rgb(a) colours in ui-primitives components', () => {
+    const colorLiteral = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
+    for (const file of files) {
+      if (file === 'player-colors.ts' || file === 'Button.tsx') continue;
+      const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
+      const matches = content.match(colorLiteral);
+      expect(matches, `${file} should not contain literal hex/rgb(a) colours`).toBeNull();
+    }
+  });
+
+  it('enforces leaf-module boundary: ui-primitives imports only React, @xiangqi-forge/design, or siblings', () => {
+    const importRe = /from\s+['"]([^'"]+)['"]/g;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
+      let match: RegExpExecArray | null;
+      while ((match = importRe.exec(content)) !== null) {
+        const spec = match[1];
+        const allowed =
+          spec === 'react' ||
+          spec === 'react-dom' ||
+          spec.startsWith('@xiangqi-forge/design') ||
+          spec.startsWith('./');
+        expect(allowed, `${file} has disallowed import "${spec}"`).toBe(true);
+      }
+    }
+  });
+
+  it('requires a behavioural test file for every primitive component exported from index.ts', async () => {
+    const barrel = await import('../modules/ui-primitives');
+    const componentNames = Object.keys(barrel).filter(
+      (name) => /^[A-Z][a-z]/.test(name) && !name.startsWith('ADAPTIVE_'),
+    );
+    const toKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    const sharedFieldControls = new Set(['Input', 'Select', 'Textarea']);
+
+    expect(componentNames.length).toBeGreaterThan(0);
+    for (const name of componentNames) {
+      const testFile = sharedFieldControls.has(name)
+        ? 'field.test.tsx'
+        : `${toKebab(name)}.test.tsx`;
+      expect(
+        fs.existsSync(path.join(TESTS_DIR, testFile)),
+        `Missing behavioural test ${testFile} for exported primitive ${name}`,
+      ).toBe(true);
+    }
+  });
+
+  it('forbids reintroducing extracted primitive class patterns outside ui-primitives', () => {
+    const extractedPatterns = [
+      'ui-btn-primary',
+      'ui-btn-secondary',
+      'ui-btn-discreet',
+      'ui-segmented-default',
+      'ui-segmented-pill',
+      'ui-segmented-thumb',
+      'ui-segmented-btn',
+      'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm',
+    ];
+    const consumerFiles = collectSourceFiles(MODULES_DIR);
+    for (const file of consumerFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const pattern of extractedPatterns) {
+        expect(
+          content.includes(pattern),
+          `${path.relative(MODULES_DIR, file)} should use ui-primitives instead of duplicating "${pattern}"`,
+        ).toBe(false);
+      }
+    }
+  });
+});

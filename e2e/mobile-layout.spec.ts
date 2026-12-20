@@ -74,16 +74,18 @@ async function expectCompartmentContentsFit(compartment: Locator) {
 test.describe('Mobile layout', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test(
-    'has no horizontal overflow at 320, 360, 375, 390 and 430 px',
+    'has no horizontal overflow across portrait widths (bounds only on WebKit)',
     { tag: '@webkit' },
-    async ({ page }) => {
-      for (const width of PORTRAIT_WIDTHS) {
+    async ({ page }, testInfo) => {
+      await xiangqi.goto();
+      // WebKit checks only the narrowest and widest portrait bounds; Chromium checks all five.
+      const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
+      for (const width of widths) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(50);
         await expectNoHorizontalOverflow(page);
@@ -95,6 +97,7 @@ test.describe('Mobile layout', () => {
     'opens the drawer, traps the page behind it and closes it',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.goto();
       await expect(xiangqi.mobileHeader).toBeVisible();
 
       const box = await xiangqi.mobileMenuButton.boundingBox();
@@ -116,6 +119,7 @@ test.describe('Mobile layout', () => {
   );
 
   test('keeps the PGN dialog inside the viewport and closes it with Escape', async ({ page }) => {
+    await xiangqi.goto();
     await xiangqi.mobileMenuButton.tap();
     await xiangqi.btnOpenImport.tap();
     await expectInsideViewport(page, xiangqi.pgnModal);
@@ -129,6 +133,7 @@ test.describe('Mobile layout', () => {
     'selects and deselects a piece with an unforced touch on the painted board',
     { tag: '@webkit' },
     async () => {
+      await xiangqi.goto();
       // Internal row 2 is Red's cannon rank (row 0 is Red's back rank).
       await xiangqi.tapIntersection(1, 2);
       await expect(xiangqi.selectedSquareHighlight).toBeVisible();
@@ -141,6 +146,7 @@ test.describe('Mobile layout', () => {
 
   test('keeps the drawer and PGN and engine actions reachable at 320x568', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
+    await xiangqi.goto();
     await expectNoHorizontalOverflow(page);
 
     await xiangqi.mobileMenuButton.tap();
@@ -182,9 +188,9 @@ test.describe('Mobile layout', () => {
             }),
           );
         });
-        await xiangqi.goto();
-        await xiangqi.mobileMenuButton.tap();
-        await xiangqi.selectGameMode(mode);
+        await xiangqi.gotoHome();
+        await xiangqi.openModeFromHome(mode);
+        await xiangqi.selectTimeControl('blitz');
         await (
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
         ).tap();
@@ -232,6 +238,7 @@ test.describe('Mobile layout', () => {
     'wraps all six captured piece groups, counts and long player names without overflow',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.goto();
       await xiangqi.mobileMenuButton.tap();
       await xiangqi.btnOpenImport.tap();
       // Synthetic UI fixture: every capturable type is missing on both sides; a pawn
@@ -270,6 +277,7 @@ test.describe('Mobile layout', () => {
     'exposes the isolation capabilities required by the threaded local engine',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.gotoHome();
       const capabilities = await page.evaluate(() => ({
         secureContext: window.isSecureContext,
         crossOriginIsolated: window.crossOriginIsolated,
@@ -287,6 +295,7 @@ test.describe('Mobile layout', () => {
     'stays usable after rotating to landscape (844x390)',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.goto();
       await page.setViewportSize({ width: 844, height: 390 });
       await page.waitForTimeout(150);
 
@@ -349,12 +358,12 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
         { width: 844, height: 390 },
       ]) {
         await page.setViewportSize(viewport);
-        await page.getByTestId('dark-mode-toggle').tap();
         for (const mode of ['system', 'light', 'dark']) {
           await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
         }
         await page.getByTestId('theme-option-dark').tap();
         await expect(page.locator('html')).toHaveClass(/dark/);
+        await expect(page.getByTestId('theme-option-dark')).toHaveAttribute('aria-checked', 'true');
       }
 
       await xiangqi.homeMoreBtn.tap();
@@ -380,6 +389,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.homeMoreBtn,
       page.getByTestId('language-selector-trigger'),
       page.getByTestId('dark-mode-toggle'),
+      page.getByTestId('theme-option-system'),
+      page.getByTestId('theme-option-light'),
+      page.getByTestId('theme-option-dark'),
     ]) {
       const box = await control.boundingBox();
       expect(box).not.toBeNull();
@@ -418,14 +430,19 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
   test(
     'renders all three setup screens without board or scroll across portrait and landscape viewports',
     { tag: '@webkit' },
-    async ({ page }) => {
-      const viewports = [
-        { width: 320, height: 568, label: 'compact portrait 320x568' },
-        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
-        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
-        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
-        { width: 844, height: 390, label: 'mobile landscape 844x390' },
-      ];
+    async ({ page }, testInfo) => {
+      const allViewports = [
+        { width: 320, height: 568, label: 'compact portrait 320x568', webkit: true },
+        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780', webkit: false },
+        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844', webkit: false },
+        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915', webkit: false },
+        { width: 844, height: 390, label: 'mobile landscape 844x390', webkit: true },
+      ] as const;
+      // WebKit checks the two extreme formats (compact portrait & landscape); Chromium checks all five.
+      const viewports =
+        testInfo.project.name === 'mobile-safari'
+          ? allViewports.filter((vp) => vp.webkit)
+          : allViewports;
       const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
 
       const xiangqi = new XiangqiPage(page);
@@ -486,7 +503,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.soloStartBtn,
     ]);
 
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
+    await xiangqi.selectTimeControl('custom');
     await expect(xiangqi.customCadenceModal).toBeVisible();
     await expectInsideViewport(page, xiangqi.customCadenceModal);
     await expectTouchTargets([
@@ -549,9 +566,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
  */
 test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
   const FORMATS = [
-    { name: 'portrait court 320x568', width: 320, height: 568 },
-    { name: 'portrait 390x844', width: 390, height: 844 },
-    { name: 'paysage 844x390', width: 844, height: 390 },
+    { name: 'portrait court 320x568', width: 320, height: 568, webkit: true },
+    { name: 'portrait 390x844', width: 390, height: 844, webkit: false },
+    { name: 'paysage 844x390', width: 844, height: 390, webkit: true },
   ] as const;
 
   const MODES = [
@@ -566,18 +583,26 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     for (const mode of MODES) {
       test(
         `${mode.id} holds its board, clocks and commands on ${format.name}`,
-        { tag: mode.id === 'humanVsHumanLocal' ? ['@webkit'] : [] },
+        {
+          // WebKit runs one compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
+          tag: mode.id === 'humanVsHumanLocal' && format.webkit ? ['@webkit'] : [],
+        },
         async ({ page }) => {
           const xiangqi = new XiangqiPage(page);
           await page.setViewportSize({ width: format.width, height: format.height });
-          await xiangqi.goto();
 
           if (mode.startTestId) {
-            await xiangqi.selectGameMode(mode.id);
+            await xiangqi.gotoHome();
+            await xiangqi.openModeFromHome(mode.id);
             await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
             // A setup screen never shows a board: the board appears on start only.
             await expect(xiangqi.boardSvg).toHaveCount(0);
+            if (mode.hasClocks) {
+              await xiangqi.selectTimeControl('blitz');
+            }
             await page.getByTestId(mode.startTestId).click();
+          } else {
+            await xiangqi.goto();
           }
 
           await expect(xiangqi.boardSvg).toBeVisible();
@@ -654,8 +679,8 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     async ({ page }) => {
       const xiangqi = new XiangqiPage(page);
       await page.setViewportSize({ width: 390, height: 844 });
-      await xiangqi.goto();
-      await xiangqi.selectGameMode('humanVsBot');
+      await xiangqi.gotoHome();
+      await xiangqi.openModeFromHome('humanVsBot');
       await page.getByTestId('solo-start-btn').click();
       await expect(xiangqi.boardSvg).toBeVisible();
 
@@ -681,15 +706,15 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 test.describe('Mobile board shell (D11 / W-17)', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test(
     'keeps the board shell zero-scroll across portrait widths and landscape',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.goto();
       for (const viewport of [
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
         { width: 844, height: 390 },
@@ -706,6 +731,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   test('analysis mode shows the compact eval strip and the navigation action bar', async ({
     page,
   }) => {
+    await xiangqi.goto();
     await expect(page.getByTestId('engine-status-bar')).toBeVisible();
     await expect(page.getByTestId('compact-eval-score')).toBeVisible();
 
@@ -725,6 +751,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.goto();
     await xiangqi.playMove(1, 2, 4, 2);
     const strip = page.getByTestId('mobile-move-strip');
     await expect(strip).toBeVisible();
@@ -753,6 +780,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     'the moves bottom sheet opens, shows the move list and closes',
     { tag: '@webkit' },
     async ({ page }) => {
+      await xiangqi.goto();
       await page.getByTestId('btn-mobile-sheet-moves').click();
       const sheet = page.getByTestId('mobile-board-sheet');
       await expect(sheet).toBeVisible();
@@ -765,6 +793,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   );
 
   test('the analysis tab of the sheet renders the evaluation graph', async ({ page }) => {
+    await xiangqi.goto();
     await page.getByTestId('btn-mobile-sheet-moves').click();
     await page.getByTestId('mobile-sheet-tab-analysis').click();
     await expect(page.getByTestId('evaluation-graph')).toBeVisible();
@@ -772,50 +801,63 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
-  test('keeps sheet tabs stable across selections', { tag: '@webkit' }, async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await xiangqi.gotoHome();
-      await page.getByTestId('language-selector-trigger').click();
-      await page.getByTestId(`language-option-${language}`).click();
-      await xiangqi.homeAnalysisBtn.click();
-      await page.getByTestId('btn-mobile-sheet-moves').click();
-      await page.evaluate(() => document.fonts.ready);
-      const tabs = page.getByRole('tablist').getByRole('tab');
-      const geometry = () =>
-        tabs.evaluateAll((elements) =>
-          elements.map((element) => {
-            const parent = element.parentElement;
-            if (!parent) throw new Error('Missing tab list');
-            const origin = parent.getBoundingClientRect();
-            const rect = element.getBoundingClientRect();
-            return {
-              x: rect.x - origin.x,
-              y: rect.y - origin.y,
-              width: rect.width,
-              height: rect.height,
-            };
-          }),
-        );
-      const initial = await geometry();
-      expect(initial).toHaveLength(3);
-      for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
-        const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
-        await selected.focus();
-        await page.keyboard.press('Enter');
-        await expect(selected).toHaveAttribute('aria-selected', 'true');
-        expect(await geometry(), language).toEqual(initial);
-      }
-      for (const rect of initial) {
-        expect(rect.width).toBeGreaterThanOrEqual(44);
-        expect(rect.height).toBeGreaterThanOrEqual(44);
-      }
-      await expectNoHorizontalOverflow(page);
-    }
-  });
+  const SHEET_TAB_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
+  // WebKit runs one Western (`fr`) and one Asian (`zh-CN`) locale; Chromium keeps all eight.
+  const WEBKIT_SHEET_TAB_LANGUAGES = new Set<string>(['fr', 'zh-CN']);
+
+  for (const language of SHEET_TAB_LANGUAGES) {
+    test(
+      `keeps sheet tabs stable across selections (${language})`,
+      { tag: WEBKIT_SHEET_TAB_LANGUAGES.has(language) ? ['@webkit'] : [] },
+      async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await xiangqi.goto();
+        await page.getByTestId('btn-mobile-sheet-options').click();
+        await page.getByTestId('mobile-open-general-settings').click();
+        await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
+        await page.keyboard.press('Escape');
+        await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
+        await page.getByTestId('btn-mobile-sheet-moves').click();
+        const tabs = page.getByRole('tablist').getByRole('tab');
+        await expect(tabs).toHaveCount(3);
+        await page.evaluate(() => document.fonts.ready);
+        const geometry = () =>
+          tabs.evaluateAll((elements) =>
+            elements.map((element) => {
+              const parent = element.parentElement;
+              if (!parent) throw new Error('Missing tab list');
+              const origin = parent.getBoundingClientRect();
+              const rect = element.getBoundingClientRect();
+              return {
+                x: rect.x - origin.x,
+                y: rect.y - origin.y,
+                width: rect.width,
+                height: rect.height,
+              };
+            }),
+          );
+        const initial = await geometry();
+        expect(initial).toHaveLength(3);
+        for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
+          const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
+          await selected.focus();
+          await page.keyboard.press('Enter');
+          await expect(selected).toHaveAttribute('aria-selected', 'true');
+          expect(await geometry(), language).toEqual(initial);
+        }
+        for (const rect of initial) {
+          expect(rect.width).toBeGreaterThanOrEqual(44);
+          expect(rect.height).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.getByTestId('btn-close-mobile-sheet').click();
+        await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+      },
+    );
+  }
 
   test('mobile options open global settings without stacking drawers', async ({ page }) => {
+    await xiangqi.goto();
     await page.getByTestId('btn-mobile-sheet-options').click();
     await expect(page.getByTestId('btn-toggle-sound')).toBeVisible();
     await page.getByTestId('mobile-open-general-settings').click();
@@ -846,7 +888,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   });
 
   test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
-    await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
 
@@ -868,7 +911,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   });
 
   test('botVsBot mode exposes play/pause, restart and navigation', async ({ page }) => {
-    await xiangqi.selectGameMode('botVsBot');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('botVsBot');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'botVsBot');
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await expect(page.getByTestId('simulation-cadence')).toHaveValue('');

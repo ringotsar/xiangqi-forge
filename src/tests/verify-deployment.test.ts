@@ -5,7 +5,7 @@
  * broken live site, so its retry logic, its header assertions, its integrity
  * comparison and its Zero Trust diagnostic are covered here with a fake `fetch`.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import {
   ENGINE_FILES,
   REQUIRED_HEADERS,

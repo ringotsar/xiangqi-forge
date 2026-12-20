@@ -1,10 +1,10 @@
 /**
- * Architecture boundary tests guarding workspace isolation, `@xiangqi-forge/core`
- * purity, bundler portability (Vite + Metro), and provenance separation.
+ * Architecture boundary tests guarding workspace isolation, test-code separation,
+ * `@xiangqi-forge/core` purity, bundler portability (Vite + Metro), and provenance.
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import ts from 'typescript';
@@ -25,17 +25,26 @@ function getSourceFiles(dir: string): string[] {
 }
 
 function extractImportSpecifiers(source: string): string[] {
-  const specifiers: string[] = [];
-  const regex = /(?:import|export)\s+(?:[\s\S]*?from\s+)?['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(source)) !== null) {
-    const spec = match[1];
-    if (spec) {
-      specifiers.push(spec);
-    }
-  }
-  return specifiers;
+  return ts.preProcessFile(source, true, true).importedFiles.map((entry) => entry.fileName);
 }
+
+describe('import specifier extraction', () => {
+  it('handles imports and exports without treating comments as code', () => {
+    const source = `// import 'ignored';
+      import type { Item } from 'types';
+      import 'side-effect';
+      export { Item } from 'reexport';
+      const lazy = import('dynamic');
+      const common = require('required');`;
+    expect(extractImportSpecifiers(source)).toEqual([
+      'types',
+      'side-effect',
+      'reexport',
+      'dynamic',
+      'required',
+    ]);
+  });
+});
 
 const FORBIDDEN_CORE_GLOBALS = new Set([
   'window',
@@ -88,6 +97,21 @@ function collectRelativeImports(filePath: string): RelativeImport[] {
     const typeOnly = isImport ? statement.importClause?.isTypeOnly === true : statement.isTypeOnly;
     imports.push({ specifier: specifier.text, typeOnly });
   }
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteralLike(node.arguments[0]) &&
+      node.arguments[0].text.startsWith('.') &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+    ) {
+      imports.push({ specifier: node.arguments[0].text, typeOnly: false });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
   return imports;
 }
 
@@ -104,6 +128,14 @@ function resolveModuleFile(fromFile: string, specifier: string): string | null {
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+function isTestSourcePath(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+  return (
+    /(?:^|\/)(?:__tests__|tests)(?:\/|$)/.test(normalized) ||
+    /\.(?:test|spec)(?:\.[cm]?[jt]sx?)?$/.test(normalized)
+  );
 }
 
 /** True when the import lands in the given module folder, however deep. */
@@ -222,13 +254,78 @@ describe('Module architecture boundaries', () => {
     expect(runtimeViolations).toEqual([]);
   });
 
-  it('keeps packages/core/tsconfig.json independent of DOM type libraries', () => {
-    const raw = fs.readFileSync(path.resolve(cwd, 'packages/core/tsconfig.json'), 'utf-8');
-    const parsed = JSON.parse(raw) as { compilerOptions?: { lib?: string[] } };
-    const libs = (parsed.compilerOptions?.lib ?? []).map((lib) => lib.toUpperCase());
-    expect(libs).toContain('ES2022');
-    expect(libs).not.toContain('DOM');
-    expect(libs).not.toContain('DOM.ITERABLE');
+  it('keeps @xiangqi-forge/design free of UI frameworks, host-app imports, storage, Node builtins, DOM globals and bundler-only APIs', () => {
+    const designFiles = getSourceFiles(path.resolve(cwd, 'packages/design/src'));
+    expect(designFiles.length).toBeGreaterThan(0);
+
+    const FORBIDDEN_DESIGN_IMPORT =
+      /^(?:react|react-dom|react-native|expo(?:$|[-/])|lucide-react|node:)|(?:^|\/)(?:apps|src|board-ui|audio|theme|preferences)(?:$|\/)/;
+
+    const importViolations: { file: string; importSpecifier: string }[] = [];
+    const runtimeViolations: { file: string; symbol: string }[] = [];
+    const tsxFiles: string[] = [];
+
+    for (const filePath of designFiles) {
+      const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
+      if (filePath.endsWith('.tsx')) {
+        tsxFiles.push(rel);
+      }
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+      for (const spec of extractImportSpecifiers(content)) {
+        if (FORBIDDEN_DESIGN_IMPORT.test(spec)) {
+          importViolations.push({ file: rel, importSpecifier: spec });
+        }
+      }
+
+      for (const symbol of findForbiddenGlobalOrBundlerUsages(rel, content)) {
+        runtimeViolations.push({ file: rel, symbol });
+      }
+    }
+
+    expect(tsxFiles).toEqual([]);
+    expect(importViolations).toEqual([]);
+    expect(runtimeViolations).toEqual([]);
+  });
+
+  it('prevents application source from importing test modules', () => {
+    const applicationFiles = [
+      ...getSourceFiles(path.resolve(cwd, 'src')),
+      ...getSourceFiles(path.resolve(cwd, 'packages/core/src')),
+      ...getSourceFiles(path.resolve(cwd, 'packages/design/src')),
+    ].filter((filePath) => !isTestSourcePath(path.relative(cwd, filePath)));
+    const violations: { file: string; importSpecifier: string }[] = [];
+
+    for (const filePath of applicationFiles) {
+      for (const { specifier } of collectRelativeImports(filePath)) {
+        const target = resolveModuleFile(filePath, specifier);
+        if (
+          isTestSourcePath(specifier) ||
+          (target !== null && isTestSourcePath(path.relative(cwd, target)))
+        ) {
+          violations.push({
+            file: path.relative(cwd, filePath).replace(/\\/g, '/'),
+            importSpecifier: specifier,
+          });
+        }
+      }
+    }
+
+    expect(
+      violations,
+      'Application source must not depend on test directories or test files.',
+    ).toEqual([]);
+  });
+
+  it('keeps packages/core/tsconfig.json and packages/design/tsconfig.json independent of DOM type libraries', () => {
+    for (const configPath of ['packages/core/tsconfig.json', 'packages/design/tsconfig.json']) {
+      const raw = fs.readFileSync(path.resolve(cwd, configPath), 'utf-8');
+      const parsed = JSON.parse(raw) as { compilerOptions?: { lib?: string[] } };
+      const libs = (parsed.compilerOptions?.lib ?? []).map((lib) => lib.toUpperCase());
+      expect(libs).toContain('ES2022');
+      expect(libs).not.toContain('DOM');
+      expect(libs).not.toContain('DOM.ITERABLE');
+    }
   });
 
   it('keeps the player-display projection independent of UI, React and i18n', () => {

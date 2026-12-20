@@ -16,10 +16,10 @@ updates:
 
   - package-ecosystem: bun
     directory: /
-    # TypeScript 7 attend `typescript-eslint` : la plage publiée le 27/11/2026 est ">=4.8.4 <6.1.0",
-    # et une montée majeure ferait échouer le groupe entier, donc les quatre autres mises à jour avec
-    # elle. `.github/workflows/dependency-watch.yml` sonde npm une fois par mois et ouvre une issue
-    # le jour où la plage s'élargit : c'est ce jour-là qu'il faudra retirer ce bloc.
+    # `typescript` n'est plus conservé que comme dépendance de développement de `typedoc`
+    # (ESLint et `typescript-eslint` ont été retirés avec la migration vers `bun lint`). Une
+    # montée majeure non encore validée avec `typedoc` ferait échouer le groupe entier, donc les
+    # autres mises à jour avec elle : retirer ce bloc le jour où `typedoc` déclare supporté.
     ignore:
       - dependency-name: typescript
         update-types:

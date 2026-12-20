@@ -12,21 +12,22 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import { createSimulationSetup, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import React, { useState } from 'react';
+import { Button } from '../ui-primitives';
 import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
+  createSimulationSetup,
   type AnalysisAid,
   type AnalysisAidSwitches,
   type SetupMode,
+  type SimulationSetup,
 } from '@xiangqi-forge/core/game-mode';
-import {
-  getDifficultyConfig,
-  type BotCustomSettings,
-  type BotDifficulty,
-  type BotPresetDifficulty,
-  type PlayerSideChoice,
+import type {
+  BotCustomSettings,
+  BotDifficulty,
+  BotPresetDifficulty,
+  PlayerSideChoice,
 } from '@xiangqi-forge/core/solo-game';
 import { type TimeControl } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
@@ -35,6 +36,7 @@ import { SidePicker } from '../board-ui/SetupSidePicker';
 import { CadencePicker, CustomCadenceModal } from '../board-ui/SetupCadencePicker';
 import { BotPersonaPicker } from '../board-ui/SetupBotPersonaPicker';
 import { LabAnalysisCard, LabOpponentCard } from '../board-ui/SetupLabCards';
+import { useIsDesktopViewport } from '../board-ui/useBoardViewport';
 
 /** Props governing the unified boardless setup screen across all three configurable modes. */
 export interface SetupScreenProps {
@@ -42,7 +44,7 @@ export interface SetupScreenProps {
   readonly mode: SetupMode;
   /** Returns to the landing screen (`home`). */
   readonly draftingSolo?: boolean;
-  readonly soloSaveNotice?: 'save' | 'replace' | 'failed' | undefined;
+  readonly soloSaveNotice?: 'save' | 'replace' | 'failed';
   readonly onGoHome: () => void;
   /** Current side preference for solo modes. */
   readonly playerSide: PlayerSideChoice;
@@ -54,10 +56,10 @@ export interface SetupScreenProps {
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
   /** Current custom-bot search settings (`lab`). */
   readonly customSettings: BotCustomSettings;
-  /** Minimum response delay of the next solo game; `null` keeps the persona's own. */
-  readonly soloPaceMs?: number | null | undefined;
+  /** Minimum response delay of the next solo game in milliseconds (`1000` by default). */
+  readonly soloPaceMs?: number | null;
   /** Sets the minimum response delay of the next solo game. */
-  readonly onSoloPaceChange?: ((ms: number | null) => void) | undefined;
+  readonly onSoloPaceChange?: (ms: number | null) => void;
   /** Opens the custom-bot search parameters dialog (`lab`). */
   readonly onOpenCustomSettings: () => void;
   /** Selected time control for the upcoming game. */
@@ -75,9 +77,17 @@ export interface SetupScreenProps {
   /** Whether the local engine fell back to the 1-ply heuristic evaluator. */
   readonly isFallbackActive: boolean;
   /** Starts the configured match and transitions straight to `board`. */
-  readonly onStartSimulation?: ((draft: SimulationSetup) => void) | undefined;
+  readonly onStartSimulation?: (draft: SimulationSetup) => void;
   readonly onStartGame: () => void;
+  /** Optional read-only board preview rendered left of the `humanVsBot` setup card on desktop. */
+  readonly boardPreview?: React.ReactNode;
 }
+
+const SOLO_SAVE_NOTICE_KEYS = {
+  failed: 'interruptModal.suspendSoloError',
+  replace: 'interruptModal.replaceSuspendedSolo',
+  save: 'interruptModal.suspendSolo',
+} as const;
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   mode,
@@ -101,8 +111,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   isFallbackActive,
   onStartGame,
   onStartSimulation,
+  boardPreview,
 }) => {
   const { t } = useI18n();
+  const isDesktopViewport = useIsDesktopViewport();
   const [isCustomCadenceOpen, setIsCustomCadenceOpen] = useState(false);
   const [simulation, setSimulation] = useState(createSimulationSetup);
   const [customModalKey, setCustomModalKey] = useState(0);
@@ -126,11 +138,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     humanVsBot: {
       title: t('soloGame.title'),
       icon: <Bot aria-hidden="true" className="w-4 h-4" />,
-      badgeClass: 'bg-amber-500 text-slate-950',
+      badgeClass:
+        'bg-surface-badge-warm border border-border-badge-warm text-brand-ink dark:text-slate-950',
       startTestId: 'solo-start-btn',
       startLabel: t('soloGame.startGame'),
-      startBtnClass:
-        'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white shadow-emerald-950/20',
+      startBtnClass: '',
     },
     humanVsHumanLocal: {
       title: t('humanVsHumanLocal.title'),
@@ -139,7 +151,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       startTestId: 'human-vs-human-local-start-btn',
       startLabel: t('humanVsHumanLocal.startGame'),
       startBtnClass:
-        'bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
+        'bg-none bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
     },
     botVsBot: {
       title: t('ui.sidebar.modeBotVsBot'),
@@ -147,7 +159,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       badgeClass: 'bg-teal-500 text-slate-950',
       startTestId: 'simulation-start',
       startLabel: t('ui.setup.startSimulation'),
-      startBtnClass: 'bg-emerald-700 hover:bg-emerald-800 text-white',
+      startBtnClass: 'bg-none bg-emerald-700 hover:bg-emerald-800 text-white',
     },
     lab: {
       title: t('ui.lab.title'),
@@ -156,23 +168,24 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       startTestId: 'solo-start-btn',
       startLabel: t('soloGame.startGame'),
       startBtnClass:
-        'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white shadow-emerald-950/20',
+        'bg-none bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white shadow-emerald-950/20',
     },
   };
 
   const current = modeMeta[mode];
 
   const startButton = (
-    <button
+    <Button
       data-testid={current.startTestId}
       type="button"
+      variant="primary"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
       aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
-      className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
+      className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 active:scale-[0.99] ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
       <span className="truncate">{current.startLabel}</span>
-    </button>
+    </Button>
   );
 
   const renderSetupBody = (): React.ReactNode => {
@@ -219,41 +232,62 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     }
 
     if (mode === 'humanVsBot') {
-      return (
+      const showSplitPreview = isDesktopViewport && Boolean(boardPreview);
+      const card = (
         <div
           data-testid="solo-panel"
-          className="setup-card w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3.5 sm:p-5 shadow-lg dark:shadow-black/40 flex flex-col gap-3"
+          className="setup-card w-full max-w-lg max-h-full bg-surface-card border border-border-warm rounded-3xl p-4 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-3 sm:gap-4"
         >
-          <div className="setup-col-primary">
-            <BotPersonaPicker
-              difficulty={difficulty}
-              customSettings={customSettings}
-              onDifficultyChange={onDifficultyChange}
-              isFallbackActive={isFallbackActive}
-            />
-          </div>
-
-          <div className="setup-col-secondary flex flex-col gap-2.5 sm:gap-3">
-            <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
-            <CadencePicker
-              timeControl={timeControl}
-              onTimeControlChange={onTimeControlChange}
-              onOpenCustomModal={openCustomCadenceModal}
-            />
-            {onSoloPaceChange && (
-              <ResponsePaceSelect
-                id="solo-response-pace"
-                selectTestId="solo-response-pace"
-                label={t('ui.setup.paceLabel')}
-                value={soloPaceMs}
-                defaultMs={getDifficultyConfig(difficulty, customSettings).minMoveDelayMs}
-                allowDefault
-                onChange={onSoloPaceChange}
-                hint={t('ui.setup.paceHint')}
+          <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-visible overscroll-contain flex flex-col gap-3.5 sm:gap-4">
+            <div className="setup-col-primary">
+              <BotPersonaPicker
+                difficulty={difficulty}
+                customSettings={customSettings}
+                onDifficultyChange={onDifficultyChange}
+                isFallbackActive={isFallbackActive}
               />
-            )}
-            {startButton}
+            </div>
+
+            <div className="setup-col-secondary flex flex-col gap-3.5">
+              <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
+              <CadencePicker
+                timeControl={timeControl}
+                onTimeControlChange={onTimeControlChange}
+                onOpenCustomModal={openCustomCadenceModal}
+              />
+              {onSoloPaceChange && (
+                <ResponsePaceSelect
+                  id="solo-response-pace"
+                  selectTestId="solo-response-pace"
+                  label={t('ui.setup.paceLabel')}
+                  value={soloPaceMs ?? 1000}
+                  onChange={onSoloPaceChange}
+                  hint={t('ui.setup.paceHint')}
+                />
+              )}
+            </div>
           </div>
+          <div className="shrink-0">{startButton}</div>
+        </div>
+      );
+
+      if (!showSplitPreview) {
+        return card;
+      }
+
+      return (
+        <div
+          data-testid="setup-split-layout"
+          className="w-full max-w-6xl mx-auto grid grid-cols-[minmax(0,1fr)_minmax(24rem,29rem)] gap-8 items-center"
+        >
+          <div
+            data-testid="setup-board-preview"
+            aria-hidden="true"
+            className="pointer-events-none flex items-center justify-center min-w-0 max-h-[calc(100dvh-5.5rem)]"
+          >
+            <div className="w-full max-w-[min(100%,calc(100dvh-7rem),36rem)]">{boardPreview}</div>
+          </div>
+          <div className="flex justify-center min-w-0">{card}</div>
         </div>
       );
     }
@@ -299,11 +333,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       data-testid="setup-screen"
       data-screen="setup"
       data-mode={mode}
-      className="setup-screen relative w-full flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
+      className="setup-screen relative w-full h-dvh flex flex-col bg-surface-canvas text-text-primary font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
     >
-      {/* Subtle decorative radial accent */}
+      {/* Subtle decorative radial accent (CSS gradient avoids blur-3xl filter cost) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[32rem] h-[18rem] rounded-full bg-red-500/[0.05] dark:bg-red-500/[0.08] blur-3xl" />
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[44rem] h-[26rem] bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.08)_0%,rgba(239,68,68,0.03)_45%,rgba(239,68,68,0)_75%)] dark:bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.13)_0%,rgba(239,68,68,0.05)_45%,rgba(239,68,68,0)_75%)]" />
       </div>
 
       {soloSaveNotice && (
@@ -312,46 +346,42 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           role={soloSaveNotice === 'failed' ? 'alert' : undefined}
           className="px-3 pb-1 text-center text-xs text-slate-700 dark:text-slate-200"
         >
-          {t(
-            soloSaveNotice === 'failed'
-              ? 'interruptModal.suspendSoloError'
-              : soloSaveNotice === 'replace'
-                ? 'interruptModal.replaceSuspendedSolo'
-                : 'interruptModal.suspendSolo',
-          )}
+          {t(SOLO_SAVE_NOTICE_KEYS[soloSaveNotice])}
         </p>
       )}
       {/* Compact zero-scroll top bar: ← Home and mode title */}
-      <header className="setup-header relative z-20 shrink-0 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 max-w-5xl w-full mx-auto">
-        <button
-          type="button"
+      <header className="setup-header relative z-20 shrink-0 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 max-w-6xl w-full mx-auto">
+        <Button
           data-testid="setup-back-home"
+          variant="discreet"
           onClick={onGoHome}
           aria-label={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
           title={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
-          className="min-w-11 min-h-11 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+          className="min-w-11 min-h-11 px-3 text-xs font-bold gap-1.5 shrink-0"
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
           <span className="hidden min-[400px]:inline truncate max-w-[6rem]">
             {t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.navLabel')}
           </span>
-        </button>
+        </Button>
 
         <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
           <span
-            className={`hidden min-[360px]:flex w-7 h-7 rounded-lg items-center justify-center shrink-0 shadow-2xs ${current.badgeClass}`}
+            className={`hidden min-[360px]:flex w-7 h-7 rounded-full items-center justify-center shrink-0 shadow-2xs ${current.badgeClass}`}
           >
             {current.icon}
           </span>
-          <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+          <h1 className="text-sm sm:text-base font-bold tracking-tight text-text-primary truncate">
             {current.title}
           </h1>
         </div>
       </header>
 
-      {/* Main setup card: boardless, vertically centered, single column in portrait/desktop & two columns in compact landscape */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-3 sm:px-6 pb-2.5">
-        {renderSetupBody()}
+      {/* Main setup area: safe centering keeps the top reachable when content overflows short portrait screens */}
+      <main className="relative flex-1 min-h-0 flex flex-col px-3 sm:px-6 pb-4 overflow-y-auto">
+        <div className="m-auto w-full max-h-full min-h-0 flex justify-center">
+          {renderSetupBody()}
+        </div>
       </main>
 
       <CustomCadenceModal

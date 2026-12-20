@@ -16,6 +16,7 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { BOT_PERSONAS, type BotCustomSettings } from '@xiangqi-forge/core/solo-game';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 
 interface LabOpponentCardProps {
   readonly customSettings: BotCustomSettings;
@@ -97,7 +98,7 @@ export const LabOpponentCard: React.FC<LabOpponentCardProps> = ({
           type="button"
           data-testid="lab-opponent-settings-btn"
           onClick={onOpenCustomSettings}
-          className="min-h-11 px-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 shrink-0 transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+          className={`min-h-11 px-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 shrink-0 transition-colors shadow-2xs ${FOCUS_OUTLINE_CLASS}`}
         >
           <SlidersHorizontal aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate max-w-[9rem]">{t('ui.lab.opponentSettings')}</span>
@@ -185,7 +186,7 @@ export const LabAnalysisCard: React.FC<LabAnalysisCardProps> = ({
           type="button"
           data-testid="lab-analysis-settings-btn"
           onClick={onOpenAnalysisSettings}
-          className="min-h-11 px-2.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          className={`min-h-11 px-2.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 shrink-0 transition-colors ${FOCUS_OUTLINE_CLASS}`}
         >
           <Settings aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate max-w-[8.5rem]">{t('ui.lab.analysisSettings')}</span>
@@ -203,7 +204,7 @@ export const LabAnalysisCard: React.FC<LabAnalysisCardProps> = ({
               data-testid={`lab-aid-${aid}`}
               aria-checked={on}
               onClick={() => onAidChange(aid, !on)}
-              className={`min-h-11 px-2 py-1.5 rounded-xl border text-left flex items-center justify-between gap-1.5 min-w-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+              className={`min-h-11 px-2 py-1.5 rounded-xl border text-left flex items-center justify-between gap-1.5 min-w-0 transition-colors ${FOCUS_OUTLINE_CLASS} ${
                 on
                   ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-500 dark:border-teal-600 text-slate-900 dark:text-white'
                   : 'bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800/80 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'

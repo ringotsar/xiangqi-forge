@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { EvaluationBar } from '../modules/board-ui/EvaluationBar';
 import { LanguageProvider } from '../modules/i18n';
 import type { EngineEvaluation, EngineScore } from '@xiangqi-forge/core/engine';

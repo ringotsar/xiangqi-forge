@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'bun:test';
 import {
   LocalWorkerProvider,
   type LocalEngineType,
@@ -159,10 +159,10 @@ describe('local worker pool and UCI handshake', () => {
     provider.select('fairy-stockfish-hce');
     expect(hce.commands()).toEqual(['uci']);
     expect(provider.poolSize).toBe(2);
-    expect(provider.worker).toBe(hce);
+    expect<unknown>(provider.worker).toBe(hce);
     provider.deactivate();
     expect(provider.activeEngine).toBeNull();
-    expect(provider.worker).toBe(hce); // cloud mode can reuse the local worker
+    expect<unknown>(provider.worker).toBe(hce); // cloud mode can reuse the local worker
     expect(FakeWorker.instances).toHaveLength(2);
   });
 

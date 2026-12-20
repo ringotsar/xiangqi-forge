@@ -168,6 +168,7 @@ export const vi = {
       waiting: 'Đang chờ',
       timeRemaining: 'Thời gian còn lại của {camp}',
       presets: {
+        unlimited: 'Không giới hạn',
         bullet: 'Cờ chớp siêu nhanh',
         blitz: 'Cờ chớp',
         rapid: 'Cờ nhanh',

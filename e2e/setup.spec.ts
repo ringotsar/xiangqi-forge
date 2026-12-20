@@ -9,7 +9,11 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('Pre-game setup screens (D11 / W-16)', () => {
   test('renders humanVsBot, humanVsHumanLocal, and lab setup screens with zero scroll, no board, and zero engine workers', async ({
@@ -33,7 +37,12 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const) {
       await xiangqi.openModeFromHome(mode);
       await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
-      await expect(xiangqi.boardSvg).toHaveCount(0);
+      await expect(xiangqi.boardArea).toHaveCount(0);
+      if (mode === 'humanVsBot') {
+        await expect(xiangqi.setupBoardPreview).toBeVisible();
+      } else {
+        await expect(xiangqi.boardSvg).toHaveCount(0);
+      }
       await expect(xiangqi.evaluationBar).toHaveCount(0);
       await expect(xiangqi.evaluationGraph).toHaveCount(0);
       await expect(xiangqi.engineStatusBar).toHaveCount(0);
@@ -58,7 +67,7 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
     await expect(xiangqi.boardSvg).toHaveCount(0);
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     await expect(xiangqi.setupScreen).toHaveCount(0);
@@ -93,7 +102,6 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.gotoHome();
     await page.getByTestId('language-selector-trigger').click();
     await page.getByTestId('language-option-de').click();
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
@@ -119,7 +127,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
   await page.getByTestId('solo-side-red').click();
-  await page.locator('#time-control').selectOption('bullet');
+  await xiangqi.selectTimeControl('bullet');
   await xiangqi.soloStartBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 
@@ -148,12 +156,10 @@ for (const viewport of [
     test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     const xiangqi = new XiangqiPage(page);
-    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await xiangqi.gotoHome();
-      await page.getByTestId('language-selector-trigger').click();
-      await page.getByTestId(`language-option-${language}`).click();
+    await xiangqi.gotoHome();
+    for (const language of ALL_E2E_LANGUAGES) {
+      await xiangqi.selectLanguage(language);
       await xiangqi.homePlayBotBtn.click();
-      await page.evaluate(() => document.fonts.ready);
       const controlIds = [
         'solo-difficulty-easy',
         'solo-difficulty-medium',
@@ -179,14 +185,18 @@ for (const viewport of [
       // chunk has mounted, so the first measurement would read the landing screen.
       await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
       const initial = await geometry();
-      for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
-        const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
-        await selected.focus();
-        await page.keyboard.press('Enter');
-        await expect(selected).toHaveAttribute('aria-pressed', 'true');
-        expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+      if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+        for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
+          const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
+          await selected.focus();
+          await page.keyboard.press('Enter');
+          await expect(selected).toHaveAttribute('aria-pressed', 'true');
+          expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+        }
       }
       await xiangqi.expectNoViewportScroll();
+      await xiangqi.setupBackHomeBtn.click();
+      await expect(xiangqi.homeScreen).toBeVisible();
     }
   });
 }

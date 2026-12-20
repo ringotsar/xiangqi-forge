@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { loadSoundSettings, saveSoundSettings } from '../modules/audio/settings-storage';
 import { DEFAULT_SOUND_SETTINGS, SOUND_STORAGE_KEYS } from '../modules/audio/types';
 

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'bun:test';
 import type { GameReviewData, ReviewedMove } from '@xiangqi-forge/core/game-review';
 import { GameReviewBanner, GameReviewModal } from '../modules/game-review';
 import { LanguageProvider } from '../modules/i18n';

@@ -6,8 +6,9 @@
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { CustomDifficultyModal } from '../modules/solo-game/CustomDifficultyModal';
+import { preloadAllDictionaries } from '../modules/i18n/dictionary-loader';
 import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
 import { MAX_CANDIDATE_LINES } from '@xiangqi-forge/core/engine';
 import { LanguageProvider, useI18n } from '../modules/i18n';
@@ -16,6 +17,16 @@ import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+/**
+ * This suite renders the modal in all eight languages (`it.each(Object.keys(TRANSLATIONS))`)
+ * and asserts the translated strings, so every dictionary must be in the loader's cache
+ * when the assertions run. The dom project's setup preloads only the French baseline —
+ * English falls back to the statically bundled default, but de/es/ru/vi/zh would render
+ * English and fail. A suite that switches languages beyond fr/en manages its own cache;
+ * `test-project-assignment.test.ts` names this rule when a file breaks it.
+ */
+beforeAll(() => preloadAllDictionaries());
 
 describe('CustomDifficultyModal Component', () => {
   let root: Root;

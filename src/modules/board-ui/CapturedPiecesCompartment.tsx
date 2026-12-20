@@ -153,7 +153,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full min-w-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full min-w-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 min-h-[44px] ${
         isRed
           ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/40'
           : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'

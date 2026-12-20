@@ -1,10 +1,9 @@
-/// <reference types="vitest" />
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import path from 'path';
+import path from 'node:path';
 
 /**
  * Parses an explicitly configured comma-separated host allowlist.
@@ -142,35 +141,6 @@ export default defineConfig(({ command }) => {
                 }
               : false,
         },
-      },
-    },
-    test: {
-      exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
-      // The suite runs as a French browser; see the file for why.
-      setupFiles: ['./src/tests/setup.ts'],
-      coverage: {
-        provider: 'v8',
-        reporter: ['text', 'lcov', 'json-summary'],
-        reportsDirectory: './coverage',
-        // A floor, not a goal: set just under the measured values so a PR that
-        // drops tested code fails, while legitimate dips (deleting tests along
-        // with the code they covered) stay possible. Raise it deliberately with
-        // `bun run test:coverage --coverage.thresholds.autoUpdate`, and never
-        // chase 100%: the last lines are defensive and platform branches.
-        thresholds: {
-          lines: 88,
-          statements: 87,
-          functions: 81,
-          branches: 80,
-        },
-        include: ['src/**/*.ts', 'src/**/*.tsx', 'packages/core/src/**/*.ts'],
-        exclude: [
-          'src/**/*.d.ts',
-          'packages/core/src/**/*.d.ts',
-          'src/tests/**',
-          'src/main.tsx',
-          'packages/core/src/i18n/locales/**',
-        ],
       },
     },
   };

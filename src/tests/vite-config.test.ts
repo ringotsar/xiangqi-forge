@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { parseAllowedHosts, resolveAllowedHosts } from '../../vite.config';
 
 describe('Vite allowed-host configuration', () => {
