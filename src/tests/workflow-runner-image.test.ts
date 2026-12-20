@@ -3,10 +3,11 @@
  *
  * The image (`ubuntu-26.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
- * where no diff, review or clone can see it. The price of that choice is 28 occurrences
- * (22 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
- * when the image changes — a half-updated pipeline restores a browser built for another Ubuntu and
- * fails with `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
+ * The price of that choice is 21 `runs-on:` entries (20 Ubuntu and 1 pinned macOS runner for
+ * `e2e-mobile-safari`), 5 Linux Playwright/apt cache keys and 1 macOS Playwright cache key. The
+ * risk is forgetting one when an image changes — a half-updated pipeline restores a browser built
+ * for another OS release and fails with `libicudata.so.78: cannot open shared object file`, as
+ * observed on PR #86.
  *
  * This test is the answer to that risk: the literals may be many, but they can no longer
  * disagree. Change the image by editing all of them; this file tells you if you missed one.
@@ -75,6 +76,42 @@ function cacheKeyImages(content: string): string[] {
   return images;
 }
 
+/** Image name pinned for the single macOS runner (`e2e-mobile-safari`). */
+const MACOS_RUNNER_IMAGE = 'macos-26';
+
+/** Extracts the `runs-on:` value declared inside a named job block in a workflow. */
+function jobRunnerImage(content: string, jobId: string): string | null {
+  const lines = content.split('\n');
+  const start = lines.findIndex((line) => line === `  ${jobId}:`);
+  if (start === -1) return null;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (/^ {2}[a-zA-Z0-9_-]+:$/.test(line)) break;
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith('runs-on:')) {
+      return trimmed
+        .slice('runs-on:'.length)
+        .split('#')[0]!
+        .trim()
+        .replace(/^['"]|['"]$/g, '');
+    }
+  }
+  return null;
+}
+
+/** macOS Playwright cache keys (`${{ runner.os }}-macos-<ver>-${{ runner.arch }}-playwright-…`). */
+function macosCacheKeys(content: string): string[] {
+  const found: string[] = [];
+  for (const line of content.split('\n')) {
+    const match =
+      /^\s*key:\s*\$\{\{\s*runner\.os\s*\}\}-(macos-\d+)-\$\{\{\s*runner\.arch\s*\}\}-playwright-/.exec(
+        line,
+      );
+    if (match?.[1]) found.push(match[1]);
+  }
+  return found;
+}
+
 describe('Workflow runner image', () => {
   const workflows = readWorkflows();
   const runsOn = workflows.flatMap((workflow) =>
@@ -82,6 +119,9 @@ describe('Workflow runner image', () => {
   );
   const keys = workflows.flatMap((workflow) =>
     cacheKeyImages(workflow.content).map((image) => ({ file: workflow.name, image })),
+  );
+  const macKeys = workflows.flatMap((workflow) =>
+    macosCacheKeys(workflow.content).map((image) => ({ file: workflow.name, image })),
   );
 
   it('finds the workflows it is supposed to guard', () => {
@@ -101,9 +141,13 @@ describe('Workflow runner image', () => {
   });
 
   it('declares one single Ubuntu runner image across non-macOS workflows', () => {
-    const macosEntries = runsOn.filter((entry) => entry.image === 'macos-latest');
-    expect(macosEntries).toEqual([{ file: '.github/workflows/ci.yml', image: 'macos-latest' }]);
-    const ubuntuEntries = runsOn.filter((entry) => entry.image !== 'macos-latest');
+    const macosEntries = runsOn.filter((entry) => entry.image === MACOS_RUNNER_IMAGE);
+    expect(macosEntries).toEqual([{ file: '.github/workflows/ci.yml', image: MACOS_RUNNER_IMAGE }]);
+    const ciWorkflow = workflows.find((workflow) => workflow.name === '.github/workflows/ci.yml');
+    expect(ciWorkflow ? jobRunnerImage(ciWorkflow.content, 'e2e-mobile-safari') : null).toBe(
+      MACOS_RUNNER_IMAGE,
+    );
+    const ubuntuEntries = runsOn.filter((entry) => entry.image !== MACOS_RUNNER_IMAGE);
     const values = [...new Set(ubuntuEntries.map((entry) => entry.image))];
     const detail = ubuntuEntries
       .map((entry) => `${entry.file}: ${entry.image || '<liste>'}`)
@@ -112,7 +156,7 @@ describe('Workflow runner image', () => {
   });
 
   it('uses a literal Ubuntu image on every non-macOS runner, not an empty or computed value', () => {
-    const ubuntuEntries = runsOn.filter((entry) => entry.image !== 'macos-latest');
+    const ubuntuEntries = runsOn.filter((entry) => entry.image !== MACOS_RUNNER_IMAGE);
     for (const entry of ubuntuEntries) {
       expect(entry.image, `${entry.file} : runs-on vide ou en liste`).toMatch(RUNNER_IMAGE);
     }
@@ -120,14 +164,17 @@ describe('Workflow runner image', () => {
 
   it('bakes the same Ubuntu image into every Linux Playwright and apt cache key', () => {
     const ubuntuImages = [
-      ...new Set(runsOn.filter((entry) => entry.image !== 'macos-latest').map((e) => e.image)),
+      ...new Set(runsOn.filter((entry) => entry.image !== MACOS_RUNNER_IMAGE).map((e) => e.image)),
     ];
     const image = ubuntuImages[0];
-    // `e2e-mobile-safari` runs on `macos-latest` and uses a macOS Playwright cache key.
+    // `e2e-mobile-safari` runs on `macos-26` and uses its own OS+arch Playwright cache key.
     expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(5);
     for (const entry of keys) {
       expect(entry.image, `${entry.file} : clé de cache sur une autre image`).toBe(image);
     }
+    expect(macKeys, 'clé de cache Playwright macOS attendue').toEqual([
+      { file: '.github/workflows/ci.yml', image: MACOS_RUNNER_IMAGE },
+    ]);
   });
 
   it('caches and reports only top-level .deb files, not APT’s private partial directory', () => {

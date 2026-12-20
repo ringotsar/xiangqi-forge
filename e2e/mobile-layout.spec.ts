@@ -566,9 +566,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
  */
 test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
   const FORMATS = [
-    { name: 'portrait court 320x568', width: 320, height: 568 },
-    { name: 'portrait 390x844', width: 390, height: 844 },
-    { name: 'paysage 844x390', width: 844, height: 390 },
+    { name: 'portrait court 320x568', width: 320, height: 568, webkit: true },
+    { name: 'portrait 390x844', width: 390, height: 844, webkit: false },
+    { name: 'paysage 844x390', width: 844, height: 390, webkit: true },
   ] as const;
 
   const MODES = [
@@ -585,10 +585,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
         `${mode.id} holds its board, clocks and commands on ${format.name}`,
         {
           // WebKit runs one compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
-          tag:
-            mode.id === 'humanVsHumanLocal' && format.name !== 'portrait 390x844'
-              ? ['@webkit']
-              : [],
+          tag: mode.id === 'humanVsHumanLocal' && format.webkit ? ['@webkit'] : [],
         },
         async ({ page }) => {
           const xiangqi = new XiangqiPage(page);

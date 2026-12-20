@@ -728,7 +728,9 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: macos-latest
+    # Pinned to macOS 26 (Apple Silicon) for native WebKit parity and speed; kept
+    # explicit (not `macos-latest`) so a runner rotation cannot mismatch the cache.
+    runs-on: macos-26
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -769,12 +771,14 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
+      # Bake both the macOS image version and architecture into the key so a
+      # runner upgrade cannot restore a WebKit binary built for another OS/arch.
       - name: Restore Playwright webkit from cache
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/ms-playwright
-          key: ${{ runner.os }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-macos-26-${{ runner.arch }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install webkit [browser cache miss]
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'

@@ -41,7 +41,7 @@ export function MobileAppHeader({
         {/* Mobile Top Navbar (mounted exclusively on viewports < lg to avoid duplicate testids) */}
         <header
           data-testid="mobile-header"
-          className="lg:hidden bg-white/95 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shrink-0 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]"
+          className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shrink-0 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]"
         >
           <div
             className={`${isLandscapeMobile ? 'h-11' : 'h-12'} px-2.5 flex items-center justify-between gap-2 min-w-0`}
