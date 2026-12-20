@@ -51,7 +51,67 @@ export function cloneBoard(board: (Piece | null)[][]): (Piece | null)[][] {
  * @returns `true` when both coordinates are on the board.
  */
 export function isInsideBoard(col: number, row: number): boolean {
-  return col >= 0 && col < BOARD_COLS && row >= 0 && row < BOARD_ROWS;
+  return (
+    Number.isInteger(col) &&
+    Number.isInteger(row) &&
+    col >= 0 &&
+    col < BOARD_COLS &&
+    row >= 0 &&
+    row < BOARD_ROWS
+  );
+}
+
+/**
+ * Captures a plain `{ col, row }` snapshot when `pos` holds valid integer
+ * board coordinates, preventing repeated property reads on untrusted inputs.
+ *
+ * @internal
+ * @param pos Candidate square coordinates.
+ * @returns A fresh plain coordinate object, or `null` when `pos` is invalid.
+ */
+export function toBoardPosition(pos: Position): Position | null {
+  if (!pos || typeof pos !== 'object') {
+    return null;
+  }
+  const { col, row } = pos;
+  if (!isInsideBoard(col, row)) {
+    return null;
+  }
+  return { col, row };
+}
+
+/**
+ * Writes a piece onto the board when `pos` refers to valid integer coordinates
+ * inside board bounds and the target row is an array.
+ *
+ * @remarks
+ * Rejects malformed runtime inputs, out-of-bounds or non-integer coordinates,
+ * and non-array rows so dynamic indexing cannot mutate prototype properties.
+ *
+ * @internal
+ * @param board Mutable board indexed by row then column.
+ * @param pos Zero-based destination coordinates.
+ * @param piece Piece to place, or `null` to clear the square.
+ * @returns `true` when the square was updated, `false` when the write was rejected.
+ */
+export function setBoardPiece(
+  board: (Piece | null)[][],
+  pos: Position,
+  piece: Piece | null,
+): boolean {
+  if (!Array.isArray(board) || !pos || typeof pos !== 'object') {
+    return false;
+  }
+  const { col, row } = pos;
+  if (!isInsideBoard(col, row)) {
+    return false;
+  }
+  const targetRow = board[row];
+  if (!Array.isArray(targetRow)) {
+    return false;
+  }
+  targetRow[col] = piece;
+  return true;
 }
 
 /**
@@ -79,6 +139,92 @@ export function isAcrossRiver(row: number, color: PieceColor): boolean {
 }
 
 /**
+ * Maps an internal piece descriptor to its single-character Xiangqi FEN symbol.
+ *
+ * @remarks
+ * Standard Xiangqi FEN uses `B`/`b` for elephants (`e`) and `N`/`n` for horses (`h`),
+ * with uppercase letters for Red and lowercase letters for Black.
+ *
+ * @param piece - Piece to encode.
+ * @returns One-character FEN piece symbol.
+ */
+function pieceToFenChar(piece: Piece): string {
+  let char = piece.type.toUpperCase();
+  // Standard FEN uses B for elephant and N for horse.
+  if (char === 'E') char = 'B';
+  if (char === 'H') char = 'N';
+  return piece.color === 'black' ? char.toLowerCase() : char;
+}
+
+/**
+ * Run-length encodes one board rank from file `0` through file `8` into a FEN rank segment.
+ *
+ * @param row - Row array of nine squares, or `undefined` when missing.
+ * @returns Encoded rank string without slash separators.
+ */
+function serializeFenRow(row: (Piece | null)[] | undefined): string {
+  let emptyCount = 0;
+  let rowStr = '';
+
+  for (let c = 0; c < BOARD_COLS; c++) {
+    const piece = row?.[c];
+    if (!piece) {
+      emptyCount++;
+      continue;
+    }
+    if (emptyCount > 0) {
+      rowStr += emptyCount;
+      emptyCount = 0;
+    }
+    rowStr += pieceToFenChar(piece);
+  }
+
+  return emptyCount > 0 ? `${rowStr}${emptyCount}` : rowStr;
+}
+
+/**
+ * Decodes one FEN rank segment and writes the resulting pieces into `board` at rank `r`.
+ *
+ * @remarks
+ * Mutates `board` in place via {@link setBoardPiece} and assigns deterministic piece IDs
+ * in the form `<color>_<type>_r<row>c<col>`.
+ *
+ * @param rowStr - Single slash-delimited FEN rank string.
+ * @param r - Zero-based target rank (`0` is Red's back rank, `9` is Black's back rank).
+ * @param board - Mutable board receiving decoded pieces.
+ * @throws Error when the decoded rank exceeds or does not equal nine files.
+ */
+function parseFenRow(rowStr: string, r: number, board: (Piece | null)[][]): void {
+  let c = 0;
+
+  for (const char of rowStr) {
+    if (/[1-9]/.test(char)) {
+      c += Number.parseInt(char, 10);
+      continue;
+    }
+    if (c >= BOARD_COLS) {
+      throw new Error(`Invalid FEN: row ${r} exceeds ${BOARD_COLS} columns`);
+    }
+    const color: PieceColor = char === char.toUpperCase() ? 'red' : 'black';
+    const type: PieceType = PIECE_CHAR_TO_TYPE[char.toLowerCase()] ?? 'p';
+    setBoardPiece(
+      board,
+      { col: c, row: r },
+      {
+        type,
+        color,
+        id: `${color}_${type}_r${r}c${c}`,
+      },
+    );
+    c++;
+  }
+
+  if (c !== BOARD_COLS) {
+    throw new Error(`Invalid FEN: row ${r} has ${c} columns, expected ${BOARD_COLS}`);
+  }
+}
+
+/**
  * Serializes a board position and counters as Xiangqi FEN.
  *
  * @param board Board to serialize, indexed by row then column.
@@ -99,35 +245,7 @@ export function boardToFen(
 
   // FEN starts from top (row 9, Black back rank) down to row 0 (Red back rank)
   for (let r = BOARD_ROWS - 1; r >= 0; r--) {
-    let emptyCount = 0;
-    let rowStr = '';
-
-    for (let c = 0; c < BOARD_COLS; c++) {
-      const piece = board[r]?.[c];
-      if (!piece) {
-        emptyCount++;
-      } else {
-        if (emptyCount > 0) {
-          rowStr += emptyCount;
-          emptyCount = 0;
-        }
-
-        let char = piece.type.toUpperCase();
-        // Standard FEN uses B for elephant and N for horse
-        if (char === 'E') char = 'B';
-        if (char === 'H') char = 'N';
-
-        if (piece.color === 'black') {
-          char = char.toLowerCase();
-        }
-        rowStr += char;
-      }
-    }
-
-    if (emptyCount > 0) {
-      rowStr += emptyCount;
-    }
-    rows.push(rowStr);
+    rows.push(serializeFenRow(board[r]));
   }
 
   const turnChar = turn === 'red' ? 'w' : 'b';
@@ -168,34 +286,7 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
   // rowStrings[0] corresponds to row 9, rowStrings[9] corresponds to row 0
   for (let rIndex = 0; rIndex < BOARD_ROWS; rIndex++) {
     const r = BOARD_ROWS - 1 - rIndex;
-    const rowStr = rowStrings[rIndex] ?? '';
-    let c = 0;
-
-    for (let i = 0; i < rowStr.length; i++) {
-      const char = rowStr[i] ?? '';
-      if (/[1-9]/.test(char)) {
-        c += Number.parseInt(char, 10);
-      } else {
-        if (c >= BOARD_COLS) {
-          throw new Error(`Invalid FEN: row ${r} exceeds ${BOARD_COLS} columns`);
-        }
-        const isUpper = char === char.toUpperCase();
-        const color: PieceColor = isUpper ? 'red' : 'black';
-        const lowerChar = char.toLowerCase();
-        const type: PieceType = PIECE_CHAR_TO_TYPE[lowerChar] ?? 'p';
-
-        board[r]![c] = {
-          type,
-          color,
-          id: `${color}_${type}_r${r}c${c}`,
-        };
-        c++;
-      }
-    }
-
-    if (c !== BOARD_COLS) {
-      throw new Error(`Invalid FEN: row ${r} has ${c} columns, expected ${BOARD_COLS}`);
-    }
+    parseFenRow(rowStrings[rIndex] ?? '', r, board);
   }
 
   const turn: PieceColor = turnStr === 'w' || turnStr === 'r' ? 'red' : 'black';
@@ -219,7 +310,7 @@ export function findKing(board: (Piece | null)[][], color: PieceColor): Position
   for (let r = 0; r < BOARD_ROWS; r++) {
     for (let c = 0; c < BOARD_COLS; c++) {
       const piece = board[r]?.[c];
-      if (piece && piece.color === color && piece.type === 'k') {
+      if (piece?.color === color && piece.type === 'k') {
         return { col: c, row: r };
       }
     }

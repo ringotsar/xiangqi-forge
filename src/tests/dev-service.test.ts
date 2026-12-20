@@ -921,9 +921,18 @@ syncBuiltinESMExports();
           `
         process.on('SIGTERM', () => {});
         const { spawn } = require('node:child_process');
-        spawn(process.execPath, ['-e', ${JSON.stringify(`process.on('SIGTERM', () => {}); require('fs').writeFileSync(${JSON.stringify(childFile)}, String(process.pid)); setInterval(() => {}, 1000)`)}], { stdio: 'ignore' });
+        spawn(
+          process.execPath,
+          [
+            '-e',
+            "process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setInterval(() => {}, 1000);",
+            process.argv[1],
+          ],
+          { stdio: 'ignore' },
+        );
         setInterval(() => {}, 1000);
       `,
+          childFile,
         ]);
         run('install');
         run('start');

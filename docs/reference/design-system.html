@@ -5061,15 +5061,18 @@ existante ni une fonctionnalité décidée pour le produit.</p>
 
     const fmtRatio = (v) => `${v.toFixed(1).replace('.', ',')} : 1`;
 
-    function ratioHtml(key, hex, alpha) {
+    function createRatioPill(key, hex, alpha) {
+      const span = document.createElement('span');
       if (key === 'multiPv') {
         const a2 = alpha;
         const a3 = thirdVariantAlpha(alpha);
         const r2 = computeLayerContrast(key, hex, a2);
         const r3 = computeLayerContrast(key, hex, a3);
         const cls = r3.effective >= 3 ? 'ok' : r3.effective >= 2 ? 'warn' : 'ko';
-        const tip = `Variante #3 (${Math.round(a3 * 100)} %) : ${fmtRatio(r3.effective)} · Variante #2 (${Math.round(a2 * 100)} %) : ${fmtRatio(r2.effective)}`;
-        return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(r3.effective)}</span>`;
+        span.className = `contrast-pill ${cls}`;
+        span.title = `Variante #3 (${Math.round(a3 * 100)} %) : ${fmtRatio(r3.effective)} · Variante #2 (${Math.round(a2 * 100)} %) : ${fmtRatio(r2.effective)}`;
+        span.textContent = fmtRatio(r3.effective);
+        return span;
       }
       const res = computeLayerContrast(key, hex, alpha);
       const tip =
@@ -5077,17 +5080,35 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           ? `Opacité ${Math.round(alpha * 100)} % · avec contour : flèche / contour ${fmtRatio(res.onCasing)}, contour / fond ${fmtRatio(res.casingOnBoard)} (sans contour : ${fmtRatio(res.direct)})`
           : `Opacité ${Math.round(alpha * 100)} % · contraste sur le fond : ${fmtRatio(res.direct)}`;
       const cls = res.effective >= 3 ? 'ok' : res.effective >= 2 ? 'warn' : 'ko';
-      return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(res.effective)}</span>`;
+      span.className = `contrast-pill ${cls}`;
+      span.title = tip;
+      span.textContent = fmtRatio(res.effective);
+      return span;
     }
 
     function updateRatios() {
       document.querySelectorAll('[data-board-ratio]').forEach((td) => {
         const k = td.dataset.boardRatio;
-        td.innerHTML = ratioHtml(k, state[k].color, state[k].alpha);
+        td.replaceChildren(createRatioPill(k, state[k].color, state[k].alpha));
       });
       const bg = currentBoardTheme.boardBg;
-      document.getElementById('board-lab-bg-info').innerHTML =
-        `Fond mesuré : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:${bg}"></span>${bg}</span></code> (${escapeText(currentBoardTheme.name)}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`;
+      const bgInfo = document.getElementById('board-lab-bg-info');
+      const code = document.createElement('code');
+      const hexValue = document.createElement('span');
+      hexValue.className = 'hex-value';
+      const swatch = document.createElement('span');
+      swatch.className = 'hex-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.backgroundColor = bg;
+      hexValue.append(swatch, document.createTextNode(bg));
+      code.appendChild(hexValue);
+      bgInfo.replaceChildren(
+        document.createTextNode('Fond mesuré : '),
+        code,
+        document.createTextNode(
+          ` (${currentBoardTheme.name}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`,
+        ),
+      );
     }
 
     function renderBoardLab() {
@@ -5106,21 +5127,51 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       for (const L of list) {
         const s = state[L.key];
         const tr = document.createElement('tr');
-        tr.innerHTML =
-          `<td><input type="checkbox" ${s.on ? 'checked' : ''} aria-label="Afficher : ${escapeText(L.label)}" /></td>` +
-          `<td>${escapeText(L.label)}</td>` +
-          `<td><input type="color" value="${s.color}" aria-label="Couleur : ${escapeText(L.label)}" /></td>` +
-          `<td><input type="range" min="0.1" max="1" step="0.05" value="${s.alpha}" ${L.fillable ? '' : 'disabled'} aria-label="Opacité : ${escapeText(L.label)}" /></td>` +
-          `<td data-board-ratio="${L.key}">${ratioHtml(L.key, s.color, s.alpha)}</td>`;
+
+        const tdCheck = document.createElement('td');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(s.on);
+        chk.setAttribute('aria-label', `Afficher : ${L.label}`);
+        tdCheck.appendChild(chk);
+
+        const tdLabel = document.createElement('td');
+        tdLabel.textContent = L.label;
+
+        const tdColor = document.createElement('td');
+        const col = document.createElement('input');
+        col.type = 'color';
+        col.value = s.color;
+        col.dataset.layerColor = L.key;
+        col.setAttribute('aria-label', `Couleur : ${L.label}`);
+        tdColor.appendChild(col);
+
+        const tdAlpha = document.createElement('td');
+        const rng = document.createElement('input');
+        rng.type = 'range';
+        rng.min = '0.1';
+        rng.max = '1';
+        rng.step = '0.05';
+        rng.value = String(s.alpha);
+        rng.disabled = !L.fillable;
+        rng.setAttribute('aria-label', `Opacité : ${L.label}`);
+        tdAlpha.appendChild(rng);
+
+        const tdRatio = document.createElement('td');
+        tdRatio.dataset.boardRatio = L.key;
+        tdRatio.appendChild(createRatioPill(L.key, s.color, s.alpha));
+
+        tr.append(tdCheck, tdLabel, tdColor, tdAlpha, tdRatio);
         tb.appendChild(tr);
-        const [chk, col, rng] = tr.querySelectorAll('input');
+
         chk.addEventListener('change', () => { s.on = chk.checked; renderBoardLab(); });
         col.addEventListener('input', () => {
           s.color = col.value;
           if (L.key === 'bestMove' || L.key === 'multiPv') {
             const other = L.key === 'bestMove' ? 'multiPv' : 'bestMove';
             state[other].color = col.value;
-            document.querySelector(`[aria-label="Couleur : ${ANALYSIS_LAYERS.find((layer) => layer.key === other).label}"]`).value = col.value;
+            const peer = tb.querySelector(`input[data-layer-color="${other}"]`);
+            if (peer) peer.value = col.value;
           }
           renderBoardLab();
         });
