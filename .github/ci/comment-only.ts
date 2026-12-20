@@ -57,20 +57,21 @@ function tokenize(text: string): Token[] | undefined {
   // The parser handles regex literals and template substitutions in context.
   // A standalone scanner cannot reliably distinguish those from comments.
   const tokens: Token[] = [];
-  let end = 0;
+  let previousEnd = 0;
   function visit(node: ts.Node): void {
     const children = node.getChildren(file);
     if (children.length) {
       children.forEach(visit);
     } else if (node.kind !== ts.SyntaxKind.SyntaxList) {
       const start = node.getStart(file);
-      if (start < end || start > node.end) throw new Error('Unexpected TypeScript token range');
+      if (start < previousEnd || start > node.end)
+        throw new Error('Unexpected TypeScript token range');
       tokens.push({
         kind: node.kind,
         text: text.slice(start, node.end),
-        trivia: text.slice(end, start),
+        trivia: text.slice(previousEnd, start),
       });
-      end = node.end;
+      previousEnd = node.end;
     }
   }
   visit(file);
@@ -113,13 +114,13 @@ export function isCommentOnlyTypeScript(before: string, after: string): boolean 
   if (before === after) return false;
   const oldTokens = tokenize(before);
   const newTokens = tokenize(after);
-  if (!oldTokens || oldTokens.length !== newTokens?.length) return false;
+  if (oldTokens === undefined || newTokens === undefined) return false;
+  if (oldTokens.length !== newTokens.length) return false;
 
   let changedComment = false;
   for (const [index, oldToken] of oldTokens.entries()) {
     const newToken = newTokens[index];
-    if (!newToken || oldToken.kind !== newToken.kind || oldToken.text !== newToken.text)
-      return false;
+    if (oldToken.kind !== newToken?.kind || oldToken.text !== newToken.text) return false;
     if (oldToken.trivia === newToken.trivia) continue;
 
     // A newline inside a block comment can change automatic semicolon insertion.
