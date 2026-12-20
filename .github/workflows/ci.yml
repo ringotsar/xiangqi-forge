@@ -728,7 +728,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: ubuntu-26.04
+    runs-on: macos-latest
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -769,32 +769,16 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
-      # The image is part of the key on purpose: `runner.os` is just "Linux", so
-      # a browser cached on another Ubuntu release is restored here and fails to
-      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
-      # repair a binary linked against a newer ICU.
       - name: Restore Playwright webkit from cache
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-26.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          path: ~/Library/Caches/ms-playwright
+          key: ${{ runner.os }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
-      # The two branches below split on the *browser* cache only. System packages are installed in
-      # both, and no cache holds them unless the step before this one restored one.
-      - name: Install webkit and system packages [browser cache miss]
+      - name: Install webkit [browser cache miss]
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps webkit
-
-      - name: Restore apt archives
-        uses: ./.github/actions/apt-archive-cache
-        with:
-          prefix: webkit
-
-      - name: Install system packages [browser cache hit]
-        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 5
-        run: bunx playwright install-deps webkit
+        run: bunx playwright install webkit
 
       - name: E2E Mobile Tests (mobile-safari)
         run: bun run test:e2e:mobile-safari

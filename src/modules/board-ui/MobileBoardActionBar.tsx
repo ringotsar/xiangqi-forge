@@ -484,8 +484,8 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
       aria-label={t('ui.board.actionBarLabel')}
       className={
         isRail
-          ? 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
-          : 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+          ? 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+          : 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
       }
     >
       <div
