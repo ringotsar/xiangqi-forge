@@ -102,13 +102,13 @@ graph TD
 ## 3. Détail des Jobs
 
 ### A. Job `checks` (Fast Feedback — timeout : 5 min)
-Exécute les contrôles statiques avec Bun 1.5.0 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
+Exécute les contrôles statiques avec Bun 1.5.0 et Node.js 26, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
 **Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — cache des outils externes (`~/.cache/ci-tools`), OSV-Scanner, `Setup Node`, cache Bun, installation, exécution parallèle en quatre voies des contrôles en lecture seule (`bun check`, `bun lint` + i18n, `bun fmt`, `actionlint` + `shellcheck` + tests de provenance et retour arrière), puis classifieurs navigateur (`comment-only.ts` sur PR, puis `ui-scope.ts` après `tree-guard.ts`). Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes sur de la documentation et reste sous la minute sur un changement de code.
 
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés. **Toujours exécutée**, même sur une PR de documentation.
 * **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. Le binaire est mis en cache sous `~/.cache/ci-tools` et systématiquement vérifié par empreinte SHA-256 avant exécution (avec retéléchargement automatique vérifié en cas d'absence ou d'altération). Un workflow planifié hebdomadaire ([`security-audit.yml`](../../.github/workflows/security-audit.yml)) réutilise ce même cache vérifié chaque lundi même en l'absence de commit.
-* **Vérification de type (`bun run typecheck`)** : Exécute `bun check` sur les quatre configurations TypeScript (`tsconfig.json`, `tsconfig.node.json`, `packages/core/tsconfig.json`, `packages/design/tsconfig.json`) avec les options strictes sans émettre de code. C'est l'unique passage de vérification de types du pipeline : ni `build` ni les legs `e2e` ne le répètent.
+* **Vérification de type (`bun run typecheck`)** : Exécute `bun check` sur les sept configurations TypeScript (`tsconfig.json`, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core/tsconfig.json`, `packages/design/tsconfig.json`, `packages/ui/tsconfig.json`, `apps/design-system/tsconfig.json`) avec les options strictes sans émettre de code. C'est l'unique passage de vérification de types du pipeline : ni `build` ni les legs `e2e` ne le répètent.
 * **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture (en stdout et dans `$GITHUB_STEP_SUMMARY` lorsqu'il y a des résultats), sans bloquer la CI.
 * **Lint (`bun run lint`)** : Exécute `bun lint --no-script --max-warnings=0` sur les règles TypeScript, React Hooks et `max-lines` définies dans `bunfig.toml`. Le plafond de 223 lignes sur `AGENTS.md` est vérifié par `src/tests/agents-line-limit.test.ts`.
 * **Formatage (`bun run format:check`)** : Vérifie le formatage via `bun fmt --check .` (configuration `.prettierrc.json`) sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
@@ -334,6 +334,8 @@ le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'imp
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
 | `xiangqi-forge-dist` | `dist/` et `dist.sha256` produits par `build`, un seul par run, partagé par toutes ses tentatives | 7 jours sur `main`, 1 jour sur PR |
+| `xiangqi-forge-design-dist` | `design-dist/` et `design-dist.sha256` produits par `build-design` | 90 jours sur `main`, 1 jour sur PR |
+| `xiangqi-forge-design-release` | Reçu JSON de provenance de la dernière promotion design vérifiée (complété par le tag Git annoté `design-production-verified` sans expiration) | 90 jours |
 | `playwright-report-*` | Rapport HTML, traces, vidéos et captures, **uniquement en cas d'échec** | 7 jours |
 | `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
@@ -400,6 +402,8 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 | `CLOUDFLARE_API_TOKEN` | Oui (pour CD) | Secret du GitHub Environment cible. `CLOUDFLARE_ACCOUNT_ID` est une variable du même environnement. |
 | `CF_ACCESS_CLIENT_ID` | Recommandé | Jeton de service Cloudflare Access, pour que `verify-alpha` traverse le Zero Trust d'Alpha (procédure : [guide de déploiement](./cloudflare-deployment.md)). |
 | `CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret du même jeton, affiché **une seule fois** par Cloudflare à sa création. |
+| `DESIGN_CF_ACCESS_CLIENT_ID` | Recommandé | Secret de dépôt : jeton de service Cloudflare Access utilisé par `verify-design-alpha` et `verify-design-production`. |
+| `DESIGN_CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret de dépôt associé à `DESIGN_CF_ACCESS_CLIENT_ID`. |
 | `GITHUB_TOKEN` | Automatique | Fourni par GitHub Actions pour l'action Gitleaks et les statuts de checks. |
 
 Les deux variables `CF_ACCESS_*` sont **facultatives au sens technique** : absentes, le job ne

@@ -47,15 +47,37 @@ check_design_changed() {
 # after the live site passed verification, so `success` here means "verified in
 # production" — unlike the GitHub `design` environment deployment, whose `.sha` is the
 # `workflow_dispatch` commit (`github.sha` on `main`), not the promoted release SHA.
-verified_design_production_sha() {
+verify_design_promote_run() {
+  local promote_run_id=$1
+  local promote_attempt=$2
+  local allow_pruned_404=$3
+  local promote_run
+  local err_file
+  local jobs
+  err_file="$RUNNER_TEMP/gh-promote-run-err.$$"
+  if ! promote_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt" 2>"$err_file"); then
+    if [ "$allow_pruned_404" = true ] && grep -Eq 'HTTP 404|Not Found' "$err_file"; then
+      rm -f "$err_file"
+      return 0
+    fi
+    rm -f "$err_file"
+    return 1
+  fi
+  rm -f "$err_file"
+  if ! jq -e '.path == ".github/workflows/promote.yml" and .event == "workflow_dispatch" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' <<< "$promote_run" >/dev/null; then
+    return 1
+  fi
+  jobs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt/jobs?per_page=100") || return 1
+  jq -e '[.[] | .jobs[]] | any(.name == "Verify Design deployment" and .conclusion == "success")' <<< "$jobs" >/dev/null || return 1
+}
+
+verified_design_production_sha_from_artifact() {
   local artifacts
   local artifact_run_id
   local receipt_dir
   local receipt
   local promote_run_id
   local promote_attempt
-  local promote_run
-  local jobs
   local sha
   artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=xiangqi-forge-design-release&per_page=100") || return 1
   # Artifacts are per-run, so several receipts may exist: pick the newest unexpired one
@@ -82,13 +104,47 @@ verified_design_production_sha() {
   promote_run_id=$(jq -r '.promote_run_id' "$receipt") || return 1
   promote_attempt=$(jq -r '.promote_attempt' "$receipt") || return 1
   sha=$(jq -r '.sha' "$receipt") || return 1
-  promote_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt") || return 1
-  if ! jq -e '.path == ".github/workflows/promote.yml" and .event == "workflow_dispatch" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' <<< "$promote_run" >/dev/null; then
+  verify_design_promote_run "$promote_run_id" "$promote_attempt" false || return 1
+  printf '%s\n' "$sha"
+}
+
+# Reads the non-expiring annotated tag written by `verify-design-production` so app-only
+# production promotions keep skipping unchanged charters beyond the 90-day artifact limit.
+verified_design_production_sha_from_tag() {
+  local ref_json
+  local tag_sha
+  local tag_json
+  local target_sha
+  local receipt
+  local promote_run_id
+  local promote_attempt
+  ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" 2>/dev/null) || return 1
+  jq -e '.object.type == "tag" and (.object.sha | test("^[0-9a-f]{40}$"))' <<< "$ref_json" >/dev/null || return 1
+  tag_sha=$(jq -r '.object.sha' <<< "$ref_json") || return 1
+  tag_json=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha" 2>/dev/null) || return 1
+  jq -e '.object.type == "commit" and (.object.sha | test("^[0-9a-f]{40}$"))' <<< "$tag_json" >/dev/null || return 1
+  target_sha=$(jq -r '.object.sha' <<< "$tag_json") || return 1
+  receipt=$(jq -er '.message' <<< "$tag_json") || return 1
+  if ! jq -e --arg target_sha "$target_sha" '
+    .schema == 1 and .target == "design" and
+    (.promote_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+    (.promote_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+    (.design_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+    (.design_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+    (.sha | type == "string" and test("^[0-9a-f]{40}$")) and
+    .sha == $target_sha and
+    (.digest | type == "string" and test("^[0-9a-f]{64}$"))
+  ' <<< "$receipt" >/dev/null 2>&1; then
     return 1
   fi
-  jobs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt/jobs?per_page=100") || return 1
-  jq -e '[.[] | .jobs[]] | any(.name == "Verify Design deployment" and .conclusion == "success")' <<< "$jobs" >/dev/null || return 1
-  printf '%s\n' "$sha"
+  promote_run_id=$(jq -r '.promote_run_id' <<< "$receipt") || return 1
+  promote_attempt=$(jq -r '.promote_attempt' <<< "$receipt") || return 1
+  verify_design_promote_run "$promote_run_id" "$promote_attempt" true || return 1
+  printf '%s\n' "$target_sha"
+}
+
+verified_design_production_sha() {
+  verified_design_production_sha_from_artifact || verified_design_production_sha_from_tag
 }
 
 design_run=''

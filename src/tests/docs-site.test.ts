@@ -17,12 +17,23 @@ describe('préparation du site développeur', () => {
     execFileSync(process.execPath, ['scripts/docs/prepare.mjs']);
     writeFileSync('.cache/docs-source/navigation.json', '[]');
     const { default: config } = await import('../../docs/.vitepress/config');
-    const sidebar = config.themeConfig!.sidebar as Array<{
-      items?: Array<{ text: string; link: string }>;
-    }>;
+    const sidebar = config.themeConfig?.sidebar;
+    expect(Array.isArray(sidebar)).toBe(true);
+    if (!Array.isArray(sidebar)) return;
     const charter = sidebar
-      .flatMap((section) => section.items ?? [])
-      .find((item) => item.text === 'Charte graphique');
-    expect(charter?.link).toBe('https://design.xiangqiforge.com');
+      .flatMap((section: unknown) => {
+        if (typeof section !== 'object' || section === null || !('items' in section)) return [];
+        const items = section.items;
+        return Array.isArray(items) ? items : [];
+      })
+      .find((item: unknown) => {
+        if (typeof item !== 'object' || item === null) return false;
+        return 'text' in item && item.text === 'Charte graphique';
+      });
+    const link =
+      typeof charter === 'object' && charter !== null && 'link' in charter
+        ? charter.link
+        : undefined;
+    expect(link).toBe('https://design.xiangqiforge.com');
   });
 });

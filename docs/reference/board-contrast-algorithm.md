@@ -13,7 +13,7 @@ Pour chaque calque ou aide d'analyse, le calcul utilise quatre données :
 
 | Entrée | Provenance | Rôle |
 | :--- | :--- | :--- |
-| Couleur de fond du plateau (`bg`) | Champ `boardBg` du thème actif dans [`src/modules/board-ui/themes.ts`](../../src/modules/board-ui/themes.ts) | Surface de référence contre laquelle le contraste est mesuré |
+| Couleur de fond du plateau (`bg`) | Champ `boardBg` du thème actif dans [`packages/design/src/themes.ts`](../../packages/design/src/themes.ts) | Surface de référence contre laquelle le contraste est mesuré |
 | Couleur du calque (`hex`) | Sélecteur de couleur du tableau (initialisé depuis [`BoardHighlights.tsx`](../../src/modules/board-ui/BoardHighlights.tsx) ou les valeurs proposées en feuille de route) | Teinte de base du trait ou de la flèche |
 | Opacité du calque (`alpha`) | Curseur d'opacité du tableau (`0,10` à `1,00`) | Transparence appliquée au calque sur le fond |
 | Contour de lisibilité (`useCasing`) | Case à cocher *« Contour de lisibilité sous les flèches »* | Active la prise en compte du liseré sous les cinq aides à flèches |

@@ -421,11 +421,11 @@ describe('Module architecture boundaries', () => {
     expect(app).toMatch(/import \{ HomeScreen \} from '\.\/modules\/app-shell\/HomeScreen';/);
   });
 
-  /** Files of `src/modules`, tests excluded: the graph is about what ships. */
+  /** Production source files across `src/modules`, `packages/ui/src`, and `apps/design-system/src`. */
   function moduleSourceFiles(): string[] {
-    return getSourceFiles(path.resolve(cwd, 'src/modules')).filter(
-      (file) => !/\.test\.tsx?$/.test(file),
-    );
+    return ['src/modules', 'packages/ui/src', 'apps/design-system/src']
+      .flatMap((dir) => getSourceFiles(path.resolve(cwd, dir)))
+      .filter((file) => !/\.test\.tsx?$/.test(file));
   }
 
   it('keeps every runtime import cycle inside a single module folder', () => {
@@ -626,7 +626,8 @@ describe('Module architecture boundaries', () => {
     const ALLOWED = new Set(['src/modules/engine/useEngineAnalysis.ts:heldEvaluationRef']);
     const violations: string[] = [];
 
-    for (const filePath of getSourceFiles(path.resolve(cwd, 'src'))) {
+    const roots = ['src', 'packages/ui/src', 'apps/design-system/src'];
+    for (const filePath of roots.flatMap((dir) => getSourceFiles(path.resolve(cwd, dir)))) {
       const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
       if (rel.includes('/tests/') || /\.test\.tsx?$/.test(rel)) continue;
       const source = ts.createSourceFile(

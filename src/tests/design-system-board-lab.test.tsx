@@ -134,14 +134,24 @@ describe('Target board lab (§6.4 #echiquier)', () => {
       /Variante #3 \(40 %\).*Variante #2 \(50 %\)/,
     );
 
-    // Manually toggling a layer clears the active scenario preset highlight.
+    // Toggling a game layer leaves the analysis scenario preset active; toggling an analysis
+    // layer clears it.
     expect(multipvBtn.getAttribute('aria-pressed')).toBe('true');
-    const toggle = requireElement<HTMLInputElement>(
+    const gameToggle = requireElement<HTMLInputElement>(
+      host,
+      'input[type="checkbox"][aria-label="Afficher : Dernier coup, départ"]',
+    );
+    act(() => {
+      gameToggle.click();
+    });
+    expect(multipvBtn.getAttribute('aria-pressed')).toBe('true');
+
+    const analysisToggle = requireElement<HTMLInputElement>(
       host,
       'input[type="checkbox"][aria-label="Afficher : Flèche de menace (trait adverse)"]',
     );
     act(() => {
-      toggle.click();
+      analysisToggle.click();
     });
     expect(multipvBtn.getAttribute('aria-pressed')).toBe('false');
 

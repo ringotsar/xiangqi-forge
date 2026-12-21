@@ -421,6 +421,10 @@ jobs:
       needs.promote-design.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      deployments: read
     steps:
       - name: Checkout verification tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -470,6 +474,30 @@ jobs:
             echo "- Commit: $RELEASE_SHA"
             echo "- Build SHA-256: $DIGEST"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Non-expiring pointer read by `resolve-design-release.sh` after the 90-day
+      # `xiangqi-forge-design-release` artifact expires, so app-only production
+      # promotions never deadlock when the charter has stayed unchanged > 90 days.
+      - name: Record non-expiring Design production tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
+        run: |
+          set -euo pipefail
+          message=$(cat "$RUNNER_TEMP/release.json")
+          tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f tag='design-production-verified' \
+            -f message="$message" \
+            -f object="$RELEASE_SHA" \
+            -f type='commit' \
+            --jq '.sha')
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
+              -f sha="$tag_sha" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
+          fi
 
       - name: Upload verified Design production provenance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

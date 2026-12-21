@@ -250,6 +250,11 @@ if args[0] == "api":
         f = root / f"deployment-{dep_id}-statuses.json"
     elif base_path.endswith("/actions/artifacts"):
         f = root / "design-release-artifacts.json"
+    elif base_path.endswith("/git/ref/tags/design-production-verified"):
+        f = root / "git-ref-design-tag.json"
+    elif "/git/tags/" in base_path:
+        tag_sha = base_path.split("/git/tags/")[1]
+        f = root / f"git-tag-{tag_sha}.json"
     elif base_path.endswith("/actions/workflows/ci.yml/runs"):
         head_sha = [p.split("=", 1)[1] for p in query.split("&") if p.startswith("head_sha=")][0]
         f = root / f"runs-{head_sha}.json"
@@ -260,8 +265,13 @@ if args[0] == "api":
     else:
         sys.exit(1)
     if not f.exists():
+        print("gh: Not Found (HTTP 404)", file=sys.stderr)
         sys.exit(1)
-    print(f.read_text())
+    raw = f.read_text()
+    if '"__not_found__": true' in raw:
+        print("gh: Not Found (HTTP 404)", file=sys.stderr)
+        sys.exit(1)
+    print(raw)
 elif args[:2] == ["run", "download"]:
     name = args[args.index("--name") + 1]
     run = args[2]
@@ -394,6 +404,52 @@ sys.exit(0 if ancestors.get(key, False) else 1)
                 }
             )
         )
+
+    def write_design_production_tag(
+        self, sha, message_sha=None, run_id="40", attempt="1", verify="success", pruned=False
+    ):
+        """Install the non-expiring annotated `design-production-verified` tag fixture."""
+        tag_sha = "a" * 40
+        self.write_json(
+            "git-ref-design-tag.json",
+            {"object": {"type": "tag", "sha": tag_sha}},
+        )
+        self.write_json(
+            f"git-tag-{tag_sha}.json",
+            {
+                "object": {"type": "commit", "sha": sha},
+                "message": json.dumps(
+                    {
+                        "schema": 1,
+                        "target": "design",
+                        "promote_run_id": run_id,
+                        "promote_attempt": attempt,
+                        "design_run_id": "10",
+                        "design_attempt": "1",
+                        "sha": sha if message_sha is None else message_sha,
+                        "digest": self.digest_10,
+                    }
+                ),
+            },
+        )
+        if pruned:
+            self.write_json(f"{run_id}-{attempt}.json", {"__not_found__": True})
+        else:
+            self.write_json(
+                f"{run_id}-{attempt}.json",
+                {
+                    "path": ".github/workflows/promote.yml",
+                    "event": "workflow_dispatch",
+                    "head_branch": "main",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "head_sha": "9" * 40,
+                },
+            )
+            self.write_json(
+                f"{run_id}-{attempt}-jobs.json",
+                [{"jobs": [{"name": "Verify Design deployment", "conclusion": verify}]}],
+            )
 
     def resolve_design(self, extra_env):
         if self.output.exists():
@@ -635,6 +691,46 @@ sys.exit(0 if ancestors.get(key, False) else 1)
             {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
         )
         self.assertNotEqual(result.returncode, 0)
+
+    def test_production_falls_back_to_verified_tag_when_receipt_artifact_expired(self):
+        # After 90 days the receipt artifact expires; the annotated tag keeps
+        # app-only production promotions skipping unchanged charters cleanly.
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
+        self.write_design_production_tag(self.sha_prod)
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": False})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "should_deploy=false\n")
+
+    def test_production_trusts_verified_tag_when_promote_run_pruned_after_400_days(self):
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
+        self.write_design_production_tag(self.sha_prod, pruned=True)
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": False})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "should_deploy=false\n")
+
+    def test_production_rejects_tag_with_unverified_promote_run(self):
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
+        self.write_design_production_tag(self.sha_release, verify="failure")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("should_deploy=true\n", self.output.read_text())
+
+    def test_production_rejects_tag_with_mismatched_commit_sha(self):
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
+        self.write_design_production_tag(self.sha_release, message_sha="b" * 40)
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("should_deploy=true\n", self.output.read_text())
 
 
 if __name__ == "__main__":

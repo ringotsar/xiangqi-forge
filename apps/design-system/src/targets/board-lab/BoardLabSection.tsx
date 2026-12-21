@@ -33,6 +33,10 @@ import {
   type LayerKey,
 } from './board-lab-data';
 
+const ANALYSIS_LAYER_KEYS: ReadonlySet<LayerKey> = new Set(
+  ANALYSIS_LAYERS.map((layer) => layer.key),
+);
+
 /** Complete §6.4 section hosting the preserved target interactive board lab. */
 export const BoardLabSection: React.FC = () => {
   const [state, setState] = useState<BoardLabState>(DEFAULT_LAB_STATE);
@@ -74,7 +78,9 @@ export const BoardLabSection: React.FC = () => {
   };
 
   const handleToggleLayer = (key: LayerKey, on: boolean): void => {
-    setActiveScenario(null);
+    if (ANALYSIS_LAYER_KEYS.has(key)) {
+      setActiveScenario(null);
+    }
     setState((prev) => ({ ...prev, [key]: { ...prev[key], on } }));
   };
 
