@@ -13,11 +13,15 @@ import { describe, expect, it } from 'bun:test';
 import {
   ALLOWED_EFFORTS,
   ALLOWED_MODELS,
+  ALLOWED_TIMEOUT_MINUTES,
   DEFAULT_EFFORT,
   DEFAULT_MODEL,
+  DEFAULT_TIMEOUT_MINUTES,
+  TIMEOUT_HEADROOM_MINUTES,
   buildGeminiSettings,
   resolveReviewConfig,
   validateModelAndEffort,
+  validateTimeoutMinutes,
 } from '../../.github/ci/gemini-review-config.mjs';
 import { runDiagnostics as runDiagnosticsModule } from '../../.github/ci/gemini-review-diagnostics.mjs';
 import { runPublication as runPublicationModule } from '../../.github/ci/gemini-review-publication.mjs';
@@ -268,6 +272,10 @@ describe('Gemini manual PR review recovery', () => {
     expect(header).toContain(
       '        options:\n          - default\n          - minimal\n          - low\n          - medium\n          - high\n          - xhigh',
     );
+    expect(header).toContain('      timeout_minutes:');
+    expect(header).toContain(
+      "        required: true\n        type: choice\n        default: '15'\n        options:\n          - '15'\n          - '20'\n          - '30'\n          - '45'\n          - '60'",
+    );
     expect(header).not.toMatch(/^\s*pull_request_target:/m);
     expect(header).toContain('permissions:\n  contents: read\n  pull-requests: write\n');
     expect(header.match(/^ {2}[a-z-]+: (?:read|write|none)$/gm)).toEqual([
@@ -339,9 +347,13 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
-    expect(workflow).toContain('    timeout-minutes: 20');
+    expect(workflow).toContain(
+      "    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && ((inputs.timeout_minutes == '20' && 25) || (inputs.timeout_minutes == '30' && 35) || (inputs.timeout_minutes == '45' && 50) || (inputs.timeout_minutes == '60' && 65) || 20) || 20 }}",
+    );
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toContain('        timeout-minutes: 15\n');
+    expect(geminiStep).toContain(
+      "        timeout-minutes: ${{ fromJSON(steps.resolve_review.outputs.timeout-minutes || '15') }}\n",
+    );
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: ${{ steps.resolve_review.outputs.model }}');
     expect(geminiStep).toContain('settings: ${{ steps.prepare_review.outputs.settings }}');
@@ -408,6 +420,9 @@ describe('Gemini manual PR review recovery', () => {
     expect(diagnosticsStep).not.toContain('const parseJsonStream');
     expect(publicationStep).not.toContain('const sanitizeMarkdown');
     const prompt = literalBlock(geminiStep, 'prompt');
+    expect(prompt).toContain(
+      'Focus on:\n0. Discrepancies between what the PR claims to achieve vs what it really does.\n1. Potential bugs and unhandled edge cases.',
+    );
     expect(prompt).toContain('For every finding, follow this order strictly');
     expect(prompt).toContain('Do not wait for final confirmation');
     expect(prompt).toContain('Never write only an HTML comment');
@@ -2517,10 +2532,11 @@ describe('Gemini review configuration and target validation', () => {
       'diff-base': 'origin/main',
       model: 'gemini-helium',
       effort: 'default',
+      'timeout-minutes': '15',
     });
   });
 
-  it.each(['', '0', 'abc', ' 42 '])(
+  it.each(['', '0', 'abc', '   '])(
     'rejects invalid pull_request EVENT_PR_NUMBER: %s',
     async (eventPrNumber) => {
       const result = await runResolve({
@@ -2537,6 +2553,19 @@ describe('Gemini review configuration and target validation', () => {
       ]);
     },
   );
+
+  it('trims surrounding whitespace on pull_request EVENT_PR_NUMBER', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'pull_request',
+        EVENT_PR_NUMBER: ' 42 ',
+        EVENT_BASE_REF: 'main',
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.outputs['pr-number']).toBe('42');
+  });
 
   it.each(['', '   '])(
     'rejects missing or blank pull_request EVENT_BASE_REF: %s',
@@ -2576,10 +2605,113 @@ describe('Gemini review configuration and target validation', () => {
       'head-sha': headSha,
       model: 'gemini-4-neon',
       effort: 'high',
+      'timeout-minutes': '15',
     });
   });
 
-  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   ', ' 128 ', '128 '])(
+  it('resolves workflow_dispatch events with an overridden timeout', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'workflow_dispatch',
+        PR_NUMBER_INPUT: '128',
+        MODEL_INPUT: 'gemini-4-neon',
+        EFFORT_INPUT: 'high',
+        TIMEOUT_MINUTES_INPUT: '45',
+      },
+      prData: {
+        base: { ref: 'main', sha: baseSha },
+        head: { sha: headSha, repo: { full_name: 'Owner/Repo' } },
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.outputs['timeout-minutes']).toBe('45');
+  });
+
+  it('exposes and validates the allowlisted timeout values with 5-minute headroom', () => {
+    expect(DEFAULT_TIMEOUT_MINUTES).toBe(15);
+    expect(TIMEOUT_HEADROOM_MINUTES).toBe(5);
+    expect(ALLOWED_TIMEOUT_MINUTES).toEqual({
+      '15': 15,
+      '20': 20,
+      '30': 30,
+      '45': 45,
+      '60': 60,
+    });
+    expect(validateTimeoutMinutes(undefined)).toEqual({
+      ok: true,
+      timeoutMinutes: 15,
+      jobTimeoutMinutes: 20,
+    });
+    expect(validateTimeoutMinutes('')).toEqual({
+      ok: true,
+      timeoutMinutes: 15,
+      jobTimeoutMinutes: 20,
+    });
+    expect(validateTimeoutMinutes('   ')).toEqual({
+      ok: true,
+      timeoutMinutes: 15,
+      jobTimeoutMinutes: 20,
+    });
+    expect(validateTimeoutMinutes(' 45 ')).toEqual({
+      ok: true,
+      timeoutMinutes: 45,
+      jobTimeoutMinutes: 50,
+    });
+    expect(validateTimeoutMinutes('30')).toEqual({
+      ok: true,
+      timeoutMinutes: 30,
+      jobTimeoutMinutes: 35,
+    });
+    for (const invalid of ['99', 'abc']) {
+      expect(validateTimeoutMinutes(invalid).ok, JSON.stringify(invalid)).toBe(false);
+    }
+  });
+
+  it('keeps workflow timeout_minutes options and job headroom expression in lockstep with ALLOWED_TIMEOUT_MINUTES', () => {
+    const header = workflow.slice(0, workflow.indexOf('\njobs:'));
+    const timeoutBlock = header.slice(header.indexOf('      timeout_minutes:'));
+    const optionKeys = [...timeoutBlock.matchAll(/^\s+- '(\d+)'$/gm)].map((match) => match[1]);
+    expect(optionKeys).toEqual(Object.keys(ALLOWED_TIMEOUT_MINUTES));
+
+    const jobTimeoutLine = workflow
+      .split('\n')
+      .find((line) => line.startsWith('    timeout-minutes: '));
+    expect(jobTimeoutLine).toBeDefined();
+
+    const mappedPairs = Object.fromEntries(
+      [...(jobTimeoutLine ?? '').matchAll(/\(inputs\.timeout_minutes == '(\d+)' && (\d+)\)/g)].map(
+        (match) => [match[1], Number(match[2])],
+      ),
+    );
+    const expectedNonDefaultPairs = Object.fromEntries(
+      Object.entries(ALLOWED_TIMEOUT_MINUTES)
+        .filter(([, minutes]) => minutes !== DEFAULT_TIMEOUT_MINUTES)
+        .map(([key, minutes]) => [key, minutes + TIMEOUT_HEADROOM_MINUTES]),
+    );
+    expect(mappedPairs).toEqual(expectedNonDefaultPairs);
+    const defaultJobTimeout = DEFAULT_TIMEOUT_MINUTES + TIMEOUT_HEADROOM_MINUTES;
+    expect(jobTimeoutLine).toContain(`|| ${defaultJobTimeout}) || ${defaultJobTimeout} }}`);
+  });
+
+  it('rejects unsupported workflow_dispatch timeout values', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'workflow_dispatch',
+        PR_NUMBER_INPUT: '128',
+        MODEL_INPUT: 'gemini-helium',
+        EFFORT_INPUT: 'default',
+        TIMEOUT_MINUTES_INPUT: '99',
+      },
+    });
+
+    expect(result.calls).toEqual([]);
+    expect(result.failures).toEqual([
+      "Unsupported timeout '99'. Allowed values (minutes): 15, 20, 30, 45, 60.",
+    ]);
+  });
+
+  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   '])(
     'rejects invalid workflow_dispatch PR number: %s',
     async (prNumberInput) => {
       const result = await runResolve({
@@ -2593,6 +2725,27 @@ describe('Gemini review configuration and target validation', () => {
 
       expect(result.calls).toEqual([]);
       expect(result.failures).toEqual(['Invalid PR number: expected a positive integer.']);
+    },
+  );
+
+  it.each([' 128 ', '128 '])(
+    'trims surrounding whitespace on workflow_dispatch PR number: %s',
+    async (prNumberInput) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: prNumberInput,
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: 'main', sha: baseSha },
+          head: { sha: headSha, repo: { full_name: 'Owner/Repo' } },
+        },
+      });
+
+      expect(result.failures).toEqual([]);
+      expect(result.outputs['pr-number']).toBe('128');
     },
   );
 
