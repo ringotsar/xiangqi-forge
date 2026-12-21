@@ -5,7 +5,7 @@
  * read from a repository variable: a variable would move a build input out of the repository,
  * where no diff, review or clone can see it.
  *
- * The price of that choice is 26 `runs-on:` entries (25 Ubuntu and 1 pinned macOS runner for
+ * The price of that choice is 27 `runs-on:` entries (26 Ubuntu and 1 pinned macOS runner for
  * `e2e-mobile-safari`), 6 Linux Playwright/apt cache keys and 1 macOS Playwright cache key. The
  * risk is forgetting one when an image changes — a half-updated pipeline restores a browser built
  * for another OS release and fails with `libicudata.so.78: cannot open shared object file`, as
@@ -164,7 +164,7 @@ describe('Workflow runner image', () => {
         '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
-    expect(runsOn).toHaveLength(26);
+    expect(runsOn).toHaveLength(27);
   });
 
   it('declares one single Ubuntu runner image across non-macOS workflows', () => {

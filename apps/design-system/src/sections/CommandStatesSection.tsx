@@ -259,7 +259,12 @@ export const CommandStatesSection: React.FC = () => {
                 value={dropdownValue}
                 onChange={setDropdownValue}
                 controlledOpen={dropdownOpen}
-                onOpenChange={setDropdownOpen}
+                onOpenChange={(nextOpen) => {
+                  setDropdownOpen(nextOpen);
+                  if (!nextOpen && state === 'open') {
+                    setState('rest');
+                  }
+                }}
               />
             </div>
 

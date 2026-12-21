@@ -295,22 +295,22 @@ jobs:
             echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  promote-design:
-    name: Promote Design System
+  resolve-design:
+    name: Resolve Design release
     needs: [promote, verify-production]
     # `promote` and `verify-production` are skipped for `target == 'design'`, so
     # `!cancelled()` is required to avoid GitHub Actions implicitly skipping this job as
     # well. For `target == 'production'`, wait for `verify-production` so a failed app
     # verification never leaves `design.xiangqiforge.com` ahead of a rolled-back app.
+    # Kept without `environment: design` so a production promotion with no charter change
+    # (`should_deploy=false`) neither creates a no-op GitHub Deployment nor requests an
+    # unnecessary manual approval on the `design` environment.
     if: >-
       github.ref == 'refs/heads/main' &&
       !cancelled() &&
       (inputs.target == 'design' || (inputs.target == 'production' && needs.promote.result == 'success' && needs.verify-production.result == 'success'))
     runs-on: ubuntu-26.04
-    timeout-minutes: 6
-    environment:
-      name: design
-      url: https://design.xiangqiforge.com
+    timeout-minutes: 5
     outputs:
       should_deploy: ${{ steps.release.outputs.should_deploy }}
       sha: ${{ steps.release.outputs.sha }}
@@ -341,22 +341,57 @@ jobs:
           ALPHA_ATTEMPT: ${{ needs.promote.outputs.alpha_attempt }}
         run: bash .github/ci/resolve-design-release.sh
 
-      - name: Checkout tested design commit configuration
-        if: steps.release.outputs.should_deploy == 'true'
+  promote-design:
+    name: Promote Design System
+    needs: [resolve-design]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !cancelled() &&
+      needs.resolve-design.result == 'success' &&
+      needs.resolve-design.outputs.should_deploy == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 6
+    environment:
+      name: design
+      url: https://design.xiangqiforge.com
+    steps:
+      - name: Checkout promotion tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.release.outputs.sha }}
+          persist-credentials: false
+
+      - name: Checkout tested design commit configuration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-design.outputs.sha }}
           path: release-source
           persist-credentials: false
 
       - name: Setup Node.js (LTS 26)
-        if: steps.release.outputs.should_deploy == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Download and verify resolved Design Alpha build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESIGN_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          EXPECTED_DIGEST: ${{ needs.resolve-design.outputs.digest }}
+        run: |
+          set -euo pipefail
+          gh run download "$DESIGN_RUN_ID" --repo "$GITHUB_REPOSITORY" --name xiangqi-forge-design-dist --dir "$RUNNER_TEMP/release-design-dist"
+          restored_digest=$(bash .github/ci/restore-release.sh "$RUNNER_TEMP/release-design-dist" "$RUNNER_TEMP/restored-design-dist" design-dist design-dist.sha256)
+          if [ "$restored_digest" != "$EXPECTED_DIGEST" ]; then
+            echo "Restored design digest ($restored_digest) does not match resolved digest ($EXPECTED_DIGEST)." >&2
+            exit 1
+          fi
+
       - name: Install dependencies and restore design build
-        if: steps.release.outputs.should_deploy == 'true'
         working-directory: release-source
         run: |
           set -euo pipefail
@@ -365,10 +400,9 @@ jobs:
           mv "$RUNNER_TEMP/restored-design-dist" design-dist
 
       - name: Deploy design system to Cloudflare Workers
-        if: steps.release.outputs.should_deploy == 'true'
         working-directory: release-source
         env:
-          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: 'false'
@@ -380,12 +414,11 @@ jobs:
 
   verify-design-production:
     name: Verify Design deployment
-    needs: [promote-design]
+    needs: [resolve-design, promote-design]
     if: >-
       github.ref == 'refs/heads/main' &&
       !cancelled() &&
-      needs.promote-design.result == 'success' &&
-      needs.promote-design.outputs.should_deploy == 'true'
+      needs.promote-design.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -402,9 +435,9 @@ jobs:
       - name: Verify the live Design site against the deployed build
         env:
           GH_TOKEN: ${{ github.token }}
-          ALPHA_RUN_ID: ${{ needs.promote-design.outputs.design_run_id }}
-          ALPHA_ATTEMPT: ${{ needs.promote-design.outputs.design_attempt }}
-          EXPECTED_DIGEST: ${{ needs.promote-design.outputs.digest }}
+          ALPHA_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          ALPHA_ATTEMPT: ${{ needs.resolve-design.outputs.design_attempt }}
+          EXPECTED_DIGEST: ${{ needs.resolve-design.outputs.digest }}
           ARTIFACT_NAME: xiangqi-forge-design-dist
           ARTIFACT_SUBDIR: design-dist
           ARTIFACT_MANIFEST: design-dist.sha256
@@ -420,10 +453,10 @@ jobs:
       # that role because its SHA is the dispatch commit, not the promoted release.
       - name: Record verified Design production provenance
         env:
-          DESIGN_RUN_ID: ${{ needs.promote-design.outputs.design_run_id }}
-          DESIGN_ATTEMPT: ${{ needs.promote-design.outputs.design_attempt }}
-          RELEASE_SHA: ${{ needs.promote-design.outputs.sha }}
-          DIGEST: ${{ needs.promote-design.outputs.digest }}
+          DESIGN_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          DESIGN_ATTEMPT: ${{ needs.resolve-design.outputs.design_attempt }}
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
+          DIGEST: ${{ needs.resolve-design.outputs.digest }}
         run: |
           set -euo pipefail
           jq -n --arg promote_run_id "$GITHUB_RUN_ID" --arg promote_attempt "$GITHUB_RUN_ATTEMPT" \

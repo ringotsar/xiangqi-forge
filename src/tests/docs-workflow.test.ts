@@ -32,26 +32,38 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
   });
 
   it('sérialise et vérifie le déploiement design sans exposer le jeton Cloudflare au job de vérification', () => {
-    const promoteStart = promoteWorkflow.indexOf('  promote-design:\n');
+    const resolveStart = promoteWorkflow.indexOf('  resolve-design:\n');
+    const promoteStart = promoteWorkflow.indexOf('\n  promote-design:\n', resolveStart + 1);
     const verifyStart = promoteWorkflow.indexOf(
       '\n  verify-design-production:\n',
       promoteStart + 1,
     );
+    const resolveJob = promoteWorkflow.slice(resolveStart, promoteStart);
     const promoteJob = promoteWorkflow.slice(promoteStart, verifyStart);
     const verifyJob = promoteWorkflow.slice(verifyStart);
 
+    expect(resolveStart).toBeGreaterThan(-1);
     expect(promoteStart).toBeGreaterThan(-1);
     expect(promoteWorkflow).toContain(
       "group: ${{ inputs.target == 'beta' && 'promote-beta' || 'promote-production-design' }}",
     );
     expect(promoteWorkflow).toContain('cancel-in-progress: false');
     expect(promoteWorkflow).not.toContain('group: deploy-design-production');
-    expect(promoteJob).toContain('needs: [promote, verify-production]');
-    expect(promoteJob).toContain('!cancelled()');
-    expect(promoteJob).toContain("needs.verify-production.result == 'success'");
+    // Keeping `environment: design` off `resolve-design` avoids creating a no-op GitHub
+    // Deployment (or requesting approval) when production has no charter changes.
+    expect(resolveJob).toContain('needs: [promote, verify-production]');
+    expect(resolveJob).toContain('!cancelled()');
+    expect(resolveJob).toContain("needs.verify-production.result == 'success'");
+    expect(resolveJob).toContain('bash .github/ci/resolve-design-release.sh');
+    expect(resolveJob).not.toMatch(/^\s+environment:/m);
+    expect(resolveJob).not.toContain('CLOUDFLARE_API_TOKEN');
+
+    expect(promoteJob).toContain('needs: [resolve-design]');
+    expect(promoteJob).toContain("needs.resolve-design.outputs.should_deploy == 'true'");
+    expect(promoteJob).toContain('restored_digest');
+    expect(promoteJob).toContain('EXPECTED_DIGEST');
     expect(promoteJob).toContain('name: design');
     expect(promoteJob).toContain('url: https://design.xiangqiforge.com');
-    expect(promoteJob).toContain('bash .github/ci/resolve-design-release.sh');
     expect(promoteJob).toContain(
       'bun run wrangler deploy --config wrangler.design.json --env="" --message "$RELEASE_SHA"',
     );

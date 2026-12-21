@@ -1,6 +1,6 @@
 # Plan — Migration du design system vers une application compilée
 
-**Statut :** `✅ Clos — Lots 1 à 8 livrés le 2026-12-21` · **Commits :** `8597c5a` (Lot 1), `b129439` (Lot 2), `d13ed2e` (Lot 3), `0148891` (Lot 4), `2836115` (Lot 5), `83d4514` (Lot 6), `040848c` (Lot 7), commit final de clôture (Lot 8) · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
+**Statut :** `✅ Clos — Lots 1 à 8 livrés le 2026-12-21` · **Commits :** `8597c5a` (Lot 1), `b129439` (Lot 2), `d13ed2e` (Lot 3), `0148891` (Lot 4), `2836115` (Lot 5), `83d4514` (Lot 6), `040848c` (Lot 7), `33af06f` (Lot 8) · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
 
 **Méthode.** Conformément à [`AGENTS.md`](../../../AGENTS.md) §0.13, les lots s'exécutent dans
 l'ordre `1 → 8`. Chaque lot déclare sa seule dépendance préalable, sa raison de livraison, ce qui
@@ -31,8 +31,8 @@ Chaque élément de la charte est classé explicitement dans `apps/design-system
 
 | Niveau | Statut affiché | Règle d'implémentation | Exemples |
 | :--- | :--- | :--- | :--- |
-| **A — Partagé 1:1** | `Aligné` | Consomme directement `@xiangqi-forge/core`, `@xiangqi-forge/design` ou `@xiangqi-forge/ui`. | Jetons `UI_INTERFACE_TOKENS`, `BOARD_THEMES`, `PIECE_THEMES`, `isMoveLegal`, `pgn-parser`, calcul de contraste WCAG, `Button`, `SegmentedControl`, `ModalShell`, `Tooltip`. |
-| **B — Partagé avec écart documenté** | `Partiel` | Réutilise le primitif `@xiangqi-forge/ui` si son rendu correspond à la cible (ou via variante cible *opt-in*) ; sinon conserve le rendu cible et liste l'écart. | `Select`, `Switch`, `IconButton`, `Alert`, `Badge`, `Input` / `Textarea`. |
+| **A — Partagé 1:1** | `Aligné` | Consomme directement `@xiangqi-forge/core`, `@xiangqi-forge/design` ou `@xiangqi-forge/ui`. | Jetons `UI_INTERFACE_TOKENS`, `BOARD_THEMES`, `PIECE_THEMES`, `isMoveLegal`, `pgn-parser`, calcul de contraste WCAG, `SegmentedControl`. |
+| **B — Partagé avec écart documenté** | `Partiel` | Réutilise le primitif `@xiangqi-forge/ui` si son rendu correspond à la cible (ou via variante cible *opt-in*) ; sinon conserve le rendu cible et liste l'écart. | `Select`, `Switch`, `IconButton`, `Alert`, `Badge`, `Input` / `Textarea`, `ModalShell`, `Tooltip`. |
 | **C — Cible de refonte** | `Cible charte` | Vit dans `apps/design-system/src/targets/` : préserve 100 % du rendu cible tout en consommant `@xiangqi-forge/core` et `@xiangqi-forge/design` dessous. | Échiquier interactif cible `#echiquier` (§6.4), sélecteur de thème cible (`6.5.2`), panneau sombre (`6.5.3`), curseur (`6.5.8`), progression indéterminée (`6.5.10`), case à cocher carte (`6.5.12`), toast (`6.5.14`), état vide (`6.5.17`), pagination (`6.5.18`), tableau de coups (`6.5.19`), barre d'outils (`6.5.20`), bandeau moteur (`6.5.21`), dépôt PGN (`6.5.22`), navigation (`6.5.23`), feuille mobile (`6.5.24`), visualisations d'évaluation (`6.5.25`). |
 
 Conséquence architecturale : **`apps/design-system/` n'importe aucun fichier de `src/`**, uniquement
@@ -129,7 +129,7 @@ jusqu'au Lot 8 afin que les tests existants demeurent verts durant toute la migr
 
 - **Dépendance préalable** : Lot 6.
 - **Raison de livraison** : Unifier les mises en production dans un seul workflow à verrou de concurrence unique et provenance stricte, tout en garantissant l'indépendance stricte entre app et charte (Option 2B).
-- **Ce qui change pour toi** : `beta` reste réservé à l'app ; `design` publie uniquement la charte depuis un run `design-alpha` vérifié ; `production` publie l'app et ne publie `design.xiangqiforge.com` que si la charte a changé depuis sa dernière mise en production (échoue explicitement si l'artefact > 7 j a expiré, sans recompilation non testée).
+- **Ce qui change pour toi** : `beta` reste réservé à l'app ; `design` publie uniquement la charte depuis un run `design-alpha` vérifié ; `production` publie l'app et ne publie `design.xiangqiforge.com` que si la charte a changé depuis sa dernière mise en production (rétention de 90 j sur `main` pour l'artefact `xiangqi-forge-design-dist` ; échoue explicitement s'il a expiré, sans recompilation non testée).
 - **Fichiers touchés** : `.github/workflows/promote.yml`, `.github/ci/resolve-design-release.sh` (nouveau), suppression de `.github/workflows/design.yml`.
 - **Tests à écrire ou adapter** : `.github/ci/test_release.py`, `src/tests/docs-workflow.test.ts`, `bun run lint:workflows`.
 

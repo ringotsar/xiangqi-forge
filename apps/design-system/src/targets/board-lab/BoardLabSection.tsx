@@ -226,11 +226,7 @@ export const BoardLabSection: React.FC = () => {
                 <code>
                   <HexSwatch hex="#007F9A" />
                 </code>{' '}
-                (contour),{' '}
-                <code>
-                  <HexSwatch hex="#00A7BD" />
-                </code>{' '}
-                (fond 12 %)
+                (contour et fond 12 %)
               </td>
               <td>Copie de la pièce à 35 %, cercle pointillé (4 3), rayon R + 1</td>
             </tr>

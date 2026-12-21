@@ -556,8 +556,12 @@ html.dark .demo-tooltip {
   color: #0f172a;
 }
 
-.demo-tooltip-trigger:hover + .demo-tooltip,
-.demo-tooltip-trigger:focus + .demo-tooltip {
+.demo-tooltip[hidden] {
+  display: none;
+}
+
+.demo-tooltip-trigger:hover + .demo-tooltip:not([hidden]),
+.demo-tooltip-trigger:focus + .demo-tooltip:not([hidden]) {
   display: inline-flex;
 }
 

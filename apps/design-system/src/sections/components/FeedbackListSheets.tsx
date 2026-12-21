@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ComponentSheet } from '../../components/ComponentSheet';
 import { HexSwatch } from '../../components/HexSwatch';
 import { MoveTableDemo } from '../../targets/MoveTableDemo';
@@ -14,6 +14,21 @@ export const FeedbackListSheets: React.FC = () => {
   const [badgeActive, setBadgeActive] = useState(false);
   const [emptyResetDone, setEmptyResetDone] = useState(false);
   const [page, setPage] = useState(1);
+  const [tipHovered, setTipHovered] = useState(false);
+  const [tipFocused, setTipFocused] = useState(false);
+  const [tipDismissed, setTipDismissed] = useState(false);
+
+  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  useEffect(() => {
+    if (!tipOpen) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setTipDismissed(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tipOpen]);
 
   const rangeStart = (page - 1) * 20 + 1;
   const rangeEnd = Math.min(page * 20, 145);
@@ -73,11 +88,32 @@ export const FeedbackListSheets: React.FC = () => {
             <button
               type="button"
               className="sample-button demo-tooltip-trigger"
-              aria-describedby="demo-component-tooltip"
+              aria-describedby={tipDismissed ? undefined : 'demo-component-tooltip'}
+              onMouseEnter={() => {
+                setTipDismissed(false);
+                setTipHovered(true);
+              }}
+              onMouseLeave={() => {
+                setTipHovered(false);
+                setTipDismissed(false);
+              }}
+              onFocus={() => {
+                setTipDismissed(false);
+                setTipFocused(true);
+              }}
+              onBlur={() => {
+                setTipFocused(false);
+                setTipDismissed(false);
+              }}
             >
               Raccourcis
             </button>
-            <span className="demo-tooltip" role="tooltip" id="demo-component-tooltip">
+            <span
+              className="demo-tooltip"
+              role="tooltip"
+              id="demo-component-tooltip"
+              hidden={tipDismissed}
+            >
               M : son · F : retourner l&apos;échiquier · Espace : lecture
             </span>
           </>

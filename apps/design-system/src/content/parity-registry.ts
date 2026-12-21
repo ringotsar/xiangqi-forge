@@ -99,10 +99,12 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     id: 'comp-liste',
     section: '6.5.5',
     title: 'Liste déroulante',
-    status: 'aligned',
+    status: 'partial',
     appFiles: ['packages/ui/src/Select.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
-    divergences: [],
+    divergences: [
+      'Select existe dans @xiangqi-forge/ui mais quatre sélecteurs applicatifs restent à migrer (SetupCadencePicker, SimulationSetupFields, ResponsePaceSelect, GameControls) ; la fiche conserve la démonstration CharterDropdown pour le contrat CSS/E2E de la charte.',
+    ],
   },
   {
     id: 'comp-segmente',
@@ -162,10 +164,12 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     id: 'comp-dialogue',
     section: '6.5.11',
     title: 'Fenêtre de dialogue et feuille mobile (ModalShell)',
-    status: 'aligned',
+    status: 'partial',
     appFiles: ['packages/ui/src/ModalShell.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
-    divergences: [],
+    divergences: [
+      'ModalShell existe dans @xiangqi-forge/ui ; la fiche conserve un <dialog> natif local pour préserver le contrat DOM/CSS cible (#demo-component-dialog) de la charte.',
+    ],
   },
   {
     id: 'comp-checkbox',
@@ -209,10 +213,12 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     id: 'comp-infobulle',
     section: '6.5.16',
     title: 'Infobulle (tooltip)',
-    status: 'aligned',
+    status: 'partial',
     appFiles: ['packages/ui/src/Tooltip.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
-    divergences: [],
+    divergences: [
+      'Tooltip existe dans @xiangqi-forge/ui (palette slate) ; la fiche conserve un rendu cible local (#demo-component-tooltip) avec fermeture Échap pour le contrat visuel/E2E de la charte.',
+    ],
   },
   {
     id: 'comp-vide',

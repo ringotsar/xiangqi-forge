@@ -85,12 +85,24 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       const badge = sheet?.querySelector('.comp-sheet-head > span')?.textContent?.trim() ?? '';
       expect(badge, `Sheet ${entry.id} badge`).toBe(badgeLabel[parityStatusForId(entry.id)]);
     }
-    // Regression guard for the badges that used to disagree with the registry.
-    expect(parityStatusForId('comp-liste')).toBe('aligned');
+    // Regression guard for the badges that must match the actually rendered primitive.
+    expect(parityStatusForId('comp-liste')).toBe('partial');
+    expect(parityStatusForId('comp-segmente')).toBe('aligned');
+    expect(parityStatusForId('comp-dialogue')).toBe('partial');
+    expect(parityStatusForId('comp-infobulle')).toBe('partial');
     expect(parityStatusForId('comp-bouton')).toBe('partial');
     expect(parityStatusForId('comp-accordeon')).toBe('target');
     expect(parityStatusForId('comp-onglets')).toBe('target');
     expect(() => parityStatusForId('comp-inconnu')).toThrow('Unknown parity registry entry');
+
+    // Every entry marked `aligned` must render its shared `@xiangqi-forge/ui` primitive directly.
+    const alignedIds = PARITY_REGISTRY.filter((entry) => entry.status === 'aligned').map(
+      (entry) => entry.id,
+    );
+    expect(alignedIds).toEqual(['comp-segmente']);
+    const segmentedSheet = requireElement(host, '#comp-segmente');
+    expect(segmentedSheet.querySelector('.ui-segmented-default')).not.toBeNull();
+    expect(segmentedSheet.querySelector('.ui-segmented-pill')).not.toBeNull();
   });
 
   it('gives the descriptive card checkboxes an explicit accessible name', () => {
@@ -118,6 +130,86 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       expect(demo.getAttribute('data-state')).toBe(stateKey);
       expect(chip.getAttribute('aria-pressed')).toBe('true');
     }
+
+    // Closing `#state-dropdown` via Escape must sync the lab state back from `'open'` to `'rest'`.
+    const openChip = requireElement<HTMLButtonElement>(
+      host,
+      '#etats .state-chip[data-state="open"]',
+    );
+    act(() => {
+      openChip.click();
+    });
+    expect(demo.getAttribute('data-state')).toBe('open');
+    const listbox = requireElement<HTMLDivElement>(host, '#state-dropdown-listbox');
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(demo.getAttribute('data-state')).toBe('rest');
+    expect(openChip.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('dismisses #demo-component-tooltip on Escape (WCAG 1.4.13) and restores it on re-entry', () => {
+    const trigger = requireElement<HTMLButtonElement>(
+      host,
+      '#comp-infobulle .demo-tooltip-trigger',
+    );
+    const tooltip = requireElement<HTMLElement>(host, '#demo-component-tooltip');
+
+    // Focus -> Escape -> blur -> focus
+    act(() => {
+      trigger.focus();
+    });
+    expect(tooltip.hidden).toBe(false);
+    expect(trigger.getAttribute('aria-describedby')).toBe('demo-component-tooltip');
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+    expect(trigger.getAttribute('aria-describedby')).toBeNull();
+    act(() => {
+      trigger.blur();
+      trigger.focus();
+    });
+    expect(tooltip.hidden).toBe(false);
+    expect(trigger.getAttribute('aria-describedby')).toBe('demo-component-tooltip');
+
+    // Hover -> Escape -> mouseleave -> mouseenter
+    act(() => {
+      trigger.blur();
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
+  });
+
+  it('closes #demo-component-dialog when clicking directly on its backdrop', () => {
+    const dialog = requireElement<HTMLDialogElement>(host, '#demo-component-dialog');
+    let closedCount = 0;
+    Object.defineProperty(dialog, 'close', {
+      configurable: true,
+      value: () => {
+        closedCount += 1;
+      },
+    });
+
+    const title = requireElement<HTMLElement>(dialog, '#demo-component-dialog-title');
+    act(() => {
+      title.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(closedCount).toBe(0);
+
+    act(() => {
+      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(closedCount).toBe(1);
   });
 
   it('wires all 25 TOC links inside collapsed #toc-sub-6-5 with zero broken anchors', () => {

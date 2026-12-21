@@ -226,6 +226,11 @@ export const OverlayDisclosureSheets: React.FC = () => {
               ref={dialogRef}
               id="demo-component-dialog"
               aria-labelledby="demo-component-dialog-title"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  event.currentTarget.close();
+                }
+              }}
               onClose={() => {
                 setDialogOpen(false);
                 dialogOpenRef.current?.focus();
