@@ -14,6 +14,17 @@
 
 export const DEFAULT_MODEL = 'gemini-helium';
 export const DEFAULT_EFFORT = 'default';
+export const DEFAULT_TIMEOUT_MINUTES = 15;
+export const TIMEOUT_HEADROOM_MINUTES = 5;
+
+/** @type {Readonly<Record<string, number>>} */
+export const ALLOWED_TIMEOUT_MINUTES = Object.freeze({
+  15: 15,
+  20: 20,
+  30: 30,
+  45: 45,
+  60: 60,
+});
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const MODEL_THINKING_LEVELS = Object.freeze({
@@ -159,6 +170,29 @@ export function buildGeminiSettings({ policyPath, ignorePath, model, effort }) {
 }
 
 /**
+ * Validates that the requested review step timeout is in the allowlist.
+ * @param {string | undefined} timeoutInput
+ * @returns {{ ok: true, timeoutMinutes: number, jobTimeoutMinutes: number } | { ok: false, error: string }}
+ */
+export function validateTimeoutMinutes(timeoutInput) {
+  const raw = (timeoutInput ?? '').trim() || String(DEFAULT_TIMEOUT_MINUTES);
+  const timeoutMinutes = Object.hasOwn(ALLOWED_TIMEOUT_MINUTES, raw)
+    ? ALLOWED_TIMEOUT_MINUTES[raw]
+    : undefined;
+  if (timeoutMinutes === undefined) {
+    return {
+      ok: false,
+      error: `Unsupported timeout '${raw}'. Allowed values (minutes): ${Object.keys(ALLOWED_TIMEOUT_MINUTES).join(', ')}.`,
+    };
+  }
+  return {
+    ok: true,
+    timeoutMinutes,
+    jobTimeoutMinutes: timeoutMinutes + TIMEOUT_HEADROOM_MINUTES,
+  };
+}
+
+/**
  * Resolves `pull_request` event inputs using the default model and effort.
  * @param {{ env: Record<string, string | undefined>, core: ConfigCore }} dependencies
  */
@@ -177,8 +211,9 @@ function resolvePullRequestConfig({ env, core }) {
   core.setOutput('diff-base', `origin/${baseRef}`);
   core.setOutput('model', DEFAULT_MODEL);
   core.setOutput('effort', DEFAULT_EFFORT);
+  core.setOutput('timeout-minutes', String(DEFAULT_TIMEOUT_MINUTES));
   core.info(
-    `Resolved pull_request review target: PR #${prNumber}, model=${DEFAULT_MODEL}, effort=${DEFAULT_EFFORT}.`,
+    `Resolved pull_request review target: PR #${prNumber}, model=${DEFAULT_MODEL}, effort=${DEFAULT_EFFORT}, timeout=${DEFAULT_TIMEOUT_MINUTES}m.`,
   );
 }
 
@@ -252,6 +287,11 @@ async function resolveWorkflowDispatchConfig({ env, core, github, context }) {
     core.setFailed(validated.error);
     return;
   }
+  const timeout = validateTimeoutMinutes(env.TIMEOUT_MINUTES_INPUT);
+  if (!timeout.ok) {
+    core.setFailed(timeout.error);
+    return;
+  }
   const prNumber = parsePositiveInteger(env.PR_NUMBER_INPUT);
   if (prNumber === null) {
     core.setFailed('Invalid PR number: expected a positive integer.');
@@ -269,8 +309,9 @@ async function resolveWorkflowDispatchConfig({ env, core, github, context }) {
   core.setOutput('head-sha', metadata.headSha);
   core.setOutput('model', validated.model);
   core.setOutput('effort', validated.effort);
+  core.setOutput('timeout-minutes', String(timeout.timeoutMinutes));
   core.info(
-    `Resolved workflow_dispatch review target: PR #${prNumber}, model=${validated.model}, effort=${validated.effort}.`,
+    `Resolved workflow_dispatch review target: PR #${prNumber}, model=${validated.model}, effort=${validated.effort}, timeout=${timeout.timeoutMinutes}m.`,
   );
 }
 
