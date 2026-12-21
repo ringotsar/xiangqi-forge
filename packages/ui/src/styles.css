@@ -172,7 +172,8 @@
 
 .ui-btn-primary::after,
 .ui-btn-discreet::after,
-html.dark .ui-btn-secondary::after {
+html.dark .ui-btn-secondary:not(.theme-light *)::after,
+.theme-dark .ui-btn-secondary::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -204,7 +205,8 @@ html.dark .ui-btn-secondary::after {
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-html:not(.dark) .ui-btn-secondary:not(:disabled):hover {
+html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):hover,
+.theme-light .ui-btn-secondary:not(:disabled):hover {
   background-color: #f6efe3;
   border-color: #d5c8b5;
   box-shadow:
@@ -212,31 +214,36 @@ html:not(.dark) .ui-btn-secondary:not(:disabled):hover {
     0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
-html:not(.dark) .ui-btn-secondary:not(:disabled):active {
+html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):active,
+.theme-light .ui-btn-secondary:not(:disabled):active {
   background-color: #ece2d2;
   border-color: #c7b8a1;
   box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
   transform: translateY(1px);
 }
 
-html:not(.dark) .ui-btn-discreet {
+html:not(.dark) .ui-btn-discreet:not(.theme-dark *),
+.theme-light .ui-btn-discreet {
   box-shadow: none;
 }
 
-html:not(.dark) .ui-btn-discreet:not(:disabled):hover {
+html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):hover,
+.theme-light .ui-btn-discreet:not(:disabled):hover {
   background-color: #e3d9c8;
   border-color: #cbbda7;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
 }
 
-html:not(.dark) .ui-btn-discreet:not(:disabled):active {
+html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):active,
+.theme-light .ui-btn-discreet:not(:disabled):active {
   background-color: #d8ccb8;
   border-color: #bca98f;
   box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.2);
   transform: translateY(1px);
 }
 
-html.dark .ui-btn-secondary {
+html.dark .ui-btn-secondary:not(.theme-light *),
+.theme-dark .ui-btn-secondary {
   border-color: transparent;
   background:
     linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
@@ -245,17 +252,21 @@ html.dark .ui-btn-secondary {
   color: #f8fafc;
 }
 
-html.dark .ui-btn-secondary .home-action-hint {
+html.dark .ui-btn-secondary:not(.theme-light *) .home-action-hint,
+.theme-dark .ui-btn-secondary .home-action-hint {
   color: #c2d0e6;
 }
 
-html.dark .ui-btn-secondary:not(:disabled):hover::after,
-html.dark .ui-btn-discreet:not(:disabled):hover::after {
+html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):hover::after,
+html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):hover::after,
+.theme-dark .ui-btn-secondary:not(:disabled):hover::after,
+.theme-dark .ui-btn-discreet:not(:disabled):hover::after {
   background: rgba(165, 190, 225, 0.12);
   box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
 }
 
-html.dark .ui-btn-secondary:not(:disabled):active {
+html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):active,
+.theme-dark .ui-btn-secondary:not(:disabled):active {
   transform: translateY(1px);
   box-shadow: 0 1px 3px rgba(2, 6, 16, 0.3);
   background:
@@ -263,7 +274,8 @@ html.dark .ui-btn-secondary:not(:disabled):active {
     linear-gradient(180deg, #182234 0%, #263752 55%, #3b4d6d 100%) border-box;
 }
 
-html.dark .ui-btn-discreet {
+html.dark .ui-btn-discreet:not(.theme-light *),
+.theme-dark .ui-btn-discreet {
   border-color: transparent;
   background:
     linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
@@ -272,7 +284,8 @@ html.dark .ui-btn-discreet {
   color: #c2d0e6;
 }
 
-html.dark .ui-btn-discreet:not(:disabled):active {
+html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active,
+.theme-dark .ui-btn-discreet:not(:disabled):active {
   transform: translateY(1px);
   box-shadow: 0 1px 3px rgba(2, 6, 16, 0.3);
   background:
@@ -280,8 +293,10 @@ html.dark .ui-btn-discreet:not(:disabled):active {
     linear-gradient(180deg, #162030 0%, #202e46 55%, #2f405d 100%) border-box;
 }
 
-html.dark .ui-btn-secondary:not(:disabled):active::after,
-html.dark .ui-btn-discreet:not(:disabled):active::after {
+html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):active::after,
+html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active::after,
+.theme-dark .ui-btn-secondary:not(:disabled):active::after,
+.theme-dark .ui-btn-discreet:not(:disabled):active::after {
   background: rgba(2, 6, 16, 0.28);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
 }
@@ -292,15 +307,20 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
   .ui-btn-discreet,
   .ui-btn-primary::after,
   .ui-btn-discreet::after,
-  html.dark .ui-btn-secondary::after {
+  html.dark .ui-btn-secondary:not(.theme-light *)::after,
+  .theme-dark .ui-btn-secondary::after {
     transition: none;
   }
 
   .ui-btn-primary:not(:disabled):active,
-  html:not(.dark) .ui-btn-secondary:not(:disabled):active,
-  html:not(.dark) .ui-btn-discreet:not(:disabled):active,
-  html.dark .ui-btn-secondary:not(:disabled):active,
-  html.dark .ui-btn-discreet:not(:disabled):active {
+  html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):active,
+  html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):active,
+  .theme-light .ui-btn-secondary:not(:disabled):active,
+  .theme-light .ui-btn-discreet:not(:disabled):active,
+  html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):active,
+  html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active,
+  .theme-dark .ui-btn-secondary:not(:disabled):active,
+  .theme-dark .ui-btn-discreet:not(:disabled):active {
     transform: none;
   }
 }
