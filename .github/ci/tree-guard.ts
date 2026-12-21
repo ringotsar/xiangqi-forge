@@ -9,8 +9,9 @@
  *
  * The guard is deliberately conservative: it asks for the full suite whenever it cannot prove the two
  * trees identical. No associated pull request, a fetch that fails, a history too shallow to diff, a
- * merge that touched the machinery producing the verdict (`.github/`, `bun.lock`, `package.json`), or
- * the `FORCE_FULL_SUITE` repository variable all fall back to the full suite.
+ * merge that touched the CI machinery producing the verdict (`.github/workflows/ci.yml`,
+ * `.github/actions/`, `.github/ci/`, `bun.lock`, `package.json`), or the `FORCE_FULL_SUITE`
+ * repository variable all fall back to the full suite.
  *
  * A job skipped by its own `if:` is reported as `skipped`, which GitHub counts as a success, so the
  * verdict travels as a job output (`run-heavy`) rather than as a conclusion.
@@ -25,7 +26,13 @@ import { changedPaths } from './git-paths';
 import { resolveExecutable } from './resolve-executable';
 
 /** Surfaces whose own change invalidates the verdict the guard is about to give. */
-const guardedSurface: readonly RegExp[] = [/^\.github\//, /^bun\.lock$/, /^package\.json$/];
+const guardedSurface: readonly RegExp[] = [
+  /^\.github\/workflows\/ci\.yml$/,
+  /^\.github\/actions\//,
+  /^\.github\/ci\//,
+  /^bun\.lock$/,
+  /^package\.json$/,
+];
 
 /** Whether a merge touched a file that the guard itself depends on. */
 export function touchesGuardedSurface(paths: readonly string[]): boolean {

@@ -39,8 +39,12 @@ const inertPaths: readonly RegExp[] = [
   /^\.github\/ci\/(?!(?:ui-scope|design-scope|git-paths|comment-only|resolve-executable)\.ts$)/, // Non-browser CI scripts & tests
   /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
   /^\.github\/dependabot\.yml$/,
+  /^\.github\/actionlint\.yaml$/,
   /^scripts\//, // Node scripts run by CI or by hand
   /^bunfig\.toml$/, // Lint rules cannot change the rendered application
+  /^typedoc\.json$/, // API docs generator config
+  /^tsconfig\.(?:tests|node)\.json$/, // Test/tooling TS configs are never bundled
+  /^wrangler(?:\.docs)?\.json$/, // Validated by wrangler --dry-run in build; Playwright uses vite preview, not Workers routing (assets.not_found_handling/routes still affect production routing). wrangler.design.json is handled via isDesignOnlyPath.
   /^\.prettierrc(?:\..+)?$/,
   /^\.prettierignore$/,
   /^osv-scanner\.toml$/,

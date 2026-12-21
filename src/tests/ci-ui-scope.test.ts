@@ -22,6 +22,7 @@ describe('mobile suite scope', () => {
     '.github/ci/code-scope.ts',
     '.github/ci/tree-guard.ts',
     '.github/dependabot.yml',
+    '.github/actionlint.yaml',
     '.github/ISSUE_TEMPLATE/bug.yml',
     '.github/agents/reviewer.agent.md',
     'scripts/ci/generate-coverage-summary.mjs',
@@ -32,6 +33,11 @@ describe('mobile suite scope', () => {
     'LICENSE',
     'src/tests/board-commands.test.tsx',
     'bunfig.toml',
+    'typedoc.json',
+    'tsconfig.tests.json',
+    'tsconfig.node.json',
+    'wrangler.json',
+    'wrangler.docs.json',
     '.prettierrc.json',
     '.prettierignore',
     'osv-scanner.toml',
@@ -243,6 +249,10 @@ describe('per-leg E2E targeting', () => {
 
   it('skips browser suites for non-browser CI files, lint/format configs, OSV config and offline assets', () => {
     for (const path of [
+      'typedoc.json',
+      'wrangler.json',
+      'wrangler.docs.json',
+      '.github/actionlint.yaml',
       '.prettierrc.json',
       '.prettierignore',
       'osv-scanner.toml',
@@ -261,15 +271,17 @@ describe('per-leg E2E targeting', () => {
         runDesign: false,
       });
     }
-    expect(classifyE2eTargets(['bunfig.toml'])).toEqual({
-      uiChanged: false,
-      runUi: false,
-      uiSpecs: [],
-      runEngine: false,
-      runMobileChrome: false,
-      runMobileSafari: false,
-      runDesign: true,
-    });
+    for (const path of ['bunfig.toml', 'tsconfig.tests.json', 'tsconfig.node.json']) {
+      expect(classifyE2eTargets([path]), path).toEqual({
+        uiChanged: false,
+        runUi: false,
+        uiSpecs: [],
+        runEngine: false,
+        runMobileChrome: false,
+        runMobileSafari: false,
+        runDesign: true,
+      });
+    }
   });
 
   it('runs only chromium-design for design-system changes and skips app tests', () => {
