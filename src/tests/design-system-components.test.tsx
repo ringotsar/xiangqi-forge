@@ -24,6 +24,13 @@ import {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
+function requireElement<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  expect(element, `Expected element matching ${selector}`).not.toBeNull();
+  if (!element) throw new Error(`Missing element matching ${selector}`);
+  return element;
+}
+
 describe('Design system component sheets (§6.5, Lot 4)', () => {
   let host: HTMLDivElement;
   let root: Root;
@@ -102,7 +109,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(rows).toHaveLength(13);
     expect(chips).toHaveLength(13);
 
-    const demo = host.querySelector('#state-demo')!;
+    const demo = requireElement(host, '#state-demo');
     for (const chip of chips) {
       const stateKey = chip.getAttribute('data-state') ?? '';
       act(() => {
@@ -191,9 +198,9 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
         );
       });
 
-      const dropdown = host.querySelector('#test-dd')!;
-      const trigger = host.querySelector<HTMLButtonElement>('.dropdown-trigger')!;
-      const listbox = host.querySelector<HTMLDivElement>('#test-dd-listbox')!;
+      const dropdown = requireElement(host, '#test-dd');
+      const trigger = requireElement<HTMLButtonElement>(host, '.dropdown-trigger');
+      const listbox = requireElement<HTMLDivElement>(host, '#test-dd-listbox');
 
       // Outside pointerdown must blur focus inside the closing `aria-hidden="true"` listbox.
       act(() => {
@@ -495,7 +502,7 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
 
       // Case 1: pending focus rAF scheduled by keyboard open, then parent forces close.
       renderDropdown(false);
-      const trigger = host.querySelector<HTMLButtonElement>('.dropdown-trigger')!;
+      const trigger = requireElement<HTMLButtonElement>(host, '.dropdown-trigger');
       act(() => {
         trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       });
@@ -505,8 +512,8 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
 
       // Case 2: listbox already holds focus, then parent forces controlledOpen=false.
       renderDropdown(true);
-      const listbox = host.querySelector<HTMLDivElement>('#ctrl-dd-listbox')!;
-      const menu = host.querySelector<HTMLDivElement>('.dropdown-menu')!;
+      const listbox = requireElement<HTMLDivElement>(host, '#ctrl-dd-listbox');
+      const menu = requireElement<HTMLDivElement>(host, '.dropdown-menu');
       listbox.focus();
       expect(document.activeElement).toBe(listbox);
       renderDropdown(false);

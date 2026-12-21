@@ -185,7 +185,7 @@ describe('design-scope path classification', () => {
     '.github/workflows/ci.yml',
     '.github/ci/design-scope.ts',
     '.github/ci/ui-scope.ts',
-    '.github/ci/code-scope.ts',
+    '.github/ci/resolve-executable.ts',
     '',
   ])('treats %s as affecting the design system', (path) => {
     expect(isDesignSystemPath(path)).toBe(true);
@@ -203,6 +203,7 @@ describe('design-scope path classification', () => {
     'AGENTS.md',
     'wrangler.json',
     'packages/ui/src/types.d.ts',
+    '.github/ci/code-scope.ts',
   ])('treats %s as unable to affect the design system', (path) => {
     expect(isDesignSystemPath(path)).toBe(false);
   });
@@ -520,6 +521,9 @@ describe('CI workflow design-system wiring', () => {
     );
     expect(verifyJob).toContain('--profile design');
     expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');
+    // Keeping `environment:` off `verify-design-alpha` prevents GitHub from recording a
+    // second `design-alpha` Deployment per run (and keeps deploy secrets isolated).
+    expect(verifyJob).not.toContain('environment:');
     expect(workflow).not.toContain('design-alpha-rollback');
   });
 

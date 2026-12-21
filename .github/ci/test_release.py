@@ -495,6 +495,66 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertIn("design_run_id=30\n", out)
         self.assertIn(f"digest={digest_30}\n", out)
 
+    def test_production_deduplicates_candidate_shas_in_design_alpha_fallback(self):
+        # Historical duplicate deployments on the same failing SHA must be skipped on the
+        # second occurrence without querying statuses again.
+        unverified_sha = "4" * 40
+        self.write_json("10-1-jobs.json", [{"jobs": []}])
+        self.write_design_production_receipt(self.sha_prod)
+        self.write_json(
+            "design-changed.json",
+            {
+                f"{self.sha_prod}..{self.sha_release}": True,
+                f"{self.sha_ancestor}..{self.sha_release}": False,
+            },
+        )
+        self.write_json(
+            "deployments-design-alpha.json",
+            [
+                {"id": 11, "sha": unverified_sha},
+                {"id": 12, "sha": unverified_sha},
+                {"id": 9, "sha": self.sha_ancestor},
+            ],
+        )
+        # Only id 11 gets a status fixture: if id 12 were queried, the stub `gh` would exit 1.
+        self.write_json("deployment-11-statuses.json", [{"state": "failure"}])
+        self.write_json("deployment-9-statuses.json", [{"state": "success"}])
+        self.write_json(
+            "ancestors.json",
+            {
+                f"{unverified_sha}..{self.sha_release}": True,
+                f"{self.sha_ancestor}..{self.sha_release}": True,
+            },
+        )
+        self.write_json(
+            f"runs-{self.sha_ancestor}.json",
+            {"workflow_runs": [{"id": 30, "run_attempt": 1}]},
+        )
+        self.write_json(
+            "30-1.json",
+            {
+                "path": ".github/workflows/ci.yml",
+                "event": "push",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": self.sha_ancestor,
+            },
+        )
+        self.write_json(
+            "30-1-jobs.json",
+            [{"jobs": [{"name": "Verify Design Alpha deployment", "conclusion": "success"}]}],
+        )
+        digest_30 = self.make_design_artifact("30", "<html>ancestor</html>")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn("design_run_id=30\n", out)
+        self.assertIn(f"digest={digest_30}\n", out)
+
     def test_production_ignores_design_environment_deployment_sha(self):
         # Regression: the `design` environment deployment carries the dispatch commit
         # (`github.sha` on main), not the promoted release. Even when it equals the

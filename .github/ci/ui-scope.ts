@@ -12,14 +12,10 @@ import { changedPaths, isZeroSha } from './git-paths';
 
 export { changedPaths } from './git-paths';
 
-/** Which slice of the `chromium-ui` Playwright project has to run inside `e2e-ui`. */
-export type E2eUiScope = 'none' | 'app';
-
 /** Per-project E2E execution flags for the five CI browser jobs. */
 export interface E2eTargets {
   uiChanged: boolean;
   runUi: boolean;
-  uiScope: E2eUiScope;
   uiSpecs: string[];
   runEngine: boolean;
   runMobileChrome: boolean;
@@ -40,7 +36,7 @@ export type E2eLegFlags = Pick<
  */
 const inertPaths: readonly RegExp[] = [
   /^\.github\/workflows\/(?!ci\.yml$)/, // Non-CI workflows cannot affect ci.yml browser jobs
-  /^\.github\/ci\/(?!(?:ui-scope|design-scope|git-paths|comment-only)\.ts$)/, // Non-browser CI scripts & tests
+  /^\.github\/ci\/(?!(?:ui-scope|design-scope|git-paths|comment-only|resolve-executable)\.ts$)/, // Non-browser CI scripts & tests
   /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
   /^\.github\/dependabot\.yml$/,
   /^scripts\//, // Node scripts run by CI or by hand
@@ -221,7 +217,6 @@ export function classifyE2eTargets(paths: readonly string[]): E2eTargets {
   const result: E2eTargets = {
     uiChanged: affectsRenderedUi(paths),
     runUi: false,
-    uiScope: 'none',
     uiSpecs: [],
     runEngine: false,
     runMobileChrome: false,
@@ -243,10 +238,6 @@ export function classifyE2eTargets(paths: readonly string[]): E2eTargets {
     } else {
       hasNonSpecUiChange = true;
     }
-  }
-
-  if (result.runUi) {
-    result.uiScope = 'app';
   }
 
   if (!hasNonSpecUiChange && desktopSpecs.size > 0) {
@@ -281,7 +272,6 @@ export function runUiScope(
   let targets: E2eTargets = {
     uiChanged: true,
     runUi: true,
-    uiScope: 'app',
     uiSpecs: [],
     runEngine: true,
     runMobileChrome: true,
@@ -306,10 +296,7 @@ export function runUiScope(
           // slice rather than handing Playwright a missing path.
           targets = { ...targets, uiSpecs: [] };
         }
-        const uiLabel =
-          targets.uiSpecs.length > 0
-            ? `ui:${targets.uiScope}(${targets.uiSpecs.join(',')})`
-            : `ui:${targets.uiScope}`;
+        const uiLabel = targets.uiSpecs.length > 0 ? `ui(${targets.uiSpecs.join(',')})` : 'ui';
         const selected = [
           targets.runUi && uiLabel,
           targets.runEngine && 'engine',
@@ -333,7 +320,6 @@ export function runUiScope(
     [
       `ui-changed=${targets.uiChanged}`,
       `run-e2e-ui=${targets.runUi}`,
-      `e2e-ui-scope=${targets.uiScope}`,
       `e2e-ui-specs=${targets.uiSpecs.join(',')}`,
       `run-e2e-engine=${targets.runEngine}`,
       `run-e2e-mobile-chrome=${targets.runMobileChrome}`,

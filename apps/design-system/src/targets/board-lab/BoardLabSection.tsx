@@ -41,7 +41,7 @@ export const BoardLabSection: React.FC = () => {
   const [pieceTheme, setPieceTheme] = useState<PieceTheme>(DEFAULT_PIECE_THEME);
   const [hlSource, setHlSource] = useState<HighlightSource>('code');
   const [useCasing, setUseCasing] = useState<boolean>(true);
-  const [activeScenario, setActiveScenario] = useState<BoardScenarioKey>('all');
+  const [activeScenario, setActiveScenario] = useState<BoardScenarioKey | null>('all');
 
   const overlaps = findCoordinateOverlaps(pieces);
 
@@ -74,6 +74,7 @@ export const BoardLabSection: React.FC = () => {
   };
 
   const handleToggleLayer = (key: LayerKey, on: boolean): void => {
+    setActiveScenario(null);
     setState((prev) => ({ ...prev, [key]: { ...prev[key], on } }));
   };
 

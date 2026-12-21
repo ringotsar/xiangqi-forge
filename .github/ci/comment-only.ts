@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { changesAffectDesignSystem } from './design-scope';
+import { changedPaths } from './git-paths';
 import { resolveExecutable } from './resolve-executable';
 
 const documentationTags = new Set([
@@ -230,15 +232,16 @@ function directoriesEqual(before: string, after: string): boolean {
 }
 
 /**
- * Rebuilds the base and head trees and compares both production bundles (`dist/` and
- * `design-dist/`).
+ * Rebuilds the base and head trees and compares the production bundles (`dist/`, plus
+ * `design-dist/` only when a changed file can affect the design system).
  *
  * @remarks
- * Both bundles matter: shared inputs such as `packages/core/src/xiangqi-core/` feed the
- * design system too, so proving only `dist/` identical would not justify skipping the
- * design Playwright suite. Any build failure throws and the caller runs Playwright.
+ * Shared inputs such as `packages/core/src/xiangqi-core/` feed the design system too, so
+ * proving only `dist/` identical would not justify skipping the design Playwright suite;
+ * conversely, skipping `design:build` for app-only comment edits keeps `checks` well
+ * inside its timeout. Any build failure throws and the caller runs Playwright.
  */
-function productionBundlesUnchanged(cwd: string, baseSha: string): boolean {
+function productionBundlesUnchanged(cwd: string, baseSha: string, compareDesign: boolean): boolean {
   const temp = mkdtempSync(join(tmpdir(), 'xiangqi-ci-'));
   const baseline = join(temp, 'base');
   let worktreeAdded = false;
@@ -248,11 +251,15 @@ function productionBundlesUnchanged(cwd: string, baseSha: string): boolean {
     // A real install in the baseline, not a symlink to the head `node_modules`: symlinked
     // workspace links would resolve `packages/*` in the *head* tree, and Rolldown chunk
     // hashes diverge between the two roots, so the bundles would never compare equal.
-    execFileSync(resolveExecutable('bun'), ['install', '--frozen-lockfile', '--ignore-scripts'], {
-      cwd: baseline,
-      stdio: 'pipe',
-      timeout: 120_000,
-    });
+    execFileSync(
+      resolveExecutable('bun'),
+      ['install', '--frozen-lockfile', '--ignore-scripts', '--prefer-offline'],
+      {
+        cwd: baseline,
+        stdio: 'pipe',
+        timeout: 120_000,
+      },
+    );
     const before = join(temp, 'before');
     const after = join(temp, 'after');
     const beforeDesign = join(temp, 'before-design');
@@ -262,9 +269,14 @@ function productionBundlesUnchanged(cwd: string, baseSha: string): boolean {
       [cwd, after, afterDesign],
     ] as const) {
       buildAppBundle(root, outDir);
-      buildDesignBundle(root, designOutDir);
+      if (compareDesign) {
+        buildDesignBundle(root, designOutDir);
+      }
     }
-    return directoriesEqual(before, after) && directoriesEqual(beforeDesign, afterDesign);
+    return (
+      directoriesEqual(before, after) &&
+      (!compareDesign || directoriesEqual(beforeDesign, afterDesign))
+    );
   } finally {
     try {
       if (worktreeAdded) {
@@ -288,7 +300,8 @@ function main(): void {
   try {
     const cwd = process.cwd();
     if (!isCommentOnlyPrDiff(cwd, PR_BASE_SHA)) return;
-    if (!productionBundlesUnchanged(cwd, PR_BASE_SHA)) {
+    const compareDesign = changesAffectDesignSystem(changedPaths(cwd, PR_BASE_SHA));
+    if (!productionBundlesUnchanged(cwd, PR_BASE_SHA, compareDesign)) {
       console.log('Playwright will run: the production bundles could not be confirmed identical.');
       return;
     }

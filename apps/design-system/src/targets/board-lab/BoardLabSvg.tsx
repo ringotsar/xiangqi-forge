@@ -125,7 +125,12 @@ export const BoardLabSvg: React.FC<BoardLabSvgProps> = ({
     if (!drag || event.pointerId !== drag.pointerId) return;
     const pt = toSvgCoords(event.clientX, event.clientY);
     const target = snapTarget(pt.x - drag.dx, pt.y - drag.dy);
-    if (event.type !== 'pointercancel' && target && canDrop(drag.piece, target)) {
+    if (
+      event.type !== 'pointercancel' &&
+      event.type !== 'lostpointercapture' &&
+      target &&
+      canDrop(drag.piece, target)
+    ) {
       onMovePiece(drag.piece.id, target.c, target.r);
     }
     setDrag(null);
@@ -157,6 +162,7 @@ export const BoardLabSvg: React.FC<BoardLabSvgProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
+      onLostPointerCapture={handlePointerEnd}
     >
       <defs id="board-lab-defs">
         <linearGradient id="board-lab-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">

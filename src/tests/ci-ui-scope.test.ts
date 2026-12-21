@@ -53,6 +53,7 @@ describe('mobile suite scope', () => {
     '.github/ci/ui-scope.ts',
     '.github/ci/git-paths.ts',
     '.github/ci/comment-only.ts',
+    '.github/ci/resolve-executable.ts',
     'src/App.tsx',
     'src/index.css',
     'src/modules/board-ui/GameControls.tsx',
@@ -160,7 +161,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['packages/core/src/engine/parser.ts'])).toEqual({
       uiChanged: false,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: true,
       runMobileChrome: false,
@@ -176,6 +176,7 @@ describe('per-leg E2E targeting', () => {
       '.github/ci/ui-scope.ts',
       '.github/ci/git-paths.ts',
       '.github/ci/comment-only.ts',
+      '.github/ci/resolve-executable.ts',
       'playwright.config.ts',
       '',
     ]) {
@@ -210,7 +211,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/engine-analysis.spec.ts'])).toEqual({
       uiChanged: true,
       runUi: true,
-      uiScope: 'app',
       uiSpecs: ['e2e/home.spec.ts'],
       runEngine: true,
       runMobileChrome: false,
@@ -223,7 +223,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['src/tests/board-commands.test.tsx'])).toEqual({
       uiChanged: false,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
@@ -234,7 +233,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['src/tests/board-commands.test.tsx', 'src/App.tsx'])).toEqual({
       uiChanged: true,
       runUi: true,
-      uiScope: 'app',
       uiSpecs: [],
       runEngine: true,
       runMobileChrome: true,
@@ -256,7 +254,6 @@ describe('per-leg E2E targeting', () => {
       expect(classifyE2eTargets([path]), path).toEqual({
         uiChanged: false,
         runUi: false,
-        uiScope: 'none',
         uiSpecs: [],
         runEngine: false,
         runMobileChrome: false,
@@ -267,7 +264,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['bunfig.toml'])).toEqual({
       uiChanged: false,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
@@ -280,7 +276,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['apps/design-system/src/App.tsx', 'docs/README.md'])).toEqual({
       uiChanged: true,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
@@ -290,7 +285,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['wrangler.design.json'])).toEqual({
       uiChanged: true,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
@@ -300,7 +294,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['e2e/design-system.spec.ts'])).toEqual({
       uiChanged: true,
       runUi: false,
-      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
@@ -320,7 +313,7 @@ describe('per-leg E2E targeting', () => {
       'index.html',
     ]) {
       const classified = classifyE2eTargets([path]);
-      expect(classified.uiScope, path).toBe('app');
+      expect(classified.runUi, path).toBe(true);
       expect(classified.uiSpecs, path).toEqual([]);
       expect(classified.runDesign, path).toBe(false);
     }
@@ -352,7 +345,6 @@ describe('per-leg E2E targeting', () => {
     ).toEqual({
       uiChanged: true,
       runUi: true,
-      uiScope: 'app',
       uiSpecs: ['e2e/home.spec.ts', 'e2e/setup.spec.ts'],
       runEngine: false,
       runMobileChrome: true,
@@ -363,7 +355,6 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/design-system.spec.ts'])).toEqual({
       uiChanged: true,
       runUi: true,
-      uiScope: 'app',
       uiSpecs: ['e2e/home.spec.ts'],
       runEngine: false,
       runMobileChrome: false,
@@ -443,7 +434,7 @@ describe('PR changed paths', () => {
     expect(() => changedPaths(repo, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toThrow();
   });
 
-  it('writes e2e-ui-scope and clears missing deleted spec paths in GITHUB_OUTPUT', () => {
+  it('writes e2e-ui-specs and clears missing deleted spec paths in GITHUB_OUTPUT', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-ui-scope-out-'));
     try {
       mkdirSync(join(repo, 'e2e'), { recursive: true });
@@ -464,7 +455,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(updatedOutput, 'utf8')).toContain(
-        'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=e2e/legacy.spec.ts\n',
+        'run-e2e-ui=true\ne2e-ui-specs=e2e/legacy.spec.ts\n',
       );
 
       // Case 2: deleting that spec clears e2e-ui-specs rather than passing a missing file.
@@ -482,9 +473,7 @@ describe('PR changed paths', () => {
         },
         repo,
       );
-      expect(readFileSync(deletedOutput, 'utf8')).toContain(
-        'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\n',
-      );
+      expect(readFileSync(deletedOutput, 'utf8')).toContain('run-e2e-ui=true\ne2e-ui-specs=\n');
 
       // Case 3: editing only the design charter writes run-e2e-design=true and skips app legs.
       const beforeCharter = git('rev-parse', 'HEAD');
@@ -500,7 +489,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(charterOutput, 'utf8')).toContain(
-        'run-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=true\n',
+        'run-e2e-ui=false\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=true\n',
       );
     } finally {
       rmSync(outDir, { recursive: true, force: true });
@@ -528,7 +517,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(pushInertOutput, 'utf8')).toContain(
-        'ui-changed=false\nrun-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=false\n',
+        'ui-changed=false\nrun-e2e-ui=false\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=false\n',
       );
 
       // pull_request.synchronize with a trailing docs commit still sees the earlier UI commit.
@@ -547,7 +536,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(prSyncOutput, 'utf8')).toContain(
-        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=false\n',
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=false\n',
       );
 
       // Zero SHA on push fails safe to running all five legs.
@@ -563,7 +552,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(zeroShaOutput, 'utf8')).toContain(
-        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=true\n',
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=true\n',
       );
       expect(readFileSync(zeroShaSummary, 'utf8')).toContain(
         'No usable base commit, so all E2E suites run as usual.',

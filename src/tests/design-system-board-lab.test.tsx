@@ -13,6 +13,7 @@ import {
   BOARD_ROWS,
   PIECES_START,
   findCoordinateOverlaps,
+  hexToRgba,
   toCoreBoard,
 } from '../../apps/design-system/src/targets/board-lab/board-lab-data';
 
@@ -44,11 +45,21 @@ function setNativeInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+function requireElement<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  expect(element, `Expected element matching ${selector}`).not.toBeNull();
+  if (!element) throw new Error(`Missing element matching ${selector}`);
+  return element;
+}
+
 describe('Target board lab (§6.4 #echiquier)', () => {
   it('validates legal horse move, illegal move, and cannon capture using @xiangqi-forge/core', () => {
     const board = toCoreBoard(PIECES_START);
-    const horse = PIECES_START.find((p) => p.id === 'r-horse')!;
-    const cannon = PIECES_START.find((p) => p.id === 'r-cannon')!;
+    const horse = PIECES_START.find((p) => p.id === 'r-horse');
+    const cannon = PIECES_START.find((p) => p.id === 'r-cannon');
+    expect(horse).toBeDefined();
+    expect(cannon).toBeDefined();
+    if (!horse || !cannon) return;
 
     expect(
       isMoveLegal(
@@ -76,26 +87,32 @@ describe('Target board lab (§6.4 #echiquier)', () => {
     ).toBe(true);
   });
 
+  it('normalizes shorthand hex values and falls back cleanly on invalid input in hexToRgba', () => {
+    expect(hexToRgba('#0f8', 0.5)).toBe('rgba(0,255,136,0.5)');
+    expect(hexToRgba('#123456', 0.25)).toBe('rgba(18,52,86,0.25)');
+    expect(hexToRgba('not-a-color', 0.4)).toBe('rgba(0,0,0,0.4)');
+  });
+
   it('reports zero coordinate overlaps for the starting formation', () => {
     expect(findCoordinateOverlaps(PIECES_START)).toEqual([]);
     expect(host.querySelector('#board-lab-overlap')?.className).toBe('overlap-ok');
   });
 
   it('synchronizes Multi-PV scenario, shared arrow colour, third-variant alpha, and reset', () => {
-    const multipvBtn = host.querySelector<HTMLButtonElement>('[data-board-scenario="multipv"]');
+    const multipvBtn = requireElement<HTMLButtonElement>(host, '[data-board-scenario="multipv"]');
     act(() => {
-      multipvBtn?.click();
+      multipvBtn.click();
     });
 
-    const board = host.querySelector('#board-lab-svg')!;
+    const board = requireElement(host, '#board-lab-svg');
     expect(board.querySelector('[data-analysis-arrow="1"]')?.getAttribute('opacity')).toBe('0.9');
     expect(board.querySelector('[data-analysis-arrow="2"]')?.getAttribute('opacity')).toBe('0.75');
     expect(board.querySelector('[data-analysis-arrow="3"]')?.getAttribute('opacity')).toBe('0.6');
     expect(board.querySelectorAll('[data-analysis-badge]')).toHaveLength(1);
     expect(board.querySelector('[data-analysis-badge="1"] text')?.textContent).toBe('1');
 
-    const altColor = host.querySelector<HTMLInputElement>('[data-layer-color="multiPv"]')!;
-    const bestColor = host.querySelector<HTMLInputElement>('[data-layer-color="bestMove"]')!;
+    const altColor = requireElement<HTMLInputElement>(host, '[data-layer-color="multiPv"]');
+    const bestColor = requireElement<HTMLInputElement>(host, '[data-layer-color="bestMove"]');
     act(() => {
       setNativeInputValue(altColor, '#123456');
     });
@@ -104,9 +121,10 @@ describe('Target board lab (§6.4 #echiquier)', () => {
       board.querySelector('[data-analysis-arrow="3"] path:last-of-type')?.getAttribute('stroke'),
     ).toBe('#123456');
 
-    const alphaInput = host.querySelector<HTMLInputElement>(
+    const alphaInput = requireElement<HTMLInputElement>(
+      host,
       'input[aria-label="Opacité : Variantes secondaires (Multi-PV)"]',
-    )!;
+    );
     act(() => {
       setNativeInputValue(alphaInput, '0.5');
     });
@@ -116,7 +134,18 @@ describe('Target board lab (§6.4 #echiquier)', () => {
       /Variante #3 \(40 %\).*Variante #2 \(50 %\)/,
     );
 
-    const resetBtn = host.querySelector<HTMLButtonElement>('#board-lab-reset-all')!;
+    // Manually toggling a layer clears the active scenario preset highlight.
+    expect(multipvBtn.getAttribute('aria-pressed')).toBe('true');
+    const toggle = requireElement<HTMLInputElement>(
+      host,
+      'input[type="checkbox"][aria-label="Afficher : Flèche de menace (trait adverse)"]',
+    );
+    act(() => {
+      toggle.click();
+    });
+    expect(multipvBtn.getAttribute('aria-pressed')).toBe('false');
+
+    const resetBtn = requireElement<HTMLButtonElement>(host, '#board-lab-reset-all');
     act(() => {
       resetBtn.click();
     });
@@ -125,19 +154,71 @@ describe('Target board lab (§6.4 #echiquier)', () => {
   });
 
   it('fills the last-move departure marker with its configured colour', () => {
-    const board = host.querySelector('#board-lab-svg')!;
-    const marker = board.querySelector('[data-layer="lastFrom"]')!;
+    const board = requireElement(host, '#board-lab-svg');
+    const marker = requireElement(board, '[data-layer="lastFrom"]');
     expect(marker.getAttribute('stroke')).toBe('#007f9a');
     expect(marker.getAttribute('fill')).toBe('rgba(0,127,154,0.12)');
 
     // Customising the layer colour must move the fill together with the stroke.
-    const colorInput = host.querySelector<HTMLInputElement>('[data-layer-color="lastFrom"]')!;
+    const colorInput = requireElement<HTMLInputElement>(host, '[data-layer-color="lastFrom"]');
     act(() => {
       setNativeInputValue(colorInput, '#123456');
     });
 
     expect(marker.getAttribute('stroke')).toBe('#123456');
     expect(marker.getAttribute('fill')).toBe('rgba(18,52,86,0.12)');
+  });
+
+  it('cancels an active piece drag cleanly when pointer capture is lost', () => {
+    const board = requireElement<SVGSVGElement>(host, '#board-lab-svg');
+    // happy-dom lacks `SVGPoint.matrixTransform`; stub an identity screen CTM so
+    // `toSvgCoords` maps client coordinates 1:1 into board SVG coordinates.
+    Object.defineProperty(board, 'createSVGPoint', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        matrixTransform() {
+          return { x: this.x, y: this.y };
+        },
+      }),
+    });
+    Object.defineProperty(board, 'getScreenCTM', {
+      configurable: true,
+      value: () => ({
+        inverse: () => ({}),
+      }),
+    });
+
+    const horse = requireElement<SVGGElement>(board, '[data-id="r-horse"]');
+    const originalTransform = horse.getAttribute('transform');
+
+    act(() => {
+      horse.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          clientX: 460,
+          clientY: 572,
+        }),
+      );
+    });
+    expect(board.querySelector('[data-drag-target]')).not.toBeNull();
+    act(() => {
+      board.dispatchEvent(
+        new PointerEvent('lostpointercapture', {
+          bubbles: true,
+          pointerId: 7,
+        }),
+      );
+    });
+
+    expect(board.querySelector('[data-drag-target]')).toBeNull();
+    expect(board.querySelectorAll('[data-id="r-horse"]')).toHaveLength(1);
+    expect(requireElement(board, '[data-id="r-horse"]').getAttribute('transform')).toBe(
+      originalTransform,
+    );
   });
 
   it('uses custom Select comboboxes instead of native select elements', () => {

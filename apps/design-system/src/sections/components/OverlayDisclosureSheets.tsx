@@ -213,7 +213,10 @@ export const OverlayDisclosureSheets: React.FC = () => {
               id="demo-component-dialog-open"
               aria-expanded={dialogOpen}
               onClick={() => {
-                dialogRef.current?.showModal();
+                const dialog = dialogRef.current;
+                if (dialog && !dialog.open) {
+                  dialog.showModal();
+                }
                 setDialogOpen(true);
               }}
             >

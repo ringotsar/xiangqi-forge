@@ -62,6 +62,33 @@ describe('design system foundation metadata', () => {
     expect(missing).toEqual([]);
     expect(PARITY_REGISTRY).toHaveLength(26);
   });
+
+  it('references only existing repository files in direct repoFileUrl(...) calls', () => {
+    const cwd = process.cwd();
+    const designSrc = resolve(cwd, 'apps/design-system/src');
+    const sourceFiles = collectFiles(designSrc).filter(
+      (file) => file.endsWith('.ts') || file.endsWith('.tsx'),
+    );
+    const repoFileCallRe = /repoFileUrl\(\s*['"]([^'"]+)['"]/g;
+    const missing: string[] = [];
+    let count = 0;
+
+    for (const file of sourceFiles) {
+      const content = readFileSync(file, 'utf8');
+      for (const match of content.matchAll(repoFileCallRe)) {
+        const target = match[1];
+        if (!target) continue;
+        count += 1;
+        const relPath = target.replace(/^\/+/, '');
+        if (!existsSync(resolve(cwd, relPath))) {
+          missing.push(`${file.slice(cwd.length + 1).replace(/\\/g, '/')}: ${relPath}`);
+        }
+      }
+    }
+
+    expect(count).toBeGreaterThan(10);
+    expect(missing).toEqual([]);
+  });
 });
 
 describe('design system Vite build output', () => {

@@ -142,9 +142,14 @@ elif [ "$TARGET" = production ]; then
     design_sha=$RELEASE_SHA
   else
     alpha_deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=100")
+    seen_shas=$'\n'
     while IFS=$'\t' read -r dep_id candidate_sha; do
       [ -z "$dep_id" ] && continue
       [[ "$candidate_sha" =~ ^[0-9a-f]{40}$ ]] || continue
+      case "$seen_shas" in
+        *$'\n'"$candidate_sha"$'\n'*) continue ;;
+      esac
+      seen_shas+="$candidate_sha"$'\n'
       if ! git merge-base --is-ancestor "$candidate_sha" "$RELEASE_SHA" 2>/dev/null; then
         continue
       fi

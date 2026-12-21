@@ -172,9 +172,11 @@ export const DEFAULT_BOARD_THEME: BoardTheme =
 export const DEFAULT_PIECE_THEME: PieceTheme =
   PIECE_THEMES['traditional-wood'] ?? firstThemeOrThrow(PIECE_THEME_LIST, 'piece theme');
 
-/** Converts a `#rrggbb` colour and alpha `[0, 1]` into an SVG/CSS `rgba(...)` string. */
+/** Converts a `#rgb`/`#rrggbb` colour and alpha `[0, 1]` into an SVG/CSS `rgba(...)` string. */
 export function hexToRgba(hex: string, alpha: number): string {
-  const n = Number.parseInt(hex.replace(/^#/, ''), 16);
+  const parsed = parseRgbaString(hex);
+  if (!parsed) return `rgba(0,0,0,${alpha})`;
+  const n = Number.parseInt(parsed.hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 

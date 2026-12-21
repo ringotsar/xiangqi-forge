@@ -45,7 +45,7 @@ export interface BoardLabControlsProps {
   readonly pieceTheme: PieceTheme;
   readonly hlSource: HighlightSource;
   readonly useCasing: boolean;
-  readonly activeScenario: BoardScenarioKey;
+  readonly activeScenario: BoardScenarioKey | null;
   readonly state: BoardLabState;
   readonly onBoardThemeChange: (id: string) => void;
   readonly onPieceThemeChange: (id: string) => void;

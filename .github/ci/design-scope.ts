@@ -32,7 +32,7 @@ const designSystemPaths: readonly RegExp[] = [
   /^e2e\/design-system\.spec\.ts$/,
   /^\.github\/workflows\/ci\.yml$/,
   /^\.github\/actions\/apt-archive-cache\//,
-  /^\.github\/ci\/(?:design-scope|code-scope|ui-scope|git-paths|comment-only)\.ts$/,
+  /^\.github\/ci\/(?:design-scope|ui-scope|git-paths|comment-only|resolve-executable)\.ts$/,
 ];
 
 /**

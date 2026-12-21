@@ -53,8 +53,7 @@
     "check:jsx-literals": "bun scripts/ci/check-jsx-literals.mjs",
     "screenshots:generate": "bun scripts/screenshots/generate-screenshots.mjs",
     "docs:build": "bun scripts/docs/prepare.mjs && typedoc && vitepress build .cache/docs-source",
-    "docs:deploy": "wrangler deploy --config wrangler.docs.json",
-    "docs:design-deploy": "wrangler deploy --config wrangler.design.json"
+    "docs:deploy": "wrangler deploy --config wrangler.docs.json"
   },
   "dependencies": {
     "@xiangqi-forge/core": "workspace:*",

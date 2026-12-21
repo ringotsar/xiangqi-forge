@@ -22,6 +22,13 @@ afterEach(() => {
   host.remove();
 });
 
+function requireElement<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  expect(element, `Expected element matching ${selector}`).not.toBeNull();
+  if (!element) throw new Error(`Missing element matching ${selector}`);
+  return element;
+}
+
 describe('Field + Input / Select / Textarea', () => {
   it('associates label with Input and links error via aria-describedby', () => {
     act(() => {
@@ -32,9 +39,9 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const label = host.querySelector('label')!;
-    const input = host.querySelector('input')!;
-    const err = host.querySelector('[role="alert"]')!;
+    const label = requireElement(host, 'label');
+    const input = requireElement(host, 'input');
+    const err = requireElement(host, '[role="alert"]');
 
     expect(label.getAttribute('for')).toBe(input.id);
     expect(input.getAttribute('aria-describedby')).toBe(err.id);
@@ -63,8 +70,8 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const select = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
-    const textarea = host.querySelector('textarea')!;
+    const select = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
+    const textarea = requireElement(host, 'textarea');
     expect(select.disabled).toBe(true);
     expect(select.className).toContain('focus-visible:outline-focus-ring');
     expect(textarea.className).toContain('focus-visible:outline-focus-ring');
@@ -88,9 +95,13 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
-    const labelId = trigger.getAttribute('aria-labelledby')!;
-    const label = document.getElementById(labelId)!;
+    const trigger = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
+    const labelId = trigger.getAttribute('aria-labelledby');
+    expect(labelId).not.toBeNull();
+    if (!labelId) return;
+    const label = document.getElementById(labelId);
+    expect(label).not.toBeNull();
+    if (!label) return;
     expect(label.tagName).toBe('SPAN');
     expect(label.textContent).toBe('Cadence');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -109,7 +120,10 @@ describe('Field + Input / Select / Textarea', () => {
     const chevron = trigger.querySelector('svg');
     expect(chevron?.getAttribute('class')).toContain('rotate-180');
 
-    const blitzOption = host.querySelector<HTMLLIElement>('li[role="option"][data-value="blitz"]')!;
+    const blitzOption = requireElement<HTMLLIElement>(
+      host,
+      'li[role="option"][data-value="blitz"]',
+    );
     act(() => {
       blitzOption.click();
     });
@@ -121,7 +135,7 @@ describe('Field + Input / Select / Textarea', () => {
     act(() => {
       trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     });
-    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    const listbox = requireElement<HTMLUListElement>(host, 'ul[role="listbox"]');
     expect(listbox.getAttribute('aria-labelledby')).toBe(labelId);
     act(() => {
       listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -149,13 +163,13 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    const trigger = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
 
     for (const shiftKey of [false, true]) {
       act(() => {
         trigger.click();
       });
-      const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+      const listbox = requireElement<HTMLUListElement>(host, 'ul[role="listbox"]');
       expect(document.activeElement).toBe(listbox);
 
       act(() => {
@@ -198,16 +212,16 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    const trigger = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
     act(() => {
       trigger.click();
     });
 
-    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    const listbox = requireElement<HTMLUListElement>(host, 'ul[role="listbox"]');
     expect(listbox.parentElement?.getAttribute('data-mobile-drawer')).toBe('true');
 
     // Clicking disabled option does not commit or close.
-    const disabledOpt = host.querySelector<HTMLLIElement>('li[role="option"][data-value="a"]')!;
+    const disabledOpt = requireElement<HTMLLIElement>(host, 'li[role="option"][data-value="a"]');
     act(() => {
       disabledOpt.click();
     });
@@ -238,8 +252,7 @@ describe('Field + Input / Select / Textarea', () => {
     act(() => {
       trigger.click();
     });
-    const backdrop = host.querySelector<HTMLDivElement>('[data-select-backdrop="true"]')!;
-    expect(backdrop).not.toBeNull();
+    const backdrop = requireElement<HTMLDivElement>(host, '[data-select-backdrop="true"]');
     act(() => {
       backdrop.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     });

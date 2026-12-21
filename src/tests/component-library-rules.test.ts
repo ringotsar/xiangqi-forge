@@ -27,7 +27,7 @@ describe('@xiangqi-forge/ui component library rules', () => {
     .readdirSync(PRIMITIVES_DIR)
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
 
-  it('forbids literal hex or rgb(a) colours in ui-primitives components', () => {
+  it('forbids literal hex or rgb(a) colours in @xiangqi-forge/ui components', () => {
     const colorLiteral = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
     for (const file of files) {
       if (file === 'player-colors.ts' || file === 'Button.tsx') continue;
@@ -37,7 +37,7 @@ describe('@xiangqi-forge/ui component library rules', () => {
     }
   });
 
-  it('enforces leaf-module boundary: ui-primitives imports only React, @xiangqi-forge/design, or siblings', () => {
+  it('enforces leaf-module boundary: @xiangqi-forge/ui imports only React, @xiangqi-forge/design, or siblings', () => {
     const importRe = /from\s+['"]([^'"]+)['"]/g;
     for (const file of files) {
       const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
@@ -74,7 +74,7 @@ describe('@xiangqi-forge/ui component library rules', () => {
     }
   });
 
-  it('forbids reintroducing extracted primitive class patterns outside ui-primitives', () => {
+  it('forbids reintroducing extracted primitive class patterns outside @xiangqi-forge/ui', () => {
     const extractedPatterns = [
       'ui-btn-primary',
       'ui-btn-secondary',

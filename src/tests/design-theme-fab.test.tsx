@@ -59,4 +59,32 @@ describe('design ThemeFab', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe('light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
+
+  it('removes theme-switching when unmounted before requestAnimationFrame fires', () => {
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    const cancelled: number[] = [];
+
+    window.requestAnimationFrame = () => 77;
+    window.cancelAnimationFrame = (id: number) => {
+      cancelled.push(id);
+    };
+
+    try {
+      act(() => {
+        root.render(<ThemeFab />);
+      });
+      expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
+
+      act(() => {
+        root.unmount();
+      });
+      expect(cancelled).toContain(77);
+      expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
+      root = createRoot(host);
+    } finally {
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+  });
 });
