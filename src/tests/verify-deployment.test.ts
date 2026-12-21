@@ -7,6 +7,8 @@
  */
 import { describe, it, expect, vi } from 'bun:test';
 import {
+  DESIGN_ENGINE_FILES,
+  DESIGN_REQUIRED_HEADERS,
   ENGINE_FILES,
   REQUIRED_HEADERS,
   buildDeploymentSummary,
@@ -387,5 +389,76 @@ describe('verify-deployment: rollback index argument', () => {
     } finally {
       error.mockRestore();
     }
+  });
+
+  it('rejects an unknown --profile value', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await main(['--url', 'https://design.example.test', '--profile', 'invalid'], {})).toBe(
+        1,
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+});
+
+describe('verify-deployment: design profile', () => {
+  it('passes without COOP/COEP headers or engine WASM files when using the design profile', async () => {
+    const routes: Record<string, Route> = {
+      '/': {
+        body: HTML,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        url: 'https://design.alpha.example.com/',
+      },
+      '/assets/index-abc.css': { body: 'body{color:red}', headers: {} },
+      '/assets/index-xyz.js': { body: 'console.log(1)', headers: {} },
+    };
+    const result = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      expectedIndexSha256: sha256Hex(HTML),
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('still fails on wrong index hash, missing asset, or Access login page', async () => {
+    const wrongHash = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      expectedIndexSha256: sha256Hex('mismatch'),
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch({
+        '/': {
+          body: HTML,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+          url: 'https://design.alpha.example.com/',
+        },
+        '/assets/index-abc.css': { body: 'body{}', headers: {} },
+        '/assets/index-xyz.js': { body: 'js', headers: {} },
+      }),
+    });
+    expect(wrongHash.ok).toBe(false);
+    expect(wrongHash.checks.find((check) => check.label === 'Empreinte de la page')?.ok).toBe(
+      false,
+    );
+
+    const accessBlocked = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch({
+        '/': {
+          body: ACCESS_LOGIN,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+          url: 'https://acme.cloudflareaccess.com/login',
+        },
+      }),
+    });
+    expect(accessBlocked.ok).toBe(false);
+    expect(accessBlocked.checks[0]?.label).toBe('Cloudflare Access');
   });
 });

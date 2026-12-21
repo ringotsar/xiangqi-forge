@@ -2,8 +2,19 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "xiangqi-forge-design",
   "compatibility_date": "2026-03-01",
-  "assets": { "directory": "./design-dist" },
+  "assets": {
+    "directory": "./design-dist",
+    "not_found_handling": "single-page-application"
+  },
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "design.xiangqiforge.com", "custom_domain": true }]
+  "routes": [{ "pattern": "design.xiangqiforge.com", "custom_domain": true }],
+  "env": {
+    "alpha": {
+      "name": "xiangqi-forge-design-alpha",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "design.alpha.xiangqiforge.com", "custom_domain": true }]
+    }
+  }
 }

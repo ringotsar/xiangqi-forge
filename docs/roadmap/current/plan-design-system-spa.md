@@ -1,6 +1,6 @@
 # Plan — Migration du design system vers une application compilée
 
-**Statut :** `🔄 En cours — Lots 1 à 5 livrés (suite : Lots 6 à 8)` · **Date :** 2026-12-21 · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
+**Statut :** `🔄 En cours — Lots 1 à 6 livrés (suite : Lots 7 à 8)` · **Date :** 2026-12-21 · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
 
 **Méthode.** Conformément à [`AGENTS.md`](../../../AGENTS.md) §0.13, les lots s'exécutent dans
 l'ordre `1 → 8`. Chaque lot déclare sa seule dépendance préalable, sa raison de livraison, ce qui
@@ -52,7 +52,7 @@ jusqu'au Lot 8 afin que les tests existants demeurent verts durant toute la migr
 | **Lot 3** | Laboratoire vivant de l'échiquier cible (§6.4 `#echiquier`) sur `@xiangqi-forge/core` et `@xiangqi-forge/design` | Lot 1 | `✅ Livré` |
 | **Lot 4** | Fiches des 25 composants (§6.5.1–§6.5.25) et laboratoire d'états (`#etats`) | Lot 1 | `✅ Livré` |
 | **Lot 5** | Suite Playwright dédiée (`chromium-design`) et exécution CI strictement sélective | Lots 2, 3 et 4 | `✅ Livré` |
-| **Lot 6** | Déploiement automatique sur `design.alpha.xiangqiforge.com` et vérification HTTP | Lot 5 + prérequis manuels | `⬜ Planifié` |
+| **Lot 6** | Déploiement automatique sur `design.alpha.xiangqiforge.com` et vérification HTTP | Lot 5 + prérequis manuels | `✅ Livré` |
 | **Lot 7** | Promotion unifiée dans `promote.yml` (`beta` / `production` / `design`) et retrait de `design.yml` | Lot 6 | `⬜ Planifié` |
 | **Lot 8** | Nettoyage de l'ancien HTML statique, mise à jour de VitePress et de la documentation | Lots 5 et 7 | `⬜ Planifié` |
 

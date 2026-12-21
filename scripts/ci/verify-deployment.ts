@@ -42,6 +42,15 @@ export const ENGINE_FILES: readonly EngineFile[] = Object.freeze([
   { path: '/engine/stockfish-nnue.wasm', minBytes: 1_000_000 },
 ]);
 
+/** Required response headers for the design system app (no WASM worker isolation needed). */
+export const DESIGN_REQUIRED_HEADERS: Readonly<Record<string, string>> = Object.freeze({});
+
+/** Engine files required for the design system app (none — `public/engine/` is excluded). */
+export const DESIGN_ENGINE_FILES: readonly EngineFile[] = Object.freeze([]);
+
+/** Deployment verification profile selecting expected headers and engine artifacts. */
+export type DeploymentProfile = 'app' | 'design';
+
 /** Host suffix of the Cloudflare Access login service. */
 const ACCESS_HOST_SUFFIX = '.cloudflareaccess.com';
 
@@ -419,9 +428,15 @@ export async function main(
   const url = readArgument('--url') ?? env.DEPLOYMENT_URL;
   const distDir = readArgument('--dist');
   const indexSha256 = readArgument('--index-sha256');
+  const profileArg = readArgument('--profile') ?? 'app';
+  if (profileArg !== 'app' && profileArg !== 'design') {
+    console.error(`Profil invalide : « ${profileArg} » (attendu : app ou design).`);
+    return 1;
+  }
+  const profile: DeploymentProfile = profileArg;
   if (!url) {
     console.error(
-      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--dist <dossier> | --index-sha256 <empreinte>]',
+      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--profile app|design] [--dist <dossier> | --index-sha256 <empreinte>]',
     );
     return 1;
   }
@@ -439,6 +454,8 @@ export async function main(
   const accessHeaders = readAccessHeaders(env);
   const result = await runDeploymentChecks({
     url,
+    headers: profile === 'design' ? DESIGN_REQUIRED_HEADERS : REQUIRED_HEADERS,
+    engineFiles: profile === 'design' ? DESIGN_ENGINE_FILES : ENGINE_FILES,
     ...(expectedIndexSha256 ? { expectedIndexSha256 } : {}),
     ...(accessHeaders ? { accessHeaders } : {}),
     log: (message) => console.log(message),

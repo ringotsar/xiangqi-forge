@@ -75,27 +75,144 @@ function changedPathsInRange(cwd: string, base: string, head: string): string[] 
   return output.split('\0').filter(Boolean);
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+async function latestVerifiedDesignAlphaSha(
+  repository: string,
+  token: string,
+  fetcher: typeof fetch,
+): Promise<string | null> {
+  const headers = {
+    accept: 'application/vnd.github+json',
+    authorization: `Bearer ${token}`,
+    'user-agent': 'xiangqi-forge-design-scope',
+    'x-github-api-version': '2022-11-28',
+  };
+  const deploymentsResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/deployments?environment=design-alpha&per_page=1`,
+    { headers },
+  );
+  if (!deploymentsResponse.ok) {
+    throw new Error(`Could not list Design Alpha deployments: HTTP ${deploymentsResponse.status}.`);
+  }
+
+  const deploymentsPayload: unknown = await deploymentsResponse.json();
+  if (!Array.isArray(deploymentsPayload)) {
+    throw new Error('GitHub returned an invalid Design Alpha deployment list.');
+  }
+
+  const deployment = asRecord(deploymentsPayload[0]);
+  if (!deployment) return null;
+  if (typeof deployment.id !== 'number' || typeof deployment.sha !== 'string') {
+    throw new Error('GitHub returned an invalid latest Design Alpha deployment.');
+  }
+
+  const statusResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/deployments/${String(deployment.id)}/statuses?per_page=1`,
+    { headers },
+  );
+  if (!statusResponse.ok) {
+    throw new Error(
+      `Could not read the latest Design Alpha deployment status: HTTP ${statusResponse.status}.`,
+    );
+  }
+
+  const statusesPayload: unknown = await statusResponse.json();
+  if (!Array.isArray(statusesPayload)) {
+    throw new Error('GitHub returned an invalid Design Alpha deployment status list.');
+  }
+  const latestStatus = asRecord(statusesPayload[0]);
+  if (latestStatus?.state !== 'success') return null;
+
+  const runsResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${deployment.sha}&sort=created&direction=desc&per_page=1`,
+    { headers },
+  );
+  if (!runsResponse.ok) {
+    throw new Error(
+      `Could not find the CI run for the latest Design Alpha deployment: HTTP ${runsResponse.status}.`,
+    );
+  }
+  const runsPayload = asRecord(await runsResponse.json());
+  if (!runsPayload || !Array.isArray(runsPayload.workflow_runs)) {
+    throw new Error(
+      'GitHub returned an invalid CI run list for the latest Design Alpha deployment.',
+    );
+  }
+
+  const run = asRecord(runsPayload.workflow_runs[0]);
+  if (
+    !run ||
+    typeof run.id !== 'number' ||
+    run.head_sha !== deployment.sha ||
+    run.head_branch !== 'main' ||
+    run.event !== 'push' ||
+    run.status !== 'completed'
+  ) {
+    return null;
+  }
+
+  const jobsResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/actions/runs/${String(run.id)}/jobs?per_page=100`,
+    { headers },
+  );
+  if (!jobsResponse.ok) {
+    throw new Error(
+      `Could not list jobs for the latest Design Alpha run: HTTP ${jobsResponse.status}.`,
+    );
+  }
+  const jobsPayload = asRecord(await jobsResponse.json());
+  if (!jobsPayload || !Array.isArray(jobsPayload.jobs)) {
+    throw new Error('GitHub returned an invalid job list for the latest Design Alpha run.');
+  }
+
+  const successfulJobs = new Set(
+    jobsPayload.jobs.flatMap((jobValue) => {
+      const job = asRecord(jobValue);
+      return job?.conclusion === 'success' && typeof job.name === 'string' ? [job.name] : [];
+    }),
+  );
+  return successfulJobs.has('Deploy Design Alpha') &&
+    successfulJobs.has('Verify Design Alpha deployment')
+    ? deployment.sha
+    : null;
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Classifies the current change for the design system build and E2E jobs.
+ * Classifies the current change for the design system build, E2E and Design Alpha jobs.
  *
  * @remarks
+ * On `push` to `main`, an otherwise non-charter push is compared with the latest verified
+ * `design-alpha` deployment so an unverified charter change is never silently skipped.
  * Always fails safe to `design-changed=true` when the base commit is missing, the diff fails, or
  * any unexpected error occurs.
  */
 export async function runDesignScope(
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
+  fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  const { PR_BASE_SHA, PUSH_BEFORE_SHA, GITHUB_EVENT_NAME, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } =
-    env;
+  const {
+    PR_BASE_SHA,
+    PUSH_BEFORE_SHA,
+    GITHUB_EVENT_NAME,
+    GITHUB_REF,
+    GITHUB_REPOSITORY,
+    GITHUB_TOKEN,
+    GITHUB_OUTPUT,
+    GITHUB_STEP_SUMMARY,
+  } = env;
   if (!GITHUB_OUTPUT) return;
 
   let decision = 'true';
   let reason: string;
+  const mainPush = GITHUB_EVENT_NAME === 'push' && GITHUB_REF === 'refs/heads/main';
   const base =
     GITHUB_EVENT_NAME === 'pull_request'
       ? PR_BASE_SHA
@@ -114,6 +231,27 @@ export async function runDesignScope(
         reason = 'No changed file was found, so the design system pipeline runs as usual.';
       } else if (changesAffectDesignSystem(paths)) {
         reason = `Design system pipeline required: ${paths.length} changed file(s) affect the charter.`;
+      } else if (mainPush) {
+        if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+          reason =
+            'Cannot find the last verified Design Alpha deployment; the design system pipeline runs safely.';
+        } else {
+          const deployedSha = await latestVerifiedDesignAlphaSha(
+            GITHUB_REPOSITORY,
+            GITHUB_TOKEN,
+            fetcher,
+          );
+          if (!deployedSha) {
+            reason =
+              'No verified Design Alpha deployment was found; the design system pipeline runs safely.';
+          } else if (changesAffectDesignSystem(changedPaths(cwd, deployedSha))) {
+            reason =
+              'Design-relevant changes remain since the last verified Design Alpha deployment; the design build and deployment run.';
+          } else {
+            decision = 'false';
+            reason = `Design system pipeline skipped: none of the ${paths.length} changed file(s) affect the charter, and no design change remains since the last verified Design Alpha deployment.`;
+          }
+        }
       } else {
         decision = 'false';
         reason = `Design system pipeline skipped: none of the ${paths.length} changed file(s) affect the charter.`;

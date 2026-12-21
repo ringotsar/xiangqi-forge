@@ -325,6 +325,92 @@ describe('design-scope git integration and CLI', () => {
     expect(changed).toBe('design-changed=true');
     expect(changesAffectDesignSystem(['wrangler.design.json'])).toBe(true);
   });
+
+  it('skips non-charter main pushes only when latest Design Alpha deployment is verified', async () => {
+    const { repo, base, commit } = makeRepo();
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-design-alpha-'));
+    repos.push(outDir);
+
+    writeFileSync(join(repo, 'docs.md'), 'Docs\n');
+    const head = commit('Docs push');
+    const makeFetcher = (responses: Response[]): typeof fetch =>
+      Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected API call');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
+
+    const verifiedOut = join(outDir, 'verified.txt');
+    await runDesignScope(
+      {
+        GITHUB_EVENT_NAME: 'push',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_REPOSITORY: 'owner/repo',
+        GITHUB_TOKEN: 'token',
+        PUSH_BEFORE_SHA: base,
+        PR_BASE_SHA: head,
+        GITHUB_OUTPUT: verifiedOut,
+      },
+      repo,
+      makeFetcher([
+        new Response(JSON.stringify([{ id: 1, sha: base }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              { id: 42, head_sha: base, head_branch: 'main', event: 'push', status: 'completed' },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Design Alpha', conclusion: 'success' },
+              { name: 'Verify Design Alpha deployment', conclusion: 'success' },
+            ],
+          }),
+        ),
+      ]),
+    );
+    expect(readFileSync(verifiedOut, 'utf8')).toBe('design-changed=false\n');
+
+    const failedVerifyOut = join(outDir, 'failed.txt');
+    await runDesignScope(
+      {
+        GITHUB_EVENT_NAME: 'push',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_REPOSITORY: 'owner/repo',
+        GITHUB_TOKEN: 'token',
+        PUSH_BEFORE_SHA: base,
+        PR_BASE_SHA: head,
+        GITHUB_OUTPUT: failedVerifyOut,
+      },
+      repo,
+      makeFetcher([
+        new Response(JSON.stringify([{ id: 1, sha: base }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              { id: 42, head_sha: base, head_branch: 'main', event: 'push', status: 'completed' },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Design Alpha', conclusion: 'success' },
+              { name: 'Verify Design Alpha deployment', conclusion: 'failure' },
+            ],
+          }),
+        ),
+      ]),
+    );
+    expect(readFileSync(failedVerifyOut, 'utf8')).toBe('design-changed=true\n');
+  });
 });
 
 describe('CI workflow design-system wiring', () => {
@@ -338,6 +424,10 @@ describe('CI workflow design-system wiring', () => {
     expect(buildJob.split('\n').some((line) => /^\s+needs:/.test(line))).toBe(false);
     expect(buildJob).toContain('bun run design:build');
     expect(buildJob).toContain('name: xiangqi-forge-design-dist');
+    expect(buildJob).toContain('wrangler deploy --config wrangler.design.json --dry-run --env=""');
+    expect(buildJob).toContain(
+      'wrangler deploy --config wrangler.design.json --dry-run --env alpha',
+    );
 
     const e2eStart = workflow.indexOf('  e2e-design:\n');
     const deployStart = workflow.indexOf('\n  deploy-alpha:\n', e2eStart + 1);
@@ -348,6 +438,24 @@ describe('CI workflow design-system wiring', () => {
     expect(e2eJob).toContain("needs.build-design.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.checks.outputs.run-e2e-design != 'false'");
     expect(e2eJob).toContain('bun run test:e2e:design');
+  });
+
+  it('deploys and verifies design.alpha.xiangqiforge.com on main without rollback jobs', () => {
+    const deployStart = workflow.indexOf('  deploy-design-alpha:\n');
+    const verifyStart = workflow.indexOf('\n  verify-design-alpha:\n', deployStart + 1);
+    const deployJob = workflow.slice(deployStart, verifyStart);
+    const verifyJob = workflow.slice(verifyStart);
+
+    expect(deployStart).toBeGreaterThan(-1);
+    expect(deployJob).toContain('name: design-alpha');
+    expect(deployJob).toContain('url: https://design.alpha.xiangqiforge.com');
+    expect(deployJob).toContain('needs: [checks, build-design, unit-tests, e2e-design]');
+    expect(deployJob).toContain(
+      'wrangler deploy --config wrangler.design.json --env alpha --message "$RELEASE_SHA"',
+    );
+    expect(verifyJob).toContain('--profile design');
+    expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');
+    expect(workflow).not.toContain('design-alpha-rollback');
   });
 
   it('guards app build and deployment jobs on app-changed', () => {
