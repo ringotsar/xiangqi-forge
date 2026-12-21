@@ -34,7 +34,10 @@ export const ThemeFab: React.FC = () => {
     // Deliberately no `localStorage` write here: persisting on mount would freeze the
     // system preference (`prefers-color-scheme`, read by the pre-paint script in
     // `index.html`) as an explicit choice before the user ever toggles the fab.
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      root.classList.remove('theme-switching');
+    };
   }, [isDark]);
 
   const label = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';

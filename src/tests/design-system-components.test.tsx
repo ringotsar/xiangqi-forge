@@ -9,6 +9,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import App from '../../apps/design-system/src/App';
+import { CharterDropdown } from '../../apps/design-system/src/components/CharterDropdown';
+import {
+  CharterSidebar,
+  type TocGroup,
+  type TocItem,
+} from '../../apps/design-system/src/components/CharterSidebar';
+import { ThemeFab } from '../../apps/design-system/src/components/ThemeFab';
 import {
   PARITY_REGISTRY,
   parityStatusForId,
@@ -17,26 +24,25 @@ import {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-let host: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  root = createRoot(host);
-  act(() => {
-    root.render(<App />);
-  });
-});
-
-afterEach(() => {
-  act(() => {
-    root.unmount();
-  });
-  host.remove();
-});
-
 describe('Design system component sheets (§6.5, Lot 4)', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => {
+      root.render(<App />);
+    });
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+  });
   it('renders exactly 25 numbered sheets with .comp-mini-demo before .comp-sheet-cols', () => {
     const sheets = [...host.querySelectorAll('#reference .comp-sheet')];
     expect(sheets).toHaveLength(25);
@@ -138,5 +144,179 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       current = walker.nextNode();
     }
     expect(bareHexes).toEqual([]);
+  });
+});
+
+describe('Design system interactive shell components (PR #310 review fixes)', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+    document.documentElement.classList.remove('theme-switching', 'dark');
+  });
+
+  it('CharterDropdown blurs the listbox on outside pointerdown and restores trigger focus on desktop Tab', () => {
+    const outside = document.createElement('button');
+    outside.textContent = 'Outside';
+    document.body.appendChild(outside);
+
+    try {
+      act(() => {
+        root.render(
+          <div>
+            <span id="test-dd-label">Choix</span>
+            <CharterDropdown
+              id="test-dd"
+              labelId="test-dd-label"
+              options={['Un', 'Deux', 'Trois']}
+              value="Un"
+              onChange={() => {}}
+            />
+          </div>,
+        );
+      });
+
+      const dropdown = host.querySelector('#test-dd')!;
+      const trigger = host.querySelector<HTMLButtonElement>('.dropdown-trigger')!;
+      const listbox = host.querySelector<HTMLDivElement>('#test-dd-listbox')!;
+
+      // Outside pointerdown must blur focus inside the closing `aria-hidden="true"` listbox.
+      act(() => {
+        trigger.click();
+      });
+      listbox.focus();
+      expect(document.activeElement).toBe(listbox);
+      act(() => {
+        outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      });
+      expect(dropdown.getAttribute('data-open')).toBe('false');
+      expect(listbox.contains(document.activeElement)).toBe(false);
+
+      // Desktop Tab must return focus to the trigger and close the menu without cancelling Tab.
+      const prevWidth = window.innerWidth;
+      Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+      try {
+        act(() => {
+          trigger.click();
+        });
+        listbox.focus();
+        let tabPrevented: boolean | undefined;
+        listbox.addEventListener(
+          'keydown',
+          (event) => {
+            tabPrevented = event.defaultPrevented;
+          },
+          { once: true },
+        );
+        act(() => {
+          listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        });
+        expect(dropdown.getAttribute('data-open')).toBe('false');
+        expect(document.activeElement).toBe(trigger);
+        expect(tabPrevented).toBe(false);
+      } finally {
+        Object.defineProperty(window, 'innerWidth', { value: prevWidth, configurable: true });
+      }
+    } finally {
+      outside.remove();
+    }
+  });
+
+  it('CharterSidebar handles out-of-DOM-order headings and tracks active examples without collapsing groups', () => {
+    const groups: readonly TocGroup[] = [
+      { id: 'sec-b', label: 'Section B' },
+      {
+        id: 'sec-a',
+        label: 'Section A',
+        panelId: 'toc-sub-a',
+        children: [{ id: 'sec-a-1', label: 'Sous-section A.1' }],
+      },
+    ];
+    const examples: readonly TocItem[] = [{ id: 'ex-1', label: 'Exemple 1' }];
+
+    const makeSection = (id: string, top: number, bottom: number): HTMLDivElement => {
+      const el = document.createElement('div');
+      el.id = id;
+      el.getBoundingClientRect = () =>
+        ({
+          top,
+          bottom,
+          left: 0,
+          right: 100,
+          width: 100,
+          height: bottom - top,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        }) satisfies DOMRect;
+      return el;
+    };
+
+    // Place `sec-b` (first in TOC order) below 140px while `sec-a-1` is above 140px:
+    // an early `else break` on `sec-b` would miss `sec-a-1`.
+    const secB = makeSection('sec-b', 250, 900);
+    const secA = makeSection('sec-a', -200, 500);
+    const secA1 = makeSection('sec-a-1', 80, 500);
+    const ex1 = makeSection('ex-1', 120, 400);
+
+    const fixture = document.createElement('div');
+    fixture.append(secA, secA1, secB, ex1);
+    document.body.appendChild(fixture);
+
+    try {
+      act(() => {
+        root.render(<CharterSidebar groups={groups} examples={examples} />);
+      });
+
+      const subList = host.querySelector<HTMLElement>('#toc-sub-a');
+      const secA1Link = host.querySelector<HTMLAnchorElement>('#toc-sub-a a[href="#sec-a-1"]');
+      const ex1Link = host.querySelector<HTMLAnchorElement>('#toc-examples-list a[href="#ex-1"]');
+
+      expect(secA1Link?.getAttribute('aria-current')).toBe('location');
+      expect(ex1Link?.getAttribute('aria-current')).toBe('location');
+      // Example highlight must not collapse the active group's nested panel.
+      expect(subList?.hidden).toBe(false);
+    } finally {
+      fixture.remove();
+    }
+  });
+
+  it('ThemeFab removes theme-switching class if unmounted before requestAnimationFrame fires', () => {
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    const cancelled: number[] = [];
+
+    window.requestAnimationFrame = () => 99;
+    window.cancelAnimationFrame = (id: number) => {
+      cancelled.push(id);
+    };
+
+    try {
+      act(() => {
+        root.render(<ThemeFab />);
+      });
+      expect(document.documentElement.classList.contains('theme-switching')).toBe(true);
+
+      act(() => {
+        root.unmount();
+      });
+      expect(cancelled).toContain(99);
+      expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
+      // Re-create root so `afterEach` unmounts cleanly.
+      root = createRoot(host);
+    } finally {
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
   });
 });

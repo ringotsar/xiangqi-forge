@@ -359,7 +359,14 @@ describe('design-scope git integration and CLI', () => {
         new Response(
           JSON.stringify({
             workflow_runs: [
-              { id: 42, head_sha: base, head_branch: 'main', event: 'push', status: 'completed' },
+              {
+                id: 42,
+                head_sha: base,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+                conclusion: 'success',
+              },
             ],
           }),
         ),
@@ -393,7 +400,14 @@ describe('design-scope git integration and CLI', () => {
         new Response(
           JSON.stringify({
             workflow_runs: [
-              { id: 42, head_sha: base, head_branch: 'main', event: 'push', status: 'completed' },
+              {
+                id: 42,
+                head_sha: base,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+                conclusion: 'success',
+              },
             ],
           }),
         ),
@@ -408,6 +422,47 @@ describe('design-scope git integration and CLI', () => {
       ]),
     );
     expect(readFileSync(failedVerifyOut, 'utf8')).toBe('design-changed=true\n');
+
+    const failedRunConclusionOut = join(outDir, 'failed-run-conclusion.txt');
+    await runDesignScope(
+      {
+        GITHUB_EVENT_NAME: 'push',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_REPOSITORY: 'owner/repo',
+        GITHUB_TOKEN: 'token',
+        PUSH_BEFORE_SHA: base,
+        PR_BASE_SHA: head,
+        GITHUB_OUTPUT: failedRunConclusionOut,
+      },
+      repo,
+      makeFetcher([
+        new Response(JSON.stringify([{ id: 1, sha: base }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                id: 42,
+                head_sha: base,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+                conclusion: 'failure',
+              },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Design Alpha', conclusion: 'success' },
+              { name: 'Verify Design Alpha deployment', conclusion: 'success' },
+            ],
+          }),
+        ),
+      ]),
+    );
+    expect(readFileSync(failedRunConclusionOut, 'utf8')).toBe('design-changed=true\n');
   });
 });
 

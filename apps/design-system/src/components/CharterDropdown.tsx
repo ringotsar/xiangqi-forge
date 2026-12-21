@@ -40,6 +40,13 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
   const isMobileDrawer = options.length >= 3 && options.length <= 15;
   const listboxId = `${id}-listbox`;
 
+  const blurListIfFocused = (): void => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && listRef.current?.contains(active)) {
+      active.blur();
+    }
+  };
+
   const setOpen = (next: boolean, focusList: boolean, restoreFocus: boolean): void => {
     if (!isControlled) setInternalOpen(next);
     onOpenChange?.(next);
@@ -51,13 +58,17 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
       }
     } else if (restoreFocus) {
       triggerRef.current?.focus();
+    } else {
+      blurListIfFocused();
     }
   };
 
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: PointerEvent): void => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      if (!(event.target instanceof Node)) return;
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        blurListIfFocused();
         if (!isControlled) setInternalOpen(false);
         onOpenChange?.(false);
       }
@@ -103,6 +114,9 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
         if (isMobileDrawer && window.innerWidth < 640) {
           event.preventDefault();
         } else {
+          // Return focus to the trigger before letting the browser advance Tab so focus
+          // never stays trapped inside the closing `aria-hidden="true"` listbox.
+          triggerRef.current?.focus();
           setOpen(false, false, false);
         }
         break;

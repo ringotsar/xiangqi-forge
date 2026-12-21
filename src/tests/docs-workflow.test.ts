@@ -41,8 +41,11 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
     const verifyJob = promoteWorkflow.slice(verifyStart);
 
     expect(promoteStart).toBeGreaterThan(-1);
-    expect(promoteJob).toContain('group: deploy-design-production');
-    expect(promoteJob).toContain('cancel-in-progress: false');
+    expect(promoteWorkflow).toContain(
+      "group: ${{ inputs.target == 'beta' && 'promote-beta' || 'promote-production-design' }}",
+    );
+    expect(promoteWorkflow).toContain('cancel-in-progress: false');
+    expect(promoteWorkflow).not.toContain('group: deploy-design-production');
     expect(promoteJob).toContain('!cancelled()');
     expect(promoteJob).toContain('name: design');
     expect(promoteJob).toContain('url: https://design.xiangqiforge.com');

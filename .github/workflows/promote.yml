@@ -27,8 +27,12 @@ permissions:
   deployments: read
 
 # Hold the lock for the entire workflow, including post-deployment verification.
+# `production` and `design` share one lock because both can deploy and verify
+# `design.xiangqiforge.com` (and upload the `xiangqi-forge-design-release` receipt);
+# job-level concurrency alone would release the lock between `promote-design` and
+# `verify-design-production`. `beta` stays isolated.
 concurrency:
-  group: promote-${{ inputs.target }}
+  group: ${{ inputs.target == 'beta' && 'promote-beta' || 'promote-production-design' }}
   cancel-in-progress: false
 
 jobs:
@@ -300,9 +304,6 @@ jobs:
       github.ref == 'refs/heads/main' &&
       !cancelled() &&
       (inputs.target == 'design' || (inputs.target == 'production' && needs.promote.result == 'success'))
-    concurrency:
-      group: deploy-design-production
-      cancel-in-progress: false
     runs-on: ubuntu-26.04
     timeout-minutes: 6
     environment:

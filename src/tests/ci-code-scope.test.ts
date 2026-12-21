@@ -36,6 +36,7 @@ function verifiedAlphaFetcher(deployedSha: string, runId: number): typeof fetch 
             head_branch: 'main',
             event: 'push',
             status: 'completed',
+            conclusion: 'success',
           },
         ],
       }),
@@ -209,6 +210,7 @@ describe('push base detection', () => {
                 head_branch: 'main',
                 event: 'push',
                 status: 'completed',
+                conclusion: 'success',
               },
             ],
           }),
@@ -290,6 +292,7 @@ describe('push base detection', () => {
                 head_branch: 'main',
                 event: 'push',
                 status: 'completed',
+                conclusion: 'success',
               },
             ],
           }),
@@ -368,6 +371,7 @@ describe('push base detection', () => {
                 head_branch: 'main',
                 event: 'push',
                 status: 'completed',
+                conclusion: 'success',
               },
             ],
           }),
@@ -406,6 +410,80 @@ describe('push base detection', () => {
       );
 
       expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(responses).toHaveLength(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a completed CI run with a non-success conclusion even if Alpha jobs succeeded', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-failed-run-conclusion-'));
+    cpSync(templateRepo, repo, { recursive: true });
+    const commit = (message: string): string => {
+      gitIn(repo, 'add', '--all');
+      gitIn(repo, 'commit', '--quiet', '-m', message);
+      return gitIn(repo, 'rev-parse', 'HEAD');
+    };
+
+    try {
+      const base = templateBase;
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation push after partial CI failure');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const responses = [
+        new Response(JSON.stringify([{ id: 10, sha: base }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                id: 10,
+                head_sha: base,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+                conclusion: 'failure',
+              },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Alpha', conclusion: 'success' },
+              { name: 'Verify Alpha deployment', conclusion: 'success' },
+            ],
+          }),
+        ),
+      ];
+      const fetcher: typeof fetch = Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
+
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: base,
+          PR_BASE_SHA: head,
+        },
+        repo,
+        fetcher,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=true\napp-changed=true\n',
+      );
       expect(responses).toHaveLength(0);
     } finally {
       rmSync(repo, { recursive: true, force: true });

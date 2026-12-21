@@ -67,29 +67,62 @@ function ancestorPanelIds(items: readonly (TocGroup | TocItem)[], targetId: stri
   return panels;
 }
 
+const EMPTY_TOC_ITEMS: readonly TocItem[] = [];
+
+function findActiveElementId(ids: readonly string[]): string {
+  const elements = ids
+    .map((id) => document.getElementById(id))
+    .filter((element): element is HTMLElement => element !== null);
+  if (elements.length === 0) return '';
+
+  let bestAbove: { id: string; top: number } | null = null;
+  let firstBelow: { id: string; top: number } | null = null;
+
+  for (const element of elements) {
+    const top = element.getBoundingClientRect().top;
+    if (top <= 140) {
+      if (bestAbove === null || top > bestAbove.top) {
+        bestAbove = { id: element.id, top };
+      }
+    } else if (firstBelow === null || top < firstBelow.top) {
+      firstBelow = { id: element.id, top };
+    }
+  }
+
+  return bestAbove?.id ?? firstBelow?.id ?? '';
+}
+
+function findActiveExampleId(ids: readonly string[]): string {
+  let best: { id: string; top: number } | null = null;
+
+  for (const id of ids) {
+    const element = document.getElementById(id);
+    if (!element) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.top <= 140 && rect.bottom > 0 && (best === null || rect.top > best.top)) {
+      best = { id: element.id, top: rect.top };
+    }
+  }
+
+  return best?.id ?? '';
+}
+
 /** Sticky navigation sidebar matching the charter TOC accessibility contract. */
-export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples = [] }) => {
+export const CharterSidebar: React.FC<CharterSidebarProps> = ({
+  groups,
+  examples = EMPTY_TOC_ITEMS,
+}) => {
   const [activeId, setActiveId] = useState<string>(groups[0]?.id ?? '');
+  const [activeExampleId, setActiveExampleId] = useState<string>('');
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean>>>({});
 
   useEffect(() => {
-    const ids = collectIds(groups);
+    const groupIds = collectIds(groups);
+    const exampleIds = examples.map((example) => example.id);
     const updateActive = (): void => {
-      const elements = ids
-        .map((id) => document.getElementById(id))
-        .filter((element): element is HTMLElement => element !== null);
-      if (elements.length === 0) return;
-
-      let currentId = elements[0]?.id ?? '';
-      for (const element of elements) {
-        if (element.getBoundingClientRect().top <= 140) {
-          currentId = element.id;
-        } else {
-          break;
-        }
-      }
-      if (!currentId) return;
-      setActiveId(currentId);
+      const currentId = findActiveElementId(groupIds);
+      if (currentId) setActiveId(currentId);
+      setActiveExampleId(findActiveExampleId(exampleIds));
     };
 
     updateActive();
@@ -101,7 +134,7 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
       window.removeEventListener('resize', updateActive);
       window.removeEventListener('hashchange', updateActive);
     };
-  }, [groups]);
+  }, [groups, examples]);
 
   const autoExpanded = new Set(ancestorPanelIds(groups, activeId));
 
@@ -180,7 +213,7 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
                   <li key={example.id}>
                     <a
                       href={`#${example.id}`}
-                      aria-current={activeId === example.id ? 'location' : undefined}
+                      aria-current={activeExampleId === example.id ? 'location' : undefined}
                       className={FOCUS_OUTLINE_CLASS}
                     >
                       {example.label}

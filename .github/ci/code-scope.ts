@@ -142,7 +142,8 @@ async function latestVerifiedAlphaSha(
     run.head_sha !== deployment.sha ||
     run.head_branch !== 'main' ||
     run.event !== 'push' ||
-    run.status !== 'completed'
+    run.status !== 'completed' ||
+    run.conclusion !== 'success'
   ) {
     return null;
   }

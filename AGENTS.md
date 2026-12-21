@@ -88,7 +88,7 @@ bun run typecheck && bun run format:check && bun run lint && bun run test
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all five projects |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit && npx tsc -p packages/ui/tsconfig.json --noEmit && npx tsc -p apps/design-system/tsconfig.json --noEmit` | all seven projects |
 | `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
 | `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
 | `bun run test` | — *(Bun required: `bun test`)* | skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/` |
