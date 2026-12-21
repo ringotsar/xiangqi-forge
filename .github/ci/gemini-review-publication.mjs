@@ -990,9 +990,8 @@ function selectReviewBody(savedBody, summaryBody) {
  */
 function resolveIssueNumber(env, context) {
   if (env.PR_NUMBER !== undefined && env.PR_NUMBER !== '') {
-    const trimmed = env.PR_NUMBER.trim();
-    const parsed = Number(trimmed);
-    if (!/^[1-9]\d*$/.test(trimmed) || !Number.isSafeInteger(parsed)) {
+    const parsed = Number(env.PR_NUMBER);
+    if (!/^[1-9]\d*$/.test(env.PR_NUMBER) || !Number.isSafeInteger(parsed)) {
       return { ok: false, reason: 'invalid' };
     }
     return { ok: true, issueNumber: parsed };

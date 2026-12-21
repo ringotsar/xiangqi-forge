@@ -69,9 +69,12 @@ function heredocBlock(step: string, delimiter: string): string {
   return `${body.join('\n')}\n`;
 }
 
+const checkoutTrustedStep = workflowStep('Checkout trusted workflow scripts');
 const stageStep = workflowStep('Stage trusted review scripts');
 const resolveReviewStep = workflowStep('Resolve review target and options');
+const checkoutPullRequestStep = workflowStep('Checkout pull request');
 const checkoutPrStep = workflowStep('Checkout target pull request');
+const fetchBaseStep = workflowStep('Fetch PR base commit for diff');
 const preparationStep = workflowStep('Prepare PR diff and incremental review file');
 const reviewPolicy = heredocBlock(preparationStep, 'POLICY');
 const reviewIgnore = heredocBlock(preparationStep, 'IGNORE');
@@ -281,17 +284,39 @@ describe('Gemini manual PR review recovery', () => {
       "(github.event_name == 'pull_request' && github.event.label.name == 'gemini-review')",
     );
     expect(jobHeader).toContain(
-      "group: gemini-review-${{ github.event_name == 'workflow_dispatch' && inputs.pr_number || github.event.pull_request.number }}",
+      "group: gemini-review-${{ github.event_name == 'workflow_dispatch' && (inputs.pr_number || github.run_id) || github.event.pull_request.number }}",
     );
+    expect(checkoutTrustedStep).toContain(
+      "ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}",
+    );
+    expect(checkoutTrustedStep).toContain('persist-credentials: false');
     expect(stageStep).toContain('scripts_dir="${RUNNER_TEMP}/gemini-review-scripts"');
     expect(stageStep).toContain('.github/ci/gemini-review-config.mjs');
     expect(stageStep).toContain('.github/ci/gemini-review-diagnostics.mjs');
     expect(stageStep).toContain('.github/ci/gemini-review-publication.mjs');
-    expect(workflow.indexOf(stageStep)).toBeLessThan(workflow.indexOf(checkoutPrStep));
+    expect(workflow.indexOf(checkoutTrustedStep)).toBeLessThan(workflow.indexOf(stageStep));
+    expect(workflow.indexOf(stageStep)).toBeLessThan(workflow.indexOf(resolveReviewStep));
+    expect(workflow.indexOf(resolveReviewStep)).toBeLessThan(
+      workflow.indexOf(checkoutPullRequestStep),
+    );
+    expect(workflow.indexOf(checkoutPullRequestStep)).toBeLessThan(
+      workflow.indexOf(checkoutPrStep),
+    );
+    expect(workflow.indexOf(checkoutPrStep)).toBeLessThan(workflow.indexOf(fetchBaseStep));
+    expect(workflow.indexOf(fetchBaseStep)).toBeLessThan(workflow.indexOf(preparationStep));
     expect(resolveReviewStep).toContain('gemini-review-scripts');
     expect(resolveReviewStep).toContain('gemini-review-config.mjs');
+    expect(resolveReviewStep).not.toContain('EVENT_BASE_SHA');
+    expect(resolveReviewStep).not.toContain('EVENT_HEAD_SHA');
+    expect(checkoutPullRequestStep).toContain("if: github.event_name == 'pull_request'");
+    expect(checkoutPullRequestStep).toContain('persist-credentials: false');
     expect(checkoutPrStep).toContain("if: github.event_name == 'workflow_dispatch'");
     expect(checkoutPrStep).toContain('ref: ${{ steps.resolve_review.outputs.head-sha }}');
+    expect(fetchBaseStep).toContain("if: github.event_name == 'workflow_dispatch'");
+    expect(fetchBaseStep).toContain('git cat-file -e "${DIFF_BASE}^{commit}"');
+    expect(fetchBaseStep).toContain('GIT_CONFIG_COUNT=1');
+    expect(fetchBaseStep).toContain('http.${GITHUB_SERVER_URL}/.extraheader');
+    expect(fetchBaseStep).toContain('git fetch --no-tags origin "${DIFF_BASE}"');
     expect(preparationStep).toContain(
       'SCRIPT_PATH="${RUNNER_TEMP}/gemini-review-scripts/gemini-review-config.mjs"',
     );
@@ -2338,7 +2363,7 @@ describe('Gemini review publication target resolution', () => {
     });
   });
 
-  it.each(['abc', '0', '-5', '12.5', '#42'])(
+  it.each(['abc', '0', '-5', '12.5', '#42', '   ', ' 123 '])(
     'fails closed on malformed PR_NUMBER %s',
     async (bad) => {
       const result = await runPublication({
@@ -2487,13 +2512,33 @@ describe('Gemini review configuration and target validation', () => {
     ).toThrow();
   });
 
+  it('throws when policyPath or ignorePath is empty or whitespace-only', () => {
+    for (const invalidPath of ['', '   ']) {
+      expect(() =>
+        buildGeminiSettings({
+          policyPath: invalidPath,
+          ignorePath: '../../_temp/review-ignore',
+          model: DEFAULT_MODEL,
+          effort: DEFAULT_EFFORT,
+        }),
+      ).toThrow('policyPath must be a non-empty string.');
+      expect(() =>
+        buildGeminiSettings({
+          policyPath: '/tmp/policy.toml',
+          ignorePath: invalidPath,
+          model: DEFAULT_MODEL,
+          effort: DEFAULT_EFFORT,
+        }),
+      ).toThrow('ignorePath must be a non-empty string.');
+    }
+  });
+
   it('resolves pull_request events with default model, effort, and origin/<baseRef> diff base', async () => {
     const result = await runResolve({
       env: {
         EVENT_NAME: 'pull_request',
         EVENT_PR_NUMBER: '77',
         EVENT_BASE_REF: 'main',
-        EVENT_HEAD_SHA: headSha,
       },
     });
 
@@ -2501,20 +2546,51 @@ describe('Gemini review configuration and target validation', () => {
     expect(result.calls).toEqual([]);
     expect(result.outputs).toEqual({
       'pr-number': '77',
-      'base-ref': 'main',
       'diff-base': 'origin/main',
-      'head-sha': headSha,
       model: 'gemini-helium',
       effort: 'default',
-      'thinking-level': '',
     });
   });
+
+  it.each(['', '0', 'abc', ' 42 '])(
+    'rejects invalid pull_request EVENT_PR_NUMBER: %s',
+    async (eventPrNumber) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'pull_request',
+          EVENT_PR_NUMBER: eventPrNumber,
+          EVENT_BASE_REF: 'main',
+        },
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual([
+        'Invalid or missing pull request number for pull_request event.',
+      ]);
+    },
+  );
+
+  it.each(['', '   '])(
+    'rejects missing or blank pull_request EVENT_BASE_REF: %s',
+    async (eventBaseRef) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'pull_request',
+          EVENT_PR_NUMBER: '77',
+          EVENT_BASE_REF: eventBaseRef,
+        },
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual(['Missing base branch reference for pull_request event.']);
+    },
+  );
 
   it('resolves workflow_dispatch events with immutable SHAs and requested model/effort', async () => {
     const result = await runResolve({
       env: {
         EVENT_NAME: 'workflow_dispatch',
-        PR_NUMBER_INPUT: ' 128 ',
+        PR_NUMBER_INPUT: '128',
         MODEL_INPUT: 'gemini-4-neon',
         EFFORT_INPUT: 'high',
       },
@@ -2528,16 +2604,14 @@ describe('Gemini review configuration and target validation', () => {
     expect(result.calls).toEqual([{ owner: 'owner', repo: 'repo', pull_number: 128 }]);
     expect(result.outputs).toEqual({
       'pr-number': '128',
-      'base-ref': 'main',
       'diff-base': baseSha,
       'head-sha': headSha,
       model: 'gemini-4-neon',
       effort: 'high',
-      'thinking-level': 'HIGH',
     });
   });
 
-  it.each(['0', '-1', 'abc', '12.3', '#42', ''])(
+  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   ', ' 128 ', '128 '])(
     'rejects invalid workflow_dispatch PR number: %s',
     async (prNumberInput) => {
       const result = await runResolve({
@@ -2568,6 +2642,23 @@ describe('Gemini review configuration and target validation', () => {
     expect(result.failures).toEqual(['Pull request #999 was not found.']);
   });
 
+  it('reports a generic failure on non-404 API errors', async () => {
+    for (const pullsError of [{ status: 500 }, new Error('boom')]) {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '999',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        pullsError,
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual(['Failed to load pull request #999.']);
+    }
+  });
+
   it('rejects fork PRs and deleted head repositories', async () => {
     for (const repo of [{ full_name: 'attacker/fork' }, null]) {
       const result = await runResolve({
@@ -2590,23 +2681,52 @@ describe('Gemini review configuration and target validation', () => {
     }
   });
 
-  it('rejects PR responses with malformed commit SHAs', async () => {
-    const result = await runResolve({
-      env: {
-        EVENT_NAME: 'workflow_dispatch',
-        PR_NUMBER_INPUT: '55',
-        MODEL_INPUT: 'gemini-helium',
-        EFFORT_INPUT: 'default',
-      },
-      prData: {
-        base: { ref: 'main', sha: 'not-a-sha' },
-        head: { sha: headSha, repo: { full_name: 'owner/repo' } },
-      },
-    });
+  it.each(['', '   '])(
+    'rejects PR responses with missing or blank base.ref: %s',
+    async (baseRef) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '55',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: baseRef, sha: baseSha },
+          head: { sha: headSha, repo: { full_name: 'owner/repo' } },
+        },
+      });
 
-    expect(result.failures).toEqual(['Pull request #55 returned invalid commit SHAs.']);
-    expect(result.outputs).toEqual({});
-  });
+      expect(result.failures).toEqual([
+        'Pull request #55 is missing a valid base branch reference.',
+      ]);
+      expect(result.outputs).toEqual({});
+    },
+  );
+
+  it.each([
+    { baseShaValue: 'not-a-sha', headShaValue: headSha },
+    { baseShaValue: baseSha, headShaValue: 'not-a-sha' },
+  ])(
+    'rejects PR responses with malformed commit SHAs (%j)',
+    async ({ baseShaValue, headShaValue }) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '55',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: 'main', sha: baseShaValue },
+          head: { sha: headShaValue, repo: { full_name: 'owner/repo' } },
+        },
+      });
+
+      expect(result.failures).toEqual(['Pull request #55 returned invalid commit SHAs.']);
+      expect(result.outputs).toEqual({});
+    },
+  );
 
   it('fails closed on unsupported trigger events', async () => {
     const result = await runResolve({ env: { EVENT_NAME: 'push' } });

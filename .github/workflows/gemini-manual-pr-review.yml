@@ -45,23 +45,14 @@ jobs:
     timeout-minutes: 20
     # Scope concurrency to the filtered job and target PR so unrelated labels never cancel an active review.
     concurrency:
-      group: gemini-review-${{ github.event_name == 'workflow_dispatch' && inputs.pr_number || github.event.pull_request.number }}
+      group: gemini-review-${{ github.event_name == 'workflow_dispatch' && (inputs.pr_number || github.run_id) || github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      - name: Checkout repository
-        if: github.event_name == 'pull_request'
+      - name: Checkout trusted workflow scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history lets the preparation step diff against the PR base branch.
-          # Gemini itself cannot run git because shell commands are disabled.
-          fetch-depth: 0
-          # Avoid leaving git credentials on disk during the agentic CLI run.
-          persist-credentials: false
-
-      - name: Checkout workflow scripts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+          # Load review scripts from the trusted base/workflow commit, never from PR code.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
@@ -87,8 +78,6 @@ jobs:
           EFFORT_INPUT: ${{ inputs.effort }}
           EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
           EVENT_BASE_REF: ${{ github.base_ref }}
-          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             const { resolve } = require('node:path');
@@ -105,6 +94,16 @@ jobs:
               context,
             });
 
+      - name: Checkout pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history lets the preparation step diff against the PR base branch.
+          # Gemini itself cannot run git because shell commands are disabled.
+          fetch-depth: 0
+          # Avoid leaving git credentials on disk during the agentic CLI run.
+          persist-credentials: false
+
       - name: Checkout target pull request
         if: github.event_name == 'workflow_dispatch'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,6 +112,22 @@ jobs:
           ref: ${{ steps.resolve_review.outputs.head-sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Fetch PR base commit for diff
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DIFF_BASE: ${{ steps.resolve_review.outputs.diff-base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
+            basic_auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w 0)"
+            GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${basic_auth}" \
+              git fetch --no-tags origin "${DIFF_BASE}"
+          fi
+          git cat-file -e "${DIFF_BASE}^{commit}"
 
       - name: Prepare PR diff and incremental review file
         id: prepare_review

@@ -47,9 +47,8 @@ function isObject(value) {
  */
 export function parsePositiveInteger(raw) {
   if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!/^[1-9]\d*$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
+  if (!/^[1-9]\d*$/.test(raw)) return null;
+  const parsed = Number(raw);
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
@@ -188,14 +187,10 @@ export async function resolveReviewConfig({ env, core, github, context }) {
       core.setFailed('Missing base branch reference for pull_request event.');
       return;
     }
-    const headSha = (env.EVENT_HEAD_SHA ?? '').trim();
     core.setOutput('pr-number', String(prNumber));
-    core.setOutput('base-ref', baseRef);
     core.setOutput('diff-base', `origin/${baseRef}`);
-    core.setOutput('head-sha', headSha);
     core.setOutput('model', DEFAULT_MODEL);
     core.setOutput('effort', DEFAULT_EFFORT);
-    core.setOutput('thinking-level', '');
     core.info(
       `Resolved pull_request review target: PR #${prNumber}, model=${DEFAULT_MODEL}, effort=${DEFAULT_EFFORT}.`,
     );
@@ -256,12 +251,10 @@ export async function resolveReviewConfig({ env, core, github, context }) {
     }
 
     core.setOutput('pr-number', String(prNumber));
-    core.setOutput('base-ref', baseRef);
     core.setOutput('diff-base', baseSha);
     core.setOutput('head-sha', headSha);
     core.setOutput('model', validated.model);
     core.setOutput('effort', validated.effort);
-    core.setOutput('thinking-level', validated.thinkingLevel);
     core.info(
       `Resolved workflow_dispatch review target: PR #${prNumber}, model=${validated.model}, effort=${validated.effort}.`,
     );
