@@ -4,7 +4,7 @@
  * @remarks
  * Option B2 of the tokens plan (`C-09` / issue #207): the semantic interface
  * tokens (`surface.*`, `text.*`, `border.*`, `brand.*`) are described in pure
- * TypeScript so the charter (`docs/reference/design-system.html`, §3.1–§3.5),
+ * TypeScript so the compiled design system (`apps/design-system/`, §3.1–§3.5),
  * `src/index.css` (`@theme` + `.dark`) and this catalog cannot drift apart.
  * `src/tests/design-tokens.test.ts` verifies that every token below has both
  * appearances and that the CSS variables published in `src/index.css` match

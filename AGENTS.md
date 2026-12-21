@@ -122,7 +122,7 @@ See [`docs/reference/module-responsibilities.md`](./docs/reference/module-respon
 
 ### 5.0 UI/UX design reference
 
-[`docs/reference/design-system.html`](./docs/reference/design-system.html) is the reference for the application's design. Consult it and follow its applicable rules whenever a task concerns the user interface or user experience, including design proposals and implementation.
+[`apps/design-system/`](./apps/design-system/) (`bun run design:dev`, published on `design.xiangqiforge.com`) is the reference for the application's design. Consult it and follow its applicable rules whenever a task concerns the user interface or user experience, including design proposals and implementation.
 
 ### 5.1 Core purity
 

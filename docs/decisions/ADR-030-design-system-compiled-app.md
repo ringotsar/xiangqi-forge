@@ -37,4 +37,4 @@ Reopen if the compiled design system needs server-side/no-JS rendering, if GitHu
 * [`ADR-026`](./ADR-026-visual-design-reference.md): validated visual direction (§1 preserved).
 * [`ADR-027`](./ADR-027-component-library-home.md): component library home (§4 reopening criterion satisfied).
 * [`ADR-028`](./ADR-028-design-system-online-publication.md): online publication on `design.xiangqiforge.com`.
-* [`plan-design-system-spa.md`](../roadmap/current/plan-design-system-spa.md): ordered 8-lot execution plan.
+* [`plan-design-system-spa.md`](../roadmap/archive/plan-design-system-spa.md): ordered 8-lot execution plan.

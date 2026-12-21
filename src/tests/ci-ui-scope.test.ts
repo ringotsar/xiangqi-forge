@@ -58,8 +58,8 @@ describe('mobile suite scope', () => {
     'src/modules/board-ui/GameControls.tsx',
     'packages/core/src/game-mode/app-screen.ts',
     'packages/core/src/i18n/index.ts',
-    'docs/reference/design-system.html',
-    'docs/reference/design-system-rules.js',
+    'apps/design-system/src/App.tsx',
+    'wrangler.design.json',
     'package.json',
     'bun.lock',
     'index.html',
@@ -98,20 +98,6 @@ describe('per-leg E2E targeting', () => {
       runDesign: false,
     });
     expect(e2eTargetsForPath('e2e/design-system.spec.ts')).toEqual({
-      runUi: false,
-      runEngine: false,
-      runMobileChrome: false,
-      runMobileSafari: false,
-      runDesign: true,
-    });
-    expect(e2eTargetsForPath('docs/reference/design-system.html')).toEqual({
-      runUi: false,
-      runEngine: false,
-      runMobileChrome: false,
-      runMobileSafari: false,
-      runDesign: true,
-    });
-    expect(e2eTargetsForPath('docs/reference/design-system-rules.js')).toEqual({
       runUi: false,
       runEngine: false,
       runMobileChrome: false,
@@ -291,7 +277,7 @@ describe('per-leg E2E targeting', () => {
   });
 
   it('runs only chromium-design for design-system changes and skips app tests', () => {
-    expect(classifyE2eTargets(['docs/reference/design-system.html', 'docs/README.md'])).toEqual({
+    expect(classifyE2eTargets(['apps/design-system/src/App.tsx', 'docs/README.md'])).toEqual({
       uiChanged: true,
       runUi: false,
       uiScope: 'none',
@@ -301,17 +287,7 @@ describe('per-leg E2E targeting', () => {
       runMobileSafari: false,
       runDesign: true,
     });
-    expect(classifyE2eTargets(['docs/reference/design-system-rules.js'])).toEqual({
-      uiChanged: true,
-      runUi: false,
-      uiScope: 'none',
-      uiSpecs: [],
-      runEngine: false,
-      runMobileChrome: false,
-      runMobileSafari: false,
-      runDesign: true,
-    });
-    expect(classifyE2eTargets(['apps/design-system/src/App.tsx'])).toEqual({
+    expect(classifyE2eTargets(['wrangler.design.json'])).toEqual({
       uiChanged: true,
       runUi: false,
       uiScope: 'none',
@@ -512,7 +488,7 @@ describe('PR changed paths', () => {
 
       // Case 3: editing only the design charter writes run-e2e-design=true and skips app legs.
       const beforeCharter = git('rev-parse', 'HEAD');
-      writeFileSync(join(repo, 'docs/reference/design-system.html'), '<!doctype html>\n');
+      writeFileSync(join(repo, 'wrangler.design.json'), '{}\n');
       commit('Update charter');
       const charterOutput = join(outDir, 'out-charter.txt');
       runUiScope(

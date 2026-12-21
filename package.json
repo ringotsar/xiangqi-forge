@@ -54,7 +54,6 @@
     "screenshots:generate": "bun scripts/screenshots/generate-screenshots.mjs",
     "docs:build": "bun scripts/docs/prepare.mjs && typedoc && vitepress build .cache/docs-source",
     "docs:deploy": "wrangler deploy --config wrangler.docs.json",
-    "docs:design": "bun scripts/docs/prepare-design.mjs",
     "docs:design-deploy": "wrangler deploy --config wrangler.design.json"
   },
   "dependencies": {

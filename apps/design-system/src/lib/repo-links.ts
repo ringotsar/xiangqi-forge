@@ -36,5 +36,5 @@ export const REPO_LINK_TARGETS: readonly string[] = [
   'packages/ui/src/index.ts',
   'packages/ui/src/styles.css',
   'docs/decisions/ADR-030-design-system-compiled-app.md',
-  'docs/roadmap/current/plan-design-system-spa.md',
+  'docs/roadmap/archive/plan-design-system-spa.md',
 ];

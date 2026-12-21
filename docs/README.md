@@ -13,7 +13,6 @@ docs/
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
-│   ├── design-system.html             # charte graphique interactive, palette, typographie
 │   ├── dette-technique.md             # registre des contournements temporaires et conditions de retrait
 │   ├── documentation-code.md          # règles TSDoc et commentaires dans le code
 │   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
@@ -63,7 +62,6 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
-│   │   ├── plan-design-system-spa.md  # migration charte graphique vers SPA compilée + @xiangqi-forge/ui
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -79,6 +77,7 @@ docs/
 │       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-design-system-spa.md  # migration charte vers SPA compilée + @xiangqi-forge/ui, clos le 2026-12-21
 │       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
@@ -172,7 +171,7 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Règles détaillées d'échange et de conduite des agents | [`reference/guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) |
 | Chargement et gestion des langues | [`reference/internationalisation.md`](./reference/internationalisation.md) |
 | Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
-| Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.html`](./reference/design-system.html) |
+| Tokens de couleur, typographie, hiérarchie d'écran | `apps/design-system/` (`design.xiangqiforge.com`) et `packages/design/` |
 | Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
 | Pourquoi un choix a été fait | [`decisions/`](./decisions/README.md) |
 | Identifiants de tâches (`W-`, `C-`, `P-`, `N-`, `R-`) et jalons (`G0`…) | Roadmap actuelle, et elle seule |
@@ -285,7 +284,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
 | [`guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) | Règles d'échange et de conduite des agents, décisions, langue et exemples de rédaction |
 | [`internationalisation.md`](./reference/internationalisation.md) | Langues, dictionnaires, détection, chargement à la demande et traitement des erreurs |
-| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ou consulter la copie publiée derrière Access (`ADR-028`) ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
 | [`dette-technique.md`](./reference/dette-technique.md) | Registre de la dette technique et des contournements temporaires (cause, risque, condition de retrait) |
 | [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements applicatifs, Workers séparés de la documentation et de la charte graphique, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
@@ -325,7 +323,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-design-system-spa.md`](./roadmap/current/plan-design-system-spa.md) | Plan en 8 lots pour migrer la charte graphique vers `apps/design-system/` avec `@xiangqi-forge/ui`, préserver la cible de refonte (modèle à 3 niveaux), tester sélectivement en CI, déployer sur `design.alpha.xiangqiforge.com` et unifier la promotion dans `promote.yml` |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
@@ -348,6 +345,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-design-system-spa.md`](./roadmap/archive/plan-design-system-spa.md) | Migration de la charte graphique vers l'app compilée `apps/design-system/` avec `@xiangqi-forge/ui`, tests Playwright `chromium-design` (20/20), CI sélective, `design.alpha.xiangqiforge.com` et promotion unifiée dans `promote.yml`, clos le 2026-12-21 |
 | [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + test `agents-line-limit` ; Lot 5 supplanté par la PR #299 — `bun test` adopté avec `TD-002`), clos le 2026-12-19 |
 | [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |
 | [`archive/plan-optimisation-minutes-ci.md`](./roadmap/archive/plan-optimisation-minutes-ci.md) | Chantier d'optimisation des minutes GitHub Actions en sept lots, clos le 2026-11-29 : fiabilisation de `code-scope.ts` sur `pull_request.synchronize`, isolation mutuelle charte graphique / application dans `e2e-ui` (Option B), portée E2E sur `main`, accélération de `e2e-ui`, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests` et caches de `visual-validation.yml` |

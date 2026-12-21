@@ -1,9 +1,8 @@
 /**
  * Shared DOM behavior, spring thumb animation, and keyboard navigation helpers
- * for segmented radio controls (`SegmentedControl` and `design-system.html`).
+ * for segmented radio controls (`SegmentedControl` in `@xiangqi-forge/ui`).
  *
- * Kept free of React, JSX, color literals, and external imports so it can be
- * bundled both by the application and by `scripts/ci/design-system-rules.ts`.
+ * Kept free of React, JSX, color literals, and external imports.
  */
 
 /** Keyframes applied to the inner thumb wrapper on horizontal transitions. */

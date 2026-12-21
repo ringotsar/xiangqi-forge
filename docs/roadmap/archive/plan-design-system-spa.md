@@ -1,6 +1,6 @@
 # Plan — Migration du design system vers une application compilée
 
-**Statut :** `🔄 En cours — Lots 1 à 7 livrés (suite : Lot 8)` · **Date :** 2026-12-21 · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
+**Statut :** `✅ Clos — Lots 1 à 8 livrés le 2026-12-21` · **Commits :** `8597c5a` (Lot 1), `b129439` (Lot 2), `d13ed2e` (Lot 3), `0148891` (Lot 4), `2836115` (Lot 5), `83d4514` (Lot 6), `040848c` (Lot 7), commit final de clôture (Lot 8) · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
 
 **Méthode.** Conformément à [`AGENTS.md`](../../../AGENTS.md) §0.13, les lots s'exécutent dans
 l'ordre `1 → 8`. Chaque lot déclare sa seule dépendance préalable, sa raison de livraison, ce qui
@@ -21,7 +21,7 @@ change pour l'utilisateur, les fichiers touchés et les tests à écrire ou adap
 
 ## 2. Règle absolue de non-écrasement (modèle à 3 niveaux)
 
-[`docs/reference/design-system.html`](../../reference/design-system.html) définit la **direction
+`docs/reference/design-system.html` définissait la **direction
 visuelle cible** de la future refonte graphique de l'application (palette chaude, calques
 d'échiquier avancés, états enrichis), héritée d'[`ADR-026`](../../decisions/ADR-026-visual-design-reference.md) §1.
 **Aucun rendu cible validé de la charte ne doit être écrasé ou aligné vers le bas sur un composant
@@ -54,7 +54,7 @@ jusqu'au Lot 8 afin que les tests existants demeurent verts durant toute la migr
 | **Lot 5** | Suite Playwright dédiée (`chromium-design`) et exécution CI strictement sélective | Lots 2, 3 et 4 | `✅ Livré` |
 | **Lot 6** | Déploiement automatique sur `design.alpha.xiangqiforge.com` et vérification HTTP | Lot 5 + prérequis manuels | `✅ Livré` |
 | **Lot 7** | Promotion unifiée dans `promote.yml` (`beta` / `production` / `design`) et retrait de `design.yml` | Lot 6 | `✅ Livré` |
-| **Lot 8** | Nettoyage de l'ancien HTML statique, mise à jour de VitePress et de la documentation | Lots 5 et 7 | `⬜ Planifié` |
+| **Lot 8** | Nettoyage de l'ancien HTML statique, mise à jour de VitePress et de la documentation | Lots 5 et 7 | `✅ Livré` |
 
 ---
 

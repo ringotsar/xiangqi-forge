@@ -1,7 +1,7 @@
 /**
  * Charter-compliant custom dropdown select (`comp-champ` / `comp-liste`) with a
  * rotating chevron, animated popover, keyboard navigation, and an adaptive
- * mobile bottom-sheet drawer below `640px` (`docs/reference/design-system.html`).
+ * mobile bottom-sheet drawer below `640px` (`apps/design-system/`).
  *
  * @packageDocumentation
  */

@@ -27,7 +27,7 @@ body:
     attributes:
       label: What should happen
       description: The documented or intended behaviour. Link the document that says so, when one exists.
-      placeholder: The bar stays beside the board, as `docs/reference/design-system.html` describes.
+      placeholder: The bar stays beside the board, as `apps/design-system/` describes.
     validations:
       required: true
 

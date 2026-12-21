@@ -27,13 +27,9 @@ import { changedPaths, isZeroSha } from './git-paths';
 /**
  * Mirrors the removed `paths-ignore` list: files that cannot affect code, tests or the build.
  * Kept deliberately narrow — anything not listed here runs the rest of the pipeline.
- *
- * `docs/reference/design-system.html` and its generated `design-system-rules.js` bundle are
- * deliberately excluded from `/^docs\//`: unlike static Markdown pages, they are exercised by
- * `src/tests/design-system-rules.test.ts` and `e2e/design-system.spec.ts`.
  */
 const ignorablePaths: readonly RegExp[] = [
-  /^docs\/(?!reference\/design-system(?:\.html|-rules\.js)$)/,
+  /^docs\//,
   /\.md$/,
   /^assets-src\//,
   /^LICENSE$/,

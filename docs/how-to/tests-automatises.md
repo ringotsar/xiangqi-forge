@@ -18,6 +18,7 @@ la couverture LCOV. Les commandes de contrôle obligatoires restent dans `AGENTS
 | Commande `bun run` | Portée |
 |---|---|
 | `test:e2e:chromium-ui` / `test:e2e:chromium-engine` | Un projet navigateur ; la CI les exécute sur des machines distinctes |
+| `test:e2e:design` | Projet `chromium-design` (`e2e/design-system.spec.ts` contre `apps/design-system/` sur le port `5174`) |
 | `test:e2e:mobile` | Dispositions Pixel 7 et iPhone 14 |
 | `test:e2e:visual` / `test:e2e:visual:update` | Comparaison / mise à jour explicite des images de référence mobiles |
 | `test:e2e:ui` / `test:e2e:headed` | Interface interactive / navigateur visible |

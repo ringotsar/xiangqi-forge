@@ -52,10 +52,6 @@ export default defineConfig({
             const target = path.startsWith('/')
               ? resolve(process.cwd(), 'docs', `.${decodeURI(path.split('?')[0])}`)
               : resolve(process.cwd(), 'docs', dirname(page), decodeURI(path.split('?')[0]));
-            if (target === resolve(process.cwd(), 'docs/reference/design-system.html')) {
-              token.attrSet('target', '_self');
-              continue;
-            }
             if (path.startsWith('/')) continue;
             const repoPath = relative(process.cwd(), target).split(sep).join('/');
             if (repoPath.startsWith('../') || !existsSync(target)) continue;
@@ -81,7 +77,7 @@ export default defineConfig({
           .filter((file) => file.endsWith('.md'))
           .sort()
           .map<{ text: string; link: string; target?: string }>((file) => ({ text: removeMarkdownExtension(file), link: `/${folder}/${removeMarkdownExtension(file)}` }))
-          .concat(folder === 'reference' ? [{ text: 'Charte graphique', link: '/reference/design-system.html', target: '_self' }] : []),
+          .concat(folder === 'reference' ? [{ text: 'Charte graphique', link: 'https://design.xiangqiforge.com' }] : []),
       })),
       { text: 'API', collapsed: true, items: navigation.map(apiItem) },
     ],

@@ -48,7 +48,7 @@ const inertPaths: readonly RegExp[] = [
   /^\.prettierrc(?:\..+)?$/,
   /^\.prettierignore$/,
   /^osv-scanner\.toml$/,
-  /^docs\/(?!reference\/design-system(?:\.html|-rules\.js)$)/,
+  /^docs\//,
   /\.md$/,
   /^assets-src\//, // Offline source artwork, never imported by the bundle
   /^LICENSE$/,

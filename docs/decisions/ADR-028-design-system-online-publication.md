@@ -5,11 +5,11 @@
 
 ## 1. Decision
 
-Publish the interactive design reference ([`design-system.html`](../reference/design-system.html))
+Publish the interactive design reference (`docs/reference/design-system.html`, migrated to `apps/design-system/` by [`ADR-030`](./ADR-030-design-system-compiled-app.md))
 online at `https://design.xiangqiforge.com` through a dedicated third Cloudflare Worker
 (`xiangqi-forge-design` in `wrangler.design.json`), protected by
 Cloudflare Access using the shared policy library used by `developers.xiangqiforge.com`.
-[`design-system.html`](../reference/design-system.html) remains the single source of truth; the
+`docs/reference/design-system.html` remains the historical source of truth; the
 published `design-dist/` directory is a generated, non-versioned output prepared for standalone
 serving (`index.html`, `design-system-rules.js`, copied `public/` assets, and repository links
 rewritten to GitHub) and deployed independently of the application's CI/CD and promotion workflows

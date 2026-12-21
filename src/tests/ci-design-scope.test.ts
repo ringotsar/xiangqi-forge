@@ -186,8 +186,6 @@ describe('design-scope path classification', () => {
     '.github/ci/design-scope.ts',
     '.github/ci/ui-scope.ts',
     '.github/ci/code-scope.ts',
-    'docs/reference/design-system.html',
-    'docs/reference/design-system-rules.js',
     '',
   ])('treats %s as affecting the design system', (path) => {
     expect(isDesignSystemPath(path)).toBe(true);

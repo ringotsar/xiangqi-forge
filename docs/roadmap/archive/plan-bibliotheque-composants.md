@@ -22,7 +22,7 @@
 - toute occurrence utilisateur ajoutée passe par `t()` et existe dans les **8 dictionnaires** (`AGENTS.md` §5.3) — aucun nouveau texte visible n'est prévu hors `BC-04`, et `BC-04` réutilise des libellés existants ;
 - `focus-visible` systématique sur tout composant interactif extrait (voir `BC-02`) ;
 - aucune couleur littérale hors jetons dans les primitives (règle déjà verrouillée pour `BoardHighlights.tsx` par `design-tokens.test.ts`, étendue au lot `BC-10`) ;
-- la charte [`docs/reference/design-system.html`](../../reference/design-system.html) est la spécification des fiches citées (`comp-*`) : une primitive reproduit la fiche, elle ne la réinterprète pas ; les écarts doc/code se tranchent dans le lot concerné, jamais par divergence silencieuse.
+- la charte `docs/reference/design-system.html` (migrée depuis vers `apps/design-system/` par `ADR-030`) est la spécification des fiches citées (`comp-*`) : une primitive reproduit la fiche, elle ne la réinterprète pas ; les écarts doc/code se tranchent dans le lot concerné, jamais par divergence silencieuse.
 
 ## 1. Contexte et décision de cadrage
 

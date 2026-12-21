@@ -33,7 +33,6 @@ const designSystemPaths: readonly RegExp[] = [
   /^\.github\/workflows\/ci\.yml$/,
   /^\.github\/actions\/apt-archive-cache\//,
   /^\.github\/ci\/(?:design-scope|code-scope|ui-scope|git-paths|comment-only)\.ts$/,
-  /^docs\/reference\/design-system(?:\.html|-rules\.js)$/,
 ];
 
 /**
@@ -45,7 +44,6 @@ const designOnlyPaths: readonly RegExp[] = [
   /^apps\/design-system\//,
   /^e2e\/design-system\.spec\.ts$/,
   /^wrangler\.design\.json$/,
-  /^docs\/reference\/design-system(?:\.html|-rules\.js)$/,
 ];
 
 /** Whether a single changed path can affect the design system app or its E2E suite. */
