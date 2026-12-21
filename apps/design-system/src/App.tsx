@@ -2,11 +2,11 @@
  * Root shell for the compiled Xiangqi Forge design system application.
  *
  * @remarks
- * Lot 2 renders the complete editorial foundations (§1–§5, §6.1–§6.3, §7, §8),
+ * Renders the complete editorial foundations (§1–§5, §6.1–§6.3, §7, §8),
  * palette driven by `@xiangqi-forge/design`, interactive layout/motion/comparison
- * labs, and the live App ↔ Charter parity registry. Lots 3 and 4 replace the
- * `#echiquier` and `#65-fiches-usage-composants` placeholders with the target
- * board lab and 25 component sheets (`ADR-030`).
+ * labs, the live App ↔ Charter parity registry, the target board lab
+ * (`§6.4 #echiquier`), and the 25 component usage sheets (§6.5.1–§6.5.25)
+ * (`ADR-030`).
  *
  * @packageDocumentation
  */

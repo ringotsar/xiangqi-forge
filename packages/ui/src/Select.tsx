@@ -168,10 +168,10 @@ function handleOpenSelectKey<T extends string>({
       if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
         event.preventDefault();
       } else {
-        if (event.shiftKey) {
-          // Move focus back to the trigger before default Shift+Tab leaves the control.
-          triggerRef.current?.focus();
-        }
+        // Move focus back to the trigger before the default Tab / Shift+Tab leaves the
+        // control: the listbox holds focus while open, and closing it would otherwise
+        // blur to `<body>` instead of landing on the element after the trigger.
+        triggerRef.current?.focus();
         closeMenu(false);
       }
       break;
