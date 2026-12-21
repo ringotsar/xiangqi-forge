@@ -205,13 +205,17 @@ elif [ "$TARGET" = production ]; then
       case "$seen_shas" in
         *$'\n'"$candidate_sha"$'\n'*) continue ;;
       esac
-      seen_shas+="$candidate_sha"$'\n'
       if ! git merge-base --is-ancestor "$candidate_sha" "$RELEASE_SHA" 2>/dev/null; then
         continue
       fi
-      statuses=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$dep_id/statuses?per_page=1")
-      dep_state=$(jq -r '.[0].state // ""' <<< "$statuses")
-      [ "$dep_state" = success ] || continue
+      # GitHub prepends `inactive` to older successful deployments when a newer one lands.
+      statuses=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$dep_id/statuses?per_page=100")
+      if ! jq -e 'any(.[]; .state == "success") and (any(.[]; .state == "failure" or .state == "error") | not)' <<< "$statuses" >/dev/null; then
+        continue
+      fi
+      # Record seen SHAs only after the status check so a newer failed deploy does not mask
+      # an earlier successful deployment on the same commit.
+      seen_shas+="$candidate_sha"$'\n'
       if [ "$candidate_sha" != "$RELEASE_SHA" ] && check_design_changed "$candidate_sha" "$RELEASE_SHA"; then
         continue
       fi

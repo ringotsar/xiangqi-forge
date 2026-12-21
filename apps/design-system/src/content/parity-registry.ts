@@ -58,6 +58,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Button (primary, secondary, discreet) est aligné via .ui-btn-* ; IconButton utilise encore des classes slate/amber héritées de l’app actuelle.',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement la primitive @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
     ],
   },
   {
@@ -93,6 +94,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Les variantes recherche avec effacement rapide et lecture seule annotée restent des propositions cibles.',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Field/Input/Textarea depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
     ],
   },
   {
@@ -127,6 +129,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Switch partagé en palette slate/red existante ; la palette chaude cible reste à appliquer lors de la refonte.',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Switch depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
     ],
   },
   {
@@ -198,6 +201,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'La notification temporaire (toast) est une cible non implémentée dans l’application.',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Alert depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
     ],
   },
   {
@@ -207,7 +211,10 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     status: 'partial',
     appFiles: ['packages/ui/src/Badge.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
-    divergences: ['La puce de filtre cliquable (aria-pressed) n’est pas encore portée par Badge.'],
+    divergences: [
+      'La puce de filtre cliquable (aria-pressed) n’est pas encore portée par Badge.',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Badge depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+    ],
   },
   {
     id: 'comp-infobulle',

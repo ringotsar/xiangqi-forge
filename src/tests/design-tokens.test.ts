@@ -70,22 +70,27 @@ describe('Design overlay tokens (C-09)', () => {
   });
 
   it('uses distinct crimson-safe non-red check warning on red-lacquer', () => {
-    const lacquer = BOARD_THEMES['red-lacquer']!;
+    const lacquer = BOARD_THEMES['red-lacquer'];
+    expect(lacquer).toBeDefined();
+    if (!lacquer) return;
     const tokens = resolveBoardOverlayTokens(lacquer);
     expect(tokens.checkWarning.stroke).not.toBe('#ef4444');
     expect(tokens.legalTargetCapture.stroke).not.toBe('#ef4444');
   });
 
   it('falls back by boardBg luminance for unknown custom themes and supports partial overrides', () => {
+    const classicWood = BOARD_THEMES['classic-wood'];
+    expect(classicWood).toBeDefined();
+    if (!classicWood) return;
     const customDark: BoardTheme = {
-      ...BOARD_THEMES['classic-wood']!,
+      ...classicWood,
       id: 'custom-night',
       boardBg: '#111827',
     };
     expect(resolveBoardOverlayTokens(customDark)).toEqual(DARK_BOARD_OVERLAY_TOKENS);
 
     const customLight: BoardTheme = {
-      ...BOARD_THEMES['classic-wood']!,
+      ...classicWood,
       id: 'custom-ivory',
       boardBg: '#f8fafc',
       overlays: {
@@ -171,7 +176,11 @@ const findInterfaceBlock = (css: string, opener: RegExp): string => {
     body.includes('--color-surface-paper'),
   );
   expect(matches, opener.source).toHaveLength(1);
-  return matches[0]!;
+  const first = matches[0];
+  if (first === undefined) {
+    throw new Error(`Expected interface block for ${opener.source}`);
+  }
+  return first;
 };
 
 const stripCssComments = (css: string): string => {
@@ -192,7 +201,9 @@ const stripCssComments = (css: string): string => {
 const parseCssColorVariables = (block: string): Map<string, string> => {
   const variables = new Map<string, string>();
   for (const match of stripCssComments(block).matchAll(INTERFACE_CSS_VARIABLE)) {
-    variables.set(match[1]!, match[2]!.toLowerCase());
+    const name = match[1];
+    const value = match[2];
+    if (name && value) variables.set(name, value.toLowerCase());
   }
   return variables;
 };
@@ -263,7 +274,8 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     const stack = [...roots];
     const tsxFiles: string[] = [];
     while (stack.length > 0) {
-      const dir = stack.pop()!;
+      const dir = stack.pop();
+      if (!dir) continue;
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) stack.push(fullPath);
@@ -304,7 +316,9 @@ describe('Board overlay composite contrast helpers (@xiangqi-forge/design/contra
   });
 
   it('matches the red-lacquer cyan arrow composite contrast case (~2,2 : 1 without casing)', () => {
-    const lacquer = BOARD_THEMES['red-lacquer']!;
+    const lacquer = BOARD_THEMES['red-lacquer'];
+    expect(lacquer).toBeDefined();
+    if (!lacquer) return;
     const noCasing = computeBoardLayerContrast({
       boardBg: lacquer.boardBg,
       colorHex: '#06b6d4',

@@ -202,6 +202,8 @@ describe('design-scope path classification', () => {
     'docs/README.md',
     'AGENTS.md',
     'wrangler.json',
+    'bunfig.toml',
+    'tsconfig.tests.json',
     'packages/ui/src/types.d.ts',
     '.github/ci/code-scope.ts',
   ])('treats %s as unable to affect the design system', (path) => {

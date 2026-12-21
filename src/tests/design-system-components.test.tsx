@@ -188,6 +188,34 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     expect(tooltip.hidden).toBe(false);
+
+    // Focus + hover -> Escape -> mouseout while still focused must NOT reopen the tooltip
+    act(() => {
+      trigger.focus();
+    });
+    expect(tooltip.hidden).toBe(false);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+
+    // Focus + hover -> Escape -> blur while still hovered must NOT reopen the tooltip
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+    act(() => {
+      trigger.blur();
+    });
+    expect(tooltip.hidden).toBe(true);
   });
 
   it('closes #demo-component-dialog when clicking directly on its backdrop', () => {

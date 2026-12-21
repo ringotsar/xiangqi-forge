@@ -95,7 +95,6 @@ export const FeedbackListSheets: React.FC = () => {
               }}
               onMouseLeave={() => {
                 setTipHovered(false);
-                setTipDismissed(false);
               }}
               onFocus={() => {
                 setTipDismissed(false);
@@ -103,7 +102,6 @@ export const FeedbackListSheets: React.FC = () => {
               }}
               onBlur={() => {
                 setTipFocused(false);
-                setTipDismissed(false);
               }}
             >
               Raccourcis

@@ -249,6 +249,8 @@ describe('per-leg E2E targeting', () => {
 
   it('skips browser suites for non-browser CI files, lint/format configs, OSV config and offline assets', () => {
     for (const path of [
+      'bunfig.toml',
+      'tsconfig.tests.json',
       'typedoc.json',
       'wrangler.json',
       'wrangler.docs.json',
@@ -271,17 +273,15 @@ describe('per-leg E2E targeting', () => {
         runDesign: false,
       });
     }
-    for (const path of ['bunfig.toml', 'tsconfig.tests.json', 'tsconfig.node.json']) {
-      expect(classifyE2eTargets([path]), path).toEqual({
-        uiChanged: false,
-        runUi: false,
-        uiSpecs: [],
-        runEngine: false,
-        runMobileChrome: false,
-        runMobileSafari: false,
-        runDesign: true,
-      });
-    }
+    expect(classifyE2eTargets(['tsconfig.node.json']), 'tsconfig.node.json').toEqual({
+      uiChanged: false,
+      runUi: false,
+      uiSpecs: [],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: true,
+    });
   });
 
   it('runs only chromium-design for design-system changes and skips app tests', () => {
