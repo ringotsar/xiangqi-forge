@@ -10,6 +10,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'bun:test';
+import {
+  ALLOWED_EFFORTS,
+  ALLOWED_MODELS,
+  DEFAULT_EFFORT,
+  DEFAULT_MODEL,
+  buildGeminiSettings,
+  resolveReviewConfig,
+  validateModelAndEffort,
+} from '../../.github/ci/gemini-review-config.mjs';
 import { runDiagnostics as runDiagnosticsModule } from '../../.github/ci/gemini-review-diagnostics.mjs';
 import { runPublication as runPublicationModule } from '../../.github/ci/gemini-review-publication.mjs';
 
@@ -60,12 +69,19 @@ function heredocBlock(step: string, delimiter: string): string {
   return `${body.join('\n')}\n`;
 }
 
+const checkoutTrustedStep = workflowStep('Checkout trusted workflow scripts');
+const stageStep = workflowStep('Stage trusted review scripts');
+const resolveReviewStep = workflowStep('Resolve review target and options');
+const checkoutPullRequestStep = workflowStep('Checkout pull request');
+const checkoutPrStep = workflowStep('Checkout target pull request');
+const fetchBaseStep = workflowStep('Fetch PR base commit for diff');
 const preparationStep = workflowStep('Prepare PR diff and incremental review file');
 const reviewPolicy = heredocBlock(preparationStep, 'POLICY');
 const reviewIgnore = heredocBlock(preparationStep, 'IGNORE');
 const geminiStep = workflowStep('Run Gemini Code Review');
 const diagnosticsStep = workflowStep('Report Gemini execution diagnostics');
 const publicationStep = workflowStep('Post review comment or recover partial findings');
+const removeLabelStep = workflowStep('Remove trigger label');
 
 interface Comment {
   owner: string;
@@ -81,6 +97,8 @@ async function runPublication({
   diagnosticsOutcome = 'success',
   writeFileSucceededCount = 1,
   writeFileTelemetryComplete = true,
+  prNumber,
+  contextIssue = { number: 42 },
 }: {
   saved: string | null;
   summary?: string;
@@ -88,6 +106,8 @@ async function runPublication({
   diagnosticsOutcome?: string;
   writeFileSucceededCount?: number | string;
   writeFileTelemetryComplete?: boolean | string;
+  prNumber?: string;
+  contextIssue?: { number?: number };
 }) {
   const comments: Comment[] = [];
   const failures: string[] = [];
@@ -104,16 +124,20 @@ async function runPublication({
       return saved ?? '';
     },
   };
+  const env: Record<string, string | undefined> = {
+    REVIEW_BODY: summary,
+    GEMINI_OUTCOME: outcome,
+    GEMINI_DIAGNOSTICS_OUTCOME: diagnosticsOutcome,
+    WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
+    WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
+  };
+  if (prNumber !== undefined) {
+    env.PR_NUMBER = prNumber;
+  }
 
   await runPublicationModule({
     fs: fsMock,
-    env: {
-      REVIEW_BODY: summary,
-      GEMINI_OUTCOME: outcome,
-      GEMINI_DIAGNOSTICS_OUTCOME: diagnosticsOutcome,
-      WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
-      WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
-    },
+    env,
     core: {
       info: (message: string) => infos.push(message),
       notice: (message: string) => notices.push(message),
@@ -128,7 +152,10 @@ async function runPublication({
         },
       },
     },
-    context: { repo: { owner: 'owner', repo: 'repo' }, issue: { number: 42 } },
+    context: {
+      repo: { owner: 'owner', repo: 'repo' },
+      issue: contextIssue,
+    },
   });
 
   return { comments, failures, infos, notices };
@@ -142,6 +169,8 @@ async function runDiagnostics({
   telemetryReadFails = false,
   telemetryCleanupFails = false,
   outcome = 'failure',
+  geminiModel,
+  geminiEffort,
   onJsonParse,
 }: {
   settings?: string;
@@ -151,6 +180,8 @@ async function runDiagnostics({
   telemetryReadFails?: boolean;
   telemetryCleanupFails?: boolean;
   outcome?: string;
+  geminiModel?: string;
+  geminiEffort?: string;
   onJsonParse?: (text: string) => void;
 }) {
   const telemetryPath = '/tmp/gemini-review-telemetry.log';
@@ -176,6 +207,12 @@ async function runDiagnostics({
       if (telemetryCleanupFails) throw new Error('Telemetry cleanup failed');
     },
   };
+  const env: Record<string, string | undefined> = {
+    GEMINI_OUTCOME: outcome,
+    TELEMETRY_PATH: telemetryPath,
+  };
+  if (geminiModel !== undefined) env.GEMINI_MODEL = geminiModel;
+  if (geminiEffort !== undefined) env.GEMINI_EFFORT = geminiEffort;
 
   await runDiagnosticsModule({
     fs: fsMock,
@@ -190,7 +227,7 @@ async function runDiagnostics({
       if (cliVersionFails) throw new Error('Version unavailable');
       return cliVersion;
     },
-    env: { GEMINI_OUTCOME: outcome, TELEMETRY_PATH: telemetryPath },
+    env,
     core: {
       notice: (message: string) => notices.push(message),
       setOutput: (name: string, value: string) => {
@@ -210,16 +247,86 @@ async function runDiagnostics({
 }
 
 describe('Gemini manual PR review recovery', () => {
-  it('keeps the pull request trigger and least-privilege token permissions', () => {
+  it('keeps the pull request trigger, adds workflow_dispatch inputs, and preserves least-privilege permissions', () => {
     const header = workflow.slice(0, workflow.indexOf('\njobs:'));
 
     expect(header).toContain('on:\n  pull_request:\n    types: [labeled]');
+    expect(header).toContain('  workflow_dispatch:\n    inputs:');
+    expect(header).toContain(
+      '      pr_number:\n        description: Pull request number to review\n        required: true\n        type: string',
+    );
+    expect(header).toContain(
+      '      model:\n        description: Gemini model to use\n        required: true\n        type: choice\n        default: gemini-helium',
+    );
+    expect(header).toContain(
+      '        options:\n          - gemini-helium\n          - gemini-4-hydrogen\n          - gemini-4-neon\n          - gemini-4-carbon',
+    );
+    expect(header).toContain('      effort:');
+    expect(header).toContain(
+      '        required: true\n        type: choice\n        default: default',
+    );
+    expect(header).toContain(
+      '        options:\n          - default\n          - minimal\n          - low\n          - medium\n          - high\n          - xhigh',
+    );
     expect(header).not.toMatch(/^\s*pull_request_target:/m);
     expect(header).toContain('permissions:\n  contents: read\n  pull-requests: write\n');
     expect(header.match(/^ {2}[a-z-]+: (?:read|write|none)$/gm)).toEqual([
       '  contents: read',
       '  pull-requests: write',
     ]);
+  });
+
+  it('scopes the job filter, concurrency group, trusted script staging, and label cleanup across both triggers', () => {
+    const jobHeader = workflow.slice(workflow.indexOf('\njobs:'), workflow.indexOf('    steps:'));
+
+    expect(jobHeader).toContain("github.event_name == 'workflow_dispatch'");
+    expect(jobHeader).toContain(
+      "(github.event_name == 'pull_request' && github.event.label.name == 'gemini-review')",
+    );
+    expect(jobHeader).toContain(
+      "group: gemini-review-${{ github.event_name == 'workflow_dispatch' && (inputs.pr_number || github.run_id) || github.event.pull_request.number }}",
+    );
+    expect(checkoutTrustedStep).toContain(
+      "ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}",
+    );
+    expect(checkoutTrustedStep).toContain('persist-credentials: false');
+    expect(stageStep).toContain('scripts_dir="${RUNNER_TEMP}/gemini-review-scripts"');
+    expect(stageStep).toContain('.github/ci/gemini-review-config.mjs');
+    expect(stageStep).toContain('.github/ci/gemini-review-diagnostics.mjs');
+    expect(stageStep).toContain('.github/ci/gemini-review-publication.mjs');
+    expect(workflow.indexOf(checkoutTrustedStep)).toBeLessThan(workflow.indexOf(stageStep));
+    expect(workflow.indexOf(stageStep)).toBeLessThan(workflow.indexOf(resolveReviewStep));
+    expect(workflow.indexOf(resolveReviewStep)).toBeLessThan(
+      workflow.indexOf(checkoutPullRequestStep),
+    );
+    expect(workflow.indexOf(checkoutPullRequestStep)).toBeLessThan(
+      workflow.indexOf(checkoutPrStep),
+    );
+    expect(workflow.indexOf(checkoutPrStep)).toBeLessThan(workflow.indexOf(fetchBaseStep));
+    expect(workflow.indexOf(fetchBaseStep)).toBeLessThan(workflow.indexOf(preparationStep));
+    expect(resolveReviewStep).toContain('gemini-review-scripts');
+    expect(resolveReviewStep).toContain('gemini-review-config.mjs');
+    expect(resolveReviewStep).not.toContain('EVENT_BASE_SHA');
+    expect(resolveReviewStep).not.toContain('EVENT_HEAD_SHA');
+    expect(checkoutPullRequestStep).toContain("if: github.event_name == 'pull_request'");
+    expect(checkoutPullRequestStep).toContain('persist-credentials: false');
+    expect(checkoutPrStep).toContain("if: github.event_name == 'workflow_dispatch'");
+    expect(checkoutPrStep).toContain('ref: ${{ steps.resolve_review.outputs.head-sha }}');
+    expect(fetchBaseStep).toContain("if: github.event_name == 'workflow_dispatch'");
+    expect(fetchBaseStep).toContain('git cat-file -e "${DIFF_BASE}^{commit}"');
+    expect(fetchBaseStep).toContain('GIT_CONFIG_COUNT=1');
+    expect(fetchBaseStep).toContain('http.${GITHUB_SERVER_URL}/.extraheader');
+    expect(fetchBaseStep).toContain('git fetch --no-tags origin "${DIFF_BASE}"');
+    expect(preparationStep).toContain(
+      'SCRIPT_PATH="${RUNNER_TEMP}/gemini-review-scripts/gemini-review-config.mjs"',
+    );
+    expect(preparationStep).toContain('git diff --stat "${DIFF_BASE}...HEAD"');
+    expect(diagnosticsStep).toContain('gemini-review-scripts');
+    expect(diagnosticsStep).toContain('gemini-review-diagnostics.mjs');
+    expect(publicationStep).toContain('gemini-review-scripts');
+    expect(publicationStep).toContain('gemini-review-publication.mjs');
+    expect(publicationStep).toContain('PR_NUMBER: ${{ steps.resolve_review.outputs.pr-number }}');
+    expect(removeLabelStep).toContain("if: always() && github.event_name == 'pull_request'");
   });
 
   it('exposes the Gemini API secret only to the CLI step', () => {
@@ -236,7 +343,8 @@ describe('Gemini manual PR review recovery', () => {
     expect(preparationStep).toContain(': > .gemini-review/review.md');
     expect(geminiStep).toContain('        timeout-minutes: 15\n');
     expect(geminiStep).toContain('        continue-on-error: true');
-    expect(geminiStep).toContain('gemini_model: gemini-helium');
+    expect(geminiStep).toContain('gemini_model: ${{ steps.resolve_review.outputs.model }}');
+    expect(geminiStep).toContain('settings: ${{ steps.prepare_review.outputs.settings }}');
     expect(geminiStep).toContain(
       'gemini_cli_version: ${{ steps.gemini_cli_version.outputs.version }}',
     );
@@ -244,7 +352,12 @@ describe('Gemini manual PR review recovery', () => {
       'GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log',
     );
 
-    const settings = JSON.parse(literalBlock(geminiStep, 'settings')) as {
+    const settings = buildGeminiSettings({
+      policyPath: '/tmp/gemini-review-config/review-policy.toml',
+      ignorePath: '../../_temp/gemini-review-config/review-ignore',
+      model: DEFAULT_MODEL,
+      effort: DEFAULT_EFFORT,
+    }) as {
       policyPaths: string[];
       context: { fileFiltering: { customIgnoreFilePaths: string[] } };
       tools: { exclude: string[] };
@@ -255,14 +368,15 @@ describe('Gemini manual PR review recovery', () => {
         traces: boolean;
       };
     };
-    expect(settings.policyPaths).toEqual(['${{ steps.prepare_review.outputs.policy-path }}']);
+    expect(settings.policyPaths).toEqual(['/tmp/gemini-review-config/review-policy.toml']);
     expect(settings.context.fileFiltering.customIgnoreFilePaths).toEqual([
-      '${{ steps.prepare_review.outputs.ignore-path }}',
+      '../../_temp/gemini-review-config/review-ignore',
     ]);
     expect(preparationStep).toContain('policy_dir="${RUNNER_TEMP}/gemini-review-config"');
     expect(preparationStep).toContain('realpath --relative-to="${PWD}"');
     expect(preparationStep).toContain('test -s "${policy_dir}/review-policy.toml"');
     expect(preparationStep).toContain('test -s "${policy_dir}/review-ignore"');
+    expect(preparationStep).toContain('buildGeminiSettings');
     expect(settings.tools.exclude).toEqual(['run_shell_command', 'replace']);
     expect(reviewPolicy).toContain('toolName = "write_file"');
     expect(reviewPolicy).toContain(
@@ -289,8 +403,8 @@ describe('Gemini manual PR review recovery', () => {
       traces: false,
     });
     expect(diagnosticsStep).toContain('        continue-on-error: true');
-    expect(diagnosticsStep).toContain('.github/ci/gemini-review-diagnostics.mjs');
-    expect(publicationStep).toContain('.github/ci/gemini-review-publication.mjs');
+    expect(diagnosticsStep).toContain('gemini-review-diagnostics.mjs');
+    expect(publicationStep).toContain('gemini-review-publication.mjs');
     expect(diagnosticsStep).not.toContain('const parseJsonStream');
     expect(publicationStep).not.toContain('const sanitizeMarkdown');
     const prompt = literalBlock(geminiStep, 'prompt');
@@ -322,7 +436,12 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it('allowlists only read, search and draft tools and disables background writers', () => {
-    const settings = JSON.parse(literalBlock(geminiStep, 'settings')) as {
+    const settings = buildGeminiSettings({
+      policyPath: '/tmp/gemini-review-config/review-policy.toml',
+      ignorePath: '../../_temp/gemini-review-config/review-ignore',
+      model: DEFAULT_MODEL,
+      effort: DEFAULT_EFFORT,
+    }) as {
       tools: { core: string[]; exclude: string[] };
     };
 
@@ -762,22 +881,22 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
   });
 
-  it('does not let an inline HTML comment hide a real block fence', async () => {
-    const result = await runPublication({
-      saved: 'texte <!--\n```ts\n-->\n`src/app.ts:42`',
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
-  });
-
-  it('does not publish words from an inline comment before a nested block comment', async () => {
-    const result = await runPublication({
-      saved: 'Initialisation <!-- brouillon secret\n<!-- inner -->\n-->',
-      outcome: 'failure',
-    });
+  it.each([
+    ['inline HTML comment hiding a real block fence', 'texte <!--\n```ts\n-->\n`src/app.ts:42`'],
+    [
+      'words from an inline comment before a nested block comment',
+      'Initialisation <!-- brouillon secret\n<!-- inner -->\n-->',
+    ],
+    [
+      'repeated inline comment openers before a block fence',
+      `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
+    ],
+    [
+      'ambiguous comment and fence nesting without a real finding',
+      '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
+    ],
+  ])('rejects non-substantive interrupted draft: %s', async (_label, saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
@@ -796,17 +915,6 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('<!--');
     expect(result.comments[0]?.body).not.toContain('-->');
     expect(result.comments[0]?.body).not.toContain('brouillon secret');
-  });
-
-  it('handles repeated inline comment openers before a block fence', async () => {
-    const result = await runPublication({
-      saved: `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
   });
 
   it('scans repeated openers after a non-space prefix without quadratic rescans', async () => {
@@ -951,28 +1059,30 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Constat suivant');
   });
 
-  it('preserves leading indented code instead of trimming it into an HTML comment', async () => {
-    const result = await runPublication({
-      saved: '    <!-- literal\n\n### Constat légitime\n',
-      outcome: 'failure',
-    });
+  it.each([
+    [
+      'leading indented code instead of trimming it into an HTML comment',
+      '    <!-- literal\n\n### Constat légitime\n',
+      ['    <!-- literal', '### Constat légitime'],
+    ],
+    [
+      'a closed comment inside a tab-indented code block',
+      '### Constat légitime\n\n\t<!-- literal -->\n\tTexte du snippet',
+      ['\t<!-- literal -->', '\tTexte du snippet'],
+    ],
+    [
+      'an escaped HTML comment opener as literal text',
+      '### Constat légitime\n\\<!-- littéral\nTexte visible',
+      ['\\<!-- littéral', 'Texte visible'],
+    ],
+  ])('preserves %s', async (_label, saved, expectedFragments) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
 
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('    <!-- literal');
-    expect(result.comments[0]?.body).toContain('### Constat légitime');
-  });
-
-  it('preserves a closed comment inside a tab-indented code block', async () => {
-    const result = await runPublication({
-      saved: '### Constat légitime\n\n\t<!-- literal -->\n\tTexte du snippet',
-      outcome: 'failure',
-    });
-
-    expect(result.failures).toEqual([]);
-    expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('\t<!-- literal -->');
-    expect(result.comments[0]?.body).toContain('\tTexte du snippet');
+    for (const fragment of expectedFragments) {
+      expect(result.comments[0]?.body).toContain(fragment);
+    }
   });
 
   it('does not let an earlier inline comment skip an indented code block', async () => {
@@ -999,29 +1109,6 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('Texte du paragraphe');
     expect(result.comments[0]?.body).toContain('Suite visible');
     expect(result.comments[0]?.body).not.toContain('<!-- literal -->');
-  });
-
-  it('preserves an escaped HTML comment opener as literal text', async () => {
-    const result = await runPublication({
-      saved: '### Constat légitime\n\\<!-- littéral\nTexte visible',
-      outcome: 'failure',
-    });
-
-    expect(result.failures).toEqual([]);
-    expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('\\<!-- littéral');
-    expect(result.comments[0]?.body).toContain('Texte visible');
-  });
-
-  it('rejects ambiguous comment and fence nesting without publishing a fragment', async () => {
-    const result = await runPublication({
-      saved: '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
   });
 
   it('treats an unmatched backtick as text and removes a later unclosed comment', async () => {
@@ -2184,5 +2271,434 @@ describe('Gemini execution diagnostics', () => {
       'write-file-succeeded-count': '0',
       'write-file-telemetry-complete': 'false',
     });
+  });
+
+  it('reports allowlisted model overrides and requested model/effort without leaking extra fields', async () => {
+    const settings = JSON.stringify({
+      modelConfigs: {
+        customOverrides: [
+          {
+            match: { model: 'gemini-4-neon', secretField: 'must-not-leak' },
+            modelConfig: {
+              apiKey: 'must-not-leak-2',
+              generateContentConfig: {
+                thinkingConfig: {
+                  thinkingLevel: 'HIGH',
+                  thinkingBudget: 1234,
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const result = await runDiagnostics({
+      settings,
+      geminiModel: 'gemini-4-neon',
+      geminiEffort: 'high',
+    });
+    const diagnostics = payload(result.notices);
+    const serialized = result.notices.join('\n');
+
+    expect(diagnostics).toMatchObject({
+      requestedModel: 'gemini-4-neon',
+      requestedEffort: 'high',
+      projectSettings: {
+        modelOverrides: [{ model: 'gemini-4-neon', thinkingLevel: 'HIGH' }],
+      },
+    });
+    expect(serialized).not.toContain('must-not-leak');
+    expect(serialized).not.toContain('thinkingBudget');
+  });
+});
+
+describe('Gemini review publication target resolution', () => {
+  it('publishes using env.PR_NUMBER when context.issue is absent', async () => {
+    const result = await runPublication({
+      saved: '### Constat manuel',
+      outcome: 'success',
+      prNumber: '123',
+      contextIssue: {},
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]).toMatchObject({
+      owner: 'owner',
+      repo: 'repo',
+      issue_number: 123,
+      body: '## Revue de code Gemini\n\n### Constat manuel',
+    });
+  });
+
+  it.each(['abc', '0', '-5', '12.5', '#42', '   ', ' 123 '])(
+    'fails closed on malformed PR_NUMBER %s',
+    async (bad) => {
+      const result = await runPublication({
+        saved: '### Constat manuel',
+        outcome: 'success',
+        prNumber: bad,
+        contextIssue: { number: 42 },
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual(['Invalid PR_NUMBER for review publication.']);
+    },
+  );
+
+  it('fails closed when neither PR_NUMBER nor context.issue.number is available', async () => {
+    const result = await runPublication({
+      saved: '### Constat manuel',
+      outcome: 'success',
+      contextIssue: {},
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Missing pull request number for review publication.']);
+  });
+});
+
+describe('Gemini review configuration and target validation', () => {
+  const baseSha = '1'.repeat(40);
+  const headSha = 'a'.repeat(40);
+
+  async function runResolve({
+    env,
+    prData,
+    pullsError,
+  }: {
+    env: Record<string, string | undefined>;
+    prData?: {
+      base?: { ref?: string; sha?: string };
+      head?: { sha?: string; repo?: { full_name?: string } | null };
+    };
+    pullsError?: unknown;
+  }) {
+    const outputs: Record<string, string> = {};
+    const failures: string[] = [];
+    const infos: string[] = [];
+    const calls: Array<{ owner: string; repo: string; pull_number: number }> = [];
+
+    await resolveReviewConfig({
+      env,
+      core: {
+        setOutput: (name: string, value: string) => {
+          outputs[name] = value;
+        },
+        setFailed: (message: string) => {
+          failures.push(message);
+        },
+        info: (message: string) => {
+          infos.push(message);
+        },
+      },
+      github: {
+        rest: {
+          pulls: {
+            get: async (params: { owner: string; repo: string; pull_number: number }) => {
+              calls.push(params);
+              if (pullsError !== undefined) throw pullsError;
+              return { data: prData ?? {} };
+            },
+          },
+        },
+      },
+      context: { repo: { owner: 'owner', repo: 'repo' } },
+    });
+
+    return { outputs, failures, infos, calls };
+  }
+
+  it('exposes the expected default and allowlisted models and efforts', () => {
+    expect(DEFAULT_MODEL).toBe('gemini-helium');
+    expect(DEFAULT_EFFORT).toBe('default');
+    expect(ALLOWED_MODELS).toEqual([
+      'gemini-helium',
+      'gemini-4-hydrogen',
+      'gemini-4-neon',
+      'gemini-4-carbon',
+    ]);
+    expect(ALLOWED_EFFORTS).toEqual(['default', 'minimal', 'low', 'medium', 'high', 'xhigh']);
+  });
+
+  it('omits modelConfigs when effort is default', () => {
+    const settings = buildGeminiSettings({
+      policyPath: '/tmp/policy.toml',
+      ignorePath: '../../_temp/review-ignore',
+      model: 'gemini-4-neon',
+      effort: 'default',
+    });
+
+    expect(settings).not.toHaveProperty('modelConfigs');
+  });
+
+  it.each([
+    ['gemini-helium', 'minimal', 'MINIMAL'],
+    ['gemini-helium', 'xhigh', 'XHIGH'],
+    ['gemini-4-hydrogen', 'high', 'HIGH'],
+    ['gemini-4-neon', 'high', 'HIGH'],
+    ['gemini-4-carbon', 'medium', 'MEDIUM'],
+  ])('maps %s + %s to uppercase thinkingLevel override %s', (model, effort, expectedLevel) => {
+    const settings = buildGeminiSettings({
+      policyPath: '/tmp/policy.toml',
+      ignorePath: '../../_temp/review-ignore',
+      model,
+      effort,
+    });
+
+    expect(settings).toMatchObject({
+      modelConfigs: {
+        customOverrides: [
+          {
+            match: { model },
+            modelConfig: {
+              generateContentConfig: {
+                thinkingConfig: { thinkingLevel: expectedLevel },
+              },
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    ['unknown-model', 'default'],
+    ['gemini-4-hydrogen', 'minimal'],
+    ['gemini-4-neon', 'minimal'],
+    ['gemini-4-carbon', 'minimal'],
+    ['gemini-4-carbon', 'xhigh'],
+  ])('rejects invalid model/effort pair %s + %s', (model, effort) => {
+    expect(validateModelAndEffort(model, effort).ok).toBe(false);
+    expect(() =>
+      buildGeminiSettings({
+        policyPath: '/tmp/policy.toml',
+        ignorePath: '../../_temp/review-ignore',
+        model,
+        effort,
+      }),
+    ).toThrow();
+  });
+
+  it('throws when policyPath or ignorePath is empty or whitespace-only', () => {
+    for (const invalidPath of ['', '   ']) {
+      expect(() =>
+        buildGeminiSettings({
+          policyPath: invalidPath,
+          ignorePath: '../../_temp/review-ignore',
+          model: DEFAULT_MODEL,
+          effort: DEFAULT_EFFORT,
+        }),
+      ).toThrow('policyPath must be a non-empty string.');
+      expect(() =>
+        buildGeminiSettings({
+          policyPath: '/tmp/policy.toml',
+          ignorePath: invalidPath,
+          model: DEFAULT_MODEL,
+          effort: DEFAULT_EFFORT,
+        }),
+      ).toThrow('ignorePath must be a non-empty string.');
+    }
+  });
+
+  it('resolves pull_request events with default model, effort, and origin/<baseRef> diff base', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'pull_request',
+        EVENT_PR_NUMBER: '77',
+        EVENT_BASE_REF: 'main',
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.calls).toEqual([]);
+    expect(result.outputs).toEqual({
+      'pr-number': '77',
+      'diff-base': 'origin/main',
+      model: 'gemini-helium',
+      effort: 'default',
+    });
+  });
+
+  it.each(['', '0', 'abc', ' 42 '])(
+    'rejects invalid pull_request EVENT_PR_NUMBER: %s',
+    async (eventPrNumber) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'pull_request',
+          EVENT_PR_NUMBER: eventPrNumber,
+          EVENT_BASE_REF: 'main',
+        },
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual([
+        'Invalid or missing pull request number for pull_request event.',
+      ]);
+    },
+  );
+
+  it.each(['', '   '])(
+    'rejects missing or blank pull_request EVENT_BASE_REF: %s',
+    async (eventBaseRef) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'pull_request',
+          EVENT_PR_NUMBER: '77',
+          EVENT_BASE_REF: eventBaseRef,
+        },
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual(['Missing base branch reference for pull_request event.']);
+    },
+  );
+
+  it('resolves workflow_dispatch events with immutable SHAs and requested model/effort', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'workflow_dispatch',
+        PR_NUMBER_INPUT: '128',
+        MODEL_INPUT: 'gemini-4-neon',
+        EFFORT_INPUT: 'high',
+      },
+      prData: {
+        base: { ref: 'main', sha: baseSha },
+        head: { sha: headSha, repo: { full_name: 'Owner/Repo' } },
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.calls).toEqual([{ owner: 'owner', repo: 'repo', pull_number: 128 }]);
+    expect(result.outputs).toEqual({
+      'pr-number': '128',
+      'diff-base': baseSha,
+      'head-sha': headSha,
+      model: 'gemini-4-neon',
+      effort: 'high',
+    });
+  });
+
+  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   ', ' 128 ', '128 '])(
+    'rejects invalid workflow_dispatch PR number: %s',
+    async (prNumberInput) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: prNumberInput,
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+      });
+
+      expect(result.calls).toEqual([]);
+      expect(result.failures).toEqual(['Invalid PR number: expected a positive integer.']);
+    },
+  );
+
+  it('reports 404 when the requested PR does not exist', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'workflow_dispatch',
+        PR_NUMBER_INPUT: '999',
+        MODEL_INPUT: 'gemini-helium',
+        EFFORT_INPUT: 'default',
+      },
+      pullsError: { status: 404 },
+    });
+
+    expect(result.failures).toEqual(['Pull request #999 was not found.']);
+  });
+
+  it('reports a generic failure on non-404 API errors', async () => {
+    for (const pullsError of [{ status: 500 }, new Error('boom')]) {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '999',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        pullsError,
+      });
+
+      expect(result.outputs).toEqual({});
+      expect(result.failures).toEqual(['Failed to load pull request #999.']);
+    }
+  });
+
+  it('rejects fork PRs and deleted head repositories', async () => {
+    for (const repo of [{ full_name: 'attacker/fork' }, null]) {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '55',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: 'main', sha: baseSha },
+          head: { sha: headSha, repo },
+        },
+      });
+
+      expect(result.failures).toEqual([
+        'Pull request #55 comes from a fork or unavailable head repository and cannot be reviewed via manual workflow dispatch.',
+      ]);
+      expect(result.outputs).toEqual({});
+    }
+  });
+
+  it.each(['', '   '])(
+    'rejects PR responses with missing or blank base.ref: %s',
+    async (baseRef) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '55',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: baseRef, sha: baseSha },
+          head: { sha: headSha, repo: { full_name: 'owner/repo' } },
+        },
+      });
+
+      expect(result.failures).toEqual([
+        'Pull request #55 is missing a valid base branch reference.',
+      ]);
+      expect(result.outputs).toEqual({});
+    },
+  );
+
+  it.each([
+    { baseShaValue: 'not-a-sha', headShaValue: headSha },
+    { baseShaValue: baseSha, headShaValue: 'not-a-sha' },
+  ])(
+    'rejects PR responses with malformed commit SHAs (%j)',
+    async ({ baseShaValue, headShaValue }) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: '55',
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: 'main', sha: baseShaValue },
+          head: { sha: headShaValue, repo: { full_name: 'owner/repo' } },
+        },
+      });
+
+      expect(result.failures).toEqual(['Pull request #55 returned invalid commit SHAs.']);
+      expect(result.outputs).toEqual({});
+    },
+  );
+
+  it('fails closed on unsupported trigger events', async () => {
+    const result = await runResolve({ env: { EVENT_NAME: 'push' } });
+
+    expect(result.failures).toEqual(['Unsupported trigger event: push.']);
   });
 });
