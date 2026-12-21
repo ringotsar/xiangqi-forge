@@ -29,6 +29,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
   const [progressVal, setProgressVal] = useState(65);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const dialogOpenRef = useRef<HTMLButtonElement | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [alertState, setAlertState] = useState<'warning' | 'hidden' | 'toast'>('warning');
@@ -329,17 +330,41 @@ export const OverlayDisclosureSheets: React.FC = () => {
               {TAB_ITEMS.map((item, idx) => (
                 <button
                   key={item.label}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
+                  id={`demo-tab-${idx}`}
                   role="tab"
                   aria-selected={activeTab === idx}
+                  aria-controls="demo-tab-panel"
+                  tabIndex={activeTab === idx ? 0 : -1}
                   data-label={item.label}
                   onClick={() => setActiveTab(idx)}
+                  onKeyDown={(event) => {
+                    let next = -1;
+                    if (event.key === 'ArrowRight') next = (idx + 1) % TAB_ITEMS.length;
+                    else if (event.key === 'ArrowLeft')
+                      next = (idx - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = TAB_ITEMS.length - 1;
+                    if (next >= 0) {
+                      event.preventDefault();
+                      setActiveTab(next);
+                      tabRefs.current[next]?.focus();
+                    }
+                  }}
                 >
                   {item.label}
                 </button>
               ))}
             </div>
-            <div className="demo-tab-panel" role="tabpanel" id="demo-tab-panel">
+            <div
+              className="demo-tab-panel"
+              role="tabpanel"
+              id="demo-tab-panel"
+              aria-labelledby={`demo-tab-${activeTab}`}
+            >
               {TAB_ITEMS[activeTab]?.panel}
             </div>
           </>

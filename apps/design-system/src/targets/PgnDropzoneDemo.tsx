@@ -127,8 +127,12 @@ export const PgnDropzoneDemo: React.FC = () => {
           }
         }}
         onDragLeave={(event) => {
-          const related = event.relatedTarget as Node | null;
-          if (related && event.currentTarget.contains(related)) return;
+          if (
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+          ) {
+            return;
+          }
           if (dropState === 'drag-valid' || dropState === 'drag-invalid') {
             applyState('idle');
           }

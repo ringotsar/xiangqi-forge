@@ -46,7 +46,9 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
     );
     expect(promoteWorkflow).toContain('cancel-in-progress: false');
     expect(promoteWorkflow).not.toContain('group: deploy-design-production');
+    expect(promoteJob).toContain('needs: [promote, verify-production]');
     expect(promoteJob).toContain('!cancelled()');
+    expect(promoteJob).toContain("needs.verify-production.result == 'success'");
     expect(promoteJob).toContain('name: design');
     expect(promoteJob).toContain('url: https://design.xiangqiforge.com');
     expect(promoteJob).toContain('bash .github/ci/resolve-design-release.sh');

@@ -67,9 +67,10 @@ verified_design_production_sha() {
   gh run download "$artifact_run_id" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-design-release" --dir "$receipt_dir" >/dev/null || return 1
   receipt="$receipt_dir/release.json"
   [ -f "$receipt" ] || return 1
-  if ! jq -e '
+  if ! jq -e --arg artifact_run_id "$artifact_run_id" '
     .schema == 1 and .target == "design" and
     (.promote_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+    .promote_run_id == $artifact_run_id and
     (.promote_attempt | type == "string" and test("^[1-9][0-9]*$")) and
     (.design_run_id | type == "string" and test("^[1-9][0-9]*$")) and
     (.design_attempt | type == "string" and test("^[1-9][0-9]*$")) and
@@ -135,7 +136,7 @@ elif [ "$TARGET" = production ]; then
     design_attempt=$ALPHA_ATTEMPT
     design_sha=$RELEASE_SHA
   else
-    alpha_deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=10")
+    alpha_deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=100")
     while IFS=$'\t' read -r dep_id candidate_sha; do
       [ -z "$dep_id" ] && continue
       [[ "$candidate_sha" =~ ^[0-9a-f]{40}$ ]] || continue

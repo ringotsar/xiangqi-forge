@@ -508,6 +508,20 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("should_deploy=true\n", self.output.read_text())
 
+    def test_production_does_not_skip_on_mismatched_receipt_promote_run_id(self):
+        # A receipt downloaded from run 40 whose body claims a different promote_run_id
+        # must be rejected instead of skipping deployment.
+        self.write_design_production_receipt(self.sha_release, run_id="40", attempt="1")
+        receipt_path = self.fixtures / "artifact-40-xiangqi-forge-design-release" / "release.json"
+        receipt = json.loads(receipt_path.read_text())
+        receipt["promote_run_id"] = "99"
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("should_deploy=true\n", self.output.read_text())
+
     def test_check_design_changed_failure_fails_loudly_instead_of_skipping(self):
         # Regression: inside an `if` condition Bash suspends `set -e`, so a failing
         # `design-scope --check-range` used to look like "charter unchanged" and the

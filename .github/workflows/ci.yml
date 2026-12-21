@@ -38,7 +38,6 @@ jobs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
       run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
-      e2e-ui-scope: ${{ steps.classify-ui.outputs.e2e-ui-scope }}
       e2e-ui-specs: ${{ steps.classify-ui.outputs.e2e-ui-specs }}
       run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
@@ -462,7 +461,9 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           overwrite: true
-          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
+          # Match the 90-day `xiangqi-forge-design-release` receipt so a long gap without
+          # design edits cannot expire the last verified Design Alpha build before promotion.
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 1 }}
 
   unit-tests:
     name: Unit & Integration Tests (bun test)

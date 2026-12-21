@@ -201,7 +201,6 @@ après la session de jeu et le contrôleur de mode.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `ui-primitives/` | `Button`, `IconButton`, `ModalShell`, `SegmentedControl` (+ `segmented-control-behavior.ts`), `Tooltip`, `Switch`, `Field`, `Alert`, `Badge` | Bibliothèque de composants UI partagés sans dépendance applicative (`Button`, `Switch`, `SegmentedControl` à pastille coulissante utilisé par l'accueil et la charte). |
 | `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 
 ## 4. Points d'assemblage

@@ -477,6 +477,8 @@ describe('CI workflow design-system wiring', () => {
     expect(buildJob.split('\n').some((line) => /^\s+needs:/.test(line))).toBe(false);
     expect(buildJob).toContain('bun run design:build');
     expect(buildJob).toContain('name: xiangqi-forge-design-dist');
+    expect(buildJob).toContain("retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 1 }}");
+    expect(workflow).not.toContain('e2e-ui-scope:');
     expect(buildJob).toContain('wrangler deploy --config wrangler.design.json --dry-run --env=""');
     expect(buildJob).toContain(
       'wrangler deploy --config wrangler.design.json --dry-run --env alpha',

@@ -34,11 +34,21 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const focusFrameRef = useRef<number | null>(null);
 
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const isMobileDrawer = options.length >= 3 && options.length <= 15;
   const listboxId = `${id}-listbox`;
+
+  const cancelPendingFocus = (): void => {
+    if (focusFrameRef.current !== null) {
+      cancelAnimationFrame(focusFrameRef.current);
+      focusFrameRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelPendingFocus, []);
 
   const blurListIfFocused = (): void => {
     const active = document.activeElement;
@@ -48,13 +58,17 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
   };
 
   const setOpen = (next: boolean, focusList: boolean, restoreFocus: boolean): void => {
+    cancelPendingFocus();
     if (!isControlled) setInternalOpen(next);
     onOpenChange?.(next);
     if (next) {
       const idx = Math.max(0, options.indexOf(value));
       setActiveIndex(idx);
       if (focusList) {
-        requestAnimationFrame(() => listRef.current?.focus());
+        focusFrameRef.current = requestAnimationFrame(() => {
+          focusFrameRef.current = null;
+          listRef.current?.focus();
+        });
       }
     } else if (restoreFocus) {
       triggerRef.current?.focus();
@@ -68,6 +82,7 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
     const handlePointerDown = (event: PointerEvent): void => {
       if (!(event.target instanceof Node)) return;
       if (rootRef.current && !rootRef.current.contains(event.target)) {
+        cancelPendingFocus();
         blurListIfFocused();
         if (!isControlled) setInternalOpen(false);
         onOpenChange?.(false);

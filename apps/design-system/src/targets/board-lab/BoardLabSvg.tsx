@@ -163,7 +163,7 @@ export const BoardLabSvg: React.FC<BoardLabSvgProps> = ({
           {boardTheme.bgGradient.map((stop, index) => (
             <stop
               key={`${stop}-${index}`}
-              offset={`${Math.round((index / (boardTheme.bgGradient.length - 1)) * 100)}%`}
+              offset={`${Math.round((index / Math.max(1, boardTheme.bgGradient.length - 1)) * 100)}%`}
               stopColor={stop}
             />
           ))}

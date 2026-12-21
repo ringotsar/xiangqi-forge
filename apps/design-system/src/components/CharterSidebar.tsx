@@ -119,20 +119,32 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({
   useEffect(() => {
     const groupIds = collectIds(groups);
     const exampleIds = examples.map((example) => example.id);
+    let frameId: number | null = null;
     const updateActive = (): void => {
       const currentId = findActiveElementId(groupIds);
       if (currentId) setActiveId(currentId);
       setActiveExampleId(findActiveExampleId(exampleIds));
     };
+    // Coalesce bursty scroll/resize events into one layout read per animation frame.
+    const scheduleUpdate = (): void => {
+      if (frameId !== null) return;
+      frameId = requestAnimationFrame(() => {
+        frameId = null;
+        updateActive();
+      });
+    };
 
     updateActive();
-    window.addEventListener('scroll', updateActive, { passive: true });
-    window.addEventListener('resize', updateActive, { passive: true });
-    window.addEventListener('hashchange', updateActive);
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('hashchange', scheduleUpdate);
     return () => {
-      window.removeEventListener('scroll', updateActive);
-      window.removeEventListener('resize', updateActive);
-      window.removeEventListener('hashchange', updateActive);
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+      }
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('hashchange', scheduleUpdate);
     };
   }, [groups, examples]);
 

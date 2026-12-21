@@ -297,13 +297,15 @@ jobs:
 
   promote-design:
     name: Promote Design System
-    needs: [promote]
-    # `promote` is skipped for `target == 'design'`, so `!cancelled()` is required
-    # to avoid GitHub Actions implicitly skipping this job as well.
+    needs: [promote, verify-production]
+    # `promote` and `verify-production` are skipped for `target == 'design'`, so
+    # `!cancelled()` is required to avoid GitHub Actions implicitly skipping this job as
+    # well. For `target == 'production'`, wait for `verify-production` so a failed app
+    # verification never leaves `design.xiangqiforge.com` ahead of a rolled-back app.
     if: >-
       github.ref == 'refs/heads/main' &&
       !cancelled() &&
-      (inputs.target == 'design' || (inputs.target == 'production' && needs.promote.result == 'success'))
+      (inputs.target == 'design' || (inputs.target == 'production' && needs.promote.result == 'success' && needs.verify-production.result == 'success'))
     runs-on: ubuntu-26.04
     timeout-minutes: 6
     environment:

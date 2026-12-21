@@ -291,6 +291,168 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
     }
   });
 
+  it('wires keyboard navigation and roving tabIndex on #demo-tabs', () => {
+    act(() => {
+      root.render(<App />);
+    });
+    const tabs = [...host.querySelectorAll<HTMLButtonElement>('#demo-tabs [role="tab"]')];
+    const panel = host.querySelector<HTMLElement>('#demo-tab-panel');
+    expect(tabs).toHaveLength(3);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('demo-tab-0');
+    expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-controls'))).toEqual([
+      'demo-tab-panel',
+      'demo-tab-panel',
+      'demo-tab-panel',
+    ]);
+
+    const press = (tab: HTMLButtonElement | undefined, key: string) => {
+      act(() => {
+        tab?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      });
+    };
+
+    press(tabs[0], 'ArrowRight');
+    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1]?.getAttribute('tabindex')).toBe('0');
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('demo-tab-1');
+
+    press(tabs[1], 'End');
+    expect(tabs[2]?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('demo-tab-2');
+
+    press(tabs[2], 'ArrowRight');
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+
+    press(tabs[0], 'ArrowLeft');
+    expect(tabs[2]?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[2]);
+
+    press(tabs[2], 'Home');
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('CharterDropdown cancels its pending focus frame when closed or unmounted early', () => {
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    let nextId = 10;
+    const callbacks = new Map<number, FrameRequestCallback>();
+    const cancelled: number[] = [];
+
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      const id = nextId++;
+      callbacks.set(id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = (id: number) => {
+      cancelled.push(id);
+      callbacks.delete(id);
+    };
+
+    try {
+      act(() => {
+        root.render(
+          <CharterDropdown
+            id="raf-dropdown"
+            labelId="raf-label"
+            options={['Un', 'Deux', 'Trois']}
+            value="Un"
+            onChange={() => {}}
+          />,
+        );
+      });
+      const trigger = host.querySelector<HTMLButtonElement>('#raf-dropdown .dropdown-trigger');
+      const listbox = host.querySelector<HTMLElement>('#raf-dropdown-listbox');
+      expect(trigger).not.toBeNull();
+
+      // Open then immediately close before the focus rAF runs.
+      act(() => {
+        trigger?.click();
+      });
+      expect(callbacks.size).toBe(1);
+      act(() => {
+        trigger?.click();
+      });
+      expect(cancelled).toEqual([10]);
+      expect(callbacks.size).toBe(0);
+      expect(document.activeElement).not.toBe(listbox);
+
+      // Open again, then unmount before the focus rAF runs.
+      act(() => {
+        trigger?.click();
+      });
+      expect(callbacks.size).toBe(1);
+      act(() => {
+        root.unmount();
+      });
+      expect(cancelled).toEqual([10, 11]);
+      expect(callbacks.size).toBe(0);
+      root = createRoot(host);
+    } finally {
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+  });
+
+  it('CharterSidebar coalesces scroll events into one rAF and cancels on unmount', () => {
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    let nextId = 20;
+    const callbacks = new Map<number, FrameRequestCallback>();
+    const cancelled: number[] = [];
+
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      const id = nextId++;
+      callbacks.set(id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = (id: number) => {
+      cancelled.push(id);
+      callbacks.delete(id);
+    };
+
+    const groups: readonly TocGroup[] = [{ id: 'scroll-a', label: 'Section A' }];
+
+    try {
+      act(() => {
+        root.render(<CharterSidebar groups={groups} />);
+      });
+      expect(callbacks.size).toBe(0);
+
+      // Multiple bursty scroll events schedule a single animation frame.
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(callbacks.size).toBe(1);
+
+      const frameCallback = callbacks.get(20);
+      callbacks.delete(20);
+      act(() => {
+        frameCallback?.(0);
+      });
+
+      // A new scroll after completion schedules a fresh frame, cancelled on unmount.
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(callbacks.size).toBe(1);
+      act(() => {
+        root.unmount();
+      });
+      expect(cancelled).toEqual([21]);
+      root = createRoot(host);
+    } finally {
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+  });
+
   it('ThemeFab removes theme-switching class if unmounted before requestAnimationFrame fires', () => {
     const originalRaf = window.requestAnimationFrame;
     const originalCancel = window.cancelAnimationFrame;
