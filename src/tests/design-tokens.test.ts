@@ -8,6 +8,15 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKEN_MAP, UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 import {
+  blendRgbaOverHex,
+  classifyContrastRating,
+  computeBoardLayerContrast,
+  formatContrastRatioFr,
+  parseRgbaString,
+  resolveArrowCasing,
+  thirdVariantAlpha,
+} from '@xiangqi-forge/design/contrast';
+import {
   BOARD_THEMES,
   CLASSIC_WOOD_BOARD,
   DARK_BOARD_OVERLAY_TOKENS,
@@ -397,5 +406,49 @@ describe('Charte ↔ code mechanical sync (C-09 / #207, plan-tokens-design lot 5
     expect(Object.fromEntries([...declared.entries()].sort())).toEqual(
       Object.fromEntries([...published.entries()].sort()),
     );
+  });
+});
+
+describe('Board overlay composite contrast helpers (@xiangqi-forge/design/contrast)', () => {
+  it('computes thirdVariantAlpha as 80% rounded to two decimals matching E2E contract', () => {
+    expect(thirdVariantAlpha(0.75)).toBe(0.6);
+    expect(thirdVariantAlpha(0.5)).toBe(0.4);
+  });
+
+  it('resolves white casing on dark boards and slate casing on light boards', () => {
+    expect(resolveArrowCasing('#70102b').css).toBe('rgba(255,255,255,0.85)');
+    expect(resolveArrowCasing('#0f172a').css).toBe('rgba(255,255,255,0.85)');
+    expect(resolveArrowCasing('#e9be78').css).toBe('rgba(15,23,42,0.55)');
+  });
+
+  it('blends foreground RGBA over background hex and parses rgba strings', () => {
+    expect(blendRgbaOverHex('#ffffff', 0.5, '#000000')).toBe('#808080');
+    expect(parseRgbaString('rgba(59, 130, 246, 0.45)')).toEqual({ hex: '#3b82f6', alpha: 0.45 });
+    expect(parseRgbaString('#abcdef')).toEqual({ hex: '#abcdef', alpha: 1 });
+    expect(parseRgbaString('invalid')).toBeNull();
+  });
+
+  it('matches the red-lacquer cyan arrow composite contrast case (~2,2 : 1 without casing)', () => {
+    const lacquer = BOARD_THEMES['red-lacquer']!;
+    const noCasing = computeBoardLayerContrast({
+      boardBg: lacquer.boardBg,
+      colorHex: '#06b6d4',
+      alpha: 0.6,
+      isArrow: true,
+      useCasing: false,
+    });
+    expect(formatContrastRatioFr(noCasing.direct)).toBe('2,2 : 1');
+    expect(classifyContrastRating(noCasing.direct)).toBe('warn');
+
+    const withCasing = computeBoardLayerContrast({
+      boardBg: lacquer.boardBg,
+      colorHex: '#06b6d4',
+      alpha: 0.6,
+      isArrow: true,
+      useCasing: true,
+    });
+    expect(withCasing.onCasing).toBeDefined();
+    expect(withCasing.casingOnBoard).toBeDefined();
+    expect(withCasing.effective).toBeGreaterThanOrEqual(noCasing.direct);
   });
 });

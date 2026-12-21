@@ -20,6 +20,7 @@ import { IconsShadowsSection } from './sections/IconsShadowsSection';
 import { LayoutMotionSection } from './sections/LayoutMotionSection';
 import { PaletteSection } from './sections/PaletteSection';
 import { TypographySection } from './sections/TypographySection';
+import { BoardLabSection } from './targets/board-lab/BoardLabSection';
 
 const TOC_GROUPS: readonly TocGroup[] = [
   { id: '1-direction-artistique-positionnement', label: '1. Direction artistique' },
@@ -173,17 +174,7 @@ export default function App(): React.ReactElement {
             <TypographySection />
             <DecorSection />
             <IconsShadowsSection />
-
-            <h3 id="64-echiquier-et-calques">
-              6.4 Échiquier et calques — existant, choix validés et feuille de route
-            </h3>
-            <section id="echiquier" className="example">
-              <h4>Laboratoire échiquier cible (Lot 3)</h4>
-              <p className="small">
-                La migration du laboratoire interactif de l&apos;échiquier cible et de son calcul de
-                contraste est prévue au Lot 3.
-              </p>
-            </section>
+            <BoardLabSection />
 
             <h3 id="65-fiches-usage-composants">6.5 Fiches d&apos;usage des composants</h3>
             <section id="etats" className="example">

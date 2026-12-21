@@ -73,34 +73,43 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean>>>({});
 
   useEffect(() => {
-    if (typeof IntersectionObserver !== 'function') return;
     const ids = collectIds(groups);
-    const elements = ids
-      .map((id) => document.getElementById(id))
-      .filter((element): element is HTMLElement => element !== null);
-    if (elements.length === 0) return;
+    const updateActive = (): void => {
+      const elements = ids
+        .map((id) => document.getElementById(id))
+        .filter((element): element is HTMLElement => element !== null);
+      if (elements.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((entry) => entry.isIntersecting);
-        if (!visible) return;
-        const id = visible.target.id;
-        setActiveId(id);
-        const panels = ancestorPanelIds(groups, id);
-        if (panels.length > 0) {
-          setExpanded((prev) => {
-            if (panels.every((panelId) => prev[panelId])) return prev;
-            const next = { ...prev };
-            for (const panelId of panels) next[panelId] = true;
-            return next;
-          });
+      let currentId = elements[0]?.id ?? '';
+      for (const element of elements) {
+        if (element.getBoundingClientRect().top <= 140) {
+          currentId = element.id;
+        } else {
+          break;
         }
-      },
-      { rootMargin: '-12% 0px -70% 0px', threshold: 0 },
-    );
+      }
+      if (!currentId) return;
+      setActiveId(currentId);
+      const panels = ancestorPanelIds(groups, currentId);
+      if (panels.length > 0) {
+        setExpanded((prev) => {
+          if (panels.every((panelId) => prev[panelId])) return prev;
+          const next = { ...prev };
+          for (const panelId of panels) next[panelId] = true;
+          return next;
+        });
+      }
+    };
 
-    for (const element of elements) observer.observe(element);
-    return () => observer.disconnect();
+    updateActive();
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive, { passive: true });
+    window.addEventListener('hashchange', updateActive);
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+      window.removeEventListener('hashchange', updateActive);
+    };
   }, [groups]);
 
   const togglePanel = (panelId: string): void => {
