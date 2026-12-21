@@ -152,7 +152,10 @@ const TOC_GROUPS: readonly TocGroup[] = [
     id: '8-gouvernance-correspondance-avec-le-code',
     label: '8. Gouvernance',
     panelId: 'toc-sub-8',
-    children: [{ id: 'regle-de-mise-a-jour', label: 'Règle de mise à jour' }],
+    children: [
+      { id: 'regle-de-mise-a-jour', label: 'Règle de mise à jour' },
+      { id: 'gouvernance-divergences', label: 'Matrice de parité App ↔ Charte' },
+    ],
   },
 ];
 

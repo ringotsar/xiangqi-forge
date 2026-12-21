@@ -122,6 +122,11 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => document.getElementById(href.slice(1)) === null);
     expect(broken).toEqual([]);
+
+    const parityLink = host.querySelector<HTMLAnchorElement>(
+      '#toc-sub-8 a[href="#gouvernance-divergences"]',
+    );
+    expect(parityLink?.textContent?.trim()).toBe('Matrice de parité App ↔ Charte');
   });
 
   it('keeps zero native select elements and zero bare hex values outside .hex-value', () => {
