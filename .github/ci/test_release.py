@@ -430,6 +430,18 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.output.read_text(), "should_deploy=false\n")
 
+    def test_production_skips_design_when_release_is_ancestor_of_production(self):
+        # An independent `target=design` promotion may publish a newer commit than an
+        # older Beta promoted afterward; skip instead of downgrading the live charter.
+        self.write_design_production_receipt(self.sha_prod)
+        self.write_json("ancestors.json", {f"{self.sha_release}..{self.sha_prod}": True})
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": True})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "should_deploy=false\n")
+
     def test_production_deploys_same_run_when_charter_changed(self):
         self.write_design_production_receipt(self.sha_prod)
         self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": True})

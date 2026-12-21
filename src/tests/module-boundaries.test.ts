@@ -535,11 +535,15 @@ describe('Module architecture boundaries', () => {
     const violations: string[] = [];
     for (const file of files) {
       for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
+        if (spec.startsWith('.')) {
+          const target = resolveModuleFile(file, spec);
+          if (!target || !target.startsWith(`${folder}${path.sep}`)) {
+            violations.push(`${path.relative(cwd, file)} -> ${spec}`);
+          }
+          continue;
+        }
         const allowed =
-          spec === 'react' ||
-          spec === 'react-dom' ||
-          spec.startsWith('@xiangqi-forge/design') ||
-          spec.startsWith('./');
+          spec === 'react' || spec === 'react-dom' || spec.startsWith('@xiangqi-forge/design');
         if (!allowed) {
           violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }

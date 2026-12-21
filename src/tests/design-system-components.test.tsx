@@ -458,6 +458,66 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
     }
   });
 
+  it('CharterDropdown cancels pending focus and blurs listbox when controlledOpen closes externally', () => {
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    const cancelled: number[] = [];
+    let nextId = 50;
+
+    window.requestAnimationFrame = () => {
+      const id = nextId;
+      nextId += 1;
+      return id;
+    };
+    window.cancelAnimationFrame = (id: number) => {
+      cancelled.push(id);
+    };
+
+    try {
+      const renderDropdown = (controlledOpen: boolean): void => {
+        act(() => {
+          root.render(
+            <div>
+              <span id="ctrl-dd-label">Choix</span>
+              <CharterDropdown
+                id="ctrl-dd"
+                labelId="ctrl-dd-label"
+                options={['Un', 'Deux', 'Trois']}
+                value="Un"
+                controlledOpen={controlledOpen}
+                onChange={() => {}}
+                onOpenChange={() => {}}
+              />
+            </div>,
+          );
+        });
+      };
+
+      // Case 1: pending focus rAF scheduled by keyboard open, then parent forces close.
+      renderDropdown(false);
+      const trigger = host.querySelector<HTMLButtonElement>('.dropdown-trigger')!;
+      act(() => {
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      });
+      renderDropdown(true);
+      renderDropdown(false);
+      expect(cancelled).toContain(50);
+
+      // Case 2: listbox already holds focus, then parent forces controlledOpen=false.
+      renderDropdown(true);
+      const listbox = host.querySelector<HTMLDivElement>('#ctrl-dd-listbox')!;
+      const menu = host.querySelector<HTMLDivElement>('.dropdown-menu')!;
+      listbox.focus();
+      expect(document.activeElement).toBe(listbox);
+      renderDropdown(false);
+      expect(menu.getAttribute('aria-hidden')).toBe('true');
+      expect(listbox.contains(document.activeElement)).toBe(false);
+    } finally {
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+  });
+
   it('ThemeFab removes theme-switching class if unmounted before requestAnimationFrame fires', () => {
     const originalRaf = window.requestAnimationFrame;
     const originalCancel = window.cancelAnimationFrame;

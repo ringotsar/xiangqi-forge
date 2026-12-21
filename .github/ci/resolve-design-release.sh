@@ -125,7 +125,12 @@ elif [ "$TARGET" = production ]; then
     production_sha=$verified_sha
   fi
   if [ -n "$production_sha" ]; then
-    if [ "$production_sha" = "$RELEASE_SHA" ] || ! check_design_changed "$production_sha" "$RELEASE_SHA"; then
+    # An independent `target=design` promotion can advance `design.xiangqiforge.com`
+    # ahead of an older Beta `RELEASE_SHA`; skip when `RELEASE_SHA` is already an
+    # ancestor so promoting that Beta never downgrades the live charter.
+    if [ "$production_sha" = "$RELEASE_SHA" ] ||
+      git merge-base --is-ancestor "$RELEASE_SHA" "$production_sha" 2>/dev/null ||
+      ! check_design_changed "$production_sha" "$RELEASE_SHA"; then
       echo 'should_deploy=false' >> "$GITHUB_OUTPUT"
       exit 0
     fi

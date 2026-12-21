@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 /** Props accepted by {@link CharterDropdown}. */
@@ -41,21 +41,28 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
   const isMobileDrawer = options.length >= 3 && options.length <= 15;
   const listboxId = `${id}-listbox`;
 
-  const cancelPendingFocus = (): void => {
+  const cancelPendingFocus = useCallback((): void => {
     if (focusFrameRef.current !== null) {
       cancelAnimationFrame(focusFrameRef.current);
       focusFrameRef.current = null;
     }
-  };
+  }, []);
 
-  useEffect(() => cancelPendingFocus, []);
-
-  const blurListIfFocused = (): void => {
+  const blurListIfFocused = useCallback((): void => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && listRef.current?.contains(active)) {
       active.blur();
     }
-  };
+  }, []);
+
+  useEffect(() => cancelPendingFocus, [cancelPendingFocus]);
+
+  useEffect(() => {
+    if (!open) {
+      cancelPendingFocus();
+      blurListIfFocused();
+    }
+  }, [open, cancelPendingFocus, blurListIfFocused]);
 
   const setOpen = (next: boolean, focusList: boolean, restoreFocus: boolean): void => {
     cancelPendingFocus();
@@ -90,7 +97,7 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [open, isControlled, onOpenChange]);
+  }, [open, isControlled, onOpenChange, cancelPendingFocus, blurListIfFocused]);
 
   const selectOption = (opt: string): void => {
     onChange(opt);

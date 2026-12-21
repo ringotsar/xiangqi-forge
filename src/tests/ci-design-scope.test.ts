@@ -489,6 +489,9 @@ describe('CI workflow design-system wiring', () => {
     const e2eJob = workflow.slice(e2eStart, deployStart);
     expect(e2eStart).toBeGreaterThan(-1);
     expect(e2eJob).toContain('needs: [checks, build-design]');
+    expect(e2eJob).toContain(
+      "(needs.checks.outputs.run-heavy == 'true' ||\n        (github.event_name == 'push' && github.ref == 'refs/heads/main'))",
+    );
     expect(e2eJob).toContain("needs.checks.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.build-design.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.checks.outputs.run-e2e-design != 'false'");
@@ -508,11 +511,10 @@ describe('CI workflow design-system wiring', () => {
     expect(deployJob).toContain('name: design-alpha');
     expect(deployJob).toContain('url: https://design.alpha.xiangqiforge.com');
     expect(deployJob).toContain('needs: [checks, build-design, unit-tests, e2e-design]');
-    // When the heavy suite was supposed to run, a skipped `e2e-design` blocks deployment
-    // instead of slipping through `!cancelled() && !failure()`.
-    expect(deployJob).toContain(
-      "(needs.e2e-design.result == 'success' || needs.checks.outputs.run-heavy != 'true')",
-    );
+    // `deploy-design-alpha` strictly requires `e2e-design` to succeed, never allowing a
+    // `run-heavy != 'true'` bypass to publish an untested charter.
+    expect(deployJob).toContain("needs.e2e-design.result == 'success'");
+    expect(deployJob).not.toContain("needs.checks.outputs.run-heavy != 'true'");
     expect(deployJob).toContain(
       'wrangler deploy --config wrangler.design.json --env alpha --message "$RELEASE_SHA"',
     );
