@@ -881,22 +881,22 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
   });
 
-  it('does not let an inline HTML comment hide a real block fence', async () => {
-    const result = await runPublication({
-      saved: 'texte <!--\n```ts\n-->\n`src/app.ts:42`',
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
-  });
-
-  it('does not publish words from an inline comment before a nested block comment', async () => {
-    const result = await runPublication({
-      saved: 'Initialisation <!-- brouillon secret\n<!-- inner -->\n-->',
-      outcome: 'failure',
-    });
+  it.each([
+    ['inline HTML comment hiding a real block fence', 'texte <!--\n```ts\n-->\n`src/app.ts:42`'],
+    [
+      'words from an inline comment before a nested block comment',
+      'Initialisation <!-- brouillon secret\n<!-- inner -->\n-->',
+    ],
+    [
+      'repeated inline comment openers before a block fence',
+      `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
+    ],
+    [
+      'ambiguous comment and fence nesting without a real finding',
+      '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
+    ],
+  ])('rejects non-substantive interrupted draft: %s', async (_label, saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
@@ -915,17 +915,6 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('<!--');
     expect(result.comments[0]?.body).not.toContain('-->');
     expect(result.comments[0]?.body).not.toContain('brouillon secret');
-  });
-
-  it('handles repeated inline comment openers before a block fence', async () => {
-    const result = await runPublication({
-      saved: `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
   });
 
   it('scans repeated openers after a non-space prefix without quadratic rescans', async () => {
@@ -1070,28 +1059,30 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Constat suivant');
   });
 
-  it('preserves leading indented code instead of trimming it into an HTML comment', async () => {
-    const result = await runPublication({
-      saved: '    <!-- literal\n\n### Constat légitime\n',
-      outcome: 'failure',
-    });
+  it.each([
+    [
+      'leading indented code instead of trimming it into an HTML comment',
+      '    <!-- literal\n\n### Constat légitime\n',
+      ['    <!-- literal', '### Constat légitime'],
+    ],
+    [
+      'a closed comment inside a tab-indented code block',
+      '### Constat légitime\n\n\t<!-- literal -->\n\tTexte du snippet',
+      ['\t<!-- literal -->', '\tTexte du snippet'],
+    ],
+    [
+      'an escaped HTML comment opener as literal text',
+      '### Constat légitime\n\\<!-- littéral\nTexte visible',
+      ['\\<!-- littéral', 'Texte visible'],
+    ],
+  ])('preserves %s', async (_label, saved, expectedFragments) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
 
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('    <!-- literal');
-    expect(result.comments[0]?.body).toContain('### Constat légitime');
-  });
-
-  it('preserves a closed comment inside a tab-indented code block', async () => {
-    const result = await runPublication({
-      saved: '### Constat légitime\n\n\t<!-- literal -->\n\tTexte du snippet',
-      outcome: 'failure',
-    });
-
-    expect(result.failures).toEqual([]);
-    expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('\t<!-- literal -->');
-    expect(result.comments[0]?.body).toContain('\tTexte du snippet');
+    for (const fragment of expectedFragments) {
+      expect(result.comments[0]?.body).toContain(fragment);
+    }
   });
 
   it('does not let an earlier inline comment skip an indented code block', async () => {
@@ -1118,29 +1109,6 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('Texte du paragraphe');
     expect(result.comments[0]?.body).toContain('Suite visible');
     expect(result.comments[0]?.body).not.toContain('<!-- literal -->');
-  });
-
-  it('preserves an escaped HTML comment opener as literal text', async () => {
-    const result = await runPublication({
-      saved: '### Constat légitime\n\\<!-- littéral\nTexte visible',
-      outcome: 'failure',
-    });
-
-    expect(result.failures).toEqual([]);
-    expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('\\<!-- littéral');
-    expect(result.comments[0]?.body).toContain('Texte visible');
-  });
-
-  it('rejects ambiguous comment and fence nesting without publishing a fragment', async () => {
-    const result = await runPublication({
-      saved: '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
-      outcome: 'failure',
-    });
-
-    expect(result.comments).toEqual([]);
-    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
   });
 
   it('treats an unmatched backtick as text and removes a later unclosed comment', async () => {
