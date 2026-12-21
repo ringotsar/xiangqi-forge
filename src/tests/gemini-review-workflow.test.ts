@@ -2536,7 +2536,7 @@ describe('Gemini review configuration and target validation', () => {
     });
   });
 
-  it.each(['', '0', 'abc', ' 42 '])(
+  it.each(['', '0', 'abc', '   '])(
     'rejects invalid pull_request EVENT_PR_NUMBER: %s',
     async (eventPrNumber) => {
       const result = await runResolve({
@@ -2553,6 +2553,19 @@ describe('Gemini review configuration and target validation', () => {
       ]);
     },
   );
+
+  it('trims surrounding whitespace on pull_request EVENT_PR_NUMBER', async () => {
+    const result = await runResolve({
+      env: {
+        EVENT_NAME: 'pull_request',
+        EVENT_PR_NUMBER: ' 42 ',
+        EVENT_BASE_REF: 'main',
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.outputs['pr-number']).toBe('42');
+  });
 
   it.each(['', '   '])(
     'rejects missing or blank pull_request EVENT_BASE_REF: %s',
@@ -2635,12 +2648,22 @@ describe('Gemini review configuration and target validation', () => {
       timeoutMinutes: 15,
       jobTimeoutMinutes: 20,
     });
+    expect(validateTimeoutMinutes('   ')).toEqual({
+      ok: true,
+      timeoutMinutes: 15,
+      jobTimeoutMinutes: 20,
+    });
+    expect(validateTimeoutMinutes(' 45 ')).toEqual({
+      ok: true,
+      timeoutMinutes: 45,
+      jobTimeoutMinutes: 50,
+    });
     expect(validateTimeoutMinutes('30')).toEqual({
       ok: true,
       timeoutMinutes: 30,
       jobTimeoutMinutes: 35,
     });
-    for (const invalid of ['99', 'abc', ' 45 ', '45 ', '   ']) {
+    for (const invalid of ['99', 'abc']) {
       expect(validateTimeoutMinutes(invalid).ok, JSON.stringify(invalid)).toBe(false);
     }
   });
@@ -2688,7 +2711,7 @@ describe('Gemini review configuration and target validation', () => {
     ]);
   });
 
-  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   ', ' 128 ', '128 '])(
+  it.each(['0', '-1', 'abc', '12.3', '#42', '', '   '])(
     'rejects invalid workflow_dispatch PR number: %s',
     async (prNumberInput) => {
       const result = await runResolve({
@@ -2702,6 +2725,27 @@ describe('Gemini review configuration and target validation', () => {
 
       expect(result.calls).toEqual([]);
       expect(result.failures).toEqual(['Invalid PR number: expected a positive integer.']);
+    },
+  );
+
+  it.each([' 128 ', '128 '])(
+    'trims surrounding whitespace on workflow_dispatch PR number: %s',
+    async (prNumberInput) => {
+      const result = await runResolve({
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          PR_NUMBER_INPUT: prNumberInput,
+          MODEL_INPUT: 'gemini-helium',
+          EFFORT_INPUT: 'default',
+        },
+        prData: {
+          base: { ref: 'main', sha: baseSha },
+          head: { sha: headSha, repo: { full_name: 'Owner/Repo' } },
+        },
+      });
+
+      expect(result.failures).toEqual([]);
+      expect(result.outputs['pr-number']).toBe('128');
     },
   );
 

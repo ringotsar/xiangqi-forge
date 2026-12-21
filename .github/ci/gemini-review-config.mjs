@@ -52,14 +52,15 @@ function isObject(value) {
 }
 
 /**
- * Parses a strictly positive base-10 safe integer string.
+ * Parses a strictly positive base-10 safe integer string (ignoring leading/trailing whitespace).
  * @param {string | undefined} raw
  * @returns {number | null}
  */
 export function parsePositiveInteger(raw) {
   if (typeof raw !== 'string') return null;
-  if (!/^[1-9]\d*$/.test(raw)) return null;
-  const parsed = Number(raw);
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
@@ -171,16 +172,13 @@ export function buildGeminiSettings({ policyPath, ignorePath, model, effort }) {
 
 /**
  * Validates that the requested review step timeout is in the allowlist.
- * `undefined` and `''` resolve to {@link DEFAULT_TIMEOUT_MINUTES}; whitespace-padded values are rejected.
+ * Leading/trailing whitespace is trimmed; blank or omitted values resolve to {@link DEFAULT_TIMEOUT_MINUTES}.
  * `jobTimeoutMinutes` is checked against the workflow YAML expression by `gemini-review-workflow.test.ts`.
  * @param {string | undefined} timeoutInput
  * @returns {{ ok: true, timeoutMinutes: number, jobTimeoutMinutes: number } | { ok: false, error: string }}
  */
 export function validateTimeoutMinutes(timeoutInput) {
-  const raw =
-    timeoutInput === undefined || timeoutInput === ''
-      ? String(DEFAULT_TIMEOUT_MINUTES)
-      : timeoutInput;
+  const raw = (timeoutInput ?? '').trim() || String(DEFAULT_TIMEOUT_MINUTES);
   const timeoutMinutes = Object.hasOwn(ALLOWED_TIMEOUT_MINUTES, raw)
     ? ALLOWED_TIMEOUT_MINUTES[raw]
     : undefined;
