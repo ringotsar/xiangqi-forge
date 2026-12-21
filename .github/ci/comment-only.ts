@@ -1,15 +1,14 @@
 /**
- * Lets CI skip Playwright only when a PR edits ordinary TypeScript comments and leaves the production bundle unchanged.
+ * Lets CI skip Playwright only when a PR edits ordinary TypeScript comments and leaves both production bundles (app and design system) unchanged.
  *
  * @packageDocumentation
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { isDesignSystemPath } from './design-scope';
 import { resolveExecutable } from './resolve-executable';
 
 const documentationTags = new Set([
@@ -178,8 +177,11 @@ export function isCommentOnlyPrDiff(cwd: string, baseSha: string): boolean {
     const path = entries[i + 1];
     const change = /^:100644 100644 ([\da-f]+) ([\da-f]+) M$/.exec(entries[i] ?? '');
     if (!isAppTypeScript(path)) return false;
-    // `productionBundleUnchanged` only compares `dist/`, not `design-dist/`.
-    if (isDesignSystemPath(path)) return false;
+    // No design-scope exclusion here: shared inputs (e.g. `packages/core/src/xiangqi-core/`)
+    // also feed `design-dist/`, so rejecting them at this level would re-run every browser
+    // suite for a pure comment edit. This function only proves the diff is token-level
+    // comment-only; `productionBundlesUnchanged` then proves *both* bundles are identical
+    // before Playwright is skipped.
     if (
       !change?.[1] ||
       !change[2] ||
@@ -191,43 +193,88 @@ export function isCommentOnlyPrDiff(cwd: string, baseSha: string): boolean {
   return true;
 }
 
-function productionBundleUnchanged(cwd: string, baseSha: string): boolean {
+function buildAppBundle(root: string, outDir: string): void {
+  execFileSync(
+    resolveExecutable('bun'),
+    ['run', 'build:vite', '--outDir', outDir, '--emptyOutDir'],
+    {
+      cwd: root,
+      stdio: 'pipe',
+      timeout: 30_000,
+    },
+  );
+}
+
+function buildDesignBundle(root: string, outDir: string): void {
+  // `DESIGN_OUT_DIR` (read by `apps/design-system/vite.config.ts`) also steers where the
+  // brand-assets plugin copies the allowlisted assets, so they land in the compared tree.
+  execFileSync(resolveExecutable('bun'), ['run', 'design:build'], {
+    cwd: root,
+    env: { ...process.env, DESIGN_OUT_DIR: outDir },
+    stdio: 'pipe',
+    timeout: 30_000,
+  });
+}
+
+function directoriesEqual(before: string, after: string): boolean {
+  // Tailwind scans source text including comments, so equal TS tokens are not enough.
+  const { status } = spawnSync(resolveExecutable('git'), [
+    'diff',
+    '--no-index',
+    '--quiet',
+    '--',
+    before,
+    after,
+  ]);
+  return status === 0;
+}
+
+/**
+ * Rebuilds the base and head trees and compares both production bundles (`dist/` and
+ * `design-dist/`).
+ *
+ * @remarks
+ * Both bundles matter: shared inputs such as `packages/core/src/xiangqi-core/` feed the
+ * design system too, so proving only `dist/` identical would not justify skipping the
+ * design Playwright suite. Any build failure throws and the caller runs Playwright.
+ */
+function productionBundlesUnchanged(cwd: string, baseSha: string): boolean {
   const temp = mkdtempSync(join(tmpdir(), 'xiangqi-ci-'));
   const baseline = join(temp, 'base');
   let worktreeAdded = false;
   try {
     git(cwd, 'worktree', 'add', '--detach', baseline, baseSha);
     worktreeAdded = true;
-    symlinkSync(join(cwd, 'node_modules'), join(baseline, 'node_modules'), 'junction');
+    // A real install in the baseline, not a symlink to the head `node_modules`: symlinked
+    // workspace links would resolve `packages/*` in the *head* tree, and Rolldown chunk
+    // hashes diverge between the two roots, so the bundles would never compare equal.
+    execFileSync(resolveExecutable('bun'), ['install', '--frozen-lockfile', '--ignore-scripts'], {
+      cwd: baseline,
+      stdio: 'pipe',
+      timeout: 120_000,
+    });
     const before = join(temp, 'before');
     const after = join(temp, 'after');
-    for (const [root, outDir] of [
-      [baseline, before],
-      [cwd, after],
+    const beforeDesign = join(temp, 'before-design');
+    const afterDesign = join(temp, 'after-design');
+    for (const [root, outDir, designOutDir] of [
+      [baseline, before, beforeDesign],
+      [cwd, after, afterDesign],
     ] as const) {
-      execFileSync(
-        resolveExecutable('bun'),
-        ['run', 'build:vite', '--outDir', outDir, '--emptyOutDir'],
-        {
-          cwd: root,
-          stdio: 'pipe',
-          timeout: 30_000,
-        },
-      );
+      buildAppBundle(root, outDir);
+      buildDesignBundle(root, designOutDir);
     }
-    // Tailwind scans source text including comments, so equal TS tokens are not enough.
-    const { status } = spawnSync(resolveExecutable('git'), [
-      'diff',
-      '--no-index',
-      '--quiet',
-      '--',
-      before,
-      after,
-    ]);
-    return status === 0;
+    return directoriesEqual(before, after) && directoriesEqual(beforeDesign, afterDesign);
   } finally {
     try {
-      if (worktreeAdded) git(cwd, 'worktree', 'remove', '--force', baseline);
+      if (worktreeAdded) {
+        // Drop the installed dependencies first so the forced removal cannot stumble
+        // over the (ignored but present) `node_modules` tree.
+        rmSync(join(baseline, 'node_modules'), { recursive: true, force: true });
+        git(cwd, 'worktree', 'remove', '--force', baseline);
+      }
+    } catch {
+      // The temporary directory removal below still cleans the tree up.
     } finally {
       rmSync(temp, { recursive: true, force: true });
     }
@@ -241,12 +288,12 @@ function main(): void {
   try {
     const cwd = process.cwd();
     if (!isCommentOnlyPrDiff(cwd, PR_BASE_SHA)) return;
-    if (!productionBundleUnchanged(cwd, PR_BASE_SHA)) {
+    if (!productionBundlesUnchanged(cwd, PR_BASE_SHA)) {
       console.log('Playwright will run: the production bundles could not be confirmed identical.');
       return;
     }
     const summary =
-      'Playwright skipped: only ordinary TypeScript comments changed and the production bundle is unchanged.';
+      'Playwright skipped: only ordinary TypeScript comments changed and the production bundles are unchanged.';
     if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
     appendFileSync(GITHUB_OUTPUT, 'skip-browser-tests=true\n');
     console.log(summary);
