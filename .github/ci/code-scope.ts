@@ -271,14 +271,21 @@ export async function runCodeScope(
               reason = 'No verified Alpha deployment was found; the pipeline runs safely.';
             } else {
               const sinceDeployment = changedPaths(cwd, deployedSha);
-              if (changesReachPipeline(sinceDeployment)) {
-                appDecision = changesReachApp(sinceDeployment) ? 'true' : 'false';
+              // Ask whether the *application* still owes a deployment, not whether anything
+              // at all changed since Alpha: a design-only (`apps/design-system/`) commit
+              // reaches the pipeline but never deploys Alpha (`app-changed=false`), so it
+              // would otherwise keep `code-changed=true` — and relaunch checks + unit tests
+              // — on every later documentation-only push until the next app deployment.
+              // A pending design catch-up is handled separately by `design-scope.ts`
+              // (`design-changed`), and the workflow keeps the static checks and unit
+              // tests alive for it.
+              if (changesReachApp(sinceDeployment)) {
                 reason =
-                  'Code-relevant changes remain since the last verified Alpha deployment; the build and deployment run.';
+                  'App-relevant changes remain since the last verified Alpha deployment; the build and deployment run.';
               } else {
                 decision = 'false';
                 appDecision = 'false';
-                reason = `Pipeline skipped: all ${paths.length} changed file(s) are documentation or editor configuration, and no code-relevant change remains since the last verified Alpha deployment.`;
+                reason = `Pipeline skipped: all ${paths.length} changed file(s) are documentation or editor configuration, and no app-relevant change remains since the last verified Alpha deployment.`;
               }
             }
           }

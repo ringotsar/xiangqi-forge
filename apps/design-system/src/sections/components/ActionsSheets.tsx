@@ -24,7 +24,6 @@ export const ActionsSheets: React.FC = () => {
         id="comp-bouton"
         number="6.5.1"
         title="Bouton (principal, secondaire, discret, icône)"
-        parity="aligned"
         stackedDemo
         demo={
           <>
@@ -182,7 +181,6 @@ export const ActionsSheets: React.FC = () => {
         id="comp-carte"
         number="6.5.2"
         title="Carte d'action et sélecteur de thème"
-        parity="target"
         stackedDemo
         demo={
           <>
@@ -264,7 +262,6 @@ export const ActionsSheets: React.FC = () => {
         id="comp-panneau"
         number="6.5.3"
         title="Panneau de contenu"
-        parity="target"
         demo={
           <div className="panel-preview-pair">
             <div className="preview theme-light panel-preview-box">

@@ -13,6 +13,7 @@ import {
 import { Button } from '@xiangqi-forge/ui';
 import { HexSwatch } from '../../components/HexSwatch';
 import { ParityBadge } from '../../components/ParityBadge';
+import { parityStatusForId } from '../../content/parity-registry';
 import { repoFileUrl } from '../../lib/repo-links';
 import { BoardLabControls } from './BoardLabControls';
 import { BoardLabSvg } from './BoardLabSvg';
@@ -115,7 +116,7 @@ export const BoardLabSection: React.FC = () => {
     <>
       <h3 id="64-echiquier-et-calques">
         6.4 Échiquier et calques — existant, choix validés et feuille de route{' '}
-        <ParityBadge status="target" />
+        <ParityBadge status={parityStatusForId('echiquier')} />
       </h3>
       <p>
         L&apos;échiquier cible est présenté ici comme référence de refonte : il consomme{' '}

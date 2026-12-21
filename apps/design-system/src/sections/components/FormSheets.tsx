@@ -54,7 +54,6 @@ export const FormSheets: React.FC = () => {
         id="comp-champ"
         number="6.5.4"
         title="Champ de saisie"
-        parity="partial"
         demo={
           <div className="demo-field-grid">
             <div className="demo-field-item">
@@ -173,7 +172,6 @@ export const FormSheets: React.FC = () => {
         id="comp-liste"
         number="6.5.5"
         title="Liste déroulante"
-        parity="partial"
         demo={
           <>
             <span id="demo-component-choice-label" className="small">
@@ -239,7 +237,6 @@ export const FormSheets: React.FC = () => {
         id="comp-segmente"
         number="6.5.6"
         title="Sélecteur segmenté / groupe de choix exclusif (radio)"
-        parity="aligned"
         demo={
           <>
             <span id="demo-seg-label" className="small">
@@ -324,7 +321,6 @@ export const FormSheets: React.FC = () => {
         id="comp-interrupteur"
         number="6.5.7"
         title="Interrupteur (role=switch)"
-        parity="partial"
         demo={
           <>
             <button
@@ -371,7 +367,6 @@ export const FormSheets: React.FC = () => {
         id="comp-curseur"
         number="6.5.8"
         title='Curseur de réglage (input[type="range"])'
-        parity="target"
         demo={
           <>
             <label htmlFor="demo-slider" style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>

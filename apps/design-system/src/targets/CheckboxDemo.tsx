@@ -69,6 +69,7 @@ export const CheckboxDemo: React.FC = () => {
             <input
               type="checkbox"
               className="demo-checkbox"
+              aria-label="Attaques de mat"
               aria-describedby="demo-checkbox-mat-description"
               checked={cardChecks.mat}
               onChange={(event) =>
@@ -87,6 +88,7 @@ export const CheckboxDemo: React.FC = () => {
             <input
               type="checkbox"
               className="demo-checkbox"
+              aria-label="Finales"
               aria-describedby="demo-checkbox-finale-description"
               checked={cardChecks.finale}
               onChange={(event) =>

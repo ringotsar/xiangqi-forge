@@ -54,6 +54,13 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
     expect(verifyStart).toBeGreaterThan(-1);
     expect(verifyJob).not.toContain('environment:');
     expect(verifyJob).not.toContain('CLOUDFLARE_API_TOKEN');
+    // The verified-promotion receipt is the only source of truth for "which charter is
+    // live in production"; it is recorded only after the live verification above.
+    expect(verifyJob.indexOf('bash .github/ci/verify-release.sh')).toBeGreaterThan(-1);
+    expect(verifyJob.indexOf('xiangqi-forge-design-release')).toBeGreaterThan(
+      verifyJob.indexOf('bash .github/ci/verify-release.sh'),
+    );
+    expect(verifyJob).toContain('Record verified Design production provenance');
     expect(verifyJob).toContain('VERIFY_PROFILE: design');
     expect(verifyJob).toContain('ARTIFACT_NAME: xiangqi-forge-design-dist');
     expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');
