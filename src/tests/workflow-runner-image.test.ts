@@ -5,8 +5,8 @@
  * read from a repository variable: a variable would move a build input out of the repository,
  * where no diff, review or clone can see it.
  *
- * The price of that choice is 21 `runs-on:` entries (20 Ubuntu and 1 pinned macOS runner for
- * `e2e-mobile-safari`), 5 Linux Playwright/apt cache keys and 1 macOS Playwright cache key. The
+ * The price of that choice is 23 `runs-on:` entries (22 Ubuntu and 1 pinned macOS runner for
+ * `e2e-mobile-safari`), 6 Linux Playwright/apt cache keys and 1 macOS Playwright cache key. The
  * risk is forgetting one when an image changes — a half-updated pipeline restores a browser built
  * for another OS release and fails with `libicudata.so.78: cannot open shared object file`, as
  * observed on PR #86.
@@ -165,7 +165,7 @@ describe('Workflow runner image', () => {
         '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
-    expect(runsOn).toHaveLength(21);
+    expect(runsOn).toHaveLength(23);
   });
 
   it('declares one single Ubuntu runner image across non-macOS workflows', () => {
@@ -196,7 +196,7 @@ describe('Workflow runner image', () => {
     ];
     const image = ubuntuImages[0];
     // `e2e-mobile-safari` runs on `macos-26` and uses its own OS+arch Playwright cache key.
-    expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(5);
+    expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(6);
     for (const entry of keys) {
       expect(entry.image, `${entry.file} : clé de cache sur une autre image`).toBe(image);
     }

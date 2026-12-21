@@ -7,14 +7,15 @@
 import { appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDesignOnlyPath, isDesignSystemPath } from './design-scope';
 import { changedPaths, isZeroSha } from './git-paths';
 
 export { changedPaths } from './git-paths';
 
 /** Which slice of the `chromium-ui` Playwright project has to run inside `e2e-ui`. */
-export type E2eUiScope = 'none' | 'charter' | 'app' | 'all';
+export type E2eUiScope = 'none' | 'app';
 
-/** Per-project E2E execution flags for the four CI browser jobs. */
+/** Per-project E2E execution flags for the five CI browser jobs. */
 export interface E2eTargets {
   uiChanged: boolean;
   runUi: boolean;
@@ -23,22 +24,23 @@ export interface E2eTargets {
   runEngine: boolean;
   runMobileChrome: boolean;
   runMobileSafari: boolean;
+  runDesign: boolean;
 }
 
 /** Browser legs triggered by a single changed path. */
 export type E2eLegFlags = Pick<
   E2eTargets,
-  'runUi' | 'runEngine' | 'runMobileChrome' | 'runMobileSafari'
+  'runUi' | 'runEngine' | 'runMobileChrome' | 'runMobileSafari' | 'runDesign'
 >;
 
 /**
- * Paths whose changes reach neither the bundle, the stylesheet nor the standalone design charter,
- * and cannot alter how `ci.yml` runs the four browser jobs.
- * Kept deliberately narrow: anything not listed here runs the UI/mobile suites.
+ * Paths whose changes reach neither the bundle, the stylesheet nor the design system app,
+ * and cannot alter how `ci.yml` runs the browser jobs.
+ * Kept deliberately narrow: anything not listed here runs the matching suites.
  */
 const inertPaths: readonly RegExp[] = [
   /^\.github\/workflows\/(?!ci\.yml$)/, // Non-CI workflows cannot affect ci.yml browser jobs
-  /^\.github\/ci\/(?!(?:ui-scope|git-paths|comment-only)\.ts$)/, // Non-browser CI scripts & tests
+  /^\.github\/ci\/(?!(?:ui-scope|design-scope|git-paths|comment-only)\.ts$)/, // Non-browser CI scripts & tests
   /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
   /^\.github\/dependabot\.yml$/,
   /^scripts\//, // Node scripts run by CI or by hand
@@ -90,29 +92,10 @@ const engineInertAppPaths: readonly RegExp[] = [
   /^public\/(?!engine\/|_headers$)/,
 ];
 
-const charterDocPath = /^docs\/reference\/design-system(?:\.html|-rules\.js)$/;
-const e2eCharterSpecPath = /^e2e\/design-system\.spec\.ts$/;
 const e2eVisualOnlyPath = /^e2e\/mobile-visual\.spec\.ts(?:-snapshots\/|$)/;
 const e2eEngineOnlyPath = /^e2e\/engine-analysis\.spec\.ts$/;
 const e2eMobileOnlyPath = /^e2e\/mobile-layout\.spec\.ts$/;
 const e2eDesktopUiSpecPath = /^e2e\/[^/]+\.spec\.ts$/;
-
-/**
- * Paths that can affect the application's desktop UI specs, but cannot affect the standalone
- * `file://` design reference (`docs/reference/design-system.html`), which only loads
- * `./design-system-rules.js` and `../../public/logo_circle.svg`.
- */
-const appOnlyUiPaths: readonly RegExp[] = [
-  /^src\//,
-  /^packages\/core\/src\/(?:game-mode|i18n)\//,
-  /^public\/(?!logo_circle\.svg$)/,
-  /^e2e\/(?:pages|support)\//,
-  /^index\.html$/,
-  /^vite\.config\.ts$/,
-  /^tailwind\.config\.[cm]?[jt]s$/,
-  /^tsconfig(?:\..+)?\.json$/,
-  /^wrangler\.json$/,
-];
 
 /** Whether a single changed path is unable to alter what the browser lays out. */
 export function isRenderingInertPath(path: string): boolean {
@@ -130,38 +113,100 @@ export function affectsRenderedUi(paths: readonly string[]): boolean {
 /** Classifies a single path into the CI browser legs it can affect. */
 export function e2eTargetsForPath(path: string): E2eLegFlags {
   if (!path) {
-    return { runUi: true, runEngine: true, runMobileChrome: true, runMobileSafari: true };
+    return {
+      runUi: true,
+      runEngine: true,
+      runMobileChrome: true,
+      runMobileSafari: true,
+      runDesign: true,
+    };
   }
   if (typeOnlyPath.test(path)) {
-    return { runUi: false, runEngine: false, runMobileChrome: false, runMobileSafari: false };
+    return {
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: false,
+    };
+  }
+  const runDesign = isDesignSystemPath(path);
+  if (isDesignOnlyPath(path)) {
+    return {
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: true,
+    };
   }
   if (coreEnginePath.test(path)) {
-    return { runUi: false, runEngine: true, runMobileChrome: false, runMobileSafari: false };
-  }
-  if (charterDocPath.test(path) || e2eCharterSpecPath.test(path)) {
-    return { runUi: true, runEngine: false, runMobileChrome: false, runMobileSafari: false };
+    return {
+      runUi: false,
+      runEngine: true,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: false,
+    };
   }
   if (isRenderingInertPath(path) || e2eVisualOnlyPath.test(path)) {
-    return { runUi: false, runEngine: false, runMobileChrome: false, runMobileSafari: false };
+    return {
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign,
+    };
   }
   if (e2eEngineOnlyPath.test(path)) {
-    return { runUi: false, runEngine: true, runMobileChrome: false, runMobileSafari: false };
+    return {
+      runUi: false,
+      runEngine: true,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: false,
+    };
   }
   if (e2eMobileOnlyPath.test(path)) {
-    return { runUi: false, runEngine: false, runMobileChrome: true, runMobileSafari: true };
+    return {
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+      runDesign: false,
+    };
   }
   if (e2eDesktopUiSpecPath.test(path)) {
-    return { runUi: true, runEngine: false, runMobileChrome: false, runMobileSafari: false };
+    return {
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: false,
+    };
   }
   if (engineInertAppPaths.some((pattern) => pattern.test(path))) {
-    return { runUi: true, runEngine: false, runMobileChrome: true, runMobileSafari: true };
+    return {
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+      runDesign,
+    };
   }
-  return { runUi: true, runEngine: true, runMobileChrome: true, runMobileSafari: true };
+  return {
+    runUi: true,
+    runEngine: true,
+    runMobileChrome: true,
+    runMobileSafari: true,
+    runDesign,
+  };
 }
 
 function isDesktopUiSpec(path: string): boolean {
   return (
     e2eDesktopUiSpecPath.test(path) &&
+    !isDesignOnlyPath(path) &&
     !e2eVisualOnlyPath.test(path) &&
     !e2eEngineOnlyPath.test(path) &&
     !e2eMobileOnlyPath.test(path)
@@ -170,8 +215,6 @@ function isDesktopUiSpec(path: string): boolean {
 
 /** Computes the cumulative E2E targets across all changed files of a PR. */
 export function classifyE2eTargets(paths: readonly string[]): E2eTargets {
-  let runAppUi = false;
-  let runCharterUi = false;
   let hasNonSpecUiChange = false;
   const desktopSpecs = new Set<string>();
 
@@ -183,6 +226,7 @@ export function classifyE2eTargets(paths: readonly string[]): E2eTargets {
     runEngine: false,
     runMobileChrome: false,
     runMobileSafari: false,
+    runDesign: false,
   };
   for (const path of paths) {
     const leg = e2eTargetsForPath(path);
@@ -190,35 +234,18 @@ export function classifyE2eTargets(paths: readonly string[]): E2eTargets {
     result.runEngine ||= leg.runEngine;
     result.runMobileChrome ||= leg.runMobileChrome;
     result.runMobileSafari ||= leg.runMobileSafari;
+    result.runDesign ||= leg.runDesign;
 
     if (!leg.runUi) continue;
 
-    if (charterDocPath.test(path)) {
-      runCharterUi = true;
-      hasNonSpecUiChange = true;
-    } else if (e2eCharterSpecPath.test(path)) {
-      runCharterUi = true;
+    if (isDesktopUiSpec(path)) {
       desktopSpecs.add(path);
-    } else if (isDesktopUiSpec(path)) {
-      runAppUi = true;
-      desktopSpecs.add(path);
-    } else if (appOnlyUiPaths.some((pattern) => pattern.test(path))) {
-      runAppUi = true;
-      hasNonSpecUiChange = true;
     } else {
-      // Shared inputs (`public/logo_circle.svg`, `playwright.config.ts`, `package.json`,
-      // `bun.lock`) and any unclassified file fail safe to running both UI slices.
-      runAppUi = true;
-      runCharterUi = true;
       hasNonSpecUiChange = true;
     }
   }
 
-  if (runAppUi && runCharterUi) {
-    result.uiScope = 'all';
-  } else if (runCharterUi) {
-    result.uiScope = 'charter';
-  } else if (runAppUi) {
+  if (result.runUi) {
     result.uiScope = 'app';
   }
 
@@ -250,15 +277,16 @@ export function runUiScope(
           ? PR_BASE_SHA
           : PUSH_BEFORE_SHA;
 
-  // Fail safe: every leg and both desktop UI slices run unless an explicit narrower scope is proven.
+  // Fail safe: every leg runs unless an explicit narrower scope is proven.
   let targets: E2eTargets = {
     uiChanged: true,
     runUi: true,
-    uiScope: 'all',
+    uiScope: 'app',
     uiSpecs: [],
     runEngine: true,
     runMobileChrome: true,
     runMobileSafari: true,
+    runDesign: true,
   };
   let reason = 'The diff could not be classified, so all E2E suites run as usual.';
   try {
@@ -287,6 +315,7 @@ export function runUiScope(
           targets.runEngine && 'engine',
           targets.runMobileChrome && 'mobile-chrome',
           targets.runMobileSafari && 'mobile-safari',
+          targets.runDesign && 'design',
         ].filter(Boolean);
         reason =
           selected.length > 0
@@ -309,6 +338,7 @@ export function runUiScope(
       `run-e2e-engine=${targets.runEngine}`,
       `run-e2e-mobile-chrome=${targets.runMobileChrome}`,
       `run-e2e-mobile-safari=${targets.runMobileSafari}`,
+      `run-e2e-design=${targets.runDesign}`,
       '',
     ].join('\n'),
   );

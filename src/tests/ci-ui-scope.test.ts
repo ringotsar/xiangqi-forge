@@ -95,48 +95,56 @@ describe('per-leg E2E targeting', () => {
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
     expect(e2eTargetsForPath('e2e/design-system.spec.ts')).toEqual({
-      runUi: true,
+      runUi: false,
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
     });
     expect(e2eTargetsForPath('docs/reference/design-system.html')).toEqual({
-      runUi: true,
+      runUi: false,
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
     });
     expect(e2eTargetsForPath('docs/reference/design-system-rules.js')).toEqual({
-      runUi: true,
+      runUi: false,
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
     });
     expect(e2eTargetsForPath('e2e/engine-analysis.spec.ts')).toEqual({
       runUi: false,
       runEngine: true,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
     expect(e2eTargetsForPath('e2e/mobile-layout.spec.ts')).toEqual({
       runUi: false,
       runEngine: false,
       runMobileChrome: true,
       runMobileSafari: true,
+      runDesign: false,
     });
     expect(e2eTargetsForPath('e2e/mobile-visual.spec.ts')).toEqual({
       runUi: false,
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
     expect(e2eTargetsForPath('e2e/mobile-visual.spec.ts-snapshots/board.png')).toEqual({
       runUi: false,
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
   });
 
@@ -157,6 +165,7 @@ describe('per-leg E2E targeting', () => {
         runEngine: false,
         runMobileChrome: true,
         runMobileSafari: true,
+        runDesign: false,
       });
     }
   });
@@ -170,24 +179,18 @@ describe('per-leg E2E targeting', () => {
       runEngine: true,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
   });
 
-  it('fails safe to all four legs for shared code, CI browser harness, helpers and engine assets', () => {
+  it('fails safe to all five legs for shared code, CI browser harness and unknown files', () => {
     for (const path of [
       '.github/workflows/ci.yml',
       '.github/actions/apt-archive-cache/action.yml',
       '.github/ci/ui-scope.ts',
       '.github/ci/git-paths.ts',
       '.github/ci/comment-only.ts',
-      'src/App.tsx',
-      'src/modules/board-ui/XiangqiBoard.tsx',
-      'e2e/pages/XiangqiPage.ts',
-      'e2e/support/engine-traffic.ts',
-      'public/engine/stockfish.wasm',
-      'public/_headers',
       'playwright.config.ts',
-      'unknown-file.bin',
       '',
     ]) {
       expect(e2eTargetsForPath(path), path).toEqual({
@@ -195,6 +198,24 @@ describe('per-leg E2E targeting', () => {
         runEngine: true,
         runMobileChrome: true,
         runMobileSafari: true,
+        runDesign: true,
+      });
+    }
+    for (const path of [
+      'src/App.tsx',
+      'src/modules/board-ui/XiangqiBoard.tsx',
+      'e2e/pages/XiangqiPage.ts',
+      'e2e/support/engine-traffic.ts',
+      'public/engine/stockfish.wasm',
+      'public/_headers',
+      'unknown-file.bin',
+    ]) {
+      expect(e2eTargetsForPath(path), path).toEqual({
+        runUi: true,
+        runEngine: true,
+        runMobileChrome: true,
+        runMobileSafari: true,
+        runDesign: false,
       });
     }
   });
@@ -208,6 +229,7 @@ describe('per-leg E2E targeting', () => {
       runEngine: true,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
   });
 
@@ -220,6 +242,7 @@ describe('per-leg E2E targeting', () => {
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: false,
     });
 
     expect(classifyE2eTargets(['src/tests/board-commands.test.tsx', 'src/App.tsx'])).toEqual({
@@ -230,12 +253,12 @@ describe('per-leg E2E targeting', () => {
       runEngine: true,
       runMobileChrome: true,
       runMobileSafari: true,
+      runDesign: false,
     });
   });
 
   it('skips browser suites for non-browser CI files, lint/format configs, OSV config and offline assets', () => {
     for (const path of [
-      'bunfig.toml',
       '.prettierrc.json',
       '.prettierignore',
       'osv-scanner.toml',
@@ -252,41 +275,65 @@ describe('per-leg E2E targeting', () => {
         runEngine: false,
         runMobileChrome: false,
         runMobileSafari: false,
+        runDesign: false,
       });
     }
-  });
-
-  it('runs only the charter slice for standalone design-system changes and skips app tests', () => {
-    expect(classifyE2eTargets(['docs/reference/design-system.html', 'docs/README.md'])).toEqual({
-      uiChanged: true,
-      runUi: true,
-      uiScope: 'charter',
+    expect(classifyE2eTargets(['bunfig.toml'])).toEqual({
+      uiChanged: false,
+      runUi: false,
+      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
+    });
+  });
+
+  it('runs only chromium-design for design-system changes and skips app tests', () => {
+    expect(classifyE2eTargets(['docs/reference/design-system.html', 'docs/README.md'])).toEqual({
+      uiChanged: true,
+      runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: true,
     });
     expect(classifyE2eTargets(['docs/reference/design-system-rules.js'])).toEqual({
       uiChanged: true,
-      runUi: true,
-      uiScope: 'charter',
+      runUi: false,
+      uiScope: 'none',
       uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
     });
-    expect(classifyE2eTargets(['e2e/design-system.spec.ts'])).toEqual({
+    expect(classifyE2eTargets(['apps/design-system/src/App.tsx'])).toEqual({
       uiChanged: true,
-      runUi: true,
-      uiScope: 'charter',
-      uiSpecs: ['e2e/design-system.spec.ts'],
+      runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
+    });
+    expect(classifyE2eTargets(['e2e/design-system.spec.ts'])).toEqual({
+      uiChanged: true,
+      runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+      runDesign: true,
     });
   });
 
-  it('runs only the app slice for application changes and excludes the charter spec', () => {
+  it('runs only the app slice for application changes and skips chromium-design', () => {
     for (const path of [
       'src/App.tsx',
       'src/index.css',
@@ -295,15 +342,15 @@ describe('per-leg E2E targeting', () => {
       'public/favicon.svg',
       'e2e/pages/XiangqiPage.ts',
       'index.html',
-      'vite.config.ts',
     ]) {
       const classified = classifyE2eTargets([path]);
       expect(classified.uiScope, path).toBe('app');
       expect(classified.uiSpecs, path).toEqual([]);
+      expect(classified.runDesign, path).toBe(false);
     }
   });
 
-  it('runs both slices for shared inputs, CI browser harness or mixed app + charter changes', () => {
+  it('runs both app and design suites for shared inputs or mixed changes', () => {
     for (const paths of [
       ['.github/workflows/ci.yml'],
       ['.github/actions/apt-archive-cache/action.yml'],
@@ -312,11 +359,13 @@ describe('per-leg E2E targeting', () => {
       ['playwright.config.ts'],
       ['package.json'],
       ['bun.lock'],
-      ['unknown-file.bin'],
-      ['src/App.tsx', 'docs/reference/design-system.html'],
+      ['packages/ui/src/Button.tsx'],
+      ['packages/design/src/contrast.ts'],
+      ['src/App.tsx', 'apps/design-system/src/App.tsx'],
     ]) {
       const classified = classifyE2eTargets(paths);
-      expect(classified.uiScope, paths.join(',')).toBe('all');
+      expect(classified.runUi, paths.join(',')).toBe(true);
+      expect(classified.runDesign, paths.join(',')).toBe(true);
       expect(classified.uiSpecs, paths.join(',')).toEqual([]);
     }
   });
@@ -332,16 +381,18 @@ describe('per-leg E2E targeting', () => {
       runEngine: false,
       runMobileChrome: true,
       runMobileSafari: true,
+      runDesign: false,
     });
 
     expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/design-system.spec.ts'])).toEqual({
       uiChanged: true,
       runUi: true,
-      uiScope: 'all',
-      uiSpecs: ['e2e/design-system.spec.ts', 'e2e/home.spec.ts'],
+      uiScope: 'app',
+      uiSpecs: ['e2e/home.spec.ts'],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
+      runDesign: true,
     });
 
     expect(classifyE2eTargets(['e2e/home.spec.ts', 'src/App.tsx']).uiSpecs).toEqual([]);
@@ -459,7 +510,7 @@ describe('PR changed paths', () => {
         'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\n',
       );
 
-      // Case 3: editing only the standalone charter writes e2e-ui-scope=charter.
+      // Case 3: editing only the design charter writes run-e2e-design=true and skips app legs.
       const beforeCharter = git('rev-parse', 'HEAD');
       writeFileSync(join(repo, 'docs/reference/design-system.html'), '<!doctype html>\n');
       commit('Update charter');
@@ -473,7 +524,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(charterOutput, 'utf8')).toContain(
-        'run-e2e-ui=true\ne2e-ui-scope=charter\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\n',
+        'run-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=true\n',
       );
     } finally {
       rmSync(outDir, { recursive: true, force: true });
@@ -501,7 +552,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(pushInertOutput, 'utf8')).toContain(
-        'ui-changed=false\nrun-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\n',
+        'ui-changed=false\nrun-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\nrun-e2e-design=false\n',
       );
 
       // pull_request.synchronize with a trailing docs commit still sees the earlier UI commit.
@@ -520,10 +571,10 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(prSyncOutput, 'utf8')).toContain(
-        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\n',
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=false\n',
       );
 
-      // Zero SHA on push fails safe to running all four legs and both UI slices.
+      // Zero SHA on push fails safe to running all five legs.
       const zeroShaOutput = join(outDir, 'push-zero.txt');
       const zeroShaSummary = join(outDir, 'push-zero-summary.md');
       runUiScope(
@@ -536,7 +587,7 @@ describe('PR changed paths', () => {
         repo,
       );
       expect(readFileSync(zeroShaOutput, 'utf8')).toContain(
-        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=all\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\n',
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\nrun-e2e-design=true\n',
       );
       expect(readFileSync(zeroShaSummary, 'utf8')).toContain(
         'No usable base commit, so all E2E suites run as usual.',

@@ -461,8 +461,9 @@ describe('CI workflow scope wiring', () => {
     expect(buildJob).toContain('actions: read');
     expect(buildJob).toContain('deployments: read');
     expect(buildJob).toContain('bun .github/ci/code-scope.ts');
-    expect(buildJob).toContain("if: steps.classify-code.outputs.code-changed != 'false'");
+    expect(buildJob).toContain("if: steps.classify-code.outputs.app-changed != 'false'");
     expect(buildJob).toContain('code-changed: ${{ steps.classify-code.outputs.code-changed }}');
+    expect(buildJob).toContain('app-changed: ${{ steps.classify-code.outputs.app-changed }}');
   });
 
   it('does not deploy when the production build was skipped or code-changed is false', () => {
@@ -480,7 +481,7 @@ describe('CI workflow scope wiring', () => {
       ['  e2e-ui:\n', '\n  e2e-engine:\n'],
       ['  e2e-engine:\n', '\n  e2e-mobile-chrome:\n'],
       ['  e2e-mobile-chrome:\n', '\n  e2e-mobile-safari:\n'],
-      ['  e2e-mobile-safari:\n', '\n  deploy-alpha:\n'],
+      ['  e2e-mobile-safari:\n', '\n  e2e-design:\n'],
     ];
 
     for (const [startMarker, endMarker] of jobBoundaries) {

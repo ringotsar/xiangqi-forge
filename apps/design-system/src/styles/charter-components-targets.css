@@ -41,6 +41,54 @@ html.dark .demo-progress-fill {
   width: 100%;
 }
 
+.demo-progress-chip,
+.demo-banner-chip,
+.demo-drop-chip,
+.demo-nav-toggle,
+.demo-eval-chip {
+  min-height: 44px;
+  border-width: 2px;
+}
+
+.demo-progress-chip::before,
+.demo-banner-chip::before,
+.demo-drop-chip::before,
+.demo-nav-toggle::before,
+.demo-eval-chip::before {
+  content: '✓';
+  display: inline-block;
+  width: 1.4em;
+  visibility: hidden;
+}
+
+.demo-progress-chip[aria-pressed='true'],
+.demo-banner-chip[aria-pressed='true'],
+.demo-drop-chip[aria-pressed='true'],
+.demo-nav-toggle[aria-pressed='true'],
+.demo-eval-chip[aria-pressed='true'] {
+  border-color: #b91c1c;
+  background: #fffdf9;
+  color: #0f172a;
+}
+
+.demo-progress-chip[aria-pressed='true']::before,
+.demo-banner-chip[aria-pressed='true']::before,
+.demo-drop-chip[aria-pressed='true']::before,
+.demo-nav-toggle[aria-pressed='true']::before,
+.demo-eval-chip[aria-pressed='true']::before {
+  visibility: visible;
+}
+
+html.dark .demo-progress-chip[aria-pressed='true'],
+html.dark .demo-banner-chip[aria-pressed='true'],
+html.dark .demo-drop-chip[aria-pressed='true'],
+html.dark .demo-nav-toggle[aria-pressed='true'],
+html.dark .demo-eval-chip[aria-pressed='true'] {
+  background: #0f172a;
+  border-color: #f87171;
+  color: #f8fafc;
+}
+
 .demo-progress-stage {
   display: grid;
   width: min(100%, 560px);

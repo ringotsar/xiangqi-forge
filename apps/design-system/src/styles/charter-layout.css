@@ -339,6 +339,7 @@ html.dark .theme-dark {
 
 .reference a {
   color: #991b1b;
+  text-decoration: underline;
 }
 
 .reference h2 {

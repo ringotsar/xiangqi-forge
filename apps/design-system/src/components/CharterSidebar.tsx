@@ -90,15 +90,6 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
       }
       if (!currentId) return;
       setActiveId(currentId);
-      const panels = ancestorPanelIds(groups, currentId);
-      if (panels.length > 0) {
-        setExpanded((prev) => {
-          if (panels.every((panelId) => prev[panelId])) return prev;
-          const next = { ...prev };
-          for (const panelId of panels) next[panelId] = true;
-          return next;
-        });
-      }
     };
 
     updateActive();
@@ -112,13 +103,20 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
     };
   }, [groups]);
 
+  const autoExpanded = new Set(ancestorPanelIds(groups, activeId));
+
   const togglePanel = (panelId: string): void => {
-    setExpanded((prev) => ({ ...prev, [panelId]: !prev[panelId] }));
+    setExpanded((prev) => {
+      const current = prev[panelId] ?? autoExpanded.has(panelId);
+      return { ...prev, [panelId]: !current };
+    });
   };
 
   const renderItem = (item: TocGroup | TocItem): React.ReactElement => {
     const hasChildren = Boolean(item.panelId && item.children && item.children.length > 0);
-    const isOpen = item.panelId ? Boolean(expanded[item.panelId]) : false;
+    const isOpen = item.panelId
+      ? (expanded[item.panelId] ?? autoExpanded.has(item.panelId))
+      : false;
     const hasActiveChild = item.children?.some((child) => containsId(child, activeId)) ?? false;
 
     if (!hasChildren || !item.panelId || !item.children) {

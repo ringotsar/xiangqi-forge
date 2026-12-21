@@ -1,15 +1,13 @@
 /**
- * Verifies the local interactive design reference independently of the application.
+ * Verifies the compiled interactive design system app (`apps/design-system/`).
  *
  * @packageDocumentation
  */
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
+const charterUrl = '/';
 
 /**
  * Waits until the colours and shadows declared on `locator` stop changing.
@@ -571,18 +569,18 @@ test('places examples beside their rules and shows the previous comparisons', as
 
   // Dropdown menus overlay content below instead of pushing layout down
   const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
-  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
-  await expect(page.locator('#board-lab-board-theme .dropdown-menu')).toHaveCSS(
+  await page.locator('#board-lab-board-theme button[role="combobox"]').click();
+  await expect(page.locator('#board-lab-board-theme .dropdown-popover')).toHaveCSS(
     'position',
     'absolute',
   );
   const sourceYWhileOpen = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
   expect(sourceYWhileOpen).toBeCloseTo(sourceYBefore, 1);
-  await page.locator('#board-lab-board-theme .dropdown-option[data-value="red-lacquer"]').click();
+  await page.locator('#board-lab-board-theme [role="option"][data-value="red-lacquer"]').click();
 
   const selectBoardTheme = async (value: string) => {
-    await page.locator('#board-lab-board-theme .dropdown-trigger').click();
-    await page.locator(`#board-lab-board-theme .dropdown-option[data-value="${value}"]`).click();
+    await page.locator('#board-lab-board-theme button[role="combobox"]').click();
+    await page.locator(`#board-lab-board-theme [role="option"][data-value="${value}"]`).click();
   };
 
   const multiPvRatio = page.locator('[data-board-ratio="multiPv"]');
@@ -596,7 +594,9 @@ test('places examples beside their rules and shows the previous comparisons', as
     'true',
   );
   await page.locator('#board-lab-reset-all').click();
-  await expect(page.locator('#board-lab-board-theme-value')).toHaveText('Bois Classique');
+  await expect(page.locator('#board-lab-board-theme button[role="combobox"]')).toContainText(
+    'Bois Classique',
+  );
   await expect(page.locator('#board-lab-bg-info')).toContainText('#E9BE78');
   await expect(page.locator('[data-board-scenario="all"]')).toHaveAttribute('aria-pressed', 'true');
 
@@ -791,8 +791,9 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('#demo-switch').click();
   await expect(page.locator('#demo-switch')).toHaveAttribute('aria-checked', 'false');
   const segmented = page.locator('#demo-segmented');
-  const segThumb = segmented.locator('.demo-segmented-thumb');
-  await expect(segmented).toHaveAttribute('data-animated', 'true');
+  const segmentedGroup = segmented.locator('[role="radiogroup"]');
+  const segThumb = segmented.locator('.ui-segmented-thumb');
+  await expect(segmentedGroup).toHaveAttribute('data-animated', 'true');
   await expect(segThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
   await expect(segThumb).toHaveCSS(
     'transition-timing-function',
@@ -822,9 +823,10 @@ test('places examples beside their rules and shows the previous comparisons', as
   );
 
   const segmentedPill = page.locator('#demo-segmented-pill');
-  const pillThumb = segmentedPill.locator('.demo-segmented-thumb');
-  await expect(segmentedPill).toHaveAttribute('data-animated', 'true');
-  await expect(segmentedPill).toHaveCSS('border-radius', '9999px');
+  const pillGroup = segmentedPill.locator('[role="radiogroup"]');
+  const pillThumb = segmentedPill.locator('.ui-segmented-thumb');
+  await expect(pillGroup).toHaveAttribute('data-animated', 'true');
+  await expect(pillGroup).toHaveCSS('border-radius', '9999px');
   await expect(pillThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
   const pillButtons = segmentedPill.locator('button[role="radio"]');
   await expect(pillButtons).toHaveCount(3);
@@ -870,13 +872,13 @@ test('places examples beside their rules and shows the previous comparisons', as
   });
   await page.keyboard.press('Home');
   const systemPillBtn = segmentedPill.getByRole('radio', { name: 'Système' });
-  const systemPillTip = segmentedPill.locator('.demo-segmented-tip').first();
+  const systemPillTip = segmentedPill.getByRole('tooltip', { name: 'Système' });
   await expect(systemPillBtn).toHaveAttribute('aria-checked', 'true');
   await expect(systemPillTip).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(systemPillTip).toBeHidden();
   await page.keyboard.press('ArrowRight');
-  await expect(segmentedPill.locator('.demo-segmented-tip').nth(1)).toBeVisible();
+  await expect(segmentedPill.getByRole('tooltip', { name: 'Clair' })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(systemPillTip).toBeVisible();
 
@@ -1780,11 +1782,11 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(sheetTrigger).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('#demo-segmented .demo-segmented-thumb')).toHaveCSS(
+  await expect(page.locator('#demo-segmented .ui-segmented-thumb')).toHaveCSS(
     'transition-duration',
     '0s',
   );
-  await expect(page.locator('#demo-segmented-pill .demo-segmented-thumb')).toHaveCSS(
+  await expect(page.locator('#demo-segmented-pill .ui-segmented-thumb')).toHaveCSS(
     'transition-duration',
     '0s',
   );
@@ -1863,73 +1865,30 @@ test('exposes accessible reference and example controls', async ({ page }) => {
         token: '#1e293b',
       })),
     );
-  await page.locator('#demo-component-choice .dropdown-trigger').click();
-  await expect(choiceMenu).toHaveCSS('opacity', '1');
-  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
-  await page.locator('#board-lab-board-theme-menu .dropdown-option').nth(1).click();
-  for (const labMenuId of [
-    '#board-lab-board-theme-menu',
-    '#board-lab-piece-theme-menu',
-    '#board-lab-hl-source-menu',
+  for (const labSelectId of [
+    '#board-lab-board-theme',
+    '#board-lab-piece-theme',
+    '#board-lab-hl-source',
   ]) {
-    for (const option of await page.locator(`${labMenuId} .dropdown-option`).all()) {
-      await expect(option).toHaveAttribute('tabindex', '-1');
+    const trigger = page.locator(`${labSelectId} button[role="combobox"]`);
+    await trigger.click();
+    const listbox = page.locator(`${labSelectId} [role="listbox"]`);
+    await expect(listbox).toBeVisible();
+    for (const option of await listbox.locator('[role="option"]').all()) {
+      await expect(option).not.toHaveAttribute('tabindex', /^(?!-1)/);
+    }
+    if (labSelectId === '#board-lab-board-theme') {
+      await listbox.locator('[role="option"]').nth(1).click();
+    } else {
+      await page.keyboard.press('Escape');
     }
   }
+  await page.locator('#demo-component-choice .dropdown-trigger').click();
+  await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: darkViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(
     darkViolations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
   ).toEqual([]);
-});
-
-test.describe('reference without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('retains the typography and validated rules as readable text', async ({ page }) => {
-    await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-    await expect(
-      page.locator('#reference').getByRole('heading', { name: '4. Typographie' }),
-    ).toBeVisible();
-    await expect(page.locator('#reference')).toContainText('Où apparaît JetBrains Mono');
-    await expect(page.locator('#reference')).toContainText('rotation du chevron en 200 ms');
-    await expect(page.locator('#command-states-table')).toContainText('Occupé');
-    await expect(page.locator('#command-states-table')).toContainText('Succès transitoire');
-    await expect(page.locator('#command-states-table')).toContainText('Lecture seule');
-    await expect(page.locator('#command-states-table')).toContainText('Hors-ligne / dégradé');
-    await expect(page.locator('#command-states-table')).toContainText('Indéterminé');
-    await expect(page.locator('#comp-progression')).toContainText('Durée inconnue');
-    await expect(page.locator('#comp-progression')).toContainText('ScreenFallback.tsx');
-    await expect(page.locator('#comp-progression')).toContainText('Écart actuel dans le code');
-    await expect(page.locator('#comp-tableau')).toContainText('Tableau et liste de lignes');
-    await expect(page.locator('#comp-tableau')).toContainText('Écart actuel dans le code');
-    await expect(page.locator('#comp-barre-outils')).toContainText("Barre d'outils d'icônes");
-    await expect(page.locator('#comp-barre-outils')).toContainText('Écart actuel dans le code');
-    await expect(page.locator('#comp-bandeau')).toContainText("Bandeau d'état persistant");
-    await expect(page.locator('#comp-bandeau')).toContainText('Écarts actuels dans le code');
-    await expect(page.locator('#comp-alerte')).toContainText('cible non implémentée');
-    await expect(page.locator('#comp-depot')).toContainText('Zone de dépôt de fichier');
-    await expect(page.locator('#comp-depot')).toContainText('Existant');
-    await expect(page.locator('#comp-depot')).toContainText('Proposition');
-    await expect(page.locator('#comp-depot')).toContainText('Écart actuel dans le code');
-    await expect(page.locator('#comp-navigation')).toContainText('Élément de navigation');
-    await expect(page.locator('#comp-navigation')).toContainText('aria-current');
-    await expect(page.locator('#comp-navigation')).toContainText('Écart actuel dans le code');
-    await expect(page.locator('#comp-feuille-mobile')).toContainText('Feuille mobile à onglets');
-    await expect(page.locator('#comp-feuille-mobile')).toContainText('MobileBoardSheet');
-    await expect(page.locator('#comp-feuille-mobile')).toContainText('78dvh');
-    await expect(page.locator('#comp-feuille-mobile')).toContainText('Proposition');
-    await expect(page.locator('#comp-carte')).toContainText('ThemeSelector.tsx');
-    await expect(page.locator('#comp-evaluation')).toContainText("Visualisations d'évaluation");
-    await expect(page.locator('#comp-evaluation')).toContainText('EvaluationBar.tsx');
-    await expect(page.locator('#comp-evaluation')).toContainText('CompactEvalStrip.tsx');
-    await expect(page.locator('#comp-evaluation')).toContainText('EvaluationGraph.tsx');
-    await expect(page.locator('#comp-champ')).toContainText('Recherche');
-    await expect(page.locator('#comp-champ')).toContainText('Zone de texte');
-    await expect(page.locator('#comp-champ')).toContainText('Lecture seule');
-    const card = page.locator('#comp-checkbox .demo-checkbox-card').first();
-    await card.getByText('Attaques de mat').click();
-    await expect(card.locator('input')).toBeChecked();
-  });
 });

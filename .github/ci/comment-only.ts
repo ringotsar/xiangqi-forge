@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { isDesignSystemPath } from './design-scope';
 import { resolveExecutable } from './resolve-executable';
 
 const documentationTags = new Set([
@@ -177,6 +178,8 @@ export function isCommentOnlyPrDiff(cwd: string, baseSha: string): boolean {
     const path = entries[i + 1];
     const change = /^:100644 100644 ([\da-f]+) ([\da-f]+) M$/.exec(entries[i] ?? '');
     if (!isAppTypeScript(path)) return false;
+    // `productionBundleUnchanged` only compares `dist/`, not `design-dist/`.
+    if (isDesignSystemPath(path)) return false;
     if (
       !change?.[1] ||
       !change[2] ||
