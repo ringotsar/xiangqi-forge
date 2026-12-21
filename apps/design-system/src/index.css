@@ -3,3 +3,5 @@
 @import './styles/charter-layout.css';
 @import './styles/charter-demos.css';
 @import './styles/charter-board-lab.css';
+@import './styles/charter-components-core.css';
+@import './styles/charter-components-targets.css';

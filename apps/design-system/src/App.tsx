@@ -14,6 +14,12 @@ import React from 'react';
 import { CharterSidebar, type TocGroup, type TocItem } from './components/CharterSidebar';
 import { ThemeFab } from './components/ThemeFab';
 import { BrandSection } from './sections/BrandSection';
+import { CommandStatesSection } from './sections/CommandStatesSection';
+import { ActionsSheets } from './sections/components/ActionsSheets';
+import { AppTargetSheets } from './sections/components/AppTargetSheets';
+import { FeedbackListSheets } from './sections/components/FeedbackListSheets';
+import { FormSheets } from './sections/components/FormSheets';
+import { OverlayDisclosureSheets } from './sections/components/OverlayDisclosureSheets';
 import { DecorSection } from './sections/DecorSection';
 import { GovernanceSection } from './sections/GovernanceSection';
 import { IconsShadowsSection } from './sections/IconsShadowsSection';
@@ -95,7 +101,33 @@ const TOC_GROUPS: readonly TocGroup[] = [
         id: '65-fiches-usage-composants',
         label: '6.5 Fiches composants',
         panelId: 'toc-sub-6-5',
-        children: [{ id: 'etats', label: 'États de commande (Lot 4)' }],
+        children: [
+          { id: 'comp-bouton', label: '6.5.1 Bouton' },
+          { id: 'comp-carte', label: "6.5.2 Carte d'action" },
+          { id: 'comp-panneau', label: '6.5.3 Panneau de contenu' },
+          { id: 'comp-champ', label: '6.5.4 Champ de saisie' },
+          { id: 'comp-liste', label: '6.5.5 Liste déroulante' },
+          { id: 'comp-segmente', label: '6.5.6 Sélecteur segmenté' },
+          { id: 'comp-interrupteur', label: '6.5.7 Interrupteur' },
+          { id: 'comp-curseur', label: '6.5.8 Curseur de réglage' },
+          { id: 'comp-accordeon', label: '6.5.9 Accordéon' },
+          { id: 'comp-progression', label: '6.5.10 Barre de progression' },
+          { id: 'comp-dialogue', label: '6.5.11 Dialogue et feuille' },
+          { id: 'comp-checkbox', label: '6.5.12 Case à cocher' },
+          { id: 'comp-onglets', label: '6.5.13 Onglets' },
+          { id: 'comp-alerte', label: '6.5.14 Alerte et toast' },
+          { id: 'comp-badge', label: '6.5.15 Badge et puce' },
+          { id: 'comp-infobulle', label: '6.5.16 Infobulle' },
+          { id: 'comp-vide', label: '6.5.17 État vide' },
+          { id: 'comp-pagination', label: '6.5.18 Pagination' },
+          { id: 'comp-tableau', label: '6.5.19 Tableau et liste' },
+          { id: 'comp-barre-outils', label: "6.5.20 Barre d'outils" },
+          { id: 'comp-bandeau', label: '6.5.21 Bandeau moteur' },
+          { id: 'comp-depot', label: '6.5.22 Zone de dépôt PGN' },
+          { id: 'comp-navigation', label: '6.5.23 Navigation' },
+          { id: 'comp-feuille-mobile', label: '6.5.24 Feuille mobile' },
+          { id: 'comp-evaluation', label: '6.5.25 Évaluation' },
+        ],
       },
     ],
   },
@@ -175,15 +207,14 @@ export default function App(): React.ReactElement {
             <DecorSection />
             <IconsShadowsSection />
             <BoardLabSection />
-
-            <h3 id="65-fiches-usage-composants">6.5 Fiches d&apos;usage des composants</h3>
-            <section id="etats" className="example">
-              <h4>États de commande et 25 fiches composants (Lot 4)</h4>
-              <p className="small">
-                Les 25 fiches composants et le laboratoire d&apos;états seront migrés au Lot 4 sans
-                écraser les rendus cibles.
-              </p>
-            </section>
+            <CommandStatesSection />
+            <div className="comp-sheets">
+              <ActionsSheets />
+              <FormSheets />
+              <OverlayDisclosureSheets />
+              <FeedbackListSheets />
+              <AppTargetSheets />
+            </div>
 
             <LayoutMotionSection />
             <GovernanceSection />
