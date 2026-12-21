@@ -1,0 +1,100 @@
+/**
+ * Verifies the compiled design system foundation (`apps/design-system/`):
+ * repository links, parity registry disk references, and brand-only asset output
+ * with zero engine WASM/GPL files copied into `design-dist/`.
+ *
+ * @packageDocumentation
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'bun:test';
+import { ALLOWED_BRAND_ASSETS } from '../../apps/design-system/vite.config';
+import { PARITY_REGISTRY } from '../../apps/design-system/src/content/parity-registry';
+import { REPO_LINK_TARGETS, repoFileUrl } from '../../apps/design-system/src/lib/repo-links';
+
+function collectFiles(root: string): string[] {
+  if (!existsSync(root)) return [];
+  const files: string[] = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const full = join(root, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectFiles(full));
+    } else if (entry.isFile()) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+describe('design system foundation metadata', () => {
+  it('builds canonical GitHub URLs with optional fragments', () => {
+    expect(repoFileUrl('packages/ui/src/index.ts')).toBe(
+      'https://github.com/ringotsar/xiangqi-forge/blob/main/packages/ui/src/index.ts',
+    );
+    expect(repoFileUrl('/packages/design', 'tree', '#readme')).toBe(
+      'https://github.com/ringotsar/xiangqi-forge/tree/main/packages/design#readme',
+    );
+  });
+
+  it('references only existing repository files in REPO_LINK_TARGETS and PARITY_REGISTRY', () => {
+    const cwd = process.cwd();
+    const missing: string[] = [];
+
+    for (const relPath of REPO_LINK_TARGETS) {
+      if (!existsSync(resolve(cwd, relPath))) {
+        missing.push(`REPO_LINK_TARGETS: ${relPath}`);
+      }
+    }
+
+    const ids = new Set<string>();
+    for (const entry of PARITY_REGISTRY) {
+      expect(ids.has(entry.id), `Duplicate parity entry id: ${entry.id}`).toBe(false);
+      ids.add(entry.id);
+      for (const relPath of entry.appFiles) {
+        if (!existsSync(resolve(cwd, relPath))) {
+          missing.push(`${entry.id}: ${relPath}`);
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+    expect(PARITY_REGISTRY).toHaveLength(26);
+  });
+});
+
+describe('design system Vite build output', () => {
+  it('produces design-dist/ with brand assets only and excludes engine WASM files', () => {
+    // Build into an isolated temporary folder so parallel docs-site.test.ts runs cannot race on design-dist/.
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-design-build-'));
+    try {
+      execFileSync(process.execPath, ['run', 'design:build'], {
+        cwd: process.cwd(),
+        env: { ...process.env, DESIGN_OUT_DIR: outDir },
+        stdio: 'pipe',
+      });
+
+      const htmlPath = join(outDir, 'index.html');
+      expect(existsSync(htmlPath)).toBe(true);
+
+      const html = readFileSync(htmlPath, 'utf8');
+      expect(html).toContain('id="root"');
+      expect(html).toMatch(/(?:src|href)="\/assets\/[^"]+"/);
+
+      const emittedFiles = collectFiles(outDir).map((file) =>
+        file.slice(outDir.length + 1).replace(/\\/g, '/'),
+      );
+      expect(emittedFiles.some((file) => file.startsWith('assets/'))).toBe(true);
+
+      for (const asset of ALLOWED_BRAND_ASSETS) {
+        expect(emittedFiles, `Missing brand asset ${asset} in design-dist/`).toContain(asset);
+      }
+
+      expect(emittedFiles.filter((file) => file.startsWith('engine/'))).toEqual([]);
+      expect(emittedFiles.filter((file) => file.endsWith('.wasm'))).toEqual([]);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+});

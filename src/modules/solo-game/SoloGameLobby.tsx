@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 import React, { useState } from 'react';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import {
   AlertTriangle,
   Bot,

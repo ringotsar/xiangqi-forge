@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { Button } from '../modules/ui-primitives';
+import { Button } from '@xiangqi-forge/ui';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

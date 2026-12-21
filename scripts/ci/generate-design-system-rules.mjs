@@ -6,7 +6,7 @@ const sources = [
   'packages/core/src/xiangqi-core/rules.ts',
   'packages/core/src/xiangqi-core/board.ts',
   'packages/core/src/xiangqi-core/constants.ts',
-  'src/modules/ui-primitives/segmented-control-behavior.ts',
+  'packages/ui/src/segmented-control-behavior.ts',
 ];
 const hash = createHash('sha256');
 for (const source of sources) hash.update(await readFile(source));

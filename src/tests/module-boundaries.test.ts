@@ -293,6 +293,8 @@ describe('Module architecture boundaries', () => {
       ...getSourceFiles(path.resolve(cwd, 'src')),
       ...getSourceFiles(path.resolve(cwd, 'packages/core/src')),
       ...getSourceFiles(path.resolve(cwd, 'packages/design/src')),
+      ...getSourceFiles(path.resolve(cwd, 'packages/ui/src')),
+      ...getSourceFiles(path.resolve(cwd, 'apps/design-system/src')),
     ].filter((filePath) => !isTestSourcePath(path.relative(cwd, filePath)));
     const violations: { file: string; importSpecifier: string }[] = [];
 
@@ -525,18 +527,70 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps ui-primitives a leaf every module may depend on', () => {
-    const folder = path.resolve(cwd, 'src/modules/ui-primitives');
+  it('keeps @xiangqi-forge/ui a web React leaf package every web app may depend on', () => {
+    const folder = path.resolve(cwd, 'packages/ui/src');
+    const files = getSourceFiles(folder);
+    expect(files.length).toBeGreaterThan(0);
+
     const violations: string[] = [];
-    for (const file of getSourceFiles(folder)) {
-      for (const { specifier } of collectRelativeImports(file)) {
-        const target = resolveModuleFile(file, specifier);
-        if (!target || !target.startsWith(`${folder}${path.sep}`)) {
-          violations.push(`${path.relative(cwd, file)} -> ${specifier}`);
+    for (const file of files) {
+      for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
+        const allowed =
+          spec === 'react' ||
+          spec === 'react-dom' ||
+          spec.startsWith('@xiangqi-forge/design') ||
+          spec.startsWith('./');
+        if (!allowed) {
+          violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it('keeps src/ and apps/design-system/ strictly isolated from each other', () => {
+    const appFiles = getSourceFiles(path.resolve(cwd, 'src')).filter(
+      (filePath) => !isTestSourcePath(path.relative(cwd, filePath)),
+    );
+    const appViolations: string[] = [];
+    for (const file of appFiles) {
+      for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
+        if (/apps\/design-system|@xiangqi-forge\/design-system/.test(spec)) {
+          appViolations.push(`${path.relative(cwd, file)} -> ${spec}`);
+        }
+      }
+    }
+    expect(appViolations).toEqual([]);
+
+    const designRoot = path.resolve(cwd, 'apps/design-system/src');
+    const designFiles = getSourceFiles(designRoot);
+    expect(designFiles.length).toBeGreaterThan(0);
+    const designViolations: string[] = [];
+    for (const file of designFiles) {
+      for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
+        if (spec.startsWith('.')) {
+          const target = resolveModuleFile(file, spec);
+          if (target && !target.startsWith(`${designRoot}${path.sep}`)) {
+            designViolations.push(`${path.relative(cwd, file)} -> ${spec}`);
+          }
+          continue;
+        }
+        const allowed =
+          spec === 'react' ||
+          spec === 'react-dom' ||
+          spec === 'react-dom/client' ||
+          spec === 'lucide-react' ||
+          spec === '@xiangqi-forge/ui' ||
+          spec.startsWith('@xiangqi-forge/ui/') ||
+          spec === '@xiangqi-forge/design' ||
+          spec.startsWith('@xiangqi-forge/design/') ||
+          spec.startsWith('@xiangqi-forge/core/');
+        if (!allowed) {
+          designViolations.push(`${path.relative(cwd, file)} -> ${spec}`);
+        }
+      }
+    }
+    expect(designViolations).toEqual([]);
   });
 
   it('keeps the eight dictionaries out of the i18n barrel (lot B)', () => {

@@ -7,6 +7,7 @@
       "dependencies": {
         "@xiangqi-forge/core": "workspace:*",
         "@xiangqi-forge/design": "workspace:*",
+        "@xiangqi-forge/ui": "workspace:*",
         "lucide-react": "^1.94.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -31,6 +32,18 @@
         "wrangler": "4.176.0",
       },
     },
+    "apps/design-system": {
+      "name": "@xiangqi-forge/design-system",
+      "version": "1.0.0",
+      "dependencies": {
+        "@xiangqi-forge/core": "workspace:*",
+        "@xiangqi-forge/design": "workspace:*",
+        "@xiangqi-forge/ui": "workspace:*",
+        "lucide-react": "^1.94.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+      },
+    },
     "packages/core": {
       "name": "@xiangqi-forge/core",
       "version": "1.0.0",
@@ -41,6 +54,17 @@
     "packages/design": {
       "name": "@xiangqi-forge/design",
       "version": "1.0.0",
+    },
+    "packages/ui": {
+      "name": "@xiangqi-forge/ui",
+      "version": "1.0.0",
+      "dependencies": {
+        "@xiangqi-forge/design": "workspace:*",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+      },
     },
   },
   "overrides": {
@@ -468,6 +492,10 @@
     "@xiangqi-forge/core": ["@xiangqi-forge/core@workspace:packages/core"],
 
     "@xiangqi-forge/design": ["@xiangqi-forge/design@workspace:packages/design"],
+
+    "@xiangqi-forge/design-system": ["@xiangqi-forge/design-system@workspace:apps/design-system"],
+
+    "@xiangqi-forge/ui": ["@xiangqi-forge/ui@workspace:packages/ui"],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 

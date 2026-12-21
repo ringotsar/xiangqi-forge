@@ -12,7 +12,7 @@
 import React from 'react';
 import { Activity, Settings } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
   ANALYSIS_AID_DEFINITIONS,

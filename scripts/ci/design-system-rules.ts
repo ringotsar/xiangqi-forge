@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import { isMoveLegal } from '../../packages/core/src/xiangqi-core/rules';
-import { mountSegmentedControl } from '../../src/modules/ui-primitives/segmented-control-behavior';
+import { mountSegmentedControl } from '../../packages/ui/src/segmented-control-behavior';
 
 Object.assign(globalThis, {
   designSystemIsMoveLegal: isMoveLegal,

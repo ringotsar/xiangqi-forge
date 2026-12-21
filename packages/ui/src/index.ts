@@ -1,12 +1,10 @@
 /**
- * Presentation primitives shared by every module of the application: the dialog
- * shell every window sits in, and the player colour tokens.
+ * Presentation primitives shared by Xiangqi Forge web applications: dialog
+ * shell, controls, feedback primitives, and player colour tokens.
  *
  * @remarks
- * A leaf module: it imports React and nothing else from the application. Any module
- * may depend on it, and it must never depend on one — that is what lets `game-mode`,
- * `game-review` and `solo-game` render dialogs without importing `board-ui`, and what
- * removes the two folder cycles the architecture roadmap recorded.
+ * A leaf web package (`@xiangqi-forge/ui`): it imports React, React DOM, and
+ * `@xiangqi-forge/design` only — never any host application module.
  *
  * @packageDocumentation
  */

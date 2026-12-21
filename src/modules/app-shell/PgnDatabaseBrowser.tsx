@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { Calendar, Check, Eye, EyeOff, Info, Search, Sparkles, Tag, Trophy, X } from 'lucide-react';
 import { gameDatabase, type GameEntry, type GameCategory } from '../game-database';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 type CategoryFilter = 'all' | 'memorable' | GameCategory;
 

@@ -11,7 +11,7 @@
  * @packageDocumentation
  */
 import { useI18n } from '../i18n';
-import { Field, Select, type SelectOption } from '../ui-primitives';
+import { Field, Select, type SelectOption } from '@xiangqi-forge/ui';
 
 /** Delays offered by name, in milliseconds; a custom value is added when needed. */
 export const RESPONSE_PACE_CHOICES_MS = [0, 1000, 2000, 5000] as const;

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { GameMode, NavigationTarget } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 
 /** Properties controlling the interrupt or leave-game confirmation dialog. */
 export interface InterruptGameModalProps {

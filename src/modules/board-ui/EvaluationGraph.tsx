@@ -11,7 +11,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 import { EVALUATION_GRAPH_GRADIENT } from './constants';
-import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from '../ui-primitives';
+import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from '@xiangqi-forge/ui';
 
 interface EvaluationGraphProps {
   /** Centipawns / 100 for each ply (0 = start, 1..n moves). Unevaluated positions are null. */

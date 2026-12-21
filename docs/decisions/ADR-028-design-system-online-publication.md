@@ -1,6 +1,6 @@
 # Decision ADR-028 — Publish the interactive design reference on design.xiangqiforge.com behind Access
 
-**Date**: 2026-12-04 · **Status**: ✅ Accepted ·
+**Date**: 2026-12-04 · **Status**: ↩️ Static preparation and separate manual workflow superseded by [`ADR-030`](./ADR-030-design-system-compiled-app.md) (subdomain and Cloudflare Access retained) ·
 **Supersedes**: [`ADR-026`](./ADR-026-visual-design-reference.md) (§2 local-only access choice).
 
 ## 1. Decision

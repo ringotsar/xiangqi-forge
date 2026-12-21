@@ -122,7 +122,15 @@ describe('Design overlay tokens (C-09)', () => {
   });
 });
 
-const INDEX_CSS = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+const UI_STYLES_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'packages/ui/src/styles.css'),
+  'utf-8',
+);
+const APP_INDEX_CSS = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+const DESIGN_INDEX_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'apps/design-system/src/index.css'),
+  'utf-8',
+);
 const INTERFACE_CSS_VARIABLE = /(--color-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g;
 
 /** Extracts the bodies of every top-level CSS block opened by `opener`, respecting nested braces and comments. */
@@ -202,8 +210,13 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     }
   });
 
-  it('publishes exactly the light interface values in the interface @theme block of src/index.css', () => {
-    const block = findInterfaceBlock(INDEX_CSS, /@theme\s*\{/g);
+  it('imports @xiangqi-forge/ui/styles.css in both web applications', () => {
+    expect(APP_INDEX_CSS).toContain("@import '@xiangqi-forge/ui/styles.css';");
+    expect(DESIGN_INDEX_CSS).toContain("@import '@xiangqi-forge/ui/styles.css';");
+  });
+
+  it('publishes exactly the light interface values in the interface @theme block of packages/ui/src/styles.css', () => {
+    const block = findInterfaceBlock(UI_STYLES_CSS, /@theme\s*\{/g);
     const published = parseCssColorVariables(block);
     expect(published.size).toBe(UI_INTERFACE_TOKENS.length);
     for (const token of UI_INTERFACE_TOKENS) {
@@ -219,8 +232,8 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     expect(parsed.get('--color-surface-paper')).toBe('#faf6ee');
   });
 
-  it('publishes exactly the dark interface values in the interface .dark block of src/index.css', () => {
-    const block = findInterfaceBlock(INDEX_CSS, /\.dark\s*\{/g);
+  it('publishes exactly the dark interface values in the interface .dark block of packages/ui/src/styles.css', () => {
+    const block = findInterfaceBlock(UI_STYLES_CSS, /\.dark\s*\{/g);
     const published = parseCssColorVariables(block);
     expect(published.size).toBe(UI_INTERFACE_TOKENS.length);
     for (const token of UI_INTERFACE_TOKENS) {
@@ -233,8 +246,12 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     expect(focusToken.light).toBe('#b91c1c');
     expect(focusToken.dark).toBe('#f87171');
 
-    const modulesDir = path.resolve(process.cwd(), 'src/modules');
-    const stack = [modulesDir];
+    const roots = [
+      path.resolve(process.cwd(), 'src/modules'),
+      path.resolve(process.cwd(), 'packages/ui/src'),
+      path.resolve(process.cwd(), 'apps/design-system/src'),
+    ];
+    const stack = [...roots];
     const tsxFiles: string[] = [];
     while (stack.length > 0) {
       const dir = stack.pop()!;
@@ -285,7 +302,9 @@ const codeHexValues = (() => {
     hexes.add(token.light.toLowerCase());
     hexes.add(token.dark.toLowerCase());
   }
-  for (const match of INDEX_CSS.matchAll(/--color-xiangqi-[a-z-]+\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+  for (const match of UI_STYLES_CSS.matchAll(
+    /--color-xiangqi-[a-z-]+\s*:\s*(#[0-9a-fA-F]{6})\s*;/g,
+  )) {
     hexes.add(match[1]!.toLowerCase());
   }
   return hexes;
@@ -370,7 +389,7 @@ describe('Charte ↔ code mechanical sync (C-09 / #207, plan-tokens-design lot 5
     expect(published.size).toBe(8);
 
     const declared = new Map<string, string>();
-    for (const match of INDEX_CSS.matchAll(
+    for (const match of UI_STYLES_CSS.matchAll(
       /(--color-xiangqi-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g,
     )) {
       declared.set(match[1]!, match[2]!.toLowerCase());

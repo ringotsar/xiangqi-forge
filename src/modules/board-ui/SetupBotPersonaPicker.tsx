@@ -16,7 +16,7 @@ import {
   type BotPresetDifficulty,
 } from '@xiangqi-forge/core/solo-game';
 import { useI18n } from '../i18n';
-import { Alert, FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { Alert, FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 interface BotPersonaPickerProps {
   readonly difficulty: BotDifficulty;

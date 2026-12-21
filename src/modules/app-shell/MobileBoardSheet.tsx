@@ -10,7 +10,7 @@
  */
 
 import React from 'react';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import type { EngineSettings } from '@xiangqi-forge/core/engine';
 import type {
   AnalysisAid,
@@ -45,7 +45,7 @@ import { useXiangqiAudio } from '../audio';
 import { EvaluationGraph } from '../board-ui/EvaluationGraph';
 import { GameContextBar } from '../board-ui/GameContextBar';
 import type { MobileSheetTab } from '../board-ui/MobileBoardActionBar';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';
 
 export interface MobileBoardSheetProps {

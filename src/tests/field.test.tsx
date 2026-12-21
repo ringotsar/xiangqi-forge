@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { Field, Input, Select, Textarea } from '../modules/ui-primitives';
+import { Field, Input, Select, Textarea } from '@xiangqi-forge/ui';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

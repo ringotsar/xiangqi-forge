@@ -58,10 +58,12 @@ docs/
 │   ├── ADR-026-visual-design-reference.md
 │   ├── ADR-027-component-library-home.md
 │   ├── ADR-028-design-system-online-publication.md
-│   └── ADR-029-bun-test-runner-and-single-suite.md
+│   ├── ADR-029-bun-test-runner-and-single-suite.md
+│   └── ADR-030-design-system-compiled-app.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
+│   │   ├── plan-design-system-spa.md  # migration charte graphique vers SPA compilée + @xiangqi-forge/ui
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -267,13 +269,14 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 30 lignes `ADR-000` à `ADR-029`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 31 lignes `ADR-000` à `ADR-030`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
 | [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : direction visuelle validée (accès local remplacé par `ADR-028`) |
 | [`decisions/ADR-027-component-library-home.md`](./decisions/ADR-027-component-library-home.md) | Fiche complète : hébergement de la bibliothèque de composants dans `ui-primitives` (option A) et conventions |
 | [`decisions/ADR-028-design-system-online-publication.md`](./decisions/ADR-028-design-system-online-publication.md) | Fiche complète : publication en ligne de la charte graphique sur `design.xiangqiforge.com` derrière Cloudflare Access (remplace `ADR-026` §2) |
 | [`decisions/ADR-029-bun-test-runner-and-single-suite.md`](./decisions/ADR-029-bun-test-runner-and-single-suite.md) | Fiche complète : migration de Vitest vers `bun test` (Bun `1.5.0`), suppression de la liste `pure`/`dom` (`vitest-projects.ts`), et benchmarks mesurés |
+| [`decisions/ADR-030-design-system-compiled-app.md`](./decisions/ADR-030-design-system-compiled-app.md) | Fiche complète : migration de la charte vers l'app compilée `apps/design-system/`, réouverture de `@xiangqi-forge/ui` (`packages/ui/`), non-écrasement des rendus cibles, CI sélective, `design.alpha` et promotion unifiée dans `promote.yml` |
 
 ### Référence (`reference/`)
 
@@ -322,6 +325,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
+| [`plan-design-system-spa.md`](./roadmap/current/plan-design-system-spa.md) | Plan en 8 lots pour migrer la charte graphique vers `apps/design-system/` avec `@xiangqi-forge/ui`, préserver la cible de refonte (modèle à 3 niveaux), tester sélectivement en CI, déployer sur `design.alpha.xiangqiforge.com` et unifier la promotion dans `promote.yml` |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |

@@ -39,7 +39,7 @@ import {
   IconButton,
   ModalShell,
   SegmentedControl,
-} from '../ui-primitives';
+} from '@xiangqi-forge/ui';
 
 const HOME_THEME_ICONS: Record<ThemeMode, LucideIcon> = {
   system: Laptop,

@@ -15,7 +15,7 @@ import {
   FOCUS_OUTLINE_CLASS,
   isAdaptiveDrawerOptionCount,
   useAnimatedPresence,
-} from '../ui-primitives';
+} from '@xiangqi-forge/ui';
 
 interface LanguageSelectorProps {
   className?: string | undefined;

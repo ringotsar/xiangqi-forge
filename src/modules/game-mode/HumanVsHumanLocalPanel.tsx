@@ -18,7 +18,7 @@ import {
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 

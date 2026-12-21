@@ -11,7 +11,7 @@ import React from 'react';
 import { Brain, Globe } from 'lucide-react';
 import { EngineSettings } from '../engine';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import { engineChoiceCheck } from './EngineChoiceCheck';
 
 interface EngineModeChoiceProps {

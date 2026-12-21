@@ -1,7 +1,7 @@
 # Decision ADR-026 — Visual design reference and validated direction
 
 **Date**: 2026-11-24 (recorded; the dates of the individual choices were not captured) ·
-**Status**: ✅ Accepted (visual direction); ↩️ Access choice (§2) superseded by [`ADR-028`](./ADR-028-design-system-online-publication.md) · **Supersedes**: nothing.
+**Status**: ✅ Accepted (visual direction); ↩️ Access choice (§2) superseded by [`ADR-028`](./ADR-028-design-system-online-publication.md) and static HTML format superseded by [`ADR-030`](./ADR-030-design-system-compiled-app.md) · **Supersedes**: nothing.
 
 ## 1. Decision
 

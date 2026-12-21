@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
-const PRIMITIVES_DIR = path.resolve(__dirname, '../modules/ui-primitives');
+const PRIMITIVES_DIR = path.resolve(__dirname, '../../packages/ui/src');
 const MODULES_DIR = path.resolve(__dirname, '../modules');
+const DESIGN_APP_DIR = path.resolve(__dirname, '../../apps/design-system/src');
 const TESTS_DIR = path.resolve(__dirname);
 
 function collectSourceFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
   const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -20,7 +22,7 @@ function collectSourceFiles(dir: string): string[] {
   return results;
 }
 
-describe('ui-primitives component library rules', () => {
+describe('@xiangqi-forge/ui component library rules', () => {
   const files = fs
     .readdirSync(PRIMITIVES_DIR)
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
@@ -53,7 +55,7 @@ describe('ui-primitives component library rules', () => {
   });
 
   it('requires a behavioural test file for every primitive component exported from index.ts', async () => {
-    const barrel = await import('../modules/ui-primitives');
+    const barrel = await import('@xiangqi-forge/ui');
     const componentNames = Object.keys(barrel).filter(
       (name) => /^[A-Z][a-z]/.test(name) && !name.startsWith('ADAPTIVE_'),
     );
@@ -83,13 +85,16 @@ describe('ui-primitives component library rules', () => {
       'ui-segmented-btn',
       'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm',
     ];
-    const consumerFiles = collectSourceFiles(MODULES_DIR);
+    const consumerFiles = [
+      ...collectSourceFiles(MODULES_DIR),
+      ...collectSourceFiles(DESIGN_APP_DIR),
+    ];
     for (const file of consumerFiles) {
       const content = fs.readFileSync(file, 'utf8');
       for (const pattern of extractedPatterns) {
         expect(
           content.includes(pattern),
-          `${path.relative(MODULES_DIR, file)} should use ui-primitives instead of duplicating "${pattern}"`,
+          `${path.relative(process.cwd(), file)} should use @xiangqi-forge/ui instead of duplicating "${pattern}"`,
         ).toBe(false);
       }
     }

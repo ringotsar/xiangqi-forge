@@ -12,7 +12,7 @@
 import React, { useState, useEffect } from 'react';
 import type { EngineSwitchState } from '../engine/engine-service';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 
 /** How long the waiting window stays unclosable, in milliseconds. */
 export const ENGINE_SWITCH_CANCEL_DELAY_MS = 3000;

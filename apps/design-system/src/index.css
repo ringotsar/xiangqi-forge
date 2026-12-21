@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import '@xiangqi-forge/ui/styles.css';
+
+/* Warm editorial layout styles for the compiled design reference. */
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-surface-canvas);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.charter-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .charter-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}
+
+.charter-sidebar {
+  position: sticky;
+  top: 24px;
+  overflow-y: visible;
+}
+
+@media (max-width: 1023px) {
+  .charter-sidebar {
+    position: static;
+  }
+}
+
+.section-index {
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-radius: 16px;
+  border: 1px solid var(--color-border-warm);
+  background-color: var(--color-surface-canvas);
+  padding: 16px;
+}
+
+.section-index::-webkit-scrollbar {
+  width: 6px;
+}
+
+.section-index::-webkit-scrollbar-track {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.section-index::-webkit-scrollbar-button {
+  display: none;
+}
+
+.section-index::-webkit-scrollbar-thumb {
+  background-color: #cfc3b2;
+  border-radius: 999px;
+}
+
+html.dark .section-index::-webkit-scrollbar-thumb {
+  background-color: #475569;
+}
+
+.charter-main {
+  min-width: 0;
+  background-color: var(--color-surface-canvas);
+  border: 1px solid var(--color-border-warm);
+  border-radius: 20px;
+  padding: 32px;
+}
+
+@media (max-width: 639px) {
+  .charter-main {
+    padding: 20px;
+  }
+}
+
+.theme-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-warm-strong);
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+html.dark .theme-fab {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 12px;
+}

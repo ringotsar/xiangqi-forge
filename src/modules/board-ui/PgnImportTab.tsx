@@ -12,7 +12,7 @@ import React, { useState } from 'react';
 import { BookOpen, Check, FileText } from 'lucide-react';
 import { SAMPLE_GAMES } from '../game-database';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 /** Custom PGN import form shown in the import tab. */
 export function PgnImportTab({
