@@ -139,7 +139,7 @@ export const BoardHighlightsLayer: React.FC<{
           cx={xOf(1)}
           cy={yOf(9)}
           r={PIECE_RADIUS + 1}
-          fill={hexToRgba('#00a7bd', state.lastFrom.alpha)}
+          fill={hexToRgba(state.lastFrom.color, state.lastFrom.alpha)}
           stroke={state.lastFrom.color}
           strokeWidth={1.7}
           strokeDasharray="4 3"

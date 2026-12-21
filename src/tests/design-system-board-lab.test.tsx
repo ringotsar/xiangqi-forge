@@ -124,6 +124,22 @@ describe('Target board lab (§6.4 #echiquier)', () => {
     expect(altColor.value).toBe('#06b6d4');
   });
 
+  it('fills the last-move departure marker with its configured colour', () => {
+    const board = host.querySelector('#board-lab-svg')!;
+    const marker = board.querySelector('[data-layer="lastFrom"]')!;
+    expect(marker.getAttribute('stroke')).toBe('#007f9a');
+    expect(marker.getAttribute('fill')).toBe('rgba(0,127,154,0.12)');
+
+    // Customising the layer colour must move the fill together with the stroke.
+    const colorInput = host.querySelector<HTMLInputElement>('[data-layer-color="lastFrom"]')!;
+    act(() => {
+      setNativeInputValue(colorInput, '#123456');
+    });
+
+    expect(marker.getAttribute('stroke')).toBe('#123456');
+    expect(marker.getAttribute('fill')).toBe('rgba(18,52,86,0.12)');
+  });
+
   it('uses custom Select comboboxes instead of native select elements', () => {
     expect(host.querySelectorAll('select')).toHaveLength(0);
     expect(host.querySelectorAll('[role="combobox"]')).toHaveLength(3);

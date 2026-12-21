@@ -159,10 +159,18 @@ export const PIECES_START: readonly LabPiece[] = [
   { id: 'r-pawn', zh: '兵', wxf: 'P', coreType: 'p', icon: '♟', red: true, c: 4, r: 7 },
 ];
 
+function firstThemeOrThrow<T>(themes: readonly T[], label: string): T {
+  const first = themes[0];
+  if (!first) {
+    throw new Error(`Cannot resolve the default ${label}: the theme catalogue is empty.`);
+  }
+  return first;
+}
+
 export const DEFAULT_BOARD_THEME: BoardTheme =
-  BOARD_THEMES['classic-wood'] ?? (BOARD_THEME_LIST[0] as BoardTheme);
+  BOARD_THEMES['classic-wood'] ?? firstThemeOrThrow(BOARD_THEME_LIST, 'board theme');
 export const DEFAULT_PIECE_THEME: PieceTheme =
-  PIECE_THEMES['traditional-wood'] ?? (PIECE_THEME_LIST[0] as PieceTheme);
+  PIECE_THEMES['traditional-wood'] ?? firstThemeOrThrow(PIECE_THEME_LIST, 'piece theme');
 
 /** Converts a `#rrggbb` colour and alpha `[0, 1]` into an SVG/CSS `rgba(...)` string. */
 export function hexToRgba(hex: string, alpha: number): string {

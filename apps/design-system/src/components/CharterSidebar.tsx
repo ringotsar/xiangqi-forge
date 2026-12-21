@@ -133,6 +133,7 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
       );
     }
 
+    const panelId = item.panelId;
     return (
       <li key={item.id} className="toc-group">
         <div className="toc-group-header">
@@ -148,14 +149,14 @@ export const CharterSidebar: React.FC<CharterSidebarProps> = ({ groups, examples
             type="button"
             className={`toc-toggle ${FOCUS_OUTLINE_CLASS}`}
             aria-expanded={isOpen}
-            aria-controls={item.panelId}
+            aria-controls={panelId}
             aria-label={`Afficher les sous-sections de ${item.label}`}
-            onClick={() => togglePanel(item.panelId as string)}
+            onClick={() => togglePanel(panelId)}
           >
             <ChevronDown className="toc-chevron" aria-hidden="true" />
           </button>
         </div>
-        <ul className="toc-sublist" id={item.panelId} hidden={!isOpen}>
+        <ul className="toc-sublist" id={panelId} hidden={!isOpen}>
           {item.children.map((child) => renderItem(child))}
         </ul>
       </li>

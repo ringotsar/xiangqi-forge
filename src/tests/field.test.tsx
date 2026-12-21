@@ -133,6 +133,44 @@ describe('Field + Input / Select / Textarea', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('blitz');
   });
 
+  it('returns focus to the trigger on Tab and Shift+Tab instead of losing it to body', () => {
+    act(() => {
+      root.render(
+        <Select
+          aria-label="Cadence"
+          options={[
+            { value: 'unlimited', label: 'Temps illimité' },
+            { value: 'blitz', label: 'Blitz' },
+            { value: 'rapid', label: 'Rapide' },
+          ]}
+          value="unlimited"
+          onValueChange={vi.fn()}
+        />,
+      );
+    });
+
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+
+    for (const shiftKey of [false, true]) {
+      act(() => {
+        trigger.click();
+      });
+      const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+      expect(document.activeElement).toBe(listbox);
+
+      act(() => {
+        listbox.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+        );
+      });
+
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      // The browser then moves focus from the trigger to the neighbouring tabbable
+      // element; landing on `<body>` would lose the keyboard position entirely.
+      expect(document.activeElement).toBe(trigger);
+    }
+  });
+
   it('closes on backdrop click without leaking click, restores focus, and supports Escape, Home, End, disabled options, and mobile drawer', () => {
     const onValueChange = vi.fn();
     const onOutsideClick = vi.fn();
