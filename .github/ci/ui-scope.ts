@@ -46,7 +46,7 @@ const inertPaths: readonly RegExp[] = [
   /^bunfig\.toml$/, // Lint rules cannot change the rendered application
   /^typedoc\.json$/, // API docs generator config
   /^tsconfig\.(?:tests|node)\.json$/, // Test/tooling TS configs are never bundled
-  /^wrangler(?:\.(?:docs|design))?\.json$/, // Cloudflare Worker configs validated by dry-run in build
+  /^wrangler(?:\.(?:docs|design))?\.json$/, // Validated by wrangler --dry-run in build; Playwright uses vite preview, not Workers routing (assets.not_found_handling/routes still affect production routing)
   /^\.prettierrc(?:\..+)?$/,
   /^\.prettierignore$/,
   /^osv-scanner\.toml$/,

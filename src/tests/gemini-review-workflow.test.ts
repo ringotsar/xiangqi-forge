@@ -2630,13 +2630,45 @@ describe('Gemini review configuration and target validation', () => {
       timeoutMinutes: 15,
       jobTimeoutMinutes: 20,
     });
+    expect(validateTimeoutMinutes('')).toEqual({
+      ok: true,
+      timeoutMinutes: 15,
+      jobTimeoutMinutes: 20,
+    });
     expect(validateTimeoutMinutes('30')).toEqual({
       ok: true,
       timeoutMinutes: 30,
       jobTimeoutMinutes: 35,
     });
-    expect(validateTimeoutMinutes('99').ok).toBe(false);
-    expect(validateTimeoutMinutes('abc').ok).toBe(false);
+    for (const invalid of ['99', 'abc', ' 45 ', '45 ', '   ']) {
+      expect(validateTimeoutMinutes(invalid).ok, JSON.stringify(invalid)).toBe(false);
+    }
+  });
+
+  it('keeps workflow timeout_minutes options and job headroom expression in lockstep with ALLOWED_TIMEOUT_MINUTES', () => {
+    const header = workflow.slice(0, workflow.indexOf('\njobs:'));
+    const timeoutBlock = header.slice(header.indexOf('      timeout_minutes:'));
+    const optionKeys = [...timeoutBlock.matchAll(/^\s+- '(\d+)'$/gm)].map((match) => match[1]);
+    expect(optionKeys).toEqual(Object.keys(ALLOWED_TIMEOUT_MINUTES));
+
+    const jobTimeoutLine = workflow
+      .split('\n')
+      .find((line) => line.startsWith('    timeout-minutes: '));
+    expect(jobTimeoutLine).toBeDefined();
+
+    const mappedPairs = Object.fromEntries(
+      [...(jobTimeoutLine ?? '').matchAll(/\(inputs\.timeout_minutes == '(\d+)' && (\d+)\)/g)].map(
+        (match) => [match[1], Number(match[2])],
+      ),
+    );
+    const expectedNonDefaultPairs = Object.fromEntries(
+      Object.entries(ALLOWED_TIMEOUT_MINUTES)
+        .filter(([, minutes]) => minutes !== DEFAULT_TIMEOUT_MINUTES)
+        .map(([key, minutes]) => [key, minutes + TIMEOUT_HEADROOM_MINUTES]),
+    );
+    expect(mappedPairs).toEqual(expectedNonDefaultPairs);
+    const defaultJobTimeout = DEFAULT_TIMEOUT_MINUTES + TIMEOUT_HEADROOM_MINUTES;
+    expect(jobTimeoutLine).toContain(`|| ${defaultJobTimeout}) || ${defaultJobTimeout} }}`);
   });
 
   it('rejects unsupported workflow_dispatch timeout values', async () => {

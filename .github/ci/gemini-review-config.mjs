@@ -171,11 +171,16 @@ export function buildGeminiSettings({ policyPath, ignorePath, model, effort }) {
 
 /**
  * Validates that the requested review step timeout is in the allowlist.
+ * `undefined` and `''` resolve to {@link DEFAULT_TIMEOUT_MINUTES}; whitespace-padded values are rejected.
+ * `jobTimeoutMinutes` is checked against the workflow YAML expression by `gemini-review-workflow.test.ts`.
  * @param {string | undefined} timeoutInput
  * @returns {{ ok: true, timeoutMinutes: number, jobTimeoutMinutes: number } | { ok: false, error: string }}
  */
 export function validateTimeoutMinutes(timeoutInput) {
-  const raw = (timeoutInput ?? '').trim() || String(DEFAULT_TIMEOUT_MINUTES);
+  const raw =
+    timeoutInput === undefined || timeoutInput === ''
+      ? String(DEFAULT_TIMEOUT_MINUTES)
+      : timeoutInput;
   const timeoutMinutes = Object.hasOwn(ALLOWED_TIMEOUT_MINUTES, raw)
     ? ALLOWED_TIMEOUT_MINUTES[raw]
     : undefined;
