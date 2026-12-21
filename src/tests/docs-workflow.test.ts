@@ -1,39 +1,61 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 
-const workflow = readFileSync('.github/workflows/docs.yml', 'utf8');
-const designWorkflow = readFileSync('.github/workflows/design.yml', 'utf8');
+const docsWorkflow = readFileSync('.github/workflows/docs.yml', 'utf8');
+const promoteWorkflow = readFileSync('.github/workflows/promote.yml', 'utf8');
 
 describe('publication indépendante de la documentation', () => {
   it('se lance manuellement sur main et construit avant de publier', () => {
-    expect(workflow).toMatch(/workflow_dispatch:/);
+    expect(docsWorkflow).toMatch(/workflow_dispatch:/);
     expect(
-      workflow.split('\n').some((line) => /^(push|pull_request|schedule):/.test(line.trimStart())),
-    ).toBe(false);
-    expect(workflow).toContain("github.ref == 'refs/heads/main'");
-    expect(workflow.indexOf('bun run docs:build')).toBeGreaterThan(-1);
-    expect(workflow.indexOf('bun run docs:deploy')).toBeGreaterThan(
-      workflow.indexOf('bun run docs:build'),
-    );
-    expect(workflow).toContain('cancel-in-progress: false');
-    expect(workflow).toContain('name: docs');
-  });
-});
-
-describe('publication indépendante de la charte graphique', () => {
-  it('se lance manuellement sur main et prépare design-dist avant de publier', () => {
-    expect(designWorkflow).toMatch(/workflow_dispatch:/);
-    expect(
-      designWorkflow
+      docsWorkflow
         .split('\n')
         .some((line) => /^(push|pull_request|schedule):/.test(line.trimStart())),
     ).toBe(false);
-    expect(designWorkflow).toContain("github.ref == 'refs/heads/main'");
-    expect(designWorkflow.indexOf('bun run docs:design')).toBeGreaterThan(-1);
-    expect(designWorkflow.indexOf('bun run docs:design-deploy')).toBeGreaterThan(
-      designWorkflow.indexOf('bun run docs:design'),
+    expect(docsWorkflow).toContain("github.ref == 'refs/heads/main'");
+    expect(docsWorkflow.indexOf('bun run docs:build')).toBeGreaterThan(-1);
+    expect(docsWorkflow.indexOf('bun run docs:deploy')).toBeGreaterThan(
+      docsWorkflow.indexOf('bun run docs:build'),
     );
-    expect(designWorkflow).toContain('cancel-in-progress: false');
-    expect(designWorkflow).toContain('name: design');
+    expect(docsWorkflow).toContain('cancel-in-progress: false');
+    expect(docsWorkflow).toContain('name: docs');
+  });
+});
+
+describe('promotion unifiée de la charte graphique dans promote.yml', () => {
+  it('retire l’ancien workflow design.yml et expose la cible design dans promote.yml', () => {
+    expect(existsSync('.github/workflows/design.yml')).toBe(false);
+    expect(promoteWorkflow).toContain('- beta');
+    expect(promoteWorkflow).toContain('- production');
+    expect(promoteWorkflow).toContain('- design');
+    expect(promoteWorkflow).toContain('deployments: read');
+  });
+
+  it('sérialise et vérifie le déploiement design sans exposer le jeton Cloudflare au job de vérification', () => {
+    const promoteStart = promoteWorkflow.indexOf('  promote-design:\n');
+    const verifyStart = promoteWorkflow.indexOf(
+      '\n  verify-design-production:\n',
+      promoteStart + 1,
+    );
+    const promoteJob = promoteWorkflow.slice(promoteStart, verifyStart);
+    const verifyJob = promoteWorkflow.slice(verifyStart);
+
+    expect(promoteStart).toBeGreaterThan(-1);
+    expect(promoteJob).toContain('group: deploy-design-production');
+    expect(promoteJob).toContain('cancel-in-progress: false');
+    expect(promoteJob).toContain('!cancelled()');
+    expect(promoteJob).toContain('name: design');
+    expect(promoteJob).toContain('url: https://design.xiangqiforge.com');
+    expect(promoteJob).toContain('bash .github/ci/resolve-design-release.sh');
+    expect(promoteJob).toContain(
+      'bun run wrangler deploy --config wrangler.design.json --env="" --message "$RELEASE_SHA"',
+    );
+
+    expect(verifyStart).toBeGreaterThan(-1);
+    expect(verifyJob).not.toContain('environment:');
+    expect(verifyJob).not.toContain('CLOUDFLARE_API_TOKEN');
+    expect(verifyJob).toContain('VERIFY_PROFILE: design');
+    expect(verifyJob).toContain('ARTIFACT_NAME: xiangqi-forge-design-dist');
+    expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');
   });
 });

@@ -3,12 +3,14 @@
 set -euo pipefail
 src=$1
 dest=$2
+subdir=${3:-dist}
+manifest=${4:-dist.sha256}
 root=$src
-if [ -d "$src/dist" ]; then
-  root="$src/dist"
+if [ -d "$src/$subdir" ]; then
+  root="$src/$subdir"
 fi
-if [ -f "$src/dist.sha256" ]; then
-  (cd "$src" && sha256sum --check --quiet dist.sha256)
+if [ -f "$src/$manifest" ]; then
+  (cd "$src" && sha256sum --check --quiet "$manifest")
 else
   echo '::warning::Artefact ancien sans manifeste SHA-256.' >&2
 fi

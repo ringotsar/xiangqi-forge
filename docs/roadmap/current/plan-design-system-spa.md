@@ -1,6 +1,6 @@
 # Plan — Migration du design system vers une application compilée
 
-**Statut :** `🔄 En cours — Lots 1 à 6 livrés (suite : Lots 7 à 8)` · **Date :** 2026-12-21 · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
+**Statut :** `🔄 En cours — Lots 1 à 7 livrés (suite : Lot 8)` · **Date :** 2026-12-21 · **Décision :** [`ADR-030`](../../decisions/ADR-030-design-system-compiled-app.md)
 
 **Méthode.** Conformément à [`AGENTS.md`](../../../AGENTS.md) §0.13, les lots s'exécutent dans
 l'ordre `1 → 8`. Chaque lot déclare sa seule dépendance préalable, sa raison de livraison, ce qui
@@ -13,7 +13,7 @@ change pour l'utilisateur, les fichiers touchés et les tests à écrire ou adap
 | Décision | Choix retenu | Effet direct sur le plan |
 | :--- | :--- | :--- |
 | **1. Partage des primitives** | **Option 1A** — `apps/design-system/` + paquet `packages/ui/` (`@xiangqi-forge/ui`) | Extraction des 17 primitives de `src/modules/ui-primitives/` et de leur CSS commun dans `@xiangqi-forge/ui` (rouvre [`ADR-027`](../../decisions/ADR-027-component-library-home.md) §4). `packages/core` et `packages/design` restent strictement sans React ni DOM. |
-| **2. Publication sur `design.xiangqiforge.com`** | **Option 2B avec indépendance stricte** — tout dans [`.github/workflows/promote.yml`](../../../.github/workflows/promote.yml), retrait de [`.github/workflows/design.yml`](../../../.github/workflows/design.yml) | Trois cibles (`beta`, `production`, `design`) : `design` publie uniquement `design.xiangqiforge.com` sans toucher l'app ; `production` publie `xiangqiforge.com` et ne publie `design.xiangqiforge.com` que si la charte a changé depuis sa dernière mise en production. |
+| **2. Publication sur `design.xiangqiforge.com`** | **Option 2B avec indépendance stricte** — tout dans [`.github/workflows/promote.yml`](../../../.github/workflows/promote.yml), retrait de `.github/workflows/design.yml` | Trois cibles (`beta`, `production`, `design`) : `design` publie uniquement `design.xiangqiforge.com` sans toucher l'app ; `production` publie `xiangqiforge.com` et ne publie `design.xiangqiforge.com` que si la charte a changé depuis sa dernière mise en production. |
 | **3. Mode de rendu** | **Option 3A** — Application React côté client | Même modèle que l'application principale, sans pré-rendu serveur. Retrait du scénario « sans JavaScript » de [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) au Lot 5 ; règles textuelles stockées dans des fichiers source lisibles en clair. |
 | **4. Vérification & retour arrière** | **Option 4A** — Vérification HTTP + empreinte SHA-256 automatique sans jobs `*-rollback` dédiés | Un seul nouvel environnement GitHub (`design-alpha`, en plus de `design`) ; `scripts/ci/verify-deployment.ts --profile design` bloque la CI sur tout site cassé ; retour arrière manuel dans Cloudflare si nécessaire. |
 
@@ -53,7 +53,7 @@ jusqu'au Lot 8 afin que les tests existants demeurent verts durant toute la migr
 | **Lot 4** | Fiches des 25 composants (§6.5.1–§6.5.25) et laboratoire d'états (`#etats`) | Lot 1 | `✅ Livré` |
 | **Lot 5** | Suite Playwright dédiée (`chromium-design`) et exécution CI strictement sélective | Lots 2, 3 et 4 | `✅ Livré` |
 | **Lot 6** | Déploiement automatique sur `design.alpha.xiangqiforge.com` et vérification HTTP | Lot 5 + prérequis manuels | `✅ Livré` |
-| **Lot 7** | Promotion unifiée dans `promote.yml` (`beta` / `production` / `design`) et retrait de `design.yml` | Lot 6 | `⬜ Planifié` |
+| **Lot 7** | Promotion unifiée dans `promote.yml` (`beta` / `production` / `design`) et retrait de `design.yml` | Lot 6 | `✅ Livré` |
 | **Lot 8** | Nettoyage de l'ancien HTML statique, mise à jour de VitePress et de la documentation | Lots 5 et 7 | `⬜ Planifié` |
 
 ---

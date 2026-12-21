@@ -188,6 +188,253 @@ class PromotionTests(unittest.TestCase):
         for source in ["0", "20;echo bad", "../20"]:
             self.assertNotEqual(self.resolve(source=source).returncode, 0)
 
+    def test_verify_release_supports_design_profile(self):
+        design_artifact = self.fixtures / "xiangqi-forge-design-dist"
+        (design_artifact / "design-dist").mkdir(parents=True)
+        (design_artifact / "design-dist" / "index.html").write_text("<html>design</html>")
+        index_hash = hashlib.sha256(b"<html>design</html>").hexdigest()
+        (design_artifact / "design-dist.sha256").write_text(
+            f"{index_hash}  design-dist/index.html\n"
+        )
+        design_digest = hashlib.sha256(f"{index_hash}  ./index.html\n".encode()).hexdigest()
+        bun = self.root / "bin" / "bun"
+        bun.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$BUN_ARGS"\n')
+        bun.chmod(0o755)
+        env = self.env | {
+            "ALPHA_RUN_ID": "10",
+            "ALPHA_ATTEMPT": "1",
+            "EXPECTED_DIGEST": design_digest,
+            "ARTIFACT_NAME": "xiangqi-forge-design-dist",
+            "ARTIFACT_SUBDIR": "design-dist",
+            "ARTIFACT_MANIFEST": "design-dist.sha256",
+            "VERIFY_PROFILE": "design",
+            "DEPLOYMENT_URL": "https://design.example",
+            "BUN_ARGS": str(self.root / "bun_args"),
+        }
+        result = subprocess.run(
+            ["bash", ".github/ci/verify-release.sh"],
+            cwd=ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = (self.root / "bun_args").read_text()
+        self.assertIn("--profile\ndesign\n", args)
+        self.assertIn("https://design.example", args)
+
+
+class DesignPromotionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.fixtures = self.root / "fixtures"
+        self.fixtures.mkdir()
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        gh = bin_dir / "gh"
+        gh.write_text(
+            '''#!/usr/bin/env python3
+import os, pathlib, shutil, sys
+root = pathlib.Path(os.environ["FIXTURES"])
+args = sys.argv[1:]
+if args[0] == "api":
+    endpoint = args[-1]
+    base_path, _, query = endpoint.partition("?")
+    if base_path.endswith("/deployments"):
+        env_name = "design-alpha" if "environment=design-alpha" in query else "design"
+        f = root / f"deployments-{env_name}.json"
+    elif "/deployments/" in base_path and base_path.endswith("/statuses"):
+        dep_id = base_path.split("/deployments/")[1].split("/")[0]
+        f = root / f"deployment-{dep_id}-statuses.json"
+    elif base_path.endswith("/actions/workflows/ci.yml/runs"):
+        head_sha = [p.split("=", 1)[1] for p in query.split("&") if p.startswith("head_sha=")][0]
+        f = root / f"runs-{head_sha}.json"
+    elif "/actions/runs/" in base_path:
+        parts = base_path.split("/")
+        run, attempt = parts[5], parts[7]
+        f = root / (f"{run}-{attempt}-jobs.json" if parts[-1] == "jobs" else f"{run}-{attempt}.json")
+    else:
+        sys.exit(1)
+    if not f.exists():
+        sys.exit(1)
+    print(f.read_text())
+elif args[:2] == ["run", "download"]:
+    name = args[args.index("--name") + 1]
+    run = args[2]
+    src = root / f"artifact-{run}-{name}"
+    if not src.is_dir():
+        sys.exit(1)
+    shutil.copytree(src, pathlib.Path(args[args.index("--dir") + 1]))
+else:
+    sys.exit(1)
+'''
+        )
+        gh.chmod(0o755)
+        bun = bin_dir / "bun"
+        bun.write_text(
+            '''#!/usr/bin/env python3
+import json, os, pathlib, sys
+flags = json.loads((pathlib.Path(os.environ["FIXTURES"]) / "design-changed.json").read_text())
+key = f"{sys.argv[-2]}..{sys.argv[-1]}"
+print(f"design-changed={'true' if flags.get(key, True) else 'false'}")
+'''
+        )
+        bun.chmod(0o755)
+        git = bin_dir / "git"
+        git.write_text(
+            '''#!/usr/bin/env python3
+import json, os, pathlib, sys
+ancestors = json.loads((pathlib.Path(os.environ["FIXTURES"]) / "ancestors.json").read_text())
+key = f"{sys.argv[-2]}..{sys.argv[-1]}"
+sys.exit(0 if ancestors.get(key, False) else 1)
+'''
+        )
+        git.chmod(0o755)
+        self.sha_prod = "1" * 40
+        self.sha_release = "2" * 40
+        self.sha_ancestor = "3" * 40
+        self.write_json("design-changed.json", {})
+        self.write_json("ancestors.json", {})
+        self.write_json("deployments-design.json", [])
+        self.write_json("deployments-design-alpha.json", [])
+        self.digest_10 = self.make_design_artifact("10", "<html>v10</html>")
+        self.write_json(
+            "10-1.json",
+            {
+                "path": ".github/workflows/ci.yml",
+                "event": "push",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": self.sha_release,
+            },
+        )
+        self.write_json(
+            "10-1-jobs.json",
+            [{"jobs": [{"name": "Verify Design Alpha deployment", "conclusion": "success"}]}],
+        )
+        self.runner_temp = self.root / "runner"
+        self.runner_temp.mkdir()
+        self.output = self.root / "output"
+        self.env = os.environ | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "FIXTURES": str(self.fixtures),
+            "GITHUB_REPOSITORY": "owner/repo",
+            "RUNNER_TEMP": str(self.runner_temp),
+            "GITHUB_OUTPUT": str(self.output),
+        }
+
+    def write_json(self, name, data):
+        (self.fixtures / name).write_text(json.dumps(data))
+
+    def make_design_artifact(self, run_id, html):
+        dest = self.fixtures / f"artifact-{run_id}-xiangqi-forge-design-dist"
+        (dest / "design-dist").mkdir(parents=True)
+        (dest / "design-dist" / "index.html").write_text(html)
+        index_hash = hashlib.sha256(html.encode()).hexdigest()
+        (dest / "design-dist.sha256").write_text(f"{index_hash}  design-dist/index.html\n")
+        return hashlib.sha256(f"{index_hash}  ./index.html\n".encode()).hexdigest()
+
+    def resolve_design(self, extra_env):
+        if self.output.exists():
+            self.output.unlink()
+        shutil.rmtree(self.runner_temp, ignore_errors=True)
+        self.runner_temp.mkdir()
+        return subprocess.run(
+            ["bash", ".github/ci/resolve-design-release.sh"],
+            cwd=ROOT,
+            env=self.env | extra_env,
+            text=True,
+            capture_output=True,
+        )
+
+    def test_design_target_promotes_verified_design_alpha(self):
+        result = self.resolve_design({"TARGET": "design", "SOURCE_RUN_ID": "10", "SOURCE_ATTEMPT": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn(f"sha={self.sha_release}\n", out)
+        self.assertIn(f"digest={self.digest_10}\n", out)
+
+    def test_design_target_rejects_unverified_run(self):
+        self.write_json("10-1-jobs.json", [{"jobs": []}])
+        result = self.resolve_design({"TARGET": "design", "SOURCE_RUN_ID": "10", "SOURCE_ATTEMPT": "1"})
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_production_skips_design_when_unchanged_since_last_deploy(self):
+        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
+        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": False})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "should_deploy=false\n")
+
+    def test_production_deploys_same_run_when_charter_changed(self):
+        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
+        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": True})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn("design_run_id=10\n", out)
+
+    def test_production_reuses_ancestor_verified_design_alpha_when_app_run_skipped_design(self):
+        self.write_json("10-1-jobs.json", [{"jobs": []}])
+        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
+        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_json(
+            "design-changed.json",
+            {
+                f"{self.sha_prod}..{self.sha_release}": True,
+                f"{self.sha_ancestor}..{self.sha_release}": False,
+            },
+        )
+        self.write_json("deployments-design-alpha.json", [{"id": 9, "sha": self.sha_ancestor}])
+        self.write_json("deployment-9-statuses.json", [{"state": "success"}])
+        self.write_json("ancestors.json", {f"{self.sha_ancestor}..{self.sha_release}": True})
+        self.write_json(
+            f"runs-{self.sha_ancestor}.json",
+            {"workflow_runs": [{"id": 30, "run_attempt": 1}]},
+        )
+        self.write_json(
+            "30-1.json",
+            {
+                "path": ".github/workflows/ci.yml",
+                "event": "push",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": self.sha_ancestor,
+            },
+        )
+        self.write_json(
+            "30-1-jobs.json",
+            [{"jobs": [{"name": "Verify Design Alpha deployment", "conclusion": "success"}]}],
+        )
+        digest_30 = self.make_design_artifact("30", "<html>ancestor</html>")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn("design_run_id=30\n", out)
+        self.assertIn(f"digest={digest_30}\n", out)
+
+    def test_production_fails_loudly_when_artifact_expired(self):
+        shutil.rmtree(self.fixtures / "artifact-10-xiangqi-forge-design-dist")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertNotEqual(result.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
