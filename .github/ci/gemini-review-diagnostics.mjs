@@ -388,6 +388,55 @@ export async function runDiagnostics({ fs, execFileSync, env, core, json }) {
     !parsedTelemetry.truncated &&
     parsedTelemetry.invalidRecords === 0;
   const projectTools = isObject(settings.tools) ? settings.tools : null;
+  const modelConfigs = isObject(settings.modelConfigs) ? settings.modelConfigs : null;
+  const modelOverrides =
+    modelConfigs && Array.isArray(modelConfigs.customOverrides)
+      ? modelConfigs.customOverrides
+          .slice(0, 20)
+          .filter(isObject)
+          .map((override) => {
+            const match = isObject(override.match) ? override.match : null;
+            const modelConfig = isObject(override.modelConfig) ? override.modelConfig : null;
+            const genConfig =
+              modelConfig && isObject(modelConfig.generateContentConfig)
+                ? modelConfig.generateContentConfig
+                : null;
+            const thinkingConfig =
+              genConfig && isObject(genConfig.thinkingConfig) ? genConfig.thinkingConfig : null;
+            /** @type {Record<string, string>} */
+            const entry = {};
+            const model = diagnosticString(match?.model);
+            const thinkingLevel = diagnosticString(thinkingConfig?.thinkingLevel);
+            if (model !== undefined) entry.model = model;
+            if (thinkingLevel !== undefined) entry.thinkingLevel = thinkingLevel;
+            return entry;
+          })
+          .filter((entry) => Object.keys(entry).length > 0)
+      : undefined;
+  /** @type {Record<string, unknown>} */
+  const projectSettings = {
+    policyPaths: stringArray(settings.policyPaths),
+    contextFileNames: isObject(settings.context)
+      ? stringArray(settings.context.fileName)
+      : undefined,
+    customIgnoreFilePaths:
+      isObject(settings.context) && isObject(settings.context.fileFiltering)
+        ? stringArray(settings.context.fileFiltering.customIgnoreFilePaths)
+        : undefined,
+    tools: projectTools
+      ? Object.fromEntries(
+          ['core', 'include', 'exclude']
+            .map((key) => [key, stringArray(projectTools[key])])
+            .filter(([, value]) => value !== undefined),
+        )
+      : undefined,
+  };
+  if (modelOverrides !== undefined) {
+    projectSettings.modelOverrides = modelOverrides;
+  }
+  const requestedModel = env.GEMINI_MODEL ? diagnosticString(env.GEMINI_MODEL) : undefined;
+  const requestedEffort = env.GEMINI_EFFORT ? diagnosticString(env.GEMINI_EFFORT) : undefined;
+  /** @type {Record<string, unknown>} */
   const diagnostics = {
     outcome: env.GEMINI_OUTCOME || '',
     cliVersion,
@@ -425,23 +474,7 @@ export async function runDiagnostics({ fs, execFileSync, env, core, json }) {
         failedCount: writeFileCalls.filter((item) => item.success === false).length,
       },
     },
-    projectSettings: {
-      policyPaths: stringArray(settings.policyPaths),
-      contextFileNames: isObject(settings.context)
-        ? stringArray(settings.context.fileName)
-        : undefined,
-      customIgnoreFilePaths:
-        isObject(settings.context) && isObject(settings.context.fileFiltering)
-          ? stringArray(settings.context.fileFiltering.customIgnoreFilePaths)
-          : undefined,
-      tools: projectTools
-        ? Object.fromEntries(
-            ['core', 'include', 'exclude']
-              .map((key) => [key, stringArray(projectTools[key])])
-              .filter(([, value]) => value !== undefined),
-          )
-        : undefined,
-    },
+    projectSettings,
     settingsError,
     telemetry: {
       pathConfigured: Boolean(telemetryPath),
@@ -459,6 +492,12 @@ export async function runDiagnostics({ fs, execFileSync, env, core, json }) {
       truncated: parsedTelemetry.truncated,
     },
   };
+  if (requestedModel !== undefined) {
+    diagnostics.requestedModel = requestedModel;
+  }
+  if (requestedEffort !== undefined) {
+    diagnostics.requestedEffort = requestedEffort;
+  }
   core.setOutput('write-file-succeeded-count', String(writeFileSucceededCount));
   core.setOutput('write-file-telemetry-complete', String(writeFileTelemetryComplete));
   core.notice(`Gemini execution diagnostics: ${json.stringify(diagnostics)}`);

@@ -15,7 +15,7 @@
  * @typedef {{
  *   rest: { issues: { createComment(comment: CommentInput): Promise<unknown> } }
  * }} PublicationGithub
- * @typedef {{ repo: { owner: string, repo: string }, issue: { number: number } }} PublicationContext
+ * @typedef {{ repo: { owner: string, repo: string }, issue?: { number?: number } }} PublicationContext
  * @typedef {{ start: number, end: number, contentEnd: number, indentation: number, blank: boolean }} SourceLine
  * @typedef {(start: number, length: number) => OffsetRange | null} InlineClosingFinder
  * @typedef {{ lastDot: number, extensionState: number, extensionHasLetter: boolean }} ExtensionState
@@ -983,6 +983,32 @@ function selectReviewBody(savedBody, summaryBody) {
 }
 
 /**
+ * Resolves the target pull request number from `env.PR_NUMBER` or `context.issue.number`.
+ * @param {Record<string, string | undefined>} env
+ * @param {PublicationContext} context
+ * @returns {{ ok: true, issueNumber: number | null } | { ok: false, reason: 'invalid' }}
+ */
+function resolveIssueNumber(env, context) {
+  if (env.PR_NUMBER !== undefined && env.PR_NUMBER !== '') {
+    const trimmed = env.PR_NUMBER.trim();
+    const parsed = Number(trimmed);
+    if (!/^[1-9]\d*$/.test(trimmed) || !Number.isSafeInteger(parsed)) {
+      return { ok: false, reason: 'invalid' };
+    }
+    return { ok: true, issueNumber: parsed };
+  }
+  const contextNumber = context.issue?.number;
+  if (
+    typeof contextNumber === 'number' &&
+    Number.isSafeInteger(contextNumber) &&
+    contextNumber > 0
+  ) {
+    return { ok: true, issueNumber: contextNumber };
+  }
+  return { ok: true, issueNumber: null };
+}
+
+/**
  * Publishes or recovers a review with explicit dependencies so the deployed logic is directly testable.
  * @param {{
  *   fs: PublicationFs,
@@ -998,6 +1024,11 @@ export async function runPublication({ fs, env, core, github, context }) {
     core.setFailed(
       'Gemini diagnostics did not complete successfully; review publication was blocked.',
     );
+    return;
+  }
+  const resolvedIssue = resolveIssueNumber(env, context);
+  if (!resolvedIssue.ok) {
+    core.setFailed('Invalid PR_NUMBER for review publication.');
     return;
   }
   const savedBody = fs.existsSync(REVIEW_PATH)
@@ -1035,12 +1066,16 @@ export async function runPublication({ fs, env, core, github, context }) {
     core.setFailed('Gemini produced review content without a successful confined draft write.');
     return;
   }
+  if (resolvedIssue.issueNumber === null) {
+    core.setFailed('Missing pull request number for review publication.');
+    return;
+  }
   const header = diagnostics.interrupted ? PARTIAL_HEADER : FULL_HEADER;
   const trimmed = truncateReviewBody(selected.body, header.length);
   await github.rest.issues.createComment({
     owner: context.repo.owner,
     repo: context.repo.repo,
-    issue_number: context.issue.number,
+    issue_number: resolvedIssue.issueNumber,
     body: `${header}${trimmed}`,
   });
 }

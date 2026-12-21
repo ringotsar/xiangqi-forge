@@ -3,6 +3,34 @@ name: Gemini Manual PR Review
 on:
   pull_request:
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to review
+        required: true
+        type: string
+      model:
+        description: Gemini model to use
+        required: true
+        type: choice
+        default: gemini-helium
+        options:
+          - gemini-helium
+          - gemini-4-hydrogen
+          - gemini-4-neon
+          - gemini-4-carbon
+      effort:
+        description: Thinking effort level (default uses model default; minimal is Helium-only; xhigh is not supported by Carbon)
+        required: true
+        type: choice
+        default: default
+        options:
+          - default
+          - minimal
+          - low
+          - medium
+          - high
+          - xhigh
 
 permissions:
   contents: read
@@ -10,15 +38,18 @@ permissions:
 
 jobs:
   review:
-    if: github.event.label.name == 'gemini-review'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'gemini-review')
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    # Scope concurrency to the filtered job so unrelated PR labels never cancel an active review.
+    # Scope concurrency to the filtered job and target PR so unrelated labels never cancel an active review.
     concurrency:
-      group: gemini-review-${{ github.event.pull_request.number }}
+      group: gemini-review-${{ github.event_name == 'workflow_dispatch' && inputs.pr_number || github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
       - name: Checkout repository
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history lets the preparation step diff against the PR base branch.
@@ -27,17 +58,75 @@ jobs:
           # Avoid leaving git credentials on disk during the agentic CLI run.
           persist-credentials: false
 
+      - name: Checkout workflow scripts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Stage trusted review scripts
+        run: |
+          set -euo pipefail
+          scripts_dir="${RUNNER_TEMP}/gemini-review-scripts"
+          rm -rf "${scripts_dir}"
+          mkdir -p "${scripts_dir}"
+          cp \
+            .github/ci/gemini-review-config.mjs \
+            .github/ci/gemini-review-diagnostics.mjs \
+            .github/ci/gemini-review-publication.mjs \
+            "${scripts_dir}/"
+
+      - name: Resolve review target and options
+        id: resolve_review
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER_INPUT: ${{ inputs.pr_number }}
+          MODEL_INPUT: ${{ inputs.model }}
+          EFFORT_INPUT: ${{ inputs.effort }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_BASE_REF: ${{ github.base_ref }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { resolveReviewConfig } = await import(
+              pathToFileURL(
+                resolve(process.env.RUNNER_TEMP, 'gemini-review-scripts', 'gemini-review-config.mjs'),
+              ).href
+            );
+            await resolveReviewConfig({
+              env: process.env,
+              core,
+              github,
+              context,
+            });
+
+      - name: Checkout target pull request
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Pin checkout to the immutable SHA validated by resolve_review.
+          ref: ${{ steps.resolve_review.outputs.head-sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Prepare PR diff and incremental review file
         id: prepare_review
         env:
-          BASE_REF: ${{ github.base_ref }}
+          DIFF_BASE: ${{ steps.resolve_review.outputs.diff-base }}
+          GEMINI_MODEL: ${{ steps.resolve_review.outputs.model }}
+          GEMINI_EFFORT: ${{ steps.resolve_review.outputs.effort }}
         run: |
           set -euo pipefail
           rm -rf .gemini-review
           mkdir -p .gemini-review
           : > .gemini-review/review.md
-          git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
-          git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
+          git diff --stat "${DIFF_BASE}...HEAD" > .gemini-review/diff.stat
+          git diff "${DIFF_BASE}...HEAD" > .gemini-review/diff.patch
           # Do not load executable policy or ignore rules from the PR checkout.
           policy_dir="${RUNNER_TEMP}/gemini-review-config"
           rm -rf "${policy_dir}"
@@ -78,9 +167,28 @@ jobs:
           IGNORE
           test -s "${policy_dir}/review-policy.toml"
           test -s "${policy_dir}/review-ignore"
+          ignore_path="$(realpath --relative-to="${PWD}" "${policy_dir}/review-ignore")"
+          settings_json="$(
+            POLICY_PATH="${policy_dir}/review-policy.toml" \
+            IGNORE_PATH="${ignore_path}" \
+            SCRIPT_PATH="${RUNNER_TEMP}/gemini-review-scripts/gemini-review-config.mjs" \
+            node --input-type=module -e '
+              import { pathToFileURL } from "node:url";
+              const { buildGeminiSettings } = await import(pathToFileURL(process.env.SCRIPT_PATH).href);
+              const settings = buildGeminiSettings({
+                policyPath: process.env.POLICY_PATH,
+                ignorePath: process.env.IGNORE_PATH,
+                model: process.env.GEMINI_MODEL,
+                effort: process.env.GEMINI_EFFORT,
+              });
+              process.stdout.write(JSON.stringify(settings));
+            '
+          )"
+          test -n "${settings_json}"
           {
             echo "policy-path=${policy_dir}/review-policy.toml"
-            echo "ignore-path=$(realpath --relative-to="${PWD}" "${policy_dir}/review-ignore")"
+            echo "ignore-path=${ignore_path}"
+            echo "settings=${settings_json}"
           } >> "${GITHUB_OUTPUT}"
 
       - name: Resolve Gemini CLI version
@@ -115,7 +223,7 @@ jobs:
           GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          gemini_model: gemini-helium
+          gemini_model: ${{ steps.resolve_review.outputs.model }}
           gemini_cli_version: ${{ steps.gemini_cli_version.outputs.version }}
           # Diagnostics report the installed CLI and observed models.
           # Load AGENTS.md as project context. Runner-temporary policy and ignore
@@ -124,35 +232,7 @@ jobs:
           # The core allowlist permits only reading, searching and the confined draft.
           # Disable background writers and hooks. Local telemetry excludes prompts
           # and traces; only allowlisted metadata is annotated later.
-          settings: |
-            {
-              "policyPaths": ["${{ steps.prepare_review.outputs.policy-path }}"],
-              "context": {
-                "fileName": ["AGENTS.md"],
-                "fileFiltering": {
-                  "customIgnoreFilePaths": ["${{ steps.prepare_review.outputs.ignore-path }}"]
-                }
-              },
-              "tools": {
-                "core": ["read_file", "grep_search", "write_file"],
-                "exclude": ["run_shell_command", "replace"]
-              },
-              "hooksConfig": { "enabled": false },
-              "useWriteTodos": false,
-              "general": { "plan": { "enabled": false } },
-              "experimental": {
-                "enableAgents": false,
-                "taskTracker": false,
-                "autoMemory": false
-              },
-              "skills": { "enabled": false },
-              "telemetry": {
-                "enabled": true,
-                "target": "local",
-                "logPrompts": false,
-                "traces": false
-              }
-            }
+          settings: ${{ steps.prepare_review.outputs.settings }}
           prompt: |
             Perform a thorough code review of this pull request.
             Start by reading `.gemini-review/diff.stat` and `.gemini-review/diff.patch`
@@ -197,12 +277,20 @@ jobs:
         env:
           GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
           TELEMETRY_PATH: ${{ runner.temp }}/gemini-review-telemetry.log
+          GEMINI_MODEL: ${{ steps.resolve_review.outputs.model }}
+          GEMINI_EFFORT: ${{ steps.resolve_review.outputs.effort }}
         with:
           script: |
             const { resolve } = require('node:path');
             const { pathToFileURL } = require('node:url');
             const { runDiagnostics } = await import(
-              pathToFileURL(resolve('.github/ci/gemini-review-diagnostics.mjs')).href
+              pathToFileURL(
+                resolve(
+                  process.env.RUNNER_TEMP,
+                  'gemini-review-scripts',
+                  'gemini-review-diagnostics.mjs',
+                ),
+              ).href
             );
             await runDiagnostics({
               fs: require('node:fs'),
@@ -216,6 +304,7 @@ jobs:
         if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          PR_NUMBER: ${{ steps.resolve_review.outputs.pr-number }}
           REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
           GEMINI_DIAGNOSTICS_OUTCOME: ${{ steps.gemini_diagnostics.outcome }}
@@ -226,7 +315,13 @@ jobs:
             const { resolve } = require('node:path');
             const { pathToFileURL } = require('node:url');
             const { runPublication } = await import(
-              pathToFileURL(resolve('.github/ci/gemini-review-publication.mjs')).href
+              pathToFileURL(
+                resolve(
+                  process.env.RUNNER_TEMP,
+                  'gemini-review-scripts',
+                  'gemini-review-publication.mjs',
+                ),
+              ).href
             );
             await runPublication({
               fs: require('node:fs'),
@@ -236,7 +331,7 @@ jobs:
               context,
             });
       - name: Remove trigger label
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
