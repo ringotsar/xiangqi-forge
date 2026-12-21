@@ -41,8 +41,12 @@ const inertPaths: readonly RegExp[] = [
   /^\.github\/ci\/(?!(?:ui-scope|git-paths|comment-only)\.ts$)/, // Non-browser CI scripts & tests
   /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
   /^\.github\/dependabot\.yml$/,
+  /^\.github\/actionlint\.yaml$/,
   /^scripts\//, // Node scripts run by CI or by hand
   /^bunfig\.toml$/, // Lint rules cannot change the rendered application
+  /^typedoc\.json$/, // API docs generator config
+  /^tsconfig\.(?:tests|node)\.json$/, // Test/tooling TS configs are never bundled
+  /^wrangler(?:\.(?:docs|design))?\.json$/, // Cloudflare Worker configs validated by dry-run in build
   /^\.prettierrc(?:\..+)?$/,
   /^\.prettierignore$/,
   /^osv-scanner\.toml$/,
@@ -110,8 +114,7 @@ const appOnlyUiPaths: readonly RegExp[] = [
   /^index\.html$/,
   /^vite\.config\.ts$/,
   /^tailwind\.config\.[cm]?[jt]s$/,
-  /^tsconfig(?:\..+)?\.json$/,
-  /^wrangler\.json$/,
+  /^tsconfig\.json$/,
 ];
 
 /** Whether a single changed path is unable to alter what the browser lays out. */
