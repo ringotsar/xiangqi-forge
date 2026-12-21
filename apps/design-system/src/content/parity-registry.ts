@@ -308,3 +308,19 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     ],
   },
 ];
+
+/**
+ * Returns the parity status registered for `id` (`#comp-*`, `#echiquier`).
+ *
+ * @remarks
+ * This registry is the single source of truth: component sheets derive their badge from
+ * here instead of repeating a hard-coded `parity` prop that can drift from the governance
+ * table. An unknown `id` is a programming error, so this throws rather than guessing.
+ */
+export function parityStatusForId(id: string): ParityStatus {
+  const entry = PARITY_REGISTRY.find((candidate) => candidate.id === id);
+  if (!entry) {
+    throw new Error(`Unknown parity registry entry: ${id}`);
+  }
+  return entry.status;
+}

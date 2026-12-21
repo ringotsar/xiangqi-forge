@@ -410,3 +410,36 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_SECRET }}
         run: bash .github/ci/verify-release.sh
+
+      # Only a successful live verification can create the production receipt that
+      # `resolve-design-release.sh` trusts on the next promotion (it selects the newest
+      # receipt by creation date); the `design` environment deployment cannot play
+      # that role because its SHA is the dispatch commit, not the promoted release.
+      - name: Record verified Design production provenance
+        env:
+          DESIGN_RUN_ID: ${{ needs.promote-design.outputs.design_run_id }}
+          DESIGN_ATTEMPT: ${{ needs.promote-design.outputs.design_attempt }}
+          RELEASE_SHA: ${{ needs.promote-design.outputs.sha }}
+          DIGEST: ${{ needs.promote-design.outputs.digest }}
+        run: |
+          set -euo pipefail
+          jq -n --arg promote_run_id "$GITHUB_RUN_ID" --arg promote_attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg design_run_id "$DESIGN_RUN_ID" --arg design_attempt "$DESIGN_ATTEMPT" \
+            --arg sha "$RELEASE_SHA" --arg digest "$DIGEST" \
+            '{schema: 1, target: "design", promote_run_id: $promote_run_id, promote_attempt: $promote_attempt, design_run_id: $design_run_id, design_attempt: $design_attempt, sha: $sha, digest: $digest}' > "$RUNNER_TEMP/release.json"
+          {
+            echo "### Verified Design production release"
+            echo "- Promote run: $GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
+            echo "- Design Alpha CI run: $DESIGN_RUN_ID (attempt $DESIGN_ATTEMPT)"
+            echo "- Commit: $RELEASE_SHA"
+            echo "- Build SHA-256: $DIGEST"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified Design production provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xiangqi-forge-design-release
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90

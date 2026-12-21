@@ -70,9 +70,9 @@ function brandAssetsPlugin(targetDir: string): Plugin {
     configureServer(server) {
       serveAllowlistedAsset(server.middlewares, allowedSet);
     },
-    configurePreviewServer(server) {
-      serveAllowlistedAsset(server.middlewares, allowedSet);
-    },
+    // No `configurePreviewServer`: `vite preview` must serve the copied assets from the
+    // build output (`design-dist/` via `closeBundle` below), never from `public/`, so a
+    // missing or corrupt asset in the artifact cannot be masked during E2E preview runs.
     closeBundle() {
       for (const relPath of ALLOWED_BRAND_ASSETS) {
         const sourcePath = path.join(PUBLIC_ROOT, relPath);

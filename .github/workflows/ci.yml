@@ -97,8 +97,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The static checks also run when only a design catch-up is pending
+      # (`code-changed=false` but `design-changed=true`): `code-scope.ts` no longer keeps
+      # `code-changed` true for design-only changes that never deploy Alpha.
       - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ci-tools
@@ -108,7 +111,7 @@ jobs:
             ${{ runner.os }}-ci-tools-osv-v2.7.1
 
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         shell: bash
         run: |
           set -euo pipefail
@@ -131,13 +134,13 @@ jobs:
           "$bin" scan -L bun.lock
 
       - name: Setup Node.js (LTS 26)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
       - name: Cache Bun dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -146,11 +149,11 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Static, i18n, workflow and release checks (parallel)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         shell: bash
         run: |
           set -euo pipefail
@@ -469,7 +472,7 @@ jobs:
     # A draft gets `checks` and `build` only — its code is not finished.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.code-changed != 'false' &&
+      (needs.checks.outputs.code-changed != 'false' || needs.checks.outputs.design-changed != 'false') &&
       needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -898,13 +901,18 @@ jobs:
   e2e-design:
     name: E2E Tests (design-system)
     needs: [checks, build-design]
+    # On a push to `main`, `design-changed` may come from the design catch-up against the
+    # last verified Design Alpha deployment (`design-scope.ts`), while `run-e2e-design`
+    # only sees the files of the latest push (`ui-scope.ts`). Forcing the suite here on
+    # `main` pushes prevents a catch-up build from reaching Design Alpha untested.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.design-changed != 'false' &&
       needs.build-design.outputs.design-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-design != 'false'
+      (needs.checks.outputs.run-e2e-design != 'false' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
@@ -1214,6 +1222,10 @@ jobs:
             echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # Defence in depth with `e2e-design`: when the heavy suite was supposed to run
+  # (`run-heavy == 'true'`), a skipped `e2e-design` must block this deployment instead of
+  # slipping through `!cancelled() && !failure()` (a skipped job is neither). When the
+  # tree guard proved the merge already tested these bytes, the skip stays acceptable.
   deploy-design-alpha:
     name: Deploy Design Alpha
     needs: [checks, build-design, unit-tests, e2e-design]
@@ -1223,6 +1235,7 @@ jobs:
       needs.checks.outputs.design-changed != 'false' &&
       needs.build-design.outputs.design-changed != 'false' &&
       needs.build-design.result == 'success' &&
+      (needs.e2e-design.result == 'success' || needs.checks.outputs.run-heavy != 'true') &&
       !cancelled() && !failure()
     runs-on: ubuntu-26.04
     timeout-minutes: 6

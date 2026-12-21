@@ -24,7 +24,6 @@ export const FeedbackListSheets: React.FC = () => {
         id="comp-badge"
         number="6.5.15"
         title="Badge de statut et puce de filtre"
-        parity="partial"
         demo={
           <>
             <span>Hors-ligne</span>
@@ -69,7 +68,6 @@ export const FeedbackListSheets: React.FC = () => {
         id="comp-infobulle"
         number="6.5.16"
         title="Infobulle (tooltip)"
-        parity="aligned"
         demo={
           <>
             <button
@@ -110,7 +108,6 @@ export const FeedbackListSheets: React.FC = () => {
         id="comp-vide"
         number="6.5.17"
         title="État vide"
-        parity="target"
         demo={
           <>
             <div id="demo-component-empty-state" hidden={emptyResetDone}>
@@ -161,7 +158,6 @@ export const FeedbackListSheets: React.FC = () => {
         id="comp-pagination"
         number="6.5.18"
         title="Pagination et chargement progressif"
-        parity="target"
         demo={
           <>
             <nav aria-label="Pagination">
@@ -224,7 +220,6 @@ export const FeedbackListSheets: React.FC = () => {
         id="comp-tableau"
         number="6.5.19"
         title="Tableau et liste de lignes (historique des coups, liste de parties)"
-        parity="target"
         demo={<MoveTableDemo />}
         whenToUse={
           <p>

@@ -9,6 +9,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import App from '../../apps/design-system/src/App';
+import {
+  PARITY_REGISTRY,
+  parityStatusForId,
+  type ParityStatus,
+} from '../../apps/design-system/src/content/parity-registry';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -52,6 +57,37 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
         );
       }
     });
+  });
+
+  it('derives every sheet parity badge from PARITY_REGISTRY (single source of truth)', () => {
+    const badgeLabel: Record<ParityStatus, string> = {
+      aligned: 'Aligné',
+      partial: 'Partiel',
+      target: 'Cible charte',
+    };
+    for (const entry of PARITY_REGISTRY) {
+      if (entry.id === 'echiquier') continue;
+      const sheet = host.querySelector(`#reference #${entry.id}`);
+      expect(sheet, `Missing sheet for registry entry ${entry.id}`).not.toBeNull();
+      const badge = sheet?.querySelector('.comp-sheet-head > span')?.textContent?.trim() ?? '';
+      expect(badge, `Sheet ${entry.id} badge`).toBe(badgeLabel[parityStatusForId(entry.id)]);
+    }
+    // Regression guard for the badges that used to disagree with the registry.
+    expect(parityStatusForId('comp-liste')).toBe('aligned');
+    expect(parityStatusForId('comp-bouton')).toBe('partial');
+    expect(parityStatusForId('comp-accordeon')).toBe('target');
+    expect(parityStatusForId('comp-onglets')).toBe('target');
+    expect(() => parityStatusForId('comp-inconnu')).toThrow('Unknown parity registry entry');
+  });
+
+  it('gives the descriptive card checkboxes an explicit accessible name', () => {
+    const cards = [
+      ...host.querySelectorAll<HTMLInputElement>('#comp-checkbox input[aria-describedby]'),
+    ];
+    expect(cards.map((input) => input.getAttribute('aria-label'))).toEqual([
+      'Attaques de mat',
+      'Finales',
+    ]);
   });
 
   it('keeps 13 aligned command states and drives every interactive state chip', () => {

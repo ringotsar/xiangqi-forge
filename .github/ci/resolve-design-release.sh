@@ -19,8 +19,75 @@ check_design_changed() {
   local base_sha=$1
   local head_sha=$2
   local out
-  out=$(bun .github/ci/design-scope.ts --check-range "$base_sha" "$head_sha")
-  [ "$out" = 'design-changed=true' ]
+  # Fail loudly instead of guessing: this helper runs inside `if` conditions, where Bash
+  # suspends `set -e`, so a failing `bun` (missing commit, broken diff) would otherwise
+  # look exactly like "the charter did not change" and silently skip a production deploy
+  # (or promote a stale Design Alpha build as if it covered the release).
+  if ! out=$(bun .github/ci/design-scope.ts --check-range "$base_sha" "$head_sha"); then
+    echo "design-scope --check-range failed for $base_sha..$head_sha; refusing to guess whether the charter changed." >&2
+    exit 1
+  fi
+  case "$out" in
+    'design-changed=true')
+      return 0
+      ;;
+    'design-changed=false')
+      return 1
+      ;;
+    *)
+      echo "Unexpected design-scope output '$out' for $base_sha..$head_sha." >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Echoes the SHA recorded by the last *verified* Design production promotion, or returns
+# non-zero when no trustworthy receipt exists (the caller then deploys rather than
+# skipping). The receipt is uploaded by `verify-design-production` in `promote.yml` only
+# after the live site passed verification, so `success` here means "verified in
+# production" — unlike the GitHub `design` environment deployment, whose `.sha` is the
+# `workflow_dispatch` commit (`github.sha` on `main`), not the promoted release SHA.
+verified_design_production_sha() {
+  local artifacts
+  local artifact_run_id
+  local receipt_dir
+  local receipt
+  local promote_run_id
+  local promote_attempt
+  local promote_run
+  local jobs
+  local sha
+  artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=xiangqi-forge-design-release&per_page=100") || return 1
+  # Artifacts are per-run, so several receipts may exist: pick the newest unexpired one
+  # explicitly instead of trusting the list ordering.
+  artifact_run_id=$(jq -r '[.artifacts[] | select(.expired != true)] | max_by(.created_at) | .workflow_run.id // ""' <<< "$artifacts") || return 1
+  [ -n "$artifact_run_id" ] || return 1
+  receipt_dir="$RUNNER_TEMP/design-production-receipt"
+  rm -rf "$receipt_dir"
+  gh run download "$artifact_run_id" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-design-release" --dir "$receipt_dir" >/dev/null || return 1
+  receipt="$receipt_dir/release.json"
+  [ -f "$receipt" ] || return 1
+  if ! jq -e '
+    .schema == 1 and .target == "design" and
+    (.promote_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+    (.promote_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+    (.design_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+    (.design_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+    (.sha | type == "string" and test("^[0-9a-f]{40}$")) and
+    (.digest | type == "string" and test("^[0-9a-f]{64}$"))
+  ' "$receipt" >/dev/null; then
+    return 1
+  fi
+  promote_run_id=$(jq -r '.promote_run_id' "$receipt") || return 1
+  promote_attempt=$(jq -r '.promote_attempt' "$receipt") || return 1
+  sha=$(jq -r '.sha' "$receipt") || return 1
+  promote_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt") || return 1
+  if ! jq -e '.path == ".github/workflows/promote.yml" and .event == "workflow_dispatch" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' <<< "$promote_run" >/dev/null; then
+    return 1
+  fi
+  jobs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$promote_run_id/attempts/$promote_attempt/jobs?per_page=100") || return 1
+  jq -e '[.[] | .jobs[]] | any(.name == "Verify Design deployment" and .conclusion == "success")' <<< "$jobs" >/dev/null || return 1
+  printf '%s\n' "$sha"
 }
 
 design_run=''
@@ -48,17 +115,18 @@ elif [ "$TARGET" = production ]; then
     exit 1
   fi
 
-  deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=design&per_page=1")
-  last_id=$(jq -r '.[0].id // ""' <<< "$deployments")
-  last_sha=$(jq -r '.[0].sha // ""' <<< "$deployments")
-  if [ -n "$last_id" ] && [[ "$last_sha" =~ ^[0-9a-f]{40}$ ]]; then
-    statuses=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$last_id/statuses?per_page=1")
-    last_state=$(jq -r '.[0].state // ""' <<< "$statuses")
-    if [ "$last_state" = success ]; then
-      if [ "$last_sha" = "$RELEASE_SHA" ] || ! check_design_changed "$last_sha" "$RELEASE_SHA"; then
-        echo 'should_deploy=false' >> "$GITHUB_OUTPUT"
-        exit 0
-      fi
+  # Skip only on a verified production receipt (see `verified_design_production_sha`):
+  # never on the `design` environment deployment, whose SHA is the dispatch commit.
+  # Without a receipt we fall through and deploy — a redundant deploy is safe, a
+  # silently skipped one leaves the previous charter online.
+  production_sha=''
+  if verified_sha=$(verified_design_production_sha); then
+    production_sha=$verified_sha
+  fi
+  if [ -n "$production_sha" ]; then
+    if [ "$production_sha" = "$RELEASE_SHA" ] || ! check_design_changed "$production_sha" "$RELEASE_SHA"; then
+      echo 'should_deploy=false' >> "$GITHUB_OUTPUT"
+      exit 0
     fi
   fi
 

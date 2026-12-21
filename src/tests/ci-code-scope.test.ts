@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import {
+  changesReachApp,
   changesReachPipeline,
   changesTouchDocumentation,
   isPipelineIgnorablePath,
@@ -19,6 +20,43 @@ let templateBase: string;
 
 function gitIn(cwd: string, ...args: string[]): string {
   return execFileSync(gitBin(), args, { cwd, encoding: 'utf8' }).trim();
+}
+
+/** Fetcher stubbing the GitHub API sequence of `latestVerifiedAlphaSha` for `deployedSha`. */
+function verifiedAlphaFetcher(deployedSha: string, runId: number): typeof fetch {
+  const responses = [
+    new Response(JSON.stringify([{ id: runId, sha: deployedSha }])),
+    new Response(JSON.stringify([{ state: 'success' }])),
+    new Response(
+      JSON.stringify({
+        workflow_runs: [
+          {
+            id: runId,
+            head_sha: deployedSha,
+            head_branch: 'main',
+            event: 'push',
+            status: 'completed',
+          },
+        ],
+      }),
+    ),
+    new Response(
+      JSON.stringify({
+        jobs: [
+          { name: 'Deploy Alpha', conclusion: 'success' },
+          { name: 'Verify Alpha deployment', conclusion: 'success' },
+        ],
+      }),
+    ),
+  ];
+  return Object.assign(
+    async () => {
+      const response = responses.shift();
+      if (!response) throw new Error('Unexpected GitHub API request.');
+      return response;
+    },
+    { preconnect: () => {} },
+  );
 }
 
 beforeAll(() => {
@@ -87,6 +125,19 @@ describe('pipeline scope', () => {
   it('never decides without paths', () => {
     expect(changesReachPipeline([])).toBe(false);
     expect(isPipelineIgnorablePath('')).toBe(false);
+  });
+
+  it('separates design-only paths from app-reaching paths', () => {
+    // A charter-only change reaches the *pipeline* (design build/E2E) but never the app
+    // bundle or the Alpha deployment.
+    expect(changesReachPipeline(['apps/design-system/src/App.tsx'])).toBe(true);
+    expect(changesReachApp(['apps/design-system/src/App.tsx'])).toBe(false);
+    expect(changesReachApp(['e2e/design-system.spec.ts'])).toBe(false);
+    expect(changesReachApp(['wrangler.design.json'])).toBe(false);
+    expect(changesReachApp(['docs/a.md', 'apps/design-system/src/App.tsx'])).toBe(false);
+    expect(changesReachApp(['src/App.tsx'])).toBe(true);
+    expect(changesReachApp(['packages/ui/src/Button.tsx'])).toBe(true);
+    expect(changesReachApp([])).toBe(false);
   });
 
   it.each(['docs/reference/settings-taxonomy.md', 'docs/README.md', 'README.md', 'AGENTS.md'])(
@@ -276,7 +327,9 @@ describe('push base detection', () => {
         fetcher,
       );
 
-      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=true\napp-changed=true\n',
+      );
       expect(responses).toHaveLength(0);
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -432,6 +485,113 @@ describe('push base detection', () => {
   });
 });
 
+describe('design-only scope branches', () => {
+  function makeRepo(): { repo: string; commit: (message: string) => string } {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-design-'));
+    cpSync(templateRepo, repo, { recursive: true });
+    const commit = (message: string): string => {
+      gitIn(repo, 'add', '--all');
+      gitIn(repo, 'commit', '--quiet', '-m', message);
+      return gitIn(repo, 'rev-parse', 'HEAD');
+    };
+    return { repo, commit };
+  }
+
+  it('keeps the pipeline but skips the app build for a charter-only pull request', async () => {
+    const { repo, commit } = makeRepo();
+    try {
+      const outDir = join(repo, 'apps', 'design-system', 'src');
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'App.tsx'), 'export const charter = true;\n');
+      commit('Charter only');
+
+      const outputPath = join(repo, 'github-output.txt');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'pull_request',
+          GITHUB_REF: 'refs/pull/310/merge',
+          PR_BASE_SHA: templateBase,
+          PUSH_BEFORE_SHA: templateBase,
+        },
+        repo,
+      );
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=false\napp-changed=false\n',
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('deploys no app change for a charter-only push to main', async () => {
+    const { repo, commit } = makeRepo();
+    try {
+      const outDir = join(repo, 'apps', 'design-system', 'src');
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'App.tsx'), 'export const charter = true;\n');
+      commit('Charter only push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: templateBase,
+          PR_BASE_SHA: templateBase,
+        },
+        repo,
+        verifiedAlphaFetcher(templateBase, 11),
+      );
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=false\napp-changed=false\n',
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('skips the pipeline for a documentation push after a charter-only push', async () => {
+    const { repo, commit } = makeRepo();
+    try {
+      const outDir = join(repo, 'apps', 'design-system', 'src');
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'App.tsx'), 'export const charter = true;\n');
+      const charterPush = commit('Charter only push (no Alpha deployment)');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      commit('Documentation push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: charterPush,
+          PR_BASE_SHA: templateBase,
+        },
+        repo,
+        verifiedAlphaFetcher(templateBase, 12),
+      );
+      // The charter-only commit never deployed Alpha, but it must not keep relaunching
+      // checks + unit tests on every later documentation push.
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=false\ndocs-changed=true\napp-changed=false\n',
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('CI workflow scope wiring', () => {
   const workflow = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
 
@@ -474,6 +634,21 @@ describe('CI workflow scope wiring', () => {
     expect(deployJob).toContain("needs.checks.outputs.code-changed != 'false'");
     expect(deployJob).toContain("needs.build.outputs.code-changed != 'false'");
     expect(deployJob).toContain("needs.build.result == 'success'");
+  });
+
+  it('keeps static checks and unit tests alive for a pending design catch-up', () => {
+    // `code-scope.ts` reports `code-changed=false` for a documentation push after a
+    // charter-only push; the design catch-up (`design-changed=true`) must still run the
+    // static checks in `checks` and the `unit-tests` job.
+    expect(workflow).toContain(
+      "steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'",
+    );
+    const unitStart = workflow.indexOf('  unit-tests:\n');
+    const e2eStart = workflow.indexOf('\n  e2e-ui:\n', unitStart + 1);
+    const unitJob = workflow.slice(unitStart, e2eStart);
+    expect(unitJob).toContain(
+      "(needs.checks.outputs.code-changed != 'false' || needs.checks.outputs.design-changed != 'false')",
+    );
   });
 
   it('guards every browser job against a skipped build when code-changed is false', () => {

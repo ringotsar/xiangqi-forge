@@ -435,6 +435,9 @@ describe('CI workflow design-system wiring', () => {
     expect(e2eJob).toContain("needs.checks.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.build-design.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.checks.outputs.run-e2e-design != 'false'");
+    // A design catch-up on `main` (compared against the last verified Design Alpha, not
+    // the latest push) must force the suite even when `ui-scope.ts` saw no design file.
+    expect(e2eJob).toContain("(github.event_name == 'push' && github.ref == 'refs/heads/main')");
     expect(e2eJob).toContain('bun run test:e2e:design');
   });
 
@@ -448,6 +451,11 @@ describe('CI workflow design-system wiring', () => {
     expect(deployJob).toContain('name: design-alpha');
     expect(deployJob).toContain('url: https://design.alpha.xiangqiforge.com');
     expect(deployJob).toContain('needs: [checks, build-design, unit-tests, e2e-design]');
+    // When the heavy suite was supposed to run, a skipped `e2e-design` blocks deployment
+    // instead of slipping through `!cancelled() && !failure()`.
+    expect(deployJob).toContain(
+      "(needs.e2e-design.result == 'success' || needs.checks.outputs.run-heavy != 'true')",
+    );
     expect(deployJob).toContain(
       'wrangler deploy --config wrangler.design.json --env alpha --message "$RELEASE_SHA"',
     );

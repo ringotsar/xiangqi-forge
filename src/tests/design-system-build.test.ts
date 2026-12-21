@@ -65,6 +65,18 @@ describe('design system foundation metadata', () => {
 });
 
 describe('design system Vite build output', () => {
+  it('serves brand assets from public/ in dev only, never from preview', () => {
+    // `vite preview` validates the `design-dist/` artifact in CI/E2E: intercepting asset
+    // requests there to read `public/` would mask a missing or corrupt copied asset.
+    const viteConfig = readFileSync(
+      resolve(process.cwd(), 'apps/design-system/vite.config.ts'),
+      'utf8',
+    );
+    expect(viteConfig).toContain('configureServer(server)');
+    expect(viteConfig).not.toContain('configurePreviewServer(server)');
+    expect(viteConfig).toContain('closeBundle()');
+  });
+
   it('produces design-dist/ with brand assets only and excludes engine WASM files', () => {
     // Build into an isolated temporary folder so parallel docs-site.test.ts runs cannot race on design-dist/.
     const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-design-build-'));

@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import type { ParityStatus } from '../content/parity-registry';
+import { parityStatusForId } from '../content/parity-registry';
 import { ParityBadge } from './ParityBadge';
 
 /** Props accepted by {@link ComponentSheet}. */
@@ -13,7 +13,6 @@ export interface ComponentSheetProps {
   readonly id: string;
   readonly number: string;
   readonly title: string;
-  readonly parity: ParityStatus;
   readonly stackedDemo?: boolean;
   readonly demo: React.ReactNode;
   readonly whenToUse: React.ReactNode;
@@ -23,12 +22,17 @@ export interface ComponentSheetProps {
   readonly extraFullBlock?: React.ReactNode;
 }
 
-/** Renders one numbered §6.5 component usage sheet. */
+/**
+ * Renders one numbered §6.5 component usage sheet.
+ *
+ * @remarks
+ * The parity badge is derived from `PARITY_REGISTRY` by `id` (the single source of truth),
+ * so a sheet can never contradict the governance table.
+ */
 export const ComponentSheet: React.FC<ComponentSheetProps> = ({
   id,
   number,
   title,
-  parity,
   stackedDemo = false,
   demo,
   whenToUse,
@@ -42,7 +46,7 @@ export const ComponentSheet: React.FC<ComponentSheetProps> = ({
       <h4>
         {number} {title}
       </h4>
-      <ParityBadge status={parity} />
+      <ParityBadge status={parityStatusForId(id)} />
     </div>
     <div className={`comp-mini-demo${stackedDemo ? ' comp-mini-demo-stack' : ''}`}>{demo}</div>
     <div className="comp-sheet-cols">

@@ -40,7 +40,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-accordeon"
         number="6.5.9"
         title="Accordéon / bloc dépliable (<details>)"
-        parity="aligned"
         demo={
           <details id="demo-component-accordion">
             <summary>Paramètres avancés</summary>
@@ -74,7 +73,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-progression"
         number="6.5.10"
         title="Barre de progression et état de chargement"
-        parity="target"
         demo={
           <>
             <div className="demo-progress-controls" role="group" aria-label="Mode de progression">
@@ -205,7 +203,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-dialogue"
         number="6.5.11"
         title="Fenêtre de dialogue et feuille mobile (ModalShell)"
-        parity="aligned"
         demo={
           <>
             <button
@@ -291,7 +288,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-checkbox"
         number="6.5.12"
         title="Case à cocher"
-        parity="target"
         demo={<CheckboxDemo />}
         whenToUse={
           <p>
@@ -322,7 +318,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-onglets"
         number="6.5.13"
         title="Onglets (role=tablist)"
-        parity="aligned"
         demo={
           <>
             <div
@@ -376,7 +371,6 @@ export const OverlayDisclosureSheets: React.FC = () => {
         id="comp-alerte"
         number="6.5.14"
         title="Bandeau d'alerte et notification temporaire (toast)"
-        parity="partial"
         demo={
           <>
             <div

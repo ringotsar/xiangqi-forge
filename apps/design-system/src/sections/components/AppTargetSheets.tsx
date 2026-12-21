@@ -22,7 +22,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-barre-outils"
       number="6.5.20"
       title="Barre d'outils d'icônes (transport de relecture, barre d'actions du plateau)"
-      parity="target"
       demo={<ReplayToolbarDemo />}
       whenToUse={
         <p>
@@ -60,7 +59,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-bandeau"
       number="6.5.21"
       title="Bandeau d'état persistant (moteur d'analyse)"
-      parity="target"
       demo={<EngineBannerDemo />}
       whenToUse={
         <p>
@@ -99,7 +97,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-depot"
       number="6.5.22"
       title="Zone de dépôt de fichier (import PGN)"
-      parity="target"
       demo={<PgnDropzoneDemo />}
       whenToUse={
         <p>
@@ -137,7 +134,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-navigation"
       number="6.5.23"
       title="Élément de navigation (barre latérale et tiroir mobile)"
-      parity="target"
       demo={<SidebarNavDemo />}
       whenToUse={
         <p>
@@ -176,7 +172,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-feuille-mobile"
       number="6.5.24"
       title="Feuille mobile à onglets (MobileBoardSheet)"
-      parity="target"
       demo={<MobileSheetDemo />}
       whenToUse={
         <p>
@@ -212,7 +207,6 @@ export const AppTargetSheets: React.FC = () => (
       id="comp-evaluation"
       number="6.5.25"
       title="Visualisations d'évaluation (barre latérale, bande compacte et graphe)"
-      parity="target"
       demo={<EvaluationVizDemo />}
       whenToUse={
         <p>

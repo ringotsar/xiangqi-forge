@@ -24,21 +24,30 @@ export const ThemeFab: React.FC = () => {
     root.classList.toggle('dark', isDark);
     root.style.colorScheme = isDark ? 'dark' : 'light';
     void root.offsetHeight;
-    requestAnimationFrame(() => root.classList.remove('theme-switching'));
+    const frame = requestAnimationFrame(() => root.classList.remove('theme-switching'));
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
       themeColor.setAttribute('content', isDark ? '#1e293b' : '#faf6ee');
     }
 
-    try {
-      localStorage.setItem(DESIGN_THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage errors in restricted browsing contexts.
-    }
+    // Deliberately no `localStorage` write here: persisting on mount would freeze the
+    // system preference (`prefers-color-scheme`, read by the pre-paint script in
+    // `index.html`) as an explicit choice before the user ever toggles the fab.
+    return () => cancelAnimationFrame(frame);
   }, [isDark]);
 
   const label = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';
+
+  const handleToggle = (): void => {
+    const nextIsDark = !isDark;
+    setIsDark(nextIsDark);
+    try {
+      localStorage.setItem(DESIGN_THEME_STORAGE_KEY, nextIsDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors in restricted browsing contexts.
+    }
+  };
 
   return (
     <button
@@ -47,7 +56,7 @@ export const ThemeFab: React.FC = () => {
       aria-pressed={isDark}
       aria-label={label}
       title={label}
-      onClick={() => setIsDark((prev) => !prev)}
+      onClick={handleToggle}
       className={`theme-fab ${FOCUS_OUTLINE_CLASS}`}
     >
       {isDark ? (

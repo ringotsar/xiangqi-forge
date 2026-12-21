@@ -248,6 +248,8 @@ if args[0] == "api":
     elif "/deployments/" in base_path and base_path.endswith("/statuses"):
         dep_id = base_path.split("/deployments/")[1].split("/")[0]
         f = root / f"deployment-{dep_id}-statuses.json"
+    elif base_path.endswith("/actions/artifacts"):
+        f = root / "design-release-artifacts.json"
     elif base_path.endswith("/actions/workflows/ci.yml/runs"):
         head_sha = [p.split("=", 1)[1] for p in query.split("&") if p.startswith("head_sha=")][0]
         f = root / f"runs-{head_sha}.json"
@@ -278,7 +280,14 @@ else:
 import json, os, pathlib, sys
 flags = json.loads((pathlib.Path(os.environ["FIXTURES"]) / "design-changed.json").read_text())
 key = f"{sys.argv[-2]}..{sys.argv[-1]}"
-print(f"design-changed={'true' if flags.get(key, True) else 'false'}")
+mode = flags.get(key, True)
+if mode == "fail":
+    print("simulated design-scope failure", file=sys.stderr)
+    sys.exit(3)
+if mode == "bogus":
+    print("design-changed=maybe")
+    sys.exit(0)
+print(f"design-changed={'true' if mode else 'false'}")
 '''
         )
         bun.chmod(0o755)
@@ -299,6 +308,7 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.write_json("ancestors.json", {})
         self.write_json("deployments-design.json", [])
         self.write_json("deployments-design-alpha.json", [])
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
         self.digest_10 = self.make_design_artifact("10", "<html>v10</html>")
         self.write_json(
             "10-1.json",
@@ -337,6 +347,54 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         (dest / "design-dist.sha256").write_text(f"{index_hash}  design-dist/index.html\n")
         return hashlib.sha256(f"{index_hash}  ./index.html\n".encode()).hexdigest()
 
+    def write_design_production_receipt(self, sha, run_id="40", attempt="1", verify="success"):
+        """Install a verified Design production receipt (promote run 40 by default)."""
+        self.write_json(
+            "design-release-artifacts.json",
+            {
+                "artifacts": [
+                    {
+                        "id": 77,
+                        "name": "xiangqi-forge-design-release",
+                        "expired": False,
+                        "created_at": "2026-12-21T00:00:00Z",
+                        "workflow_run": {"id": int(run_id), "run_attempt": int(attempt)},
+                    }
+                ]
+            },
+        )
+        self.write_json(
+            f"{run_id}-{attempt}.json",
+            {
+                "path": ".github/workflows/promote.yml",
+                "event": "workflow_dispatch",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": "9" * 40,
+            },
+        )
+        self.write_json(
+            f"{run_id}-{attempt}-jobs.json",
+            [{"jobs": [{"name": "Verify Design deployment", "conclusion": verify}]}],
+        )
+        dest = self.fixtures / f"artifact-{run_id}-xiangqi-forge-design-release"
+        dest.mkdir(exist_ok=True)
+        (dest / "release.json").write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "target": "design",
+                    "promote_run_id": run_id,
+                    "promote_attempt": attempt,
+                    "design_run_id": "10",
+                    "design_attempt": "1",
+                    "sha": sha,
+                    "digest": self.digest_10,
+                }
+            )
+        )
+
     def resolve_design(self, extra_env):
         if self.output.exists():
             self.output.unlink()
@@ -364,8 +422,7 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertNotEqual(result.returncode, 0)
 
     def test_production_skips_design_when_unchanged_since_last_deploy(self):
-        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
-        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_design_production_receipt(self.sha_prod)
         self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": False})
         result = self.resolve_design(
             {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
@@ -374,8 +431,7 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertEqual(self.output.read_text(), "should_deploy=false\n")
 
     def test_production_deploys_same_run_when_charter_changed(self):
-        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
-        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_design_production_receipt(self.sha_prod)
         self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": True})
         result = self.resolve_design(
             {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
@@ -387,8 +443,7 @@ sys.exit(0 if ancestors.get(key, False) else 1)
 
     def test_production_reuses_ancestor_verified_design_alpha_when_app_run_skipped_design(self):
         self.write_json("10-1-jobs.json", [{"jobs": []}])
-        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_prod}])
-        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        self.write_design_production_receipt(self.sha_prod)
         self.write_json(
             "design-changed.json",
             {
@@ -427,6 +482,66 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertIn("should_deploy=true\n", out)
         self.assertIn("design_run_id=30\n", out)
         self.assertIn(f"digest={digest_30}\n", out)
+
+    def test_production_ignores_design_environment_deployment_sha(self):
+        # Regression: the `design` environment deployment carries the dispatch commit
+        # (`github.sha` on main), not the promoted release. Even when it equals the
+        # release SHA with a success status, production must not skip the deploy on
+        # that basis alone — only a verified production receipt may skip it.
+        self.write_json("deployments-design.json", [{"id": 5, "sha": self.sha_release}])
+        self.write_json("deployment-5-statuses.json", [{"state": "success"}])
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn("design_run_id=10\n", out)
+
+    def test_production_does_not_skip_on_unverified_receipt(self):
+        # A receipt whose promotion never passed `Verify Design deployment` is not
+        # trusted, even when its SHA equals the release SHA.
+        self.write_design_production_receipt(self.sha_release, verify="failure")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("should_deploy=true\n", self.output.read_text())
+
+    def test_check_design_changed_failure_fails_loudly_instead_of_skipping(self):
+        # Regression: inside an `if` condition Bash suspends `set -e`, so a failing
+        # `design-scope --check-range` used to look like "charter unchanged" and the
+        # production deploy was silently skipped.
+        self.write_design_production_receipt(self.sha_prod)
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": "fail"})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("should_deploy=false", self.output.read_text() if self.output.exists() else "")
+
+    def test_check_design_changed_bogus_output_fails_loudly(self):
+        self.write_design_production_receipt(self.sha_prod)
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": "bogus"})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("should_deploy=false", self.output.read_text() if self.output.exists() else "")
+
+    def test_candidate_range_failure_fails_instead_of_promoting_stale_artifact(self):
+        # Same guard on the ancestor-candidate path: an unreadable range must abort
+        # instead of treating the candidate as covering the release.
+        self.write_json("10-1-jobs.json", [{"jobs": []}])
+        self.write_json("design-changed.json", {f"{self.sha_ancestor}..{self.sha_release}": "fail"})
+        self.write_json("deployments-design-alpha.json", [{"id": 9, "sha": self.sha_ancestor}])
+        self.write_json("deployment-9-statuses.json", [{"state": "success"}])
+        self.write_json("ancestors.json", {f"{self.sha_ancestor}..{self.sha_release}": True})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("should_deploy=false", self.output.read_text() if self.output.exists() else "")
 
     def test_production_fails_loudly_when_artifact_expired(self):
         shutil.rmtree(self.fixtures / "artifact-10-xiangqi-forge-design-dist")
