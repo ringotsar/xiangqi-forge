@@ -66,7 +66,8 @@ réussi avant que Playwright ne termine la session du navigateur, ce qui lui év
 capture d'écran qu'il jetterait aussitôt. Un test en échec garde sa page, donc sa capture.
 `design-system.spec.ts` fait exception : une modification de `e2e/support/` ne lance pas son job
 en CI. Il porte donc sa propre copie de ces quelques lignes, à modifier en même temps que
-l'original.
+l'original. Partout ailleurs dans `e2e/`, `bun run lint` refuse un `test` importé de
+`@playwright/test` (règle dans `bunfig.toml`).
 
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font

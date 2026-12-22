@@ -84,6 +84,17 @@ rules = { "max-lines" = ["error", { max = 500, skipBlankLines = true, skipCommen
 files = ["src/tests/**", "packages/core/src/i18n/locales/**", "src/modules/game-database/memorable-games-data.ts"]
 rules = { "max-lines" = "off" }
 
+# E2E code takes `test` from e2e/support/fixtures.ts, which skips the screenshot Playwright would
+# take and discard for a passing test. The two files exempted below build that override:
+# design-system.spec.ts carries a copy because a change under e2e/support/ does not run its CI job.
+[[lint.overrides]]
+files = ["e2e/**/*.ts"]
+rules = { "no-restricted-imports" = ["error", { paths = [{ name = "@playwright/test", importNames = ["test", "default"], message = "Import `test` from e2e/support/fixtures.ts, not from @playwright/test." }] }] }
+
+[[lint.overrides]]
+files = ["e2e/support/fixtures.ts", "e2e/design-system.spec.ts"]
+rules = { "no-restricted-imports" = "off" }
+
 [test]
 coverageReporter = ["text", "lcov"]
 coverageDir = "./coverage"
