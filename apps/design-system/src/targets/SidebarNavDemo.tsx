@@ -12,12 +12,14 @@ type NavMode = 'solo' | 'analysis' | 'lab';
 export const SidebarNavDemo: React.FC = () => {
   const [activeMode, setActiveMode] = useState<NavMode>('analysis');
   const [collapsed, setCollapsed] = useState(false);
-  const [tipHovered, setTipHovered] = useState(false);
+  const [buttonHovered, setButtonHovered] = useState(false);
+  const [tooltipHovered, setTooltipHovered] = useState(false);
   const [tipFocused, setTipFocused] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
   const [status, setStatus] = useState('Mode actif : Analyse et revue.');
 
-  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  // Only listen for Escape while the sidebar is collapsed (no tooltips exist when expanded).
+  const tipOpen = collapsed && (buttonHovered || tooltipHovered || tipFocused) && !tipDismissed;
   useEffect(() => {
     if (!tipOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -34,10 +36,10 @@ export const SidebarNavDemo: React.FC = () => {
   const itemTooltipHandlers = {
     onMouseEnter: (): void => {
       setTipDismissed(false);
-      setTipHovered(true);
+      setButtonHovered(true);
     },
     onMouseLeave: (): void => {
-      setTipHovered(false);
+      setButtonHovered(false);
     },
     onFocus: (): void => {
       setTipDismissed(false);
@@ -46,6 +48,12 @@ export const SidebarNavDemo: React.FC = () => {
     onBlur: (): void => {
       setTipFocused(false);
     },
+  };
+
+  // Hovering the tooltip itself keeps the Escape listener active without clearing dismissal.
+  const tooltipHoverHandlers = {
+    onMouseEnter: (): void => setTooltipHovered(true),
+    onMouseLeave: (): void => setTooltipHovered(false),
   };
 
   const modes: readonly {
@@ -81,6 +89,11 @@ export const SidebarNavDemo: React.FC = () => {
             const next = !collapsed;
             setCollapsed(next);
             setTipDismissed(false);
+            if (!next) {
+              setButtonHovered(false);
+              setTooltipHovered(false);
+              setTipFocused(false);
+            }
             setStatus(
               next
                 ? 'Barre repliée (68 px) : survoler ou cibler au clavier une icône affiche son libellé.'
@@ -121,7 +134,12 @@ export const SidebarNavDemo: React.FC = () => {
                 <span className="demo-nav-label">{label}</span>
                 <span className="demo-nav-marker" aria-hidden="true" />
               </button>
-              <span className="demo-tooltip demo-nav-tip" id={`demo-nav-tip-${id}`} role="tooltip">
+              <span
+                className="demo-tooltip demo-nav-tip"
+                id={`demo-nav-tip-${id}`}
+                role="tooltip"
+                {...tooltipHoverHandlers}
+              >
                 {label}
               </span>
             </div>
@@ -149,7 +167,12 @@ export const SidebarNavDemo: React.FC = () => {
                 <Icon aria-hidden="true" />
                 <span className="demo-nav-label">{label}</span>
               </button>
-              <span className="demo-tooltip demo-nav-tip" id={`demo-nav-tip-${id}`} role="tooltip">
+              <span
+                className="demo-tooltip demo-nav-tip"
+                id={`demo-nav-tip-${id}`}
+                role="tooltip"
+                {...tooltipHoverHandlers}
+              >
                 {label}
               </span>
             </div>

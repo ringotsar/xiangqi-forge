@@ -216,6 +216,21 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       trigger.blur();
     });
     expect(tooltip.hidden).toBe(true);
+
+    // Moving the pointer from the trigger onto the tooltip itself keeps Escape active (WCAG 1.4.13).
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      tooltip.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(true);
+    expect(trigger.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('dismisses #demo-component-toolbar tooltips on hover-only Escape and ignores internal pointer moves', () => {
@@ -229,11 +244,13 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     });
     expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
 
-    // Escape on window must dismiss even when no button holds focus.
+    // Escape on window must dismiss even when no button holds focus and detach aria-describedby.
+    expect(playBtn.getAttribute('aria-describedby')).toBe('demo-toolbar-tip-play');
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
+    expect(playBtn.getAttribute('aria-describedby')).toBeNull();
 
     // Moving across child elements inside the same button (`relatedTarget` stays inside it)
     // must not reopen the tooltip.
@@ -243,16 +260,34 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     });
     expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
 
-    // Leaving and entering another button restores tooltips cleanly.
+    // Leaving and entering another button restores tooltips and aria-describedby cleanly.
     act(() => {
       playBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
       nextBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+    expect(playBtn.getAttribute('aria-describedby')).toBe('demo-toolbar-tip-play');
+
+    // Moving the pointer from the button onto the tooltip itself keeps Escape active (WCAG 1.4.13).
+    const playTip = requireElement<HTMLElement>(host, '#demo-toolbar-tip-play');
+    act(() => {
+      nextBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      playBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      playBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      playTip.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
+    expect(playBtn.getAttribute('aria-describedby')).toBeNull();
 
     // Clicking a boundary button disables it; Escape afterward must not leave a stale listener.
     const lastBtn = requireElement<HTMLButtonElement>(host, '#demo-toolbar-last');
     act(() => {
+      playTip.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
       lastBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     act(() => {
@@ -270,6 +305,15 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     const analysisBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="analysis"]');
     expect(analysisBtn.getAttribute('aria-describedby')).toBeNull();
 
+    // Expanded sidebar renders no tooltips, so Escape must not attach a window listener.
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(false);
+
     const toggle = requireElement<HTMLButtonElement>(host, '#demo-nav-toggle');
     act(() => {
       toggle.click();
@@ -277,6 +321,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(analysisBtn.getAttribute('aria-describedby')).toBe('demo-nav-tip-analysis');
     const label = requireElement<HTMLElement>(analysisBtn, '.demo-nav-label');
     const labBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="lab"]');
+    const analysisTip = requireElement<HTMLElement>(nav, '#demo-nav-tip-analysis');
 
     act(() => {
       analysisBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
@@ -304,6 +349,20 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       labBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     expect(nav.classList.contains('tip-dismissed')).toBe(false);
+
+    // Moving the pointer from a collapsed item onto its tooltip keeps Escape active (WCAG 1.4.13).
+    act(() => {
+      labBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      analysisBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      analysisTip.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(true);
   });
 
   it('closes #demo-component-dialog when clicking directly on its backdrop', () => {

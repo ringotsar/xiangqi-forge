@@ -158,6 +158,13 @@ verified_design_production_sha() {
   verified_design_production_sha_from_artifact || verified_design_production_sha_from_tag
 }
 
+latest_run_attempt() {
+  local run_id=$1
+  local latest_run
+  latest_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id")
+  jq -r '.run_attempt // 1' <<< "$latest_run"
+}
+
 design_run=''
 design_attempt=''
 design_sha=''
@@ -174,8 +181,7 @@ if [ "$TARGET" = design ]; then
   fi
   # Because `xiangqi-forge-design-dist` is uploaded with `overwrite: true`, a newer
   # attempt on the same run may have replaced the artifact before failing verification.
-  latest_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")
-  latest_attempt=$(jq -r '.run_attempt // 1' <<< "$latest_run")
+  latest_attempt=$(latest_run_attempt "$SOURCE_RUN_ID")
   if [ "$latest_attempt" != "$SOURCE_ATTEMPT" ]; then
     echo "Run $SOURCE_RUN_ID has a newer attempt ($latest_attempt) that may have overwritten xiangqi-forge-design-dist; promote the latest verified attempt instead." >&2
     exit 1
@@ -212,9 +218,21 @@ elif [ "$TARGET" = production ]; then
   fi
 
   if has_verified_design_alpha "$ALPHA_RUN_ID" "$ALPHA_ATTEMPT"; then
-    design_run=$ALPHA_RUN_ID
-    design_attempt=$ALPHA_ATTEMPT
-    design_sha=$RELEASE_SHA
+    # Same `overwrite: true` guard as `TARGET=design`: if a later attempt overwrote
+    # `xiangqi-forge-design-dist`, only accept it when that latest attempt also verified.
+    latest_attempt=$(latest_run_attempt "$ALPHA_RUN_ID")
+    if [ "$latest_attempt" = "$ALPHA_ATTEMPT" ]; then
+      design_run=$ALPHA_RUN_ID
+      design_attempt=$ALPHA_ATTEMPT
+      design_sha=$RELEASE_SHA
+    elif has_verified_design_alpha "$ALPHA_RUN_ID" "$latest_attempt"; then
+      design_run=$ALPHA_RUN_ID
+      design_attempt=$latest_attempt
+      design_sha=$RELEASE_SHA
+    else
+      echo "Run $ALPHA_RUN_ID has a newer unverified attempt ($latest_attempt) that may have overwritten xiangqi-forge-design-dist; re-run all jobs or promote a newer Beta." >&2
+      exit 1
+    fi
   else
     # Paginate so late Beta promotions still reach ancestor Design Alpha deploys past 100 entries.
     alpha_deployments=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=100")

@@ -12,11 +12,12 @@ const MAX_PLY = 4;
 export const ReplayToolbarDemo: React.FC = () => {
   const [ply, setPly] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [tipHovered, setTipHovered] = useState(false);
+  const [buttonHovered, setButtonHovered] = useState(false);
+  const [tooltipHovered, setTooltipHovered] = useState(false);
   const [tipFocused, setTipFocused] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
 
-  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  const tipOpen = (buttonHovered || tooltipHovered || tipFocused) && !tipDismissed;
   useEffect(() => {
     if (!tipOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -33,10 +34,10 @@ export const ReplayToolbarDemo: React.FC = () => {
   const buttonTooltipHandlers = {
     onMouseEnter: (): void => {
       setTipDismissed(false);
-      setTipHovered(true);
+      setButtonHovered(true);
     },
     onMouseLeave: (): void => {
-      setTipHovered(false);
+      setButtonHovered(false);
     },
     onFocus: (): void => {
       setTipDismissed(false);
@@ -47,6 +48,12 @@ export const ReplayToolbarDemo: React.FC = () => {
     },
   };
 
+  // Hovering the tooltip itself keeps the Escape listener active without clearing dismissal.
+  const tooltipHoverHandlers = {
+    onMouseEnter: (): void => setTooltipHovered(true),
+    onMouseLeave: (): void => setTooltipHovered(false),
+  };
+
   const atStart = ply === 0;
   const atEnd = ply === MAX_PLY;
   const navigateTo = (nextPly: number): void => {
@@ -55,7 +62,8 @@ export const ReplayToolbarDemo: React.FC = () => {
     // Disabled buttons never emit mouseleave/blur in browsers; clear hover/focus when
     // hitting a boundary so the window Escape listener does not remain attached.
     if (nextPly === 0 || nextPly === MAX_PLY) {
-      setTipHovered(false);
+      setButtonHovered(false);
+      setTooltipHovered(false);
       setTipFocused(false);
     }
   };
@@ -81,7 +89,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             className="demo-toolbar-btn"
             id="demo-toolbar-first"
             aria-label="Premier coup"
-            aria-describedby="demo-toolbar-tip-first"
+            aria-describedby={tipDismissed ? undefined : 'demo-toolbar-tip-first'}
             disabled={atStart}
             {...buttonTooltipHandlers}
             onClick={() => navigateTo(0)}
@@ -92,6 +100,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             className="demo-tooltip demo-toolbar-tip"
             role="tooltip"
             id="demo-toolbar-tip-first"
+            {...tooltipHoverHandlers}
           >
             Premier coup (↑)
           </span>
@@ -102,14 +111,19 @@ export const ReplayToolbarDemo: React.FC = () => {
             className="demo-toolbar-btn"
             id="demo-toolbar-prev"
             aria-label="Coup précédent"
-            aria-describedby="demo-toolbar-tip-prev"
+            aria-describedby={tipDismissed ? undefined : 'demo-toolbar-tip-prev'}
             disabled={atStart}
             {...buttonTooltipHandlers}
             onClick={() => navigateTo(Math.max(0, ply - 1))}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
-          <span className="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-prev">
+          <span
+            className="demo-tooltip demo-toolbar-tip"
+            role="tooltip"
+            id="demo-toolbar-tip-prev"
+            {...tooltipHoverHandlers}
+          >
             Coup précédent (←)
           </span>
         </span>
@@ -120,14 +134,19 @@ export const ReplayToolbarDemo: React.FC = () => {
             id="demo-toolbar-play"
             aria-label={playing ? 'Mettre en pause' : 'Lire la partie'}
             aria-pressed={playing}
-            aria-describedby="demo-toolbar-tip-play"
+            aria-describedby={tipDismissed ? undefined : 'demo-toolbar-tip-play'}
             {...buttonTooltipHandlers}
             onClick={() => setPlaying((prev) => !prev)}
           >
             <Play className="demo-toolbar-icon-play" aria-hidden="true" />
             <Pause className="demo-toolbar-icon-pause" aria-hidden="true" />
           </button>
-          <span className="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-play">
+          <span
+            className="demo-tooltip demo-toolbar-tip"
+            role="tooltip"
+            id="demo-toolbar-tip-play"
+            {...tooltipHoverHandlers}
+          >
             Lecture / pause (Espace)
           </span>
         </span>
@@ -137,14 +156,19 @@ export const ReplayToolbarDemo: React.FC = () => {
             className="demo-toolbar-btn"
             id="demo-toolbar-next"
             aria-label="Coup suivant"
-            aria-describedby="demo-toolbar-tip-next"
+            aria-describedby={tipDismissed ? undefined : 'demo-toolbar-tip-next'}
             disabled={atEnd}
             {...buttonTooltipHandlers}
             onClick={() => navigateTo(Math.min(MAX_PLY, ply + 1))}
           >
             <ChevronRight aria-hidden="true" />
           </button>
-          <span className="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-next">
+          <span
+            className="demo-tooltip demo-toolbar-tip"
+            role="tooltip"
+            id="demo-toolbar-tip-next"
+            {...tooltipHoverHandlers}
+          >
             Coup suivant (→)
           </span>
         </span>
@@ -154,14 +178,19 @@ export const ReplayToolbarDemo: React.FC = () => {
             className="demo-toolbar-btn"
             id="demo-toolbar-last"
             aria-label="Dernier coup"
-            aria-describedby="demo-toolbar-tip-last"
+            aria-describedby={tipDismissed ? undefined : 'demo-toolbar-tip-last'}
             disabled={atEnd}
             {...buttonTooltipHandlers}
             onClick={() => navigateTo(MAX_PLY)}
           >
             <ChevronLast aria-hidden="true" />
           </button>
-          <span className="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-last">
+          <span
+            className="demo-tooltip demo-toolbar-tip"
+            role="tooltip"
+            id="demo-toolbar-tip-last"
+            {...tooltipHoverHandlers}
+          >
             Dernier coup (↓)
           </span>
         </span>

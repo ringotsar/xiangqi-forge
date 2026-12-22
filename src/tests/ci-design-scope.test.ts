@@ -427,6 +427,26 @@ describe('design-scope git integration and CLI', () => {
     expect(readFileSync(failedVerifyOut, 'utf8')).toBe('design-changed=true\n');
 
     const failedRunConclusionOut = join(outDir, 'failed-run-conclusion.txt');
+    const failedRunResponses = [
+      new Response(JSON.stringify([{ id: 1, sha: base }])),
+      new Response(JSON.stringify([{ state: 'success' }])),
+      new Response(
+        JSON.stringify({
+          workflow_runs: [
+            {
+              id: 42,
+              head_sha: base,
+              head_branch: 'main',
+              event: 'push',
+              status: 'completed',
+              conclusion: 'failure',
+            },
+          ],
+        }),
+      ),
+      // Intentionally omit a fourth `/jobs` response: `design-scope.ts` must short-circuit
+      // on `conclusion !== 'success'`, and the fetcher throws on any unexpected request.
+    ];
     await runDesignScope(
       {
         GITHUB_EVENT_NAME: 'push',
@@ -438,34 +458,10 @@ describe('design-scope git integration and CLI', () => {
         GITHUB_OUTPUT: failedRunConclusionOut,
       },
       repo,
-      makeFetcher([
-        new Response(JSON.stringify([{ id: 1, sha: base }])),
-        new Response(JSON.stringify([{ state: 'success' }])),
-        new Response(
-          JSON.stringify({
-            workflow_runs: [
-              {
-                id: 42,
-                head_sha: base,
-                head_branch: 'main',
-                event: 'push',
-                status: 'completed',
-                conclusion: 'failure',
-              },
-            ],
-          }),
-        ),
-        new Response(
-          JSON.stringify({
-            jobs: [
-              { name: 'Deploy Design Alpha', conclusion: 'success' },
-              { name: 'Verify Design Alpha deployment', conclusion: 'success' },
-            ],
-          }),
-        ),
-      ]),
+      makeFetcher(failedRunResponses),
     );
     expect(readFileSync(failedRunConclusionOut, 'utf8')).toBe('design-changed=true\n');
+    expect(failedRunResponses).toHaveLength(0);
   });
 });
 

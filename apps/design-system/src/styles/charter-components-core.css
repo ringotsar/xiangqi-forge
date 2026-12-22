@@ -541,6 +541,7 @@ html.dark .demo-toast {
 }
 
 .demo-tooltip {
+  position: relative;
   display: none;
   max-width: 280px;
   padding: 6px 10px;
@@ -549,6 +550,16 @@ html.dark .demo-toast {
   color: #fff;
   font-size: 12px;
   line-height: 18px;
+}
+
+/* Hover bridge covering the flex gap so pointers can move onto the tooltip (WCAG 1.4.13). */
+.demo-tooltip:not(.demo-toolbar-tip):not(.demo-nav-tip)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -14px;
+  width: 14px;
 }
 
 html.dark .demo-tooltip {
@@ -561,7 +572,8 @@ html.dark .demo-tooltip {
 }
 
 .demo-tooltip-trigger:hover + .demo-tooltip:not([hidden]),
-.demo-tooltip-trigger:focus + .demo-tooltip:not([hidden]) {
+.demo-tooltip-trigger:focus + .demo-tooltip:not([hidden]),
+.demo-tooltip:not(.demo-toolbar-tip):not(.demo-nav-tip):not([hidden]):hover {
   display: inline-flex;
 }
 

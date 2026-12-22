@@ -985,6 +985,28 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("newer attempt (2)", result.stderr)
 
+    def test_production_rejects_superseded_alpha_attempt_when_newer_attempt_failed(self):
+        # Same `overwrite: true` guard in `TARGET=production`: a newer failed attempt on
+        # `ALPHA_RUN_ID` must never let production deploy the overwritten artifact.
+        self.write_json("10.json", {"run_attempt": 2})
+        self.write_json(
+            "10-2.json",
+            {
+                "path": ".github/workflows/ci.yml",
+                "event": "push",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "failure",
+                "head_sha": self.sha_release,
+            },
+        )
+        self.write_json("10-2-jobs.json", [{"jobs": []}])
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("newer unverified attempt (2)", result.stderr)
+
     def test_production_rejects_tag_with_mismatched_commit_sha(self):
         self.write_json("design-release-artifacts.json", {"artifacts": []})
         self.write_design_production_tag(self.sha_release, message_sha="b" * 40)

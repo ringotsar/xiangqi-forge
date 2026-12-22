@@ -14,11 +14,12 @@ export const FeedbackListSheets: React.FC = () => {
   const [badgeActive, setBadgeActive] = useState(false);
   const [emptyResetDone, setEmptyResetDone] = useState(false);
   const [page, setPage] = useState(1);
-  const [tipHovered, setTipHovered] = useState(false);
+  const [triggerHovered, setTriggerHovered] = useState(false);
+  const [tooltipHovered, setTooltipHovered] = useState(false);
   const [tipFocused, setTipFocused] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
 
-  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  const tipOpen = (triggerHovered || tooltipHovered || tipFocused) && !tipDismissed;
   useEffect(() => {
     if (!tipOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -91,10 +92,10 @@ export const FeedbackListSheets: React.FC = () => {
               aria-describedby={tipDismissed ? undefined : 'demo-component-tooltip'}
               onMouseEnter={() => {
                 setTipDismissed(false);
-                setTipHovered(true);
+                setTriggerHovered(true);
               }}
               onMouseLeave={() => {
-                setTipHovered(false);
+                setTriggerHovered(false);
               }}
               onFocus={() => {
                 setTipDismissed(false);
@@ -111,6 +112,8 @@ export const FeedbackListSheets: React.FC = () => {
               role="tooltip"
               id="demo-component-tooltip"
               hidden={tipDismissed}
+              onMouseEnter={() => setTooltipHovered(true)}
+              onMouseLeave={() => setTooltipHovered(false)}
             >
               M : son · F : retourner l&apos;échiquier · Espace : lecture
             </span>
