@@ -16,6 +16,7 @@ export { expect } from '@playwright/test';
  * browser context closes, then deletes the image if the test passed. With no page left, it
  * captures nothing. A failed test keeps its page, so its screenshot is taken as before.
  * Outside CI, `screenshot: 'on'` keeps the captures of passing tests: the page stays open.
+ * `design-system.spec.ts` carries a copy of this override: change both together.
  */
 export const test = base.extend({
   page: async ({ page }, use, testInfo) => {

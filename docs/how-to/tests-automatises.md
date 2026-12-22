@@ -60,7 +60,8 @@ Les fichiers de test de l'application importent `test` et `expect` depuis
 réussi avant que Playwright ne termine la session du navigateur, ce qui lui évite de prendre une
 capture d'écran qu'il jetterait aussitôt. Un test en échec garde sa page, donc sa capture.
 `design-system.spec.ts` fait exception : une modification de `e2e/support/` ne lance pas son job
-en CI.
+en CI. Il porte donc sa propre copie de ces quelques lignes, à modifier en même temps que
+l'original.
 
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
