@@ -236,7 +236,7 @@ class DesignPromotionTests(unittest.TestCase):
         gh = bin_dir / "gh"
         gh.write_text(
             '''#!/usr/bin/env python3
-import os, pathlib, shutil, sys
+import json, os, pathlib, shutil, sys
 root = pathlib.Path(os.environ["FIXTURES"])
 args = sys.argv[1:]
 if args[0] == "api":
@@ -273,7 +273,14 @@ if args[0] == "api":
         sys.exit(1)
     if "--slurp" in args:
         parsed = json.loads(raw)
-        slurped = parsed if isinstance(parsed, list) and parsed and isinstance(parsed[0], list) else [parsed]
+        if base_path.endswith("/deployments"):
+            slurped = (
+                parsed
+                if isinstance(parsed, list) and parsed and isinstance(parsed[0], list)
+                else [parsed]
+            )
+        else:
+            slurped = parsed if isinstance(parsed, list) else [parsed]
         print(json.dumps(slurped))
     else:
         print(raw)

@@ -904,14 +904,12 @@ jobs:
     needs: [checks, build-design]
     # On a push to `main`, `design-changed` may come from the design catch-up against the
     # last verified Design Alpha deployment (`design-scope.ts`), while `run-e2e-design`
-    # only sees the files of the latest push (`ui-scope.ts`). Also run the suite on
-    # `main` pushes even when `tree-guard` emitted `run-heavy=false`: until (and alongside)
-    # the `main` ruleset requiring `e2e-design`, this guarantees `deploy-design-alpha`
-    # never deploys an untested charter while keeping app-only/docs-only merges free.
+    # only sees the files of the latest push (`ui-scope.ts`). Like `e2e-ui`, this job
+    # respects `tree-guard.ts` (`run-heavy == 'true'`), relying on the required status
+    # checks in the `main` ruleset to prevent broken PRs from merging.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      (needs.checks.outputs.run-heavy == 'true' ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
+      needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.design-changed != 'false' &&
       needs.build-design.outputs.design-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
@@ -1226,9 +1224,10 @@ jobs:
             echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # Defence in depth with `e2e-design`: `deploy-design-alpha` strictly requires
-  # `needs.e2e-design.result == 'success'` so a skipped or unrequired `e2e-design` can
-  # never slip through `!cancelled() && !failure()` and publish an untested charter.
+  # Aligned with `deploy-alpha`: `!cancelled() && !failure()` lets a deployment proceed
+  # when `tree-guard.ts` skipped `e2e-design` on an identical merge tree, while still
+  # blocking on any failed job. Requires `Design System Build` and `E2E Tests
+  # (design-system)` as required status checks in the `main` ruleset.
   deploy-design-alpha:
     name: Deploy Design Alpha
     needs: [checks, build-design, unit-tests, e2e-design]
@@ -1238,7 +1237,6 @@ jobs:
       needs.checks.outputs.design-changed != 'false' &&
       needs.build-design.outputs.design-changed != 'false' &&
       needs.build-design.result == 'success' &&
-      needs.e2e-design.result == 'success' &&
       !cancelled() && !failure()
     runs-on: ubuntu-26.04
     timeout-minutes: 6
