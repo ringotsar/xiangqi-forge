@@ -13,7 +13,8 @@ la couverture LCOV. Les commandes de contrôle obligatoires restent dans `AGENTS
 `agents-line-limit.test.ts` vérifie la limite et les fins de ligne acceptées.
 
 `bun run test:e2e` lance les tests navigateur avec son propre serveur sur `127.0.0.1:5173` :
-`vite preview` après construction en CI, `vite dev` en local. Pour limiter l'exécution :
+`vite preview` après construction en CI (ou en local avec `E2E_PREVIEW=1` après `bun run build:vite`
+/ `bun run design:build`), `bun run dev` par défaut en local. Pour limiter l'exécution :
 
 | Commande `bun run` | Portée |
 |---|---|
