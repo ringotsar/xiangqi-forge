@@ -85,7 +85,7 @@ graph TD
 
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
         E2E --> UI["Leg ui: chromium-ui + axe<br/>2 workers"]
-        E2E --> Engine["Leg engine: chromium-engine<br/>14 tests, 1 worker"]
+        E2E --> Engine["Leg engine: chromium-engine<br/>9 tests, 1 worker"]
         E2EMobile --> MobileChrome["Leg mobile-chrome: Pixel 7<br/>34 tests, Chromium"]
         E2EMobile --> MobileSafari["Leg mobile-safari: iPhone 14<br/>16 tests @webkit, WebKit, macos-26"]
         Artefact -.->|téléchargé| UI
@@ -157,7 +157,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 * **Pourquoi deux.** Les branchements de `ci.yml` ne portent que sur le cache **navigateur**, et leurs noms le disent : `Install Chromium and system packages [browser cache miss]` puis `Install system packages [browser cache hit]`. Les paquets système sont installés dans **les deux** branches — 28 paquets déjà fournis par l'image, plus 9 nouveaux et 4 mises à niveau, soit 32,1 Mo observés le 23 novembre 2026. Un cache navigateur touché n'en dispense donc pas : sans le second cache, chaque job de chaque run repayait ces 32,1 Mo.
 * **Le plafond de 5 min dans `e2e-ui`** porte sur l'étape `Install system packages [browser cache hit]`, qui passe par `apt` et dure **15 à 35 s** au régime nominal. Il fait nommer l'étape fautive en cinq minutes au lieu de laisser mourir le job entier à son plafond ; dans `e2e-engine`, cette étape est limitée à 6 min. L'incident du 23 novembre 2026 n'était pas un verrou `dpkg` : le miroir a servi les archives à **71,1 kB/s** après avoir servi les index à **8051 kB/s** deux minutes plus tôt, et l'étape a consommé 7 min 31 s sur les 7 min 48 s restantes. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
 * **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI de bureau et audits axe (WCAG 2.1 A/AA) de l'application (`E2E_TARGET=app`), modulés par `E2E_UI_SPECS` (ciblage des `.spec.ts` modifiés). Les détails des violations sont joints au rapport Playwright en cas d'échec. La charte graphique compilée (`e2e/design-system.spec.ts`) s'exécute dans le job dédié `e2e-design` (`E2E_TARGET=design`).
-* **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
+* **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 9 tests moteur WASM réel du projet `chromium-engine` (consolidés via `test.step` depuis 14 tests sans perte d'assertion), sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore. Le poste local relance aussi une fois, pour disposer de la vidéo et de la trace ; un test qui ne réussit qu'à la relance y fait échouer la commande (`failOnFlakyTests`).
 * Captures d'écran uniquement en cas d'échec, en CI comme en local.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).

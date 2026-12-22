@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 5/6 lots livrés.
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 6/6 lots livrés (en attente de mesure finale et d'archivage).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -64,7 +64,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 | **Lot 3** | ✅ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
 | **Lot 4** | ✅ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
 | **Lot 5** | ✅ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
-| **Lot 6** | ⬜ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
+| **Lot 6** | ✅ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
 
 ---
 
@@ -225,7 +225,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * `bun run test:e2e:chromium-engine` en local et sur une exécution CI complète (vérifier stabilité et absence de reprise sur les 14 tests).
 
-- [ ] Code — calcul/collecte unique des 18 FEN de `dan-ti-pao-classic`
-- [ ] Code — limites `localStorage` ciblées (tests 10–12), `solo-response-pace = 0` et `waitForTimeout(400)`
-- [ ] Code — mutualisation en `test.step` de la recherche `ply 0` et validation CI de `searchTimeSeconds: 2`
+- [x] Code — mise en cache unique des 18 FEN de `dan-ti-pao-classic` (avec contrôle `displayedFen() === cached[0]`)
+- [x] Code — limites `localStorage` ciblées (`depth: 8, searchTimeSeconds: 1` sur tests 10–12), `solo-response-pace = 0` (tests 10, 13, 14) et `waitForTimeout(400)`
+- [x] Code — mutualisation en `test.step` des tests 1+4+5+6+7 et 2+8 (14 → 9 tests sans perte d'assertion) ; `searchTimeSeconds: 4` par défaut conservé sur le test unique `ply 0–2` pour préserver la marge CI sur le seuil `ANALYSIS_DISPLAY_MIN_DEPTH = 10`
 - [ ] Clôture — archivage du plan et relevé final comparé à la mesure de référence
