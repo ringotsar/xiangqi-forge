@@ -69,6 +69,10 @@ en CI. Il porte donc sa propre copie de ces quelques lignes, à modifier en mêm
 l'original. Partout ailleurs dans `e2e/`, `bun run lint` refuse un `test` importé de
 `@playwright/test` (règle dans `bunfig.toml`).
 
+Un appel lancé sans `await` peut être coupé par cette fermeture : le test échoue alors sans
+capture, souvent avec `Target page, context or browser has been closed`. `bun run lint` refuse
+ces oublis dans tout `e2e/` (règle `no-floating-promises`).
+
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
 partie du contrat E2E avec les sélecteurs et rôles accessibles. Les barres d'évaluation, le graphe
