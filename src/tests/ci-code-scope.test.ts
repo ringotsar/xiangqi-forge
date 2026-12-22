@@ -448,14 +448,8 @@ describe('push base detection', () => {
             ],
           }),
         ),
-        new Response(
-          JSON.stringify({
-            jobs: [
-              { name: 'Deploy Alpha', conclusion: 'success' },
-              { name: 'Verify Alpha deployment', conclusion: 'success' },
-            ],
-          }),
-        ),
+        // Intentionally omit a fourth `/jobs` response: `code-scope.ts` must short-circuit
+        // on `conclusion !== 'success'`, and the fetcher throws on any unexpected request.
       ];
       const fetcher: typeof fetch = Object.assign(
         async () => {
