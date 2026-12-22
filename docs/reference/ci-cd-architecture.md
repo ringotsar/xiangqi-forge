@@ -158,8 +158,8 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 * **Le plafond de 5 min dans `e2e-ui`** porte sur l'étape `Install system packages [browser cache hit]`, qui passe par `apt` et dure **15 à 35 s** au régime nominal. Il fait nommer l'étape fautive en cinq minutes au lieu de laisser mourir le job entier à son plafond ; dans `e2e-engine`, cette étape est limitée à 6 min. L'incident du 23 novembre 2026 n'était pas un verrou `dpkg` : le miroir a servi les archives à **71,1 kB/s** après avoir servi les index à **8051 kB/s** deux minutes plus tôt, et l'étape a consommé 7 min 31 s sur les 7 min 48 s restantes. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
 * **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI de bureau et audits axe (WCAG 2.1 A/AA) de l'application (`E2E_TARGET=app`), modulés par `E2E_UI_SPECS` (ciblage des `.spec.ts` modifiés). Les détails des violations sont joints au rapport Playwright en cas d'échec. La charte graphique compilée (`e2e/design-system.spec.ts`) s'exécute dans le job dédié `e2e-design` (`E2E_TARGET=design`).
 * **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
-* **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore.
-* Captures d'écran uniquement en cas d'échec en CI.
+* **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore. Le poste local relance aussi une fois, pour disposer de la vidéo et de la trace ; un test qui ne réussit qu'à la relance y fait échouer la commande (`failOnFlakyTests`).
+* Captures d'écran uniquement en cas d'échec, en CI comme en local.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
 ### E. Jobs `e2e-mobile-chrome` et `e2e-mobile-safari` (Tests Navigateur Mobile — timeout: 9 min et 5 min)
@@ -368,7 +368,7 @@ pour chaque test raté ; un seul rapport mobile a atteint 50 Mo.
 
 Deux précisions, souvent confondues :
 
-1. Avec `retain-on-failure` (utilisé auparavant en CI et conservé en local où `retries` vaut `0`), la caméra **filmait tous les tests**, puis jetait le film des tests réussis — et enregistrait deux vidéos (tentative initiale et relance) lorsqu'un test échouait deux fois en CI. Depuis le 29 novembre 2026, la CI utilise `on-first-retry` (`video: isCI ? 'on-first-retry' : 'retain-on-failure'`, aligné sur `trace: 'on-first-retry'`) : la caméra reste éteinte pendant la première tentative et ne s'allume qu'à la relance (`retries: 1`), ce qui évite tout encodage sur les passages verts et divise par deux le nombre de vidéos stockées sur un échec franc.
+1. Avec `retain-on-failure` (utilisé auparavant en CI, puis en local jusqu'au 22 décembre 2026), la caméra **filmait tous les tests**, puis jetait le film des tests réussis — et enregistrait deux vidéos (tentative initiale et relance) lorsqu'un test échouait deux fois en CI. Depuis le 29 novembre 2026 en CI, et depuis le 22 décembre 2026 en local, le réglage est `video: 'on-first-retry'` (aligné sur `trace: 'on-first-retry'`) : la caméra reste éteinte pendant la première tentative et ne s'allume qu'à la relance (`retries: 1`), ce qui évite tout encodage sur les passages verts et divise par deux le nombre de vidéos stockées sur un échec franc. En local, sur 33 tests de bureau exécutés un par un, ce seul changement de vidéo fait passer la durée de 174 à 150 s (moyenne de deux exécutions de chaque, le 22 décembre 2026).
 2. L'envoi de l'artefact est lui-même conditionné à `if: failure()` : **sur un run vert, aucun
    rapport n'est publié du tout.**
 
@@ -541,7 +541,7 @@ Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'ex
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
 | Conservation des artefacts `dist/` : 7 j / 1 j | Une copie par déploiement au lieu de 90, puis réduction de moitié sur `main` et par trois sur PR (§4) | nul |
-| Vidéo Playwright sur `on-first-retry` en CI (`retain-on-failure` en local) | Caméra éteinte sur les passages verts en CI ; une seule vidéo au lieu de deux dans `playwright-report-*` sur un échec franc (§4) | nul |
+| Vidéo Playwright sur `on-first-retry`, en CI comme en local | Caméra éteinte sur les passages verts ; une seule vidéo au lieu de deux dans `playwright-report-*` sur un échec franc (§4) | nul |
 | Vidéo Playwright totalement désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage relevé le 21/11 (§4) — **écarté le 21 novembre 2026** : la vidéo reste la seule preuve du mouvement | nul côté code, mais perte du matériel de diagnostic visuel |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |
