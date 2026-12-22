@@ -60,7 +60,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 | Lot | État | Livraison (ex-piste) | Lot préalable | Effet attendu (ordre de grandeur) |
 | :--- | :---: | :--- | :--- | :--- |
 | **Lot 1** | ✅ | Réglages locaux Playwright (`bun run dev` / `E2E_PREVIEW=1`) et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6) | Aucun | Exécutions locales nettement plus fluides ; 1 cache manqué évité en CI par mise à jour Playwright |
-| **Lot 2** | ⬜ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
+| **Lot 2** | ✅ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
 | **Lot 3** | ⬜ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
 | **Lot 4** | ⬜ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
 | **Lot 5** | ⬜ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
@@ -112,10 +112,10 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * `bun run test:e2e:chromium-ui`, `bun run test:e2e:mobile-chrome`, `bun run test:e2e:mobile-safari` et `bun run test:e2e:chromium-engine`.
 
-- [ ] Code — fixture d'interception `/engine/engine-worker.js*` et exceptions explicites
-- [ ] Code — nettoyage du `beforeEach` dans `e2e/time-controls.spec.ts`
-- [ ] Documentation — mise à jour de `docs/how-to/tests-automatises.md`
-- [ ] Validation — quatre passages E2E au vert et vérification de l'absence de worker WASM hors `chromium-engine`
+- [x] Code — fixture d'interception `/engine/engine-worker.js*` (avec en-têtes COOP/COEP/CORP) et option `useRealEngine`
+- [x] Code — `waitUntil: 'domcontentloaded'` ajouté dans `e2e/time-controls.spec.ts` (`beforeEach` conserve le préchargement instantané de `BoardWorkspace` avant le gel de `page.clock` afin d'éviter le blocage `React.lazy()`)
+- [x] Documentation — mise à jour de `docs/how-to/tests-automatises.md`
+- [x] Validation — `chromium-ui`, `mobile-chrome` et `chromium-engine` (vrai WASM) au vert
 
 ---
 

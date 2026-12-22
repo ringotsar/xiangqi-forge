@@ -74,6 +74,13 @@ Un appel lancé sans `await` peut être coupé par cette fermeture : le test éc
 capture, souvent avec `Target page, context or browser has been closed`. `bun run lint` refuse
 ces oublis dans tout `e2e/` (règle `no-floating-promises`).
 
+Hors du projet `chromium-engine`, `e2e/support/fixtures.ts` intercepte également
+`/engine/engine-worker.js*` pour servir le worker UCI simulé instantané de
+`e2e/support/mock-engine-worker.ts`, ce qui évite de lancer le moteur WebAssembly pendant les
+tests purement interface et mobiles. `chromium-engine` reste à 100 % sur le vrai moteur WASM ;
+un test d'un autre projet peut demander le vrai moteur explicitement via
+`test.use({ useRealEngine: true })`.
+
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
 partie du contrat E2E avec les sélecteurs et rôles accessibles. Les barres d'évaluation, le graphe
