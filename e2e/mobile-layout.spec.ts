@@ -7,7 +7,8 @@
  * @packageDocumentation
  */
 
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];

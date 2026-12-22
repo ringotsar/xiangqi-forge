@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 test.describe('Human vs bot E2E', () => {

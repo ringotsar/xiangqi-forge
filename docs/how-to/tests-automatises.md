@@ -55,6 +55,13 @@ indépendants pour l'exécution parallèle `fullyParallel`. `goto()` attend le d
 plateau, pas les polices tierces facultatives. Les tests visuels attendent séparément
 `document.fonts.ready`.
 
+Les fichiers de test de l'application importent `test` et `expect` depuis
+`e2e/support/fixtures.ts`, pas depuis `@playwright/test`. En CI, ce module ferme la page d'un test
+réussi avant que Playwright ne termine la session du navigateur, ce qui lui évite de prendre une
+capture d'écran qu'il jetterait aussitôt. Un test en échec garde sa page, donc sa capture.
+`design-system.spec.ts` fait exception : une modification de `e2e/support/` ne lance pas son job
+en CI.
+
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
 partie du contrat E2E avec les sélecteurs et rôles accessibles. Les barres d'évaluation, le graphe

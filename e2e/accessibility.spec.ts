@@ -5,7 +5,8 @@
  */
 
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type TestInfo } from '@playwright/test';
+import { type TestInfo } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
