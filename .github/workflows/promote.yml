@@ -511,10 +511,16 @@ jobs:
               -f "tagger[date]=$tag_date" \
               --jq '.sha')
             ref_err=$(mktemp)
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" >/dev/null 2>"$ref_err"; then
+            if ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" 2>"$ref_err"); then
               rm -f "$ref_err"
-              gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
-                -f sha="$tag_sha" -F force=true >/dev/null
+              # GitHub returns a prefix-match array with HTTP 200 when only similar tag names exist.
+              if jq -e 'type == "object" and .ref == "refs/tags/design-production-verified"' <<< "$ref_json" >/dev/null; then
+                gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
+                  -f sha="$tag_sha" -F force=true >/dev/null
+              else
+                gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                  -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
+              fi
             elif grep -qiE '404|not found' "$ref_err"; then
               rm -f "$ref_err"
               gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \

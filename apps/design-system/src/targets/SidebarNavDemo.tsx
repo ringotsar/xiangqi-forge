@@ -25,6 +25,8 @@ export const SidebarNavDemo: React.FC = () => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         setTipDismissed(true);
+        // Hidden (`display: none`) tooltips do not emit `mouseleave` in browsers.
+        setTooltipHovered(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);

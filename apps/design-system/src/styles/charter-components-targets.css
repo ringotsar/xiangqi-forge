@@ -365,6 +365,7 @@ html.dark .demo-toolbar {
 }
 
 .demo-toolbar-slot {
+  position: relative;
   display: inline-flex;
   flex: 0 0 44px;
   width: 44px;
@@ -473,9 +474,20 @@ html.dark .demo-toolbar-btn-play[aria-pressed='true'] {
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: 100%;
+  max-width: min(240px, 70vw);
   z-index: 15;
   text-align: center;
+}
+
+.demo-toolbar-slot:first-child .demo-toolbar-tip {
+  left: 0;
+  transform: none;
+}
+
+.demo-toolbar-slot:last-child .demo-toolbar-tip {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 /* Hover bridge covering the 8px gap above the button so the tooltip stays hoverable (WCAG 1.4.13). */
@@ -485,7 +497,7 @@ html.dark .demo-toolbar-btn-play[aria-pressed='true'] {
   left: 0;
   right: 0;
   top: 100%;
-  height: 10px;
+  height: 12px;
 }
 
 .demo-toolbar:not(.tip-dismissed) .demo-toolbar-btn:not(:disabled):hover + .demo-toolbar-tip,
@@ -941,14 +953,14 @@ html.dark .demo-nav-marker {
   z-index: 15;
 }
 
-/* Hover bridge covering the 8px gap next to collapsed items so the tooltip stays hoverable (WCAG 1.4.13). */
+/* Hover bridge covering the 11px gap (3px centering inset + 8px offset) next to collapsed items (WCAG 1.4.13). */
 .demo-nav-tip::before {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
   right: 100%;
-  width: 10px;
+  width: 16px;
 }
 
 .demo-nav[data-collapsed='true']:not(.tip-dismissed) .demo-nav-item:hover + .demo-nav-tip,

@@ -552,13 +552,22 @@ html.dark .demo-toast {
   line-height: 18px;
 }
 
-/* Hover bridge covering the flex gap so pointers can move onto the tooltip (WCAG 1.4.13). */
+/* Hover bridges covering both horizontal (desktop) and vertical (mobile wrap) gaps (WCAG 1.4.13). */
 .demo-tooltip:not(.demo-toolbar-tip):not(.demo-nav-tip)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 14px;
+}
+
+.demo-tooltip:not(.demo-toolbar-tip):not(.demo-nav-tip)::after {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -14px;
+  right: 100%;
   width: 14px;
 }
 

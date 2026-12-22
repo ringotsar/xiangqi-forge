@@ -231,6 +231,20 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     });
     expect(tooltip.hidden).toBe(true);
     expect(trigger.getAttribute('aria-describedby')).toBeNull();
+
+    // No synthetic mouseout on the hidden tooltip: browsers do not emit mouseleave on `display: none`.
+    // Re-hovering and leaving the trigger must not leave `tooltipHovered` stuck at true.
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tooltip.hidden).toBe(false);
   });
 
   it('dismisses #demo-component-toolbar tooltips on hover-only Escape and ignores internal pointer moves', () => {
@@ -284,10 +298,23 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
     expect(playBtn.getAttribute('aria-describedby')).toBeNull();
 
+    // No synthetic mouseout on the hidden tooltip: browsers do not emit mouseleave on `display: none`.
+    // Re-hovering and leaving a button must not leave `tooltipHovered` stuck at true.
+    act(() => {
+      playBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+    act(() => {
+      playBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+
     // Clicking a boundary button disables it; Escape afterward must not leave a stale listener.
     const lastBtn = requireElement<HTMLButtonElement>(host, '#demo-toolbar-last');
     act(() => {
-      playTip.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
       lastBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     act(() => {
@@ -363,6 +390,19 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(nav.classList.contains('tip-dismissed')).toBe(true);
+
+    // Without mouseout on the hidden tooltip, re-hovering and leaving must not leak `tooltipHovered`.
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(false);
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(false);
   });
 
   it('closes #demo-component-dialog when clicking directly on its backdrop', () => {

@@ -1892,3 +1892,59 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     darkViolations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
   ).toEqual([]);
 });
+
+test('tooltip hover bridges stay continuous for real pointer movement (WCAG 1.4.13)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(charterUrl);
+
+  async function verifyHoverBridge(
+    trigger: ReturnType<typeof page.locator>,
+    tooltip: ReturnType<typeof page.locator>,
+  ): Promise<void> {
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.hover();
+    await expect(tooltip).toBeVisible();
+
+    const triggerBox = await trigger.boundingBox();
+    const tooltipBox = await tooltip.boundingBox();
+    if (!triggerBox || !tooltipBox) {
+      throw new Error('Expected visible bounding boxes for tooltip hover bridge test');
+    }
+
+    const startX = triggerBox.x + triggerBox.width / 2;
+    const startY = triggerBox.y + triggerBox.height / 2;
+    const endX = tooltipBox.x + tooltipBox.width / 2;
+    const endY = tooltipBox.y + tooltipBox.height / 2;
+    const steps = 12;
+
+    for (let i = 1; i <= steps; i += 1) {
+      const ratio = i / steps;
+      await page.mouse.move(startX + (endX - startX) * ratio, startY + (endY - startY) * ratio);
+      await expect(tooltip).toBeVisible();
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toBeHidden();
+    // Move away so subsequent checks start from a clean pointer state.
+    await page.mouse.move(0, 0);
+  }
+
+  await verifyHoverBridge(
+    page.locator('#comp-infobulle .demo-tooltip-trigger'),
+    page.locator('#demo-component-tooltip'),
+  );
+
+  await verifyHoverBridge(
+    page.locator('#demo-toolbar-last'),
+    page.locator('#demo-toolbar-tip-last'),
+  );
+
+  await page.locator('#demo-nav-toggle').click();
+  await expect(page.locator('#demo-component-nav')).toHaveAttribute('data-collapsed', 'true');
+  await verifyHoverBridge(
+    page.locator('#demo-component-nav .demo-nav-item[data-nav-mode="solo"]'),
+    page.locator('#demo-nav-tip-solo'),
+  );
+});

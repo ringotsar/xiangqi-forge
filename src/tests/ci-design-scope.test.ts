@@ -4,6 +4,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdtempSync,
@@ -265,8 +266,23 @@ describe('design-scope git integration and CLI', () => {
     };
   }
 
+  function makeWritableRecursive(target: string): void {
+    if (!existsSync(target)) return;
+    const stats = statSync(target);
+    if (stats.isDirectory()) {
+      chmodSync(target, 0o777);
+      for (const entry of readdirSync(target)) {
+        makeWritableRecursive(join(target, entry));
+      }
+    } else {
+      chmodSync(target, 0o666);
+    }
+  }
+
   afterAll(() => {
     for (const repo of repos) {
+      // Git creates read-only pack/object files on Windows, causing `rmSync` to throw `EPERM`.
+      makeWritableRecursive(repo);
       rmSync(repo, { recursive: true, force: true });
     }
   });

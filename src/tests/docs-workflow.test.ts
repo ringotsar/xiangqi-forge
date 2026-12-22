@@ -92,6 +92,12 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
     expect(tagStep).toContain('continue-on-error: true');
     expect(tagStep).toContain('::warning::');
     expect(tagStep).toContain('tagger[name]=github-actions[bot]');
+    expect(tagStep).toContain(
+      'type == "object" and .ref == "refs/tags/design-production-verified"',
+    );
+    expect(tagStep).toContain(
+      'type == "object" and .ref == "refs/tags/design-production-verified"',
+    );
     expect(verifyJob).toContain('VERIFY_PROFILE: design');
     expect(verifyJob).toContain('ARTIFACT_NAME: xiangqi-forge-design-dist');
     expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');

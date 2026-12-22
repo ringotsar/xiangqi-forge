@@ -19,7 +19,7 @@ Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflow
 
 **Il n'y a plus de filtre `paths-ignore` sur les déclencheurs.** Un workflow filtré ne démarre pas : ses checks ne sont donc jamais publiés, et un check requis resterait `Pending` à jamais. Le tri se fait désormais **à l'intérieur** du workflow, par un classifieur dont la sortie conditionne les jobs suivants. Un job sauté par son propre `if:` est publié comme `skipped`, ce que GitHub compte comme un succès — c'est toute la différence avec un workflow qui ne tourne pas.
 
-**Une PR en brouillon ne paie pas le contrôle complet.** Les cinq jobs lourds — `unit-tests` et les quatre legs navigateur — ne s'exécutent que sur une PR prête. Un brouillon ne paie que `checks` et `build`, soit **trois minutes facturées** (`checks` 64 s → 2 min, `build` 30 s → 1 min, l'arrondi s'appliquant job par job) au lieu des **vingt-quatre** que coûte le contrôle complet mesuré sur la fusion du 27/11. Le passage en relecture (`ready_for_review`) déclenche le reste sur le diff final, **une seule fois** ; une poussée ultérieure le relance, puisque le diff a changé. Les déclencheurs de `pull_request` listent donc `opened`, `synchronize`, `reopened` et `ready_for_review` : `types:` remplace la liste par défaut, et oublier `synchronize` couperait la CI à chaque poussée sans que rien ne le signale.
+**Une PR en brouillon ne paie pas le contrôle complet.** Les six jobs lourds — `unit-tests` et les cinq legs navigateur (`e2e-ui`, `e2e-engine`, `e2e-mobile-chrome`, `e2e-mobile-safari`, `e2e-design`) — ne s'exécutent que sur une PR prête. Un brouillon ne paie que `checks` et `build`, soit **trois minutes facturées** (`checks` 64 s → 2 min, `build` 30 s → 1 min, l'arrondi s'appliquant job par job) au lieu des **vingt-quatre** que coûte le contrôle complet mesuré sur la fusion du 27/11. Le passage en relecture (`ready_for_review`) déclenche le reste sur le diff final, **une seule fois** ; une poussée ultérieure le relance, puisque le diff a changé. Les déclencheurs de `pull_request` listent donc `opened`, `synchronize`, `reopened` et `ready_for_review` : `types:` remplace la liste par défaut, et oublier `synchronize` couperait la CI à chaque poussée sans que rien ne le signale.
 
 **Le déploiement ne peut pas rester en plan.** Un job sauté par sa propre condition entraîne le saut de tous ceux qui en dépendent. `deploy-alpha` continue malgré les jobs de tests sautés par le garde-fou, mais exige que `checks` et `build` confirment `code-changed != 'false'` et que `build` ait réussi (`needs.build.result == 'success'`) : une modification de documentation s'arrête dans `build` avant la compilation et ne tente jamais de déployer un artefact absent. `verify-alpha` ne s'exécute qu'après un déploiement réussi.
 
@@ -51,50 +51,58 @@ Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisatio
 
 ```mermaid
 graph TD
-    Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~1 min 10]
-    Trigger --> Build[Tier 1b: Build partagé<br/>~35 s, en parallèle]
+    Trigger(["Push ou PR sur main"]) --> Checks["Tier 1: Fast Checks<br/>~1 min 10"]
+    Trigger --> Build["Tier 1b: Build partagé<br/>~35 s, en parallèle"]
+    Trigger --> BuildDesign["Tier 1b: Build design system<br/>en parallèle si charte impactée"]
 
-    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests bun test<br/>~30 s]
-    Checks & Build -.->|Playwright requis| E2E[Tier 2: E2E Tests<br/>~4-5 min]
-    Checks & Build -.->|Interface modifiée| E2EMobile[Tier 2: E2E Mobile<br/>~2 min 30 - 4 min]
-    Sonar[SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner]
+    Checks -.->|"code-changed ou design-changed"| Unit["Tier 1c: Unit Tests bun test<br/>~30 s"]
+    Checks & Build -.->|"Playwright app requis"| E2E["Tier 2: E2E Tests<br/>~4-5 min"]
+    Checks & Build -.->|"Interface modifiée"| E2EMobile["Tier 2: E2E Mobile<br/>~2 min 30 - 4 min"]
+    Checks & BuildDesign -.->|"Charte impactée"| E2EDesign["Leg design: chromium-design<br/>20 tests, port 5174"]
+    Sonar["SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner"]
 
     subgraph "Checks (Tier 1 - Démarre à t=0)"
-        Checks --> Gitleaks[Gitleaks Secret Scan]
-        Checks --> OSV[OSV-Scanner Vulnérabilités]
-        Checks --> Types[bun check]
-        Checks --> I18n[check:jsx-literals]
-        Checks --> Lint[bun lint + bun fmt]
-        Checks --> Workflows[actionlint + shellcheck]
+        Checks --> Gitleaks["Gitleaks Secret Scan"]
+        Checks --> OSV["OSV-Scanner Vulnérabilités"]
+        Checks --> Types["bun check"]
+        Checks --> I18n["check:jsx-literals"]
+        Checks --> Lint["bun lint + bun fmt"]
+        Checks --> Workflows["actionlint + shellcheck"]
     end
 
     subgraph "Build partagé (Tier 1b)"
-        Build --> Vite[vite build<br/>bun check déjà passé en checks]
-        Vite --> Sum[Empreintes SHA-256]
-        Sum --> DryRun[wrangler --dry-run<br/>alpha / beta / production]
-        DryRun --> Artefact[(Artefact dist/<br/>7 j sur main, 1 j sur PR)]
+        Build --> Vite["vite build<br/>bun check déjà passé en checks"]
+        Vite --> Sum["Empreintes SHA-256"]
+        Sum --> DryRun["wrangler --dry-run<br/>alpha / beta / production"]
+        DryRun --> Artefact[("Artefact dist/<br/>7 j sur main, 1 j sur PR")]
+        BuildDesign --> ArtefactDesign[("Artefact design-dist/<br/>90 j sur main, 1 j sur PR")]
     end
 
-    subgraph "Unit Tests (Tier 1c - Après build)"
-        Unit --> Cov[bun test LCOV Coverage<br/>seuils globaux]
-        Cov --> Summary[Run summary<br/>lines & functions]
+    subgraph "Unit Tests (Tier 1c - Après checks)"
+        Unit --> Cov["bun test LCOV Coverage<br/>seuils globaux"]
+        Cov --> Summary["Run summary<br/>lines & functions"]
     end
 
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
-        E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
-        E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
-        E2EMobile --> MobileChrome[Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium]
-        E2EMobile --> MobileSafari[Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26]
+        E2E --> UI["Leg ui: chromium-ui + axe<br/>2 workers"]
+        E2E --> Engine["Leg engine: chromium-engine<br/>14 tests, 1 worker"]
+        E2EMobile --> MobileChrome["Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium"]
+        E2EMobile --> MobileSafari["Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26"]
         Artefact -.->|téléchargé| UI
         Artefact -.->|téléchargé| Engine
         Artefact -.->|téléchargé| MobileChrome
         Artefact -.->|téléchargé| MobileSafari
+        ArtefactDesign -.->|téléchargé| E2EDesign
     end
 
-    Checks & Build & Unit & E2E & E2EMobile --> Gate{Tous les jobs de gate au vert ?}
-    Gate -->|Oui & push main| Deploy[Job: Deploy Alpha<br/>publie l'artefact testé]
-    Deploy --> Verify[Job: Verify Alpha<br/>en-têtes, empreinte, assets]
-    Gate -->|Non| Stop([Échec & Notification PR])
+    Checks & Build & Unit & E2E & E2EMobile --> Gate{"Jobs app au vert ?"}
+    Gate -->|"Oui & push main"| Deploy["Job: Deploy Alpha<br/>publie l'artefact testé"]
+    Deploy --> Verify["Job: Verify Alpha<br/>en-têtes, empreinte, assets"]
+    Gate -->|Non| Stop(["Échec & Notification PR"])
+
+    Checks & BuildDesign & E2EDesign --> GateDesign{"Charte au vert ?"}
+    GateDesign -->|"Oui & push main"| DeployDesign["Job: Deploy Design Alpha"]
+    DeployDesign --> VerifyDesign["Job: Verify Design Alpha<br/>--profile design"]
 ```
 
 ---
@@ -130,7 +138,7 @@ Démarre à `t = 0` en parallèle de `checks`, exécute `code-scope.ts` en premi
 * **Pourquoi un check obligatoire distinct** : un job sauté via `needs` est publié comme `skipped`, ce que la protection de branche compte comme un succès. Un build en échec caché derrière ce job laisserait donc fusionner une PR cassée ; `Production Build (shared artifact)` figure pour cette raison dans les sept statuts requis (§6), et non parmi les jobs facultatifs.
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
-Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
+Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` et `design-changed` valent tous deux `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
 * **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute la suite `bun test` en parallèle (`--parallel --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts --path-ignore-patterns='**/dev-service.test.ts'`) et génère `coverage/lcov.info` ainsi que le tableau console (`text`). [`src/tests/setup.ts`](../../src/tests/setup.ts) déclare la suite française et ne précharge que le dictionnaire français : l'anglais replie sur sa table embarquée statiquement, et [`src/tests/test-project-assignment.test.ts`](../../src/tests/test-project-assignment.test.ts) vérifie qu'une suite qui affiche du texte dans une autre langue précharge elle-même ce qu'elle affirme. Les tests `src/tests/dev-service.test.ts` sont exécutés par l'étape conditionnelle `Dev-service Tests` uniquement lorsque `scripts/dev/` ou `src/tests/dev-service.test.ts` est modifié (avec repli *fail-safe* si `git fetch`/`git diff` échoue).
 * **Résumé de couverture CI & seuil bloquant (`$GITHUB_STEP_SUMMARY`)** : Exécute `bun scripts/ci/generate-coverage-summary.mjs` sur `coverage/lcov.info` pour publier un tableau markdown des taux (`lines`, `functions`) et faire respecter les planchers globaux (`lines >= 88 %`, `functions >= 81 %`), avec un code de sortie non nul en cas de régression. Les seuils `statements` (`87 %`) et `branches` (`80 %`) sont temporairement suspendus en attente d'`oven-sh/bun#7100` (voir [`TD-002`](./dette-technique.md)).
 * **Aucun artefact HTML en CI** : `coverage/lcov.info` est produit par `bun test` pour `generate-coverage-summary.mjs` en CI et pour les éditeurs en local (extension *Coverage Gutters*, SonarLint).
@@ -311,8 +319,8 @@ l'image imposée à `runs-on:` impose donc de changer aussi les clés de cache a
 prix d'un cache partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les huit workflows et dans l'action composite — 27 occurrences, soit 21 `runs-on:`
-(20 Ubuntu et 1 `macos-26` pour `e2e-mobile-safari`), 5 clés de cache Linux (4 Playwright + 1 `apt`)
+clair dans les huit workflows et dans l'action composite — 34 occurrences, soit 27 `runs-on:`
+(26 Ubuntu et 1 `macos-26` pour `e2e-mobile-safari`), 6 clés de cache Linux (5 Playwright + 1 `apt`)
 et 1 clé de cache Playwright macOS — et `src/tests/workflow-runner-image.test.ts` échoue dès que
 deux fichiers, ou un fichier et les clés de cache, ne disent plus la même image. Le test lit aussi
 `.github/actions/**`, sans quoi la clé `apt` serait le seul littéral capable de dériver en silence.
@@ -322,7 +330,7 @@ C'est ce que demandait la consigne « un changement d'image doit être une seule
 en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,
 où ni revue, ni `git log`, ni un clone ne le montrent ; un workflow réutilisable aurait imposé de
 réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
-changement d'image Ubuntu reste 25 remplacements (et `macos-26` 2 remplacements : `runs-on` + clé de
+changement d'image Ubuntu reste 32 remplacements (et `macos-26` 2 remplacements : `runs-on` + clé de
 cache), **mais un oubli devient impossible** — la CI refuse le run avant qu'un navigateur incompatible
 n'arrive sur le runner.
 
