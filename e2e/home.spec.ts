@@ -24,10 +24,17 @@ test.describe('Home screen (D11 / W-15)', () => {
   test('applies the interface and monospaced fonts across home, setup, and board', async ({
     page,
   }) => {
+    const externalFontHosts = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
     const externalFontRequests: string[] = [];
     page.on('request', (request) => {
       const url = request.url();
-      if (url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com')) {
+      let hostname: string;
+      try {
+        hostname = new URL(url).hostname;
+      } catch {
+        return;
+      }
+      if (externalFontHosts.has(hostname)) {
         externalFontRequests.push(url);
       }
     });
