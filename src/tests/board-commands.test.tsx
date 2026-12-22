@@ -104,7 +104,6 @@ function mobileBarProps(mode: GameMode, overrides: Partial<BoardCommandState> = 
     onRestart: vi.fn(),
     onReconfigure: vi.fn(),
     onStartReview: vi.fn(),
-    onFlipBoard: vi.fn(),
     onOpenSheet: vi.fn(),
   };
 }
@@ -313,17 +312,23 @@ describe('board surfaces agree with the shared rules', () => {
     }
   });
 
-  it('flips the board on F from either surface, and never while typing', () => {
+  it('leaves the F key to the browser on either surface, even where flipping is allowed', () => {
     const flip = vi.fn();
-    render(<BoardToolbar isFlipped={false} onFlip={flip} gameMode="botVsBot" />);
+    const surfaces = [
+      <BoardToolbar key="desktop" isFlipped={false} onFlip={flip} gameMode="botVsBot" />,
+      <MobileBoardActionBar key="mobile" {...mobileBarProps('botVsBot')} />,
+    ];
 
-    press('f');
-    expect(flip).toHaveBeenCalledTimes(1);
-
-    const field = document.createElement('input');
-    document.body.append(field);
-    press('f', field);
-    field.remove();
-    expect(flip).toHaveBeenCalledTimes(1);
+    for (const surface of surfaces) {
+      render(surface);
+      for (const key of ['f', 'F']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        act(() => {
+          window.dispatchEvent(event);
+        });
+        expect(event.defaultPrevented).toBe(false);
+      }
+    }
+    expect(flip).not.toHaveBeenCalled();
   });
 });

@@ -84,8 +84,14 @@ test.describe('Engine analysis with the real engine', () => {
     searches: EngineSearch[],
   ): boolean => {
     const last = searchesOf(searches, capture.fen).at(-1);
+    // A stopped search also answers `bestmove`, so it is not a finished one. On the way back to an
+    // interrupted position, its partial score is shown before the new search is announced.
     return (
-      !!last && last.bestMove !== null && !capture.searching && capture.bar?.fen === capture.fen
+      !!last &&
+      last.bestMove !== null &&
+      !last.stopped &&
+      !capture.searching &&
+      capture.bar?.fen === capture.fen
     );
   };
 

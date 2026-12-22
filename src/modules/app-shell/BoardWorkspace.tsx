@@ -150,7 +150,6 @@ export function BoardWorkspace({
       }
       onReconfigure={() => gameModeController.requestReconfigure()}
       onStartReview={gameReviewSession.startGameReview}
-      onFlipBoard={onFlip}
       onOpenSheet={(tab) => {
         setMobileSheetTab(tab);
         setMobileSheetOpen(true);
