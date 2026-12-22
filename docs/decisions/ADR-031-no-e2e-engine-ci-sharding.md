@@ -16,7 +16,7 @@ Keep the `e2e-engine` CI job (`chromium-engine`, real Fairy-Stockfish WebAssembl
 
 ## 3. Revision condition
 
-Reopen this decision only if, after Lot 6 of [`plan-acceleration-tests-e2e.md`](../roadmap/current/plan-acceleration-tests-e2e.md) is fully delivered and measured in CI, the median `e2e-engine` duration remains the dominant critical-path bottleneck (for example, more than 60 s slower than the other browser legs) and the monthly GitHub Actions minute budget comfortably covers the extra runner.
+Reopen this decision only if, after Lot 6 of [`plan-acceleration-tests-e2e.md`](../roadmap/archive/plan-acceleration-tests-e2e.md) is fully delivered and measured in CI, the median `e2e-engine` duration remains the dominant critical-path bottleneck (for example, more than 60 s slower than the other browser legs) and the monthly GitHub Actions minute budget comfortably covers the extra runner.
 
 ## 4. What this decision does not settle
 
@@ -28,4 +28,4 @@ Reopen this decision only if, after Lot 6 of [`plan-acceleration-tests-e2e.md`](
 
 - [`docs/reference/ci-cd-architecture.md`](../reference/ci-cd-architecture.md) (§3.D and §7)
 - [`docs/explanation/ci-cd-e2e-analysis.md`](../explanation/ci-cd-e2e-analysis.md) (measured `e2e-engine` duration on 2026-11-18)
-- [`docs/roadmap/current/plan-acceleration-tests-e2e.md`](../roadmap/current/plan-acceleration-tests-e2e.md) (Lot 6 — in-suite optimizations)
+- [`docs/roadmap/archive/plan-acceleration-tests-e2e.md`](../roadmap/archive/plan-acceleration-tests-e2e.md) (Lot 6 — in-suite optimizations)

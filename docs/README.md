@@ -63,7 +63,6 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
-│   │   ├── plan-acceleration-tests-e2e.md # six lots d'accélération E2E sans perte de couverture
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -79,6 +78,7 @@ docs/
 │       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-acceleration-tests-e2e.md # six lots d'accélération E2E sans perte de couverture, clos le 2026-12-22
 │       ├── plan-design-system-spa.md  # migration charte vers SPA compilée + @xiangqi-forge/ui, clos le 2026-12-21
 │       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
@@ -326,7 +326,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-acceleration-tests-e2e.md`](./roadmap/current/plan-acceleration-tests-e2e.md) | Plan d'accélération des tests E2E en six lots (WASM neutralisé hors `e2e-engine`, polices servies localement, optimisation de `engine-analysis.spec.ts` sans sharding, restructuration des boucles multilangues/formats, attentes fixes et réglages locaux/cache CI), sans perte de couverture fonctionnelle |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
@@ -349,6 +348,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-acceleration-tests-e2e.md`](./roadmap/archive/plan-acceleration-tests-e2e.md) | Accélération des tests E2E en six lots (`ADR-031`, WASM neutralisé hors `e2e-engine`, polices locales +408,3 KiB, `page.clock`/cadence bot `0`/scrutation `50 ms`, boucles `langue × largeur` inversées + `reducedMotion` + grilles regroupées, optimisation `engine-analysis.spec.ts` sans sharding) : 320,7 s → 208,6 s (−35,0 %) en local `CI=1`, clos le 2026-12-22 |
 | [`archive/plan-design-system-spa.md`](./roadmap/archive/plan-design-system-spa.md) | Migration de la charte graphique vers l'app compilée `apps/design-system/` avec `@xiangqi-forge/ui`, tests Playwright `chromium-design` (21/21), CI sélective, `design.alpha.xiangqiforge.com` et promotion unifiée dans `promote.yml`, clos le 2026-12-21 |
 | [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + test `agents-line-limit` ; Lot 5 supplanté par la PR #299 — `bun test` adopté avec `TD-002`), clos le 2026-12-19 |
 | [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |

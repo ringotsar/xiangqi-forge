@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 6/6 lots livrés (en attente de mesure finale et d'archivage).
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -31,9 +31,45 @@ Mesurée localement sur le commit `b648c3d` (post-PR `#321`), en mode **`CI=1`**
 | `chromium-design` | 21 | 34,6 s | 34,2 s | 34,1 s | **34,2 s** |
 | **Total (séquentiel)** | **157** | **320,7 s** | **323,7 s** | **320,2 s** | **320,7 s** |
 
-*(Note : `mobile-safari` / WebKit n'est pas installé sur cette machine Windows ; son filtrage `@webkit` sera vérifié via `playwright test --list --project=mobile-safari`.)*
+*(Note : `mobile-safari` / WebKit n'est pas installé sur cette machine Windows ; son filtrage `@webkit` est vérifié via `playwright test --list --project=mobile-safari`.)*
 
-Top 15 des tests les plus lents (médiane sur les 3 passes) :
+---
+
+## Mesures finales (après Lots 1–6) et comparaison
+
+Mesurées localement sur le commit `c0e1fec`, dans les mêmes conditions (`CI=1`, `vite preview` sur `dist/` et `design-dist/`, polices servies localement, `0` échec et `0` test instable sur les 2 passes) :
+
+| Projet | Tests (avant → après) | Médiane avant (3 passes) | Passe 1 après | Passe 2 après | Médiane après (2 passes) | Écart | Gain |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `chromium-ui` | 73 → 67 | 122,5 s | 79,5 s | 79,4 s | **79,5 s** | −43,0 s | **−35,1 %** |
+| `chromium-engine` | 14 → 9 | 120,5 s | 65,4 s | 67,7 s | **66,6 s** | −53,9 s | **−44,7 %** |
+| `mobile-chrome` | 49 → 34 | 45,6 s | 29,8 s | 29,1 s | **29,4 s** | −16,2 s | **−35,5 %** |
+| `chromium-design` | 21 → 21 | 34,2 s | 33,4 s | 32,8 s | **33,1 s** | −1,1 s | **−3,2 %** |
+| **Total (séquentiel)** | **157 → 131** | **320,7 s** | **208,0 s** | **209,1 s** | **208,6 s** | **−112,1 s** | **−35,0 %** |
+
+La baisse du nombre de tests (`157 → 131`) reflète exclusivement le regroupement via `test.step` des grilles de formats, des 6 langues non-`@webkit` d'onglets mobiles et des séquences `ply 0–2` / interruption de `engine-analysis.spec.ts` : **aucune assertion fonctionnelle ni aucun marquage `@webkit` (16 tests `mobile-safari` après regroupement `PREF-07`) n'a été retiré**. `chromium-engine` n'est plus le goulot d'étranglement (66,6 s face à 79,5 s pour `chromium-ui`), ce qui conforte [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md).
+
+Top 15 des tests les plus lents après optimisation (médiane sur les 2 passes) :
+
+| Médiane | Projet | Test |
+| ---: | :--- | :--- |
+| 15,06 s | `chromium-engine` | `verifies initial verdict, shallow-report filtering, bar cadence and cached revisits across plies 0–2` |
+| 11,24 s | `chromium-engine` | `interrupting ply 0 keeps attribution intact and returning to it completes its analysis` |
+| 11,03 s | `chromium-engine` | `changing engine while the bot is thinking neither stops it nor reconfigures it` |
+| 8,92 s | `chromium-design` | `places examples beside their rules and shows the previous comparisons` |
+| 8,81 s | `chromium-design` | `exposes accessible reference and example controls` |
+| 7,78 s | `chromium-engine` | `holding the arrow keys through the game never gives a position the evaluation of another one` |
+| 7,66 s | `chromium-engine` | `changing engine during an analysis hands the position over to the new engine` |
+| 7,63 s | `chromium-ui` | `keeps appearance actions stable when selecting a preset (batch 2)` |
+| 7,58 s | `chromium-ui` | `keeps appearance actions stable when selecting a preset (batch 1)` |
+| 5,99 s | `chromium-ui` | `keeps engine choices, badges and setting controls stable (batch 2)` |
+| 5,70 s | `chromium-ui` | `keeps engine choices, badges and setting controls stable (batch 1)` |
+| 4,74 s | `chromium-design` | `keeps interactive examples stable at 390px` |
+| 4,58 s | `chromium-design` | `keeps interactive examples stable at 1280px` |
+| 4,45 s | `chromium-ui` | `keeps compact preference menus fitted and the home controls stable at 1280px` |
+| 4,43 s | `chromium-ui` | `keeps compact preference menus fitted and the home controls stable at 320px` |
+
+Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 
 | Médiane | Projet | Test |
 | ---: | :--- | :--- |
@@ -220,12 +256,12 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Garde-fous.**
 * Ne jamais affaiblir `attributionErrors`, `prematureBarReadings` ni `reconstructSearches`.
 * Conserver intégralement les tests sur le vrai adversaire bot (`expert` et `hard`).
-* **Clôture du chantier (`AGENTS.md` §3 point 6)** : à la livraison de ce dernier lot, déplacer ce plan de `docs/roadmap/current/` vers `docs/roadmap/archive/`, ajouter sa ligne dans [`docs/roadmap/archive/README.md`](../archive/README.md), mettre à jour [`docs/README.md`](../../README.md) et consigner les commits de livraison dans l'en-tête.
+* **Clôture du chantier (`AGENTS.md` §3 point 6)** : à la livraison de ce dernier lot, déplacer ce plan de `docs/roadmap/current/` vers `docs/roadmap/archive/`, ajouter sa ligne dans [`docs/roadmap/archive/README.md`](./README.md), mettre à jour [`docs/README.md`](../../README.md) et consigner les commits de livraison dans l'en-tête.
 
 **Tests à vérifier.**
-* `bun run test:e2e:chromium-engine` en local et sur une exécution CI complète (vérifier stabilité et absence de reprise sur les 14 tests).
+* `bun run test:e2e:chromium-engine` en local et sur une exécution CI complète (vérifier stabilité et absence de reprise sur les 9 tests).
 
 - [x] Code — mise en cache unique des 18 FEN de `dan-ti-pao-classic` (avec contrôle `displayedFen() === cached[0]`)
 - [x] Code — limites `localStorage` ciblées (`depth: 8, searchTimeSeconds: 1` sur tests 10–12), `solo-response-pace = 0` (tests 10, 13, 14) et `waitForTimeout(400)`
 - [x] Code — mutualisation en `test.step` des tests 1+4+5+6+7 et 2+8 (14 → 9 tests sans perte d'assertion) ; `searchTimeSeconds: 4` par défaut conservé sur le test unique `ply 0–2` pour préserver la marge CI sur le seuil `ANALYSIS_DISPLAY_MIN_DEPTH = 10`
-- [ ] Clôture — archivage du plan et relevé final comparé à la mesure de référence
+- [x] Clôture — archivage du plan (`docs/roadmap/archive/plan-acceleration-tests-e2e.md`) et relevé final comparé à la mesure de référence
