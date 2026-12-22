@@ -1,5 +1,5 @@
 # TEMPORARY, to be deleted once the cause is known: runs the zh-CN "sheet tabs"
-# test 300 times on WebKit, on the same runner image as `e2e-mobile-safari`, with
+# test 500 times on WebKit, on the same runner image as `e2e-mobile-safari`, with
 # logging that only observes. Results are published as annotations.
 name: Temporary tabs repro
 
@@ -10,19 +10,20 @@ on:
     paths:
       - .github/tmp-repro-tabs/**
       - .github/workflows/tmp-repro-tabs.yml
+      - e2e/pages/XiangqiPage.ts
 
 permissions:
   contents: read
 
 jobs:
   repro:
-    name: Tabs repro (webkit ${{ matrix.shard }}/3)
+    name: Tabs repro (webkit ${{ matrix.shard }}/5)
     runs-on: macos-26
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
