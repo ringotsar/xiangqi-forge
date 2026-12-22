@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 // The two thresholds under test, read from the application so that they are not
 // repeated here. This file has no dependency: it is safe to load outside a browser.

@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import {
   ALL_E2E_LANGUAGES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,

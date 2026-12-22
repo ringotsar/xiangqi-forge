@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 test('proprietary application code does not remove the engine source offer', async ({ page }) => {

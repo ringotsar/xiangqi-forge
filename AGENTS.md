@@ -183,7 +183,7 @@ Every board surface uses `boardCommandsFor`; never re-derive when a command is a
 
 ## 6. TESTING CONVENTIONS
 
-Put behavior-based `bun test` suites in `src/tests/`; mock only browser/network boundaries. Use `XiangqiPage`, no CSS selectors, and independent E2E tests. Update visual baselines explicitly; emulation is not real-device evidence. Read [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) before changing tests.
+Put behavior-based `bun test` suites in `src/tests/`; mock only browser/network boundaries. Use `XiangqiPage`, no CSS selectors, and independent E2E tests. App specs import `test` from `e2e/support/fixtures.ts`. Update visual baselines explicitly; emulation is not real-device evidence. Read [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) before changing tests.
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 

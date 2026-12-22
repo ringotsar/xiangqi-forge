@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 const DESKTOP_FORMATS = [

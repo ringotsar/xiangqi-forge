@@ -55,6 +55,24 @@ indépendants pour l'exécution parallèle `fullyParallel`. `goto()` attend le d
 plateau, pas les polices tierces facultatives. Les tests visuels attendent séparément
 `document.fonts.ready`.
 
+En local comme en CI, seuls les échecs laissent des traces : un test en échec garde une capture
+d'écran, puis Playwright le relance une fois en enregistrant une vidéo et une trace. Cette vidéo
+montre la relance, pas la première tentative. Un test qui ne réussit qu'à la relance est signalé
+« flaky » (instable) : en local la commande échoue, en CI elle réussit.
+
+Les fichiers de test de l'application importent `test` et `expect` depuis
+`e2e/support/fixtures.ts`, pas depuis `@playwright/test`. Ce module ferme la page d'un test
+réussi avant que Playwright ne termine la session du navigateur, ce qui lui évite de prendre une
+capture d'écran qu'il jetterait aussitôt. Un test en échec garde sa page, donc sa capture.
+`design-system.spec.ts` fait exception : une modification de `e2e/support/` ne lance pas son job
+en CI. Il porte donc sa propre copie de ces quelques lignes, à modifier en même temps que
+l'original. Partout ailleurs dans `e2e/`, `bun run lint` refuse un `test` importé de
+`@playwright/test` (règle dans `bunfig.toml`).
+
+Un appel lancé sans `await` peut être coupé par cette fermeture : le test échoue alors sans
+capture, souvent avec `Target page, context or browser has been closed`. `bun run lint` refuse
+ces oublis dans tout `e2e/` (règle `no-floating-promises`).
+
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
 partie du contrat E2E avec les sélecteurs et rôles accessibles. Les barres d'évaluation, le graphe
