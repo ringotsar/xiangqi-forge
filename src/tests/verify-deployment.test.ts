@@ -404,25 +404,86 @@ describe('verify-deployment: rollback index argument', () => {
 });
 
 describe('verify-deployment: design profile', () => {
+  const healthyDesignRoutes = (): Record<string, Route> => ({
+    '/': {
+      body: HTML,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      url: 'https://design.alpha.example.com/',
+    },
+    '/assets/index-abc.css': {
+      body: 'body{color:red}',
+      headers: { 'content-type': 'text/css; charset=utf-8' },
+    },
+    '/assets/index-xyz.js': {
+      body: 'console.log(1)',
+      headers: { 'content-type': 'application/javascript; charset=utf-8' },
+    },
+    '/logo_circle.svg': {
+      body: '<svg xmlns="http://www.w3.org/2000/svg"></svg>'.padEnd(64, ' '),
+      headers: { 'content-type': 'image/svg+xml' },
+    },
+  });
+
   it('passes without COOP/COEP headers or engine WASM files when using the design profile', async () => {
-    const routes: Record<string, Route> = {
-      '/': {
-        body: HTML,
-        headers: { 'content-type': 'text/html; charset=utf-8' },
-        url: 'https://design.alpha.example.com/',
-      },
-      '/assets/index-abc.css': { body: 'body{color:red}', headers: {} },
-      '/assets/index-xyz.js': { body: 'console.log(1)', headers: {} },
-    };
     const result = await runDeploymentChecks({
       url: 'https://design.alpha.example.com',
       expectedIndexSha256: sha256Hex(HTML),
       headers: DESIGN_REQUIRED_HEADERS,
       engineFiles: DESIGN_ENGINE_FILES,
-      fetchImpl: fakeFetch(routes),
+      fetchImpl: fakeFetch(healthyDesignRoutes()),
     });
     expect(result.checks.filter((check) => !check.ok)).toEqual([]);
     expect(result.ok).toBe(true);
+  });
+
+  it('fails when an /assets/* file or brand asset falls back to HTML (SPA 200 text/html)', async () => {
+    const assetFallback = healthyDesignRoutes();
+    assetFallback['/assets/index-xyz.js'] = {
+      body: HTML,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    };
+    const assetResult = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      expectedIndexSha256: sha256Hex(HTML),
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch(assetFallback),
+    });
+    expect(assetResult.ok).toBe(false);
+    expect(
+      assetResult.checks.find((check) => check.label === '/assets/index-xyz.js')?.detail,
+    ).toMatch(/repli SPA inattendu/);
+
+    const missingBrand = healthyDesignRoutes();
+    delete missingBrand['/logo_circle.svg'];
+    const missingResult = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      expectedIndexSha256: sha256Hex(HTML),
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch(missingBrand),
+    });
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.checks.find((check) => check.label === '/logo_circle.svg')?.ok).toBe(
+      false,
+    );
+
+    const brandFallback = healthyDesignRoutes();
+    brandFallback['/logo_circle.svg'] = {
+      body: HTML,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    };
+    const brandResult = await runDeploymentChecks({
+      url: 'https://design.alpha.example.com',
+      expectedIndexSha256: sha256Hex(HTML),
+      headers: DESIGN_REQUIRED_HEADERS,
+      engineFiles: DESIGN_ENGINE_FILES,
+      fetchImpl: fakeFetch(brandFallback),
+    });
+    expect(brandResult.ok).toBe(false);
+    expect(brandResult.checks.find((check) => check.label === '/logo_circle.svg')?.detail).toMatch(
+      /repli SPA inattendu/,
+    );
   });
 
   it('still fails on wrong index hash, missing asset, or Access login page', async () => {
@@ -431,15 +492,7 @@ describe('verify-deployment: design profile', () => {
       expectedIndexSha256: sha256Hex('mismatch'),
       headers: DESIGN_REQUIRED_HEADERS,
       engineFiles: DESIGN_ENGINE_FILES,
-      fetchImpl: fakeFetch({
-        '/': {
-          body: HTML,
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          url: 'https://design.alpha.example.com/',
-        },
-        '/assets/index-abc.css': { body: 'body{}', headers: {} },
-        '/assets/index-xyz.js': { body: 'js', headers: {} },
-      }),
+      fetchImpl: fakeFetch(healthyDesignRoutes()),
     });
     expect(wrongHash.ok).toBe(false);
     expect(wrongHash.checks.find((check) => check.label === 'Empreinte de la page')?.ok).toBe(

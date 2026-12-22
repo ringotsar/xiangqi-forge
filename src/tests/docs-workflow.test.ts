@@ -84,6 +84,10 @@ describe('promotion unifiée de la charte graphique dans promote.yml', () => {
     );
     expect(verifyJob).toContain('Record verified Design production provenance');
     expect(verifyJob).toContain('Record non-expiring Design production tag');
+    expect(verifyJob.indexOf('Record non-expiring Design production tag')).toBeGreaterThan(
+      verifyJob.indexOf('Upload verified Design production provenance'),
+    );
+    expect(verifyJob).toContain('tagger[name]=github-actions[bot]');
     expect(verifyJob).toContain('VERIFY_PROFILE: design');
     expect(verifyJob).toContain('ARTIFACT_NAME: xiangqi-forge-design-dist');
     expect(verifyJob).toContain('DESIGN_CF_ACCESS_CLIENT_ID');

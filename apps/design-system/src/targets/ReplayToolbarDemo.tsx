@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 
 const MAX_PLY = 4;
@@ -12,7 +12,40 @@ const MAX_PLY = 4;
 export const ReplayToolbarDemo: React.FC = () => {
   const [ply, setPly] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [tipHovered, setTipHovered] = useState(false);
+  const [tipFocused, setTipFocused] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
+
+  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  useEffect(() => {
+    if (!tipOpen) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setTipDismissed(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tipOpen]);
+
+  // Attach hover/focus handlers per button (not bubbling `pointerover` on the toolbar) so
+  // moving inside a button after Escape never reopens its tooltip.
+  const buttonTooltipHandlers = {
+    onMouseEnter: (): void => {
+      setTipDismissed(false);
+      setTipHovered(true);
+    },
+    onMouseLeave: (): void => {
+      setTipHovered(false);
+    },
+    onFocus: (): void => {
+      setTipDismissed(false);
+      setTipFocused(true);
+    },
+    onBlur: (): void => {
+      setTipFocused(false);
+    },
+  };
 
   const atStart = ply === 0;
   const atEnd = ply === MAX_PLY;
@@ -31,11 +64,6 @@ export const ReplayToolbarDemo: React.FC = () => {
         id="demo-component-toolbar"
         role="toolbar"
         aria-label="Transport de relecture"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setTipDismissed(true);
-        }}
-        onFocus={() => setTipDismissed(false)}
-        onPointerOver={() => setTipDismissed(false)}
       >
         <span className="demo-toolbar-slot">
           <button
@@ -45,6 +73,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-label="Premier coup"
             aria-describedby="demo-toolbar-tip-first"
             disabled={atStart}
+            {...buttonTooltipHandlers}
             onClick={() => {
               setPly(0);
               setPlaying(false);
@@ -68,6 +97,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-label="Coup précédent"
             aria-describedby="demo-toolbar-tip-prev"
             disabled={atStart}
+            {...buttonTooltipHandlers}
             onClick={() => {
               setPly((prev) => Math.max(0, prev - 1));
               setPlaying(false);
@@ -87,6 +117,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-label={playing ? 'Mettre en pause' : 'Lire la partie'}
             aria-pressed={playing}
             aria-describedby="demo-toolbar-tip-play"
+            {...buttonTooltipHandlers}
             onClick={() => setPlaying((prev) => !prev)}
           >
             <Play className="demo-toolbar-icon-play" aria-hidden="true" />
@@ -104,6 +135,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-label="Coup suivant"
             aria-describedby="demo-toolbar-tip-next"
             disabled={atEnd}
+            {...buttonTooltipHandlers}
             onClick={() => {
               setPly((prev) => Math.min(MAX_PLY, prev + 1));
               setPlaying(false);
@@ -123,6 +155,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-label="Dernier coup"
             aria-describedby="demo-toolbar-tip-last"
             disabled={atEnd}
+            {...buttonTooltipHandlers}
             onClick={() => {
               setPly(MAX_PLY);
               setPlaying(false);

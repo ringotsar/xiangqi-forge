@@ -197,7 +197,8 @@ elif [ "$TARGET" = production ]; then
     design_attempt=$ALPHA_ATTEMPT
     design_sha=$RELEASE_SHA
   else
-    alpha_deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=100")
+    # Paginate so late Beta promotions still reach ancestor Design Alpha deploys past 100 entries.
+    alpha_deployments=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/deployments?environment=design-alpha&per_page=100")
     seen_shas=$'\n'
     while IFS=$'\t' read -r dep_id candidate_sha; do
       [ -z "$dep_id" ] && continue
@@ -229,7 +230,7 @@ elif [ "$TARGET" = production ]; then
         design_sha=$candidate_sha
         break
       fi
-    done < <(jq -r '.[] | [.id, .sha] | @tsv' <<< "$alpha_deployments")
+    done < <(jq -r '.[][] | [.id, .sha] | @tsv' <<< "$alpha_deployments")
   fi
 
   if [ -z "$design_run" ]; then

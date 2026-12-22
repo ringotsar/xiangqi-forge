@@ -218,6 +218,76 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(tooltip.hidden).toBe(true);
   });
 
+  it('dismisses #demo-component-toolbar tooltips on hover-only Escape and ignores internal pointer moves', () => {
+    const toolbar = requireElement<HTMLElement>(host, '#demo-component-toolbar');
+    const playBtn = requireElement<HTMLButtonElement>(host, '#demo-toolbar-play');
+    const icon = requireElement<SVGElement>(playBtn, 'svg');
+    const nextBtn = requireElement<HTMLButtonElement>(host, '#demo-toolbar-next');
+
+    act(() => {
+      playBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+
+    // Escape on window must dismiss even when no button holds focus.
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
+
+    // Moving across child elements inside the same button (`relatedTarget` stays inside it)
+    // must not reopen the tooltip.
+    act(() => {
+      icon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: playBtn }));
+      icon.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: playBtn }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(true);
+
+    // Leaving and entering another button restores tooltips cleanly.
+    act(() => {
+      playBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      nextBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+  });
+
+  it('dismisses #demo-component-nav tooltips on hover-only Escape and ignores internal pointer moves', () => {
+    const toggle = requireElement<HTMLButtonElement>(host, '#demo-nav-toggle');
+    act(() => {
+      toggle.click();
+    });
+    const nav = requireElement<HTMLElement>(host, '#demo-component-nav');
+    const analysisBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="analysis"]');
+    const label = requireElement<HTMLElement>(analysisBtn, '.demo-nav-label');
+    const labBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="lab"]');
+
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(true);
+
+    act(() => {
+      label.dispatchEvent(
+        new MouseEvent('mouseover', { bubbles: true, relatedTarget: analysisBtn }),
+      );
+      label.dispatchEvent(
+        new MouseEvent('pointerover', { bubbles: true, relatedTarget: analysisBtn }),
+      );
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(true);
+
+    act(() => {
+      analysisBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      labBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav.classList.contains('tip-dismissed')).toBe(false);
+  });
+
   it('closes #demo-component-dialog when clicking directly on its backdrop', () => {
     const dialog = requireElement<HTMLDialogElement>(host, '#demo-component-dialog');
     let closedCount = 0;

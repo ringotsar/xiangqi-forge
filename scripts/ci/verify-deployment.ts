@@ -45,8 +45,10 @@ export const ENGINE_FILES: readonly EngineFile[] = Object.freeze([
 /** Required response headers for the design system app (no WASM worker isolation needed). */
 export const DESIGN_REQUIRED_HEADERS: Readonly<Record<string, string>> = Object.freeze({});
 
-/** Engine files required for the design system app (none — `public/engine/` is excluded). */
-export const DESIGN_ENGINE_FILES: readonly EngineFile[] = Object.freeze([]);
+/** Static brand asset required for the design system app (`public/engine/` is excluded). */
+export const DESIGN_ENGINE_FILES: readonly EngineFile[] = Object.freeze([
+  { path: '/logo_circle.svg', minBytes: 64 },
+]);
 
 /** Deployment verification profile selecting expected headers and engine artifacts. */
 export type DeploymentProfile = 'app' | 'design';
@@ -290,21 +292,27 @@ function checkIndexDocument(
   return checks;
 }
 
-/** Fetches one file and reports its status and size. */
+/** Fetches one file and reports its status, size, and normalized Content-Type. */
 async function inspectFile(
   get: Get,
   url: string,
-): Promise<{ status: number; size: number; error?: string }> {
+): Promise<{ status: number; size: number; contentType: string; error?: string }> {
   try {
     const response = await get(url);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return { status: response.status, size: bytes.byteLength };
+    const contentType = (response.headers.get('content-type') ?? '').trim().toLowerCase();
+    return { status: response.status, size: bytes.byteLength, contentType };
   } catch (error) {
-    return { status: 0, size: 0, error: error instanceof Error ? error.message : String(error) };
+    return {
+      status: 0,
+      size: 0,
+      contentType: '',
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
-/** Checks the bundle files referenced by the page, then the engine files. */
+/** Checks the bundle files referenced by the page, then the engine/brand files. */
 async function checkReferencedFiles(
   get: Get,
   base: string,
@@ -315,23 +323,31 @@ async function checkReferencedFiles(
 
   for (const assetUrl of assetUrls) {
     const file = await inspectFile(get, `${base}${assetUrl}`);
-    checks.push(
-      file.status === 200 && file.size > 0
-        ? pass(assetUrl, `${file.size} octets`)
-        : fail(assetUrl, file.error ?? `HTTP ${file.status}, ${file.size} octet(s)`),
-    );
+    if (file.status === 200 && file.contentType.includes('text/html')) {
+      checks.push(fail(assetUrl, `« ${file.contentType} » (repli SPA inattendu)`));
+    } else {
+      checks.push(
+        file.status === 200 && file.size > 0
+          ? pass(assetUrl, `${file.size} octets`)
+          : fail(assetUrl, file.error ?? `HTTP ${file.status}, ${file.size} octet(s)`),
+      );
+    }
   }
 
   for (const { path, minBytes } of engineFiles) {
     const file = await inspectFile(get, `${base}${path}`);
-    checks.push(
-      file.status === 200 && file.size >= minBytes
-        ? pass(path, `${file.size} octets`)
-        : fail(
-            path,
-            file.error ?? `HTTP ${file.status}, ${file.size} octet(s), ${minBytes} attendus`,
-          ),
-    );
+    if (file.status === 200 && file.contentType.includes('text/html')) {
+      checks.push(fail(path, `« ${file.contentType} » (repli SPA inattendu)`));
+    } else {
+      checks.push(
+        file.status === 200 && file.size >= minBytes
+          ? pass(path, `${file.size} octets`)
+          : fail(
+              path,
+              file.error ?? `HTTP ${file.status}, ${file.size} octet(s), ${minBytes} attendus`,
+            ),
+      );
+    }
   }
 
   return checks;

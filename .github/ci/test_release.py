@@ -271,7 +271,12 @@ if args[0] == "api":
     if '"__not_found__": true' in raw:
         print("gh: Not Found (HTTP 404)", file=sys.stderr)
         sys.exit(1)
-    print(raw)
+    if "--slurp" in args:
+        parsed = json.loads(raw)
+        slurped = parsed if isinstance(parsed, list) and parsed and isinstance(parsed[0], list) else [parsed]
+        print(json.dumps(slurped))
+    else:
+        print(raw)
 elif args[:2] == ["run", "download"]:
     name = args[args.index("--name") + 1]
     run = args[2]
@@ -508,6 +513,66 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         out = self.output.read_text()
         self.assertIn("should_deploy=true\n", out)
         self.assertIn("design_run_id=10\n", out)
+
+    def test_production_paginates_design_alpha_deployments_across_pages(self):
+        # Simulate `--paginate --slurp` returning two pages where the matching ancestor
+        # sits on page 2 (beyond the first 100 deployments).
+        newer_non_ancestor = "5" * 40
+        self.write_json("10-1-jobs.json", [{"jobs": []}])
+        self.write_design_production_receipt(self.sha_prod)
+        self.write_json(
+            "design-changed.json",
+            {
+                f"{self.sha_prod}..{self.sha_release}": True,
+                f"{self.sha_ancestor}..{self.sha_release}": False,
+            },
+        )
+        self.write_json(
+            "deployments-design-alpha.json",
+            [
+                [{"id": 200, "sha": newer_non_ancestor}],
+                [{"id": 9, "sha": self.sha_ancestor}],
+            ],
+        )
+        self.write_json(
+            "deployment-9-statuses.json",
+            [{"state": "inactive"}, {"state": "success"}],
+        )
+        self.write_json(
+            "ancestors.json",
+            {
+                f"{newer_non_ancestor}..{self.sha_release}": False,
+                f"{self.sha_ancestor}..{self.sha_release}": True,
+            },
+        )
+        self.write_json(
+            f"runs-{self.sha_ancestor}.json",
+            {"workflow_runs": [{"id": 30, "run_attempt": 1}]},
+        )
+        self.write_json(
+            "30-1.json",
+            {
+                "path": ".github/workflows/ci.yml",
+                "event": "push",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": self.sha_ancestor,
+            },
+        )
+        self.write_json(
+            "30-1-jobs.json",
+            [{"jobs": [{"name": "Verify Design Alpha deployment", "conclusion": "success"}]}],
+        )
+        digest_30 = self.make_design_artifact("30", "<html>ancestor</html>")
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.output.read_text()
+        self.assertIn("should_deploy=true\n", out)
+        self.assertIn("design_run_id=30\n", out)
+        self.assertIn(f"digest={digest_30}\n", out)
 
     def test_production_reuses_ancestor_verified_design_alpha_when_app_run_skipped_design(self):
         self.write_json("10-1-jobs.json", [{"jobs": []}])

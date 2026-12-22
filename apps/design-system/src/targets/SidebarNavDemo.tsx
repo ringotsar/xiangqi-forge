@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bot, FlaskConical, SlidersHorizontal, Sparkles, Upload } from 'lucide-react';
 
 type NavMode = 'solo' | 'analysis' | 'lab';
@@ -12,8 +12,41 @@ type NavMode = 'solo' | 'analysis' | 'lab';
 export const SidebarNavDemo: React.FC = () => {
   const [activeMode, setActiveMode] = useState<NavMode>('analysis');
   const [collapsed, setCollapsed] = useState(false);
+  const [tipHovered, setTipHovered] = useState(false);
+  const [tipFocused, setTipFocused] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
   const [status, setStatus] = useState('Mode actif : Analyse et revue.');
+
+  const tipOpen = (tipHovered || tipFocused) && !tipDismissed;
+  useEffect(() => {
+    if (!tipOpen) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setTipDismissed(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tipOpen]);
+
+  // Attach hover/focus handlers per button (not bubbling `pointerover` on `<nav>`) so
+  // moving inside a button after Escape never reopens its tooltip.
+  const itemTooltipHandlers = {
+    onMouseEnter: (): void => {
+      setTipDismissed(false);
+      setTipHovered(true);
+    },
+    onMouseLeave: (): void => {
+      setTipHovered(false);
+    },
+    onFocus: (): void => {
+      setTipDismissed(false);
+      setTipFocused(true);
+    },
+    onBlur: (): void => {
+      setTipFocused(false);
+    },
+  };
 
   const modes: readonly {
     readonly id: NavMode;
@@ -63,11 +96,6 @@ export const SidebarNavDemo: React.FC = () => {
         id="demo-component-nav"
         aria-label="Exemple de navigation latérale"
         data-collapsed={String(collapsed)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setTipDismissed(true);
-        }}
-        onFocus={() => setTipDismissed(false)}
-        onPointerOver={() => setTipDismissed(false)}
       >
         <div className="demo-nav-group" role="group" aria-label="Modes de jeu">
           <span className="demo-nav-heading" aria-hidden="true">
@@ -82,6 +110,7 @@ export const SidebarNavDemo: React.FC = () => {
                 data-nav-label={label}
                 aria-label={label}
                 aria-current={activeMode === id ? 'page' : undefined}
+                {...itemTooltipHandlers}
                 onClick={() => {
                   setActiveMode(id);
                   setStatus(`Mode actif : ${label}.`);
@@ -110,6 +139,7 @@ export const SidebarNavDemo: React.FC = () => {
                 data-nav-action={id}
                 data-nav-label={label}
                 aria-label={label}
+                {...itemTooltipHandlers}
                 onClick={() =>
                   setStatus(`Action secondaire ouverte : ${label} (le mode actif reste inchangé).`)
                 }

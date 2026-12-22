@@ -73,8 +73,12 @@ function changedPathsInRange(cwd: string, base: string, head: string): string[] 
   return output.split('\0').filter(Boolean);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+  return isRecord(value) ? value : null;
 }
 
 async function latestVerifiedDesignAlphaSha(

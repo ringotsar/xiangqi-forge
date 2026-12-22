@@ -111,8 +111,14 @@ export const BoardLabSvg: React.FC<BoardLabSvgProps> = ({
     const pt = toSvgCoords(event.clientX, event.clientY);
     const px = xOf(piece.c);
     const py = yOf(piece.r);
+    // Attempt pointer capture before arming drag state so a `NotFoundError` from a
+    // synthetic event or browser-cancelled touch never leaves a stuck drag.
+    try {
+      svgRef.current?.setPointerCapture?.(event.pointerId);
+    } catch {
+      return;
+    }
     setDrag({ piece, pointerId: event.pointerId, dx: pt.x - px, dy: pt.y - py, x: px, y: py });
-    svgRef.current?.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {

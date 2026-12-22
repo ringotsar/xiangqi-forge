@@ -231,6 +231,46 @@ describe('Target board lab (§6.4 #echiquier)', () => {
     );
   });
 
+  it('does not arm drag state when setPointerCapture throws NotFoundError', () => {
+    const board = requireElement<SVGSVGElement>(host, '#board-lab-svg');
+    Object.defineProperty(board, 'createSVGPoint', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        matrixTransform() {
+          return { x: this.x, y: this.y };
+        },
+      }),
+    });
+    Object.defineProperty(board, 'getScreenCTM', {
+      configurable: true,
+      value: () => ({
+        inverse: () => ({}),
+      }),
+    });
+    Object.defineProperty(board, 'setPointerCapture', {
+      configurable: true,
+      value: () => {
+        throw new DOMException('No active pointer', 'NotFoundError');
+      },
+    });
+
+    const horse = requireElement<SVGGElement>(board, '[data-id="r-horse"]');
+    act(() => {
+      horse.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          clientX: 460,
+          clientY: 572,
+        }),
+      );
+    });
+    expect(board.querySelector('[data-drag-target]')).toBeNull();
+  });
+
   it('uses custom Select comboboxes instead of native select elements', () => {
     expect(host.querySelectorAll('select')).toHaveLength(0);
     expect(host.querySelectorAll('[role="combobox"]')).toHaveLength(3);

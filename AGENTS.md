@@ -189,7 +189,7 @@ Put behavior-based `bun test` suites in `src/tests/`; mock only browser/network 
 
 The source of truth for engine URL validation is [`packages/core/src/engine/safe-url.ts`](./packages/core/src/engine/safe-url.ts), verified by [`src/tests/safe-url.test.ts`](./src/tests/safe-url.test.ts). Never pass a raw URL to `fetch`; validate at the network sink, validate untrusted data with Zod, and keep regular expressions linear. Do not duplicate URL validation.
 
-Before changing URL handling, network calls or related validation, read and preserve every rule in [`docs/reference/securite-url-reseau.md`](./docs/reference/securite-url-reseau.md), including the additional address tests required if the metadata-address guard changes. Sonar configuration is documented in [`docs/reference/sonarcloud-automatic-analysis.md`](./docs/reference/sonarcloud-automatic-analysis.md); keep new source in `src/` or `packages/core/src/` so it is analysed.
+Before changing URL handling, network calls or related validation, read and preserve every rule in [`docs/reference/securite-url-reseau.md`](./docs/reference/securite-url-reseau.md), including the additional address tests required if the metadata-address guard changes. Sonar configuration is documented in [`docs/reference/sonarcloud-automatic-analysis.md`](./docs/reference/sonarcloud-automatic-analysis.md); keep new source under `src/`, `packages/*/src/` or `apps/design-system/src/` (within the 50k LOC free-tier cap) so it is analysed.
 
 ## 8. CODE STYLE
 
