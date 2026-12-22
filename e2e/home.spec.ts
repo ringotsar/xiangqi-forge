@@ -6,19 +6,11 @@
  * @packageDocumentation
  */
 
-import { expect, test, type Locator } from '@playwright/test';
-
-async function waitForDropdownSettled(menu: Locator): Promise<void> {
-  await expect(menu).toHaveAttribute('data-open', 'true');
-  await menu.evaluate((element) =>
-    Promise.all(
-      element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-}
+import { expect, test } from '@playwright/test';
 import {
   ALL_E2E_LANGUAGES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  waitForDropdownSettled,
   XiangqiPage,
 } from './pages/XiangqiPage';
 
