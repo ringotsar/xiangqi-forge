@@ -84,8 +84,13 @@ export const BoardLabSvg: React.FC<BoardLabSvgProps> = ({
     pt.y = clientY;
     const ctm = svg.getScreenCTM();
     if (!ctm) return { x: 0, y: 0 };
-    const transformed = pt.matrixTransform(ctm.inverse());
-    return { x: transformed.x, y: transformed.y };
+    try {
+      const transformed = pt.matrixTransform(ctm.inverse());
+      return { x: transformed.x, y: transformed.y };
+    } catch {
+      // Singular matrices (hidden or zero-sized SVG) throw `InvalidStateError`.
+      return { x: 0, y: 0 };
+    }
   };
 
   const snapTarget = (x: number, y: number): { readonly c: number; readonly r: number } | null => {

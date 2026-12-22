@@ -271,6 +271,37 @@ describe('Target board lab (§6.4 #echiquier)', () => {
     expect(board.querySelector('[data-drag-target]')).toBeNull();
   });
 
+  it('handles a singular SVG CTM without throwing during pointerdown', () => {
+    const board = requireElement<SVGSVGElement>(host, '#board-lab-svg');
+    Object.defineProperty(board, 'createSVGPoint', {
+      configurable: true,
+      value: () => ({ x: 0, y: 0, matrixTransform: () => ({ x: 0, y: 0 }) }),
+    });
+    Object.defineProperty(board, 'getScreenCTM', {
+      configurable: true,
+      value: () => ({
+        inverse: () => {
+          throw new DOMException('Singular matrix', 'InvalidStateError');
+        },
+      }),
+    });
+
+    const horse = requireElement<SVGGElement>(board, '[data-id="r-horse"]');
+    expect(() => {
+      act(() => {
+        horse.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            bubbles: true,
+            pointerId: 11,
+            pointerType: 'touch',
+            clientX: 460,
+            clientY: 572,
+          }),
+        );
+      });
+    }).not.toThrow();
+  });
+
   it('uses custom Select comboboxes instead of native select elements', () => {
     expect(host.querySelectorAll('select')).toHaveLength(0);
     expect(host.querySelectorAll('[role="combobox"]')).toHaveLength(3);

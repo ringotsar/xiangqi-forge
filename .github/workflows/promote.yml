@@ -487,35 +487,45 @@ jobs:
       # Non-expiring pointer read by `resolve-design-release.sh` after the 90-day
       # `xiangqi-forge-design-release` artifact expires, so app-only production
       # promotions never deadlock when the charter has stayed unchanged > 90 days.
-      # Runs after the artifact upload so a tag ruleset rejection cannot drop the receipt.
+      # Runs with `continue-on-error: true` after uploading the artifact so a tag ruleset
+      # rejection or transient API error never fails `Verify Design deployment` or
+      # invalidates the 90-day receipt that was just uploaded.
       - name: Record non-expiring Design production tag
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
         run: |
           set -euo pipefail
-          message=$(cat "$RUNNER_TEMP/release.json")
-          tag_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
-            -f tag='design-production-verified' \
-            -f message="$message" \
-            -f object="$RELEASE_SHA" \
-            -f type='commit' \
-            -f "tagger[name]=github-actions[bot]" \
-            -f "tagger[email]=41898282+github-actions[bot]@users.noreply.github.com" \
-            -f "tagger[date]=$tag_date" \
-            --jq '.sha')
-          ref_err=$(mktemp)
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" >/dev/null 2>"$ref_err"; then
-            rm -f "$ref_err"
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
-              -f sha="$tag_sha" -F force=true >/dev/null
-          elif grep -qiE '404|not found' "$ref_err"; then
-            rm -f "$ref_err"
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
-          else
-            cat "$ref_err" >&2
-            rm -f "$ref_err"
+          update_tag() {
+            local message tag_date tag_sha ref_err
+            message=$(cat "$RUNNER_TEMP/release.json")
+            tag_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+            tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+              -f tag='design-production-verified' \
+              -f message="$message" \
+              -f object="$RELEASE_SHA" \
+              -f type='commit' \
+              -f "tagger[name]=github-actions[bot]" \
+              -f "tagger[email]=41898282+github-actions[bot]@users.noreply.github.com" \
+              -f "tagger[date]=$tag_date" \
+              --jq '.sha')
+            ref_err=$(mktemp)
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" >/dev/null 2>"$ref_err"; then
+              rm -f "$ref_err"
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
+                -f sha="$tag_sha" -F force=true >/dev/null
+            elif grep -qiE '404|not found' "$ref_err"; then
+              rm -f "$ref_err"
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
+            else
+              cat "$ref_err" >&2
+              rm -f "$ref_err"
+              return 1
+            fi
+          }
+          if ! update_tag; then
+            echo '::warning::Failed to update non-expiring tag design-production-verified; the 90-day receipt artifact remains valid.'
             exit 1
           fi

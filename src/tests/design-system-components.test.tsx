@@ -249,15 +249,32 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       nextBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
+
+    // Clicking a boundary button disables it; Escape afterward must not leave a stale listener.
+    const lastBtn = requireElement<HTMLButtonElement>(host, '#demo-toolbar-last');
+    act(() => {
+      lastBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => {
+      lastBtn.click();
+    });
+    expect(lastBtn.disabled).toBe(true);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toolbar.classList.contains('tip-dismissed')).toBe(false);
   });
 
   it('dismisses #demo-component-nav tooltips on hover-only Escape and ignores internal pointer moves', () => {
+    const nav = requireElement<HTMLElement>(host, '#demo-component-nav');
+    const analysisBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="analysis"]');
+    expect(analysisBtn.getAttribute('aria-describedby')).toBeNull();
+
     const toggle = requireElement<HTMLButtonElement>(host, '#demo-nav-toggle');
     act(() => {
       toggle.click();
     });
-    const nav = requireElement<HTMLElement>(host, '#demo-component-nav');
-    const analysisBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="analysis"]');
+    expect(analysisBtn.getAttribute('aria-describedby')).toBe('demo-nav-tip-analysis');
     const label = requireElement<HTMLElement>(analysisBtn, '.demo-nav-label');
     const labBtn = requireElement<HTMLButtonElement>(nav, 'button[data-nav-mode="lab"]');
 
@@ -270,6 +287,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(nav.classList.contains('tip-dismissed')).toBe(true);
+    expect(analysisBtn.getAttribute('aria-describedby')).toBeNull();
 
     act(() => {
       label.dispatchEvent(

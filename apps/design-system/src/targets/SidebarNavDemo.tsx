@@ -110,6 +110,7 @@ export const SidebarNavDemo: React.FC = () => {
                 data-nav-label={label}
                 aria-label={label}
                 aria-current={activeMode === id ? 'page' : undefined}
+                aria-describedby={collapsed && !tipDismissed ? `demo-nav-tip-${id}` : undefined}
                 {...itemTooltipHandlers}
                 onClick={() => {
                   setActiveMode(id);
@@ -139,6 +140,7 @@ export const SidebarNavDemo: React.FC = () => {
                 data-nav-action={id}
                 data-nav-label={label}
                 aria-label={label}
+                aria-describedby={collapsed && !tipDismissed ? `demo-nav-tip-${id}` : undefined}
                 {...itemTooltipHandlers}
                 onClick={() =>
                   setStatus(`Action secondaire ouverte : ${label} (le mode actif reste inchangé).`)

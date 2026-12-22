@@ -260,8 +260,13 @@ if args[0] == "api":
         f = root / f"runs-{head_sha}.json"
     elif "/actions/runs/" in base_path:
         parts = base_path.split("/")
-        run, attempt = parts[5], parts[7]
-        f = root / (f"{run}-{attempt}-jobs.json" if parts[-1] == "jobs" else f"{run}-{attempt}.json")
+        run = parts[5]
+        if len(parts) > 6 and parts[6] == "attempts":
+            attempt = parts[7]
+            f = root / (f"{run}-{attempt}-jobs.json" if parts[-1] == "jobs" else f"{run}-{attempt}.json")
+        else:
+            candidate = root / f"{run}.json"
+            f = candidate if candidate.exists() else root / f"{run}-1.json"
     else:
         sys.exit(1)
     if not f.exists():
@@ -877,6 +882,108 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("should_deploy=true\n", self.output.read_text())
+
+    def test_production_skips_failed_newest_receipt_and_uses_earlier_verified_receipt(self):
+        # Paginated artifacts list where the newest receipt (run 41) belongs to a failed
+        # promote run; resolution must fall back to the earlier verified receipt (run 40).
+        self.write_json(
+            "design-release-artifacts.json",
+            [
+                {
+                    "artifacts": [
+                        {
+                            "name": "xiangqi-forge-design-release",
+                            "expired": False,
+                            "created_at": "2026-12-22T00:00:00Z",
+                            "workflow_run": {"id": 41},
+                        }
+                    ]
+                },
+                {
+                    "artifacts": [
+                        {
+                            "name": "xiangqi-forge-design-release",
+                            "expired": False,
+                            "created_at": "2026-12-21T00:00:00Z",
+                            "workflow_run": {"id": 40},
+                        }
+                    ]
+                },
+            ],
+        )
+        self.write_json(
+            "41-1.json",
+            {
+                "path": ".github/workflows/promote.yml",
+                "event": "workflow_dispatch",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "failure",
+                "head_sha": "9" * 40,
+            },
+        )
+        self.write_json("41-1-jobs.json", [{"jobs": []}])
+        art_41 = self.fixtures / "artifact-41-xiangqi-forge-design-release"
+        art_41.mkdir()
+        (art_41 / "release.json").write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "target": "design",
+                    "promote_run_id": "41",
+                    "promote_attempt": "1",
+                    "design_run_id": "10",
+                    "design_attempt": "1",
+                    "sha": "8" * 40,
+                    "digest": self.digest_10,
+                }
+            )
+        )
+        self.write_json(
+            "40-1.json",
+            {
+                "path": ".github/workflows/promote.yml",
+                "event": "workflow_dispatch",
+                "head_branch": "main",
+                "status": "completed",
+                "conclusion": "success",
+                "head_sha": "9" * 40,
+            },
+        )
+        self.write_json(
+            "40-1-jobs.json",
+            [{"jobs": [{"name": "Verify Design deployment", "conclusion": "success"}]}],
+        )
+        art_40 = self.fixtures / "artifact-40-xiangqi-forge-design-release"
+        art_40.mkdir()
+        (art_40 / "release.json").write_text(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "target": "design",
+                    "promote_run_id": "40",
+                    "promote_attempt": "1",
+                    "design_run_id": "10",
+                    "design_attempt": "1",
+                    "sha": self.sha_prod,
+                    "digest": self.digest_10,
+                }
+            )
+        )
+        self.write_json("design-changed.json", {f"{self.sha_prod}..{self.sha_release}": False})
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "should_deploy=false\n")
+
+    def test_design_target_rejects_superseded_attempt_when_newer_attempt_exists(self):
+        # Because `xiangqi-forge-design-dist` is overwritten per run, promoting attempt 1
+        # after attempt 2 started/failed could ship an unverified artifact.
+        self.write_json("10.json", {"run_attempt": 2})
+        result = self.resolve_design({"TARGET": "design", "SOURCE_RUN_ID": "10", "SOURCE_ATTEMPT": "1"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("newer attempt (2)", result.stderr)
 
     def test_production_rejects_tag_with_mismatched_commit_sha(self):
         self.write_json("design-release-artifacts.json", {"artifacts": []})

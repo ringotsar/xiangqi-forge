@@ -49,6 +49,16 @@ export const ReplayToolbarDemo: React.FC = () => {
 
   const atStart = ply === 0;
   const atEnd = ply === MAX_PLY;
+  const navigateTo = (nextPly: number): void => {
+    setPly(nextPly);
+    setPlaying(false);
+    // Disabled buttons never emit mouseleave/blur in browsers; clear hover/focus when
+    // hitting a boundary so the window Escape listener does not remain attached.
+    if (nextPly === 0 || nextPly === MAX_PLY) {
+      setTipHovered(false);
+      setTipFocused(false);
+    }
+  };
   const statusText = playing
     ? `Demi-coup ${ply} / ${MAX_PLY} — lecture en cours.`
     : atStart
@@ -74,10 +84,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-describedby="demo-toolbar-tip-first"
             disabled={atStart}
             {...buttonTooltipHandlers}
-            onClick={() => {
-              setPly(0);
-              setPlaying(false);
-            }}
+            onClick={() => navigateTo(0)}
           >
             <ChevronFirst aria-hidden="true" />
           </button>
@@ -98,10 +105,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-describedby="demo-toolbar-tip-prev"
             disabled={atStart}
             {...buttonTooltipHandlers}
-            onClick={() => {
-              setPly((prev) => Math.max(0, prev - 1));
-              setPlaying(false);
-            }}
+            onClick={() => navigateTo(Math.max(0, ply - 1))}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -136,10 +140,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-describedby="demo-toolbar-tip-next"
             disabled={atEnd}
             {...buttonTooltipHandlers}
-            onClick={() => {
-              setPly((prev) => Math.min(MAX_PLY, prev + 1));
-              setPlaying(false);
-            }}
+            onClick={() => navigateTo(Math.min(MAX_PLY, ply + 1))}
           >
             <ChevronRight aria-hidden="true" />
           </button>
@@ -156,10 +157,7 @@ export const ReplayToolbarDemo: React.FC = () => {
             aria-describedby="demo-toolbar-tip-last"
             disabled={atEnd}
             {...buttonTooltipHandlers}
-            onClick={() => {
-              setPly(MAX_PLY);
-              setPlaying(false);
-            }}
+            onClick={() => navigateTo(MAX_PLY)}
           >
             <ChevronLast aria-hidden="true" />
           </button>

@@ -73,39 +73,50 @@ verify_design_promote_run() {
 
 verified_design_production_sha_from_artifact() {
   local artifacts
+  local seen_runs
   local artifact_run_id
   local receipt_dir
   local receipt
   local promote_run_id
   local promote_attempt
   local sha
-  artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=xiangqi-forge-design-release&per_page=100") || return 1
-  # Artifacts are per-run, so several receipts may exist: pick the newest unexpired one
-  # explicitly instead of trusting the list ordering.
-  artifact_run_id=$(jq -r '[.artifacts[] | select(.expired != true)] | max_by(.created_at) | .workflow_run.id // ""' <<< "$artifacts") || return 1
-  [ -n "$artifact_run_id" ] || return 1
-  receipt_dir="$RUNNER_TEMP/design-production-receipt"
-  rm -rf "$receipt_dir"
-  gh run download "$artifact_run_id" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-design-release" --dir "$receipt_dir" >/dev/null || return 1
-  receipt="$receipt_dir/release.json"
-  [ -f "$receipt" ] || return 1
-  if ! jq -e --arg artifact_run_id "$artifact_run_id" '
-    .schema == 1 and .target == "design" and
-    (.promote_run_id | type == "string" and test("^[1-9][0-9]*$")) and
-    .promote_run_id == $artifact_run_id and
-    (.promote_attempt | type == "string" and test("^[1-9][0-9]*$")) and
-    (.design_run_id | type == "string" and test("^[1-9][0-9]*$")) and
-    (.design_attempt | type == "string" and test("^[1-9][0-9]*$")) and
-    (.sha | type == "string" and test("^[0-9a-f]{40}$")) and
-    (.digest | type == "string" and test("^[0-9a-f]{64}$"))
-  ' "$receipt" >/dev/null; then
-    return 1
-  fi
-  promote_run_id=$(jq -r '.promote_run_id' "$receipt") || return 1
-  promote_attempt=$(jq -r '.promote_attempt' "$receipt") || return 1
-  sha=$(jq -r '.sha' "$receipt") || return 1
-  verify_design_promote_run "$promote_run_id" "$promote_attempt" false || return 1
-  printf '%s\n' "$sha"
+  artifacts=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?name=xiangqi-forge-design-release&per_page=100") || return 1
+  # Iterate unexpired receipts newest-first so a newer failed promotion run cannot mask
+  # an earlier verified receipt.
+  seen_runs=$'\n'
+  while IFS= read -r artifact_run_id; do
+    [ -n "$artifact_run_id" ] || continue
+    [[ "$artifact_run_id" =~ ^[1-9][0-9]*$ ]] || continue
+    case "$seen_runs" in
+      *$'\n'"$artifact_run_id"$'\n'*) continue ;;
+    esac
+    seen_runs+="$artifact_run_id"$'\n'
+    receipt_dir="$RUNNER_TEMP/design-production-receipt"
+    rm -rf "$receipt_dir"
+    gh run download "$artifact_run_id" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-design-release" --dir "$receipt_dir" >/dev/null || continue
+    receipt="$receipt_dir/release.json"
+    [ -f "$receipt" ] || continue
+    if ! jq -e --arg artifact_run_id "$artifact_run_id" '
+      .schema == 1 and .target == "design" and
+      (.promote_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+      .promote_run_id == $artifact_run_id and
+      (.promote_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+      (.design_run_id | type == "string" and test("^[1-9][0-9]*$")) and
+      (.design_attempt | type == "string" and test("^[1-9][0-9]*$")) and
+      (.sha | type == "string" and test("^[0-9a-f]{40}$")) and
+      (.digest | type == "string" and test("^[0-9a-f]{64}$"))
+    ' "$receipt" >/dev/null; then
+      continue
+    fi
+    promote_run_id=$(jq -r '.promote_run_id' "$receipt") || continue
+    promote_attempt=$(jq -r '.promote_attempt' "$receipt") || continue
+    sha=$(jq -r '.sha' "$receipt") || continue
+    if verify_design_promote_run "$promote_run_id" "$promote_attempt" false; then
+      printf '%s\n' "$sha"
+      return 0
+    fi
+  done < <(jq -r '[.[] | .artifacts[] | select(.expired != true)] | sort_by(.created_at) | reverse | .[].workflow_run.id // empty' <<< "$artifacts")
+  return 1
 }
 
 # Reads the non-expiring annotated tag written by `verify-design-production` so app-only
@@ -159,6 +170,14 @@ if [ "$TARGET" = design ]; then
   fi
   if ! has_verified_design_alpha "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT"; then
     echo 'Select a successful CI push to main that verified Design Alpha.' >&2
+    exit 1
+  fi
+  # Because `xiangqi-forge-design-dist` is uploaded with `overwrite: true`, a newer
+  # attempt on the same run may have replaced the artifact before failing verification.
+  latest_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")
+  latest_attempt=$(jq -r '.run_attempt // 1' <<< "$latest_run")
+  if [ "$latest_attempt" != "$SOURCE_ATTEMPT" ]; then
+    echo "Run $SOURCE_RUN_ID has a newer attempt ($latest_attempt) that may have overwritten xiangqi-forge-design-dist; promote the latest verified attempt instead." >&2
     exit 1
   fi
   run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/attempts/$SOURCE_ATTEMPT")
