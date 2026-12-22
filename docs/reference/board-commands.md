@@ -63,4 +63,8 @@ Un raccourci qui se déclenche pendant que l'utilisateur tape, ou derrière une 
 
 | Touche | Effet | Portée |
 |---|---|---|
+| `Flèche gauche` | recule d'un demi-coup | tous les modes |
+| `Flèche droite` | avance d'un demi-coup | tous les modes |
+| `Flèche haut` | revient à la position de départ | tous les modes |
+| `Flèche bas` | va au dernier demi-coup | tous les modes |
 | `Espace` | démarre une relecture | là où la lecture automatique est autorisée |
