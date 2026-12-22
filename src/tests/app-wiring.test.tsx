@@ -126,4 +126,32 @@ describe('App session wiring', () => {
     // The import modal closes on successful load.
     expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
   });
+
+  it('steps through the game with the arrows, but not behind an open window', async () => {
+    act(() => {
+      root.render(<App />);
+    });
+    await click('[data-testid="home-action-analysis"]');
+    const ply = () =>
+      document.querySelector('[data-testid="board-area"]')?.getAttribute('data-ply');
+    const press = (key: string) =>
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+
+    press('ArrowUp');
+    press('ArrowRight');
+    expect(ply()).toBe('1');
+
+    // A real app window owns the keyboard: the board must not move behind it.
+    await click('[data-testid="btn-open-import"]');
+    expect(document.querySelector('[data-testid="pgn-modal"]')).not.toBeNull();
+    press('ArrowRight');
+    expect(ply()).toBe('1');
+
+    press('Escape');
+    expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
+    press('ArrowRight');
+    expect(ply()).toBe('2');
+  });
 });
