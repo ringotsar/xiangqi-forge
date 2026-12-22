@@ -38,13 +38,3 @@ export function hasOpenDialog(): boolean {
 export function isShortcutUnavailable(event: KeyboardEvent): boolean {
   return event.defaultPrevented || isTextEntryTarget(event.target) || hasOpenDialog();
 }
-
-/** Compares an event to one plain letter, without modifiers and case-insensitively. */
-export function isPlainKey(event: KeyboardEvent, key: string): boolean {
-  return (
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey &&
-    event.key.toLowerCase() === key.toLowerCase()
-  );
-}

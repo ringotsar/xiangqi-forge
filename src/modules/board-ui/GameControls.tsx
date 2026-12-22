@@ -380,8 +380,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           data-testid="btn-toggle-sound"
           data-sound-enabled={soundEnabled ? 'true' : 'false'}
           onClick={toggleSound}
-          aria-keyshortcuts="M"
-          title={`${soundEnabled ? t('gameControls.soundEnabled') : t('gameControls.soundMuted')} (M)`}
+          title={soundEnabled ? t('gameControls.soundEnabled') : t('gameControls.soundMuted')}
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             soundEnabled
               ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'

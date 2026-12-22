@@ -126,32 +126,4 @@ describe('App session wiring', () => {
     // The import modal closes on successful load.
     expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
   });
-
-  it('mutes and unmutes from the keyboard, on the screen the user is on', async () => {
-    act(() => {
-      root.render(<App />);
-    });
-    expect(document.querySelector('[data-testid="home-screen"]')).not.toBeNull();
-
-    const initial = audioService.getSettings().enabled;
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    expect(audioService.getSettings().enabled).toBe(!initial);
-
-    // A dialog owns the keyboard: the shortcut must not fire behind it.
-    const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    document.body.append(dialog);
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    dialog.remove();
-    expect(audioService.getSettings().enabled).toBe(!initial);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    expect(audioService.getSettings().enabled).toBe(initial);
-  });
 });
