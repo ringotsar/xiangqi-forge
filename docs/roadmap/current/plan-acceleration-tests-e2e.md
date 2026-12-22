@@ -19,13 +19,39 @@
 
 ---
 
-## Mesure de référence préalable (avant le Lot 1)
+## Mesure de référence préalable (baseline du 2026-12-22)
 
-Avant d'appliquer le Lot 1, consigner une mesure de référence reproductible afin de vérifier chaque gain lot par lot :
+Mesurée localement sur le commit `b648c3d` (post-PR `#321`), en mode **`CI=1`** (`vite preview` sur `dist/` et `design-dist/`, 2 processus Playwright pour UI/mobile/design et 1 pour le moteur, Google Fonts réel actif, `0` échec et `0` test instable sur les 3 passes) :
 
-* Durée locale par projet Playwright : `chromium-ui`, `chromium-engine`, `mobile-chrome`, `mobile-safari`, `chromium-design`.
-* Liste des 15 tests les plus lents en local (avec le détail de leur temps d'exécution).
-* Durées mesurées par tâche sur une exécution CI de référence (avec indication de l'état des caches navigateurs et `apt`).
+| Projet | Tests | Passe 1 | Passe 2 | Passe 3 | Médiane |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `chromium-ui` | 73 | 120,7 s | 123,3 s | 122,5 s | **122,5 s** |
+| `chromium-engine` | 14 | 120,5 s | 120,6 s | 117,5 s | **120,5 s** |
+| `mobile-chrome` | 49 | 44,8 s | 45,6 s | 46,1 s | **45,6 s** |
+| `chromium-design` | 21 | 34,6 s | 34,2 s | 34,1 s | **34,2 s** |
+| **Total (séquentiel)** | **157** | **320,7 s** | **323,7 s** | **320,2 s** | **320,7 s** |
+
+*(Note : `mobile-safari` / WebKit n'est pas installé sur cette machine Windows ; son filtrage `@webkit` sera vérifié via `playwright test --list --project=mobile-safari`.)*
+
+Top 15 des tests les plus lents (médiane sur les 3 passes) :
+
+| Médiane | Projet | Test |
+| ---: | :--- | :--- |
+| 12,62 s | `chromium-engine` | `the evaluation bar takes a first value, then the conclusion of the engine, instead of following every depth` |
+| 11,33 s | `chromium-engine` | `coming back to a position whose analysis was interrupted completes it` |
+| 11,26 s | `chromium-engine` | `coming back to a position the engine has finished analysing shows its verdict at once, without a new analysis` |
+| 11,19 s | `chromium-engine` | `changing engine while the bot is thinking neither stops it nor reconfigures it` |
+| 10,10 s | `chromium-engine` | `the evaluation bar skips the first, unreliable reports of the engine on a new position` |
+| 9,66 s | `chromium-engine` | `changing engine during an analysis hands the position over to the new engine` |
+| 8,89 s | `chromium-design` | `exposes accessible reference and example controls` |
+| 8,88 s | `chromium-ui` | `keeps board actions stable when changing view and sound in every language` |
+| 8,77 s | `chromium-ui` | `keeps engine choices, badges and setting controls stable at 1280px` |
+| 8,28 s | `chromium-ui` | `keeps appearance actions stable when selecting a preset at 390px` |
+| 8,20 s | `chromium-ui` | `keeps appearance actions stable when selecting a preset at 320px` |
+| 8,20 s | `chromium-engine` | `holding the arrow keys through the game never gives a position the evaluation of another one` |
+| 8,11 s | `chromium-ui` | `transitions setup -> board on Start, stays on board for Replay, and hides board on Reconfigure` |
+| 7,70 s | `chromium-design` | `places examples beside their rules and shows the previous comparisons` |
+| 7,40 s | `chromium-ui` | `keeps engine choices, badges and setting controls stable at 390px` |
 
 ---
 
