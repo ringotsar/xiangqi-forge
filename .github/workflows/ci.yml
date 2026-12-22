@@ -45,7 +45,9 @@ jobs:
       run-e2e-design: ${{ steps.classify-ui.outputs.run-e2e-design }}
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
       app-changed: ${{ steps.classify-code.outputs.app-changed }}
+      app-catchup: ${{ steps.classify-code.outputs.app-catchup }}
       design-changed: ${{ steps.classify-design.outputs.design-changed }}
+      design-catchup: ${{ steps.classify-design.outputs.design-catchup }}
       run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
       actions: read
@@ -474,7 +476,9 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       (needs.checks.outputs.code-changed != 'false' || needs.checks.outputs.design-changed != 'false') &&
-      needs.checks.outputs.run-heavy == 'true'
+      (needs.checks.outputs.run-heavy == 'true' ||
+        needs.checks.outputs.app-catchup == 'true' ||
+        needs.checks.outputs.design-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -540,13 +544,13 @@ jobs:
     # success for a required check; a workflow filtered out by `paths-ignore` reports nothing.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.app-changed != 'false' &&
       needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-ui != 'false'
+      (needs.checks.outputs.run-e2e-ui != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 13
     steps:
@@ -623,7 +627,7 @@ jobs:
       - name: E2E Tests (Playwright ui)
         env:
           E2E_TARGET: app
-          E2E_UI_SPECS: ${{ needs.checks.outputs.e2e-ui-specs }}
+          E2E_UI_SPECS: ${{ needs.checks.outputs.app-catchup == 'true' && '' || needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure
@@ -639,13 +643,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.app-changed != 'false' &&
       needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-engine != 'false'
+      (needs.checks.outputs.run-e2e-engine != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
@@ -733,13 +737,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.app-changed != 'false' &&
       needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-mobile-chrome != 'false'
+      (needs.checks.outputs.run-e2e-mobile-chrome != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
@@ -824,13 +828,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.app-changed != 'false' &&
       needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-mobile-safari != 'false'
+      (needs.checks.outputs.run-e2e-mobile-safari != 'false' || needs.checks.outputs.app-catchup == 'true')
     # Pinned to macOS 26 (Apple Silicon) for native WebKit parity and speed; kept
     # explicit (not `macos-latest`) so a runner rotation cannot mismatch the cache.
     # Capped at 5 min (measured ~1m05s even on cache miss) to limit macOS billing on stalls.
@@ -902,19 +906,18 @@ jobs:
   e2e-design:
     name: E2E Tests (design-system)
     needs: [checks, build-design]
-    # On a push to `main`, `design-changed` may come from the design catch-up against the
-    # last verified Design Alpha deployment (`design-scope.ts`), while `run-e2e-design`
-    # only sees the files of the latest push (`ui-scope.ts`). Like `e2e-ui`, this job
-    # respects `tree-guard.ts` (`run-heavy == 'true'`), relying on the required status
-    # checks in the `main` ruleset to prevent broken PRs from merging.
+    # On a push to `main`, `design-catchup=true` signals that an unverified charter change
+    # remains since the last verified Design Alpha deployment (`design-scope.ts`), even
+    # when `tree-guard.ts` reported `run-heavy=false` for the trailing PR or `ui-scope.ts`
+    # saw no design file in the latest push. Override both so a broken charter can never be
+    # deployed without passing `e2e-design`.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.design-catchup == 'true') &&
       needs.checks.outputs.design-changed != 'false' &&
       needs.build-design.outputs.design-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      (needs.checks.outputs.run-e2e-design != 'false' ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      (needs.checks.outputs.run-e2e-design != 'false' || needs.checks.outputs.design-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:

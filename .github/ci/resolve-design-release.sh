@@ -130,7 +130,7 @@ verified_design_production_sha_from_tag() {
   local promote_run_id
   local promote_attempt
   ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" 2>/dev/null) || return 1
-  jq -e '.object.type == "tag" and (.object.sha | test("^[0-9a-f]{40}$"))' <<< "$ref_json" >/dev/null || return 1
+  jq -e 'type == "object" and .ref == "refs/tags/design-production-verified" and .object.type == "tag" and (.object.sha | test("^[0-9a-f]{40}$"))' <<< "$ref_json" >/dev/null 2>&1 || return 1
   tag_sha=$(jq -r '.object.sha' <<< "$ref_json") || return 1
   tag_json=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha" 2>/dev/null) || return 1
   jq -e '.object.type == "commit" and (.object.sha | test("^[0-9a-f]{40}$"))' <<< "$tag_json" >/dev/null || return 1

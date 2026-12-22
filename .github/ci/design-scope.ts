@@ -214,6 +214,7 @@ export async function runDesignScope(
   if (!GITHUB_OUTPUT) return;
 
   let decision = 'true';
+  let catchup = 'false';
   let reason: string;
   const mainPush = GITHUB_EVENT_NAME === 'push' && GITHUB_REF === 'refs/heads/main';
   const base =
@@ -236,6 +237,7 @@ export async function runDesignScope(
         reason = `Design system pipeline required: ${paths.length} changed file(s) affect the charter.`;
       } else if (mainPush) {
         if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+          catchup = 'true';
           reason =
             'Cannot find the last verified Design Alpha deployment; the design system pipeline runs safely.';
         } else {
@@ -245,9 +247,11 @@ export async function runDesignScope(
             fetcher,
           );
           if (!deployedSha) {
+            catchup = 'true';
             reason =
               'No verified Design Alpha deployment was found; the design system pipeline runs safely.';
           } else if (changesAffectDesignSystem(changedPaths(cwd, deployedSha))) {
+            catchup = 'true';
             reason =
               'Design-relevant changes remain since the last verified Design Alpha deployment; the design build and deployment run.';
           } else {
@@ -261,11 +265,12 @@ export async function runDesignScope(
       }
     }
   } catch (error) {
+    if (mainPush) catchup = 'true';
     reason = `Could not establish the design system scope (${errorMessage(error)}); the design system pipeline runs safely.`;
   }
 
   if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${reason}\n`);
-  appendFileSync(GITHUB_OUTPUT, `design-changed=${decision}\n`);
+  appendFileSync(GITHUB_OUTPUT, `design-changed=${decision}\ndesign-catchup=${catchup}\n`);
   console.log(reason);
 }
 

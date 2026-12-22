@@ -429,7 +429,10 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         tag_sha = "a" * 40
         self.write_json(
             "git-ref-design-tag.json",
-            {"object": {"type": "tag", "sha": tag_sha}},
+            {
+                "ref": "refs/tags/design-production-verified",
+                "object": {"type": "tag", "sha": tag_sha},
+            },
         )
         self.write_json(
             f"git-tag-{tag_sha}.json",
@@ -1006,6 +1009,26 @@ sys.exit(0 if ancestors.get(key, False) else 1)
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("newer unverified attempt (2)", result.stderr)
+
+    def test_production_ignores_prefix_matched_tag_array_without_stderr_noise(self):
+        # GitHub returns a prefix-match array (HTTP 200) when only similar tags exist;
+        # the resolver must fall through cleanly without jq errors on stderr.
+        self.write_json("design-release-artifacts.json", {"artifacts": []})
+        self.write_json(
+            "git-ref-design-tag.json",
+            [
+                {
+                    "ref": "refs/tags/design-production-verified-old",
+                    "object": {"type": "tag", "sha": "a" * 40},
+                }
+            ],
+        )
+        result = self.resolve_design(
+            {"TARGET": "production", "RELEASE_SHA": self.sha_release, "ALPHA_RUN_ID": "10", "ALPHA_ATTEMPT": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("should_deploy=true\n", self.output.read_text())
+        self.assertEqual(result.stderr, "")
 
     def test_production_rejects_tag_with_mismatched_commit_sha(self):
         self.write_json("design-release-artifacts.json", {"artifacts": []})

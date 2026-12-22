@@ -6,7 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
-| [`plan-design-system-spa.md`](./plan-design-system-spa.md) | 2026-12-21 | — (chantier clos : huit lots livrés, `ADR-030` ; `@xiangqi-forge/ui` extrait, application compilée `apps/design-system/` validée 20/20 sous Playwright `chromium-design`, CI sélective + `design.alpha` + promotion unifiée dans `promote.yml`, ancien HTML statique retiré) |
+| [`plan-design-system-spa.md`](./plan-design-system-spa.md) | 2026-12-21 | — (chantier clos : huit lots livrés, `ADR-030` ; `@xiangqi-forge/ui` extrait, application compilée `apps/design-system/` validée 21/21 sous Playwright `chromium-design`, CI sélective + `design.alpha` + promotion unifiée dans `promote.yml`, ancien HTML statique retiré) |
 | [`plan-migration-bun-1-5.md`](./plan-migration-bun-1-5.md) | 2026-12-19 | — (chantier clos : Bun `1.5.0` adopté sur `package.json` et les 5 workflows CI, `bun fmt`, `bun check` et `bun lint` + test `agents-line-limit` activés ; Lot 5 initialement classé no-go puis supplanté par la PR #299 — `bun test` adopté avec `TD-002`) |
 | [`plan-tokens-design.md`](./plan-tokens-design.md) | 2026-11-30 | — (chantier livré : cinq lots, `C-09` + `#207` ; catalogue `@xiangqi-forge/design`, surbrillances sémantiques, 23 jetons d'interface clair/sombre, `HomeScreen.tsx` migré, synchro mécanique charte ↔ code par test) |
 | [`plan-optimisation-minutes-ci.md`](./plan-optimisation-minutes-ci.md) | 2026-11-29 | — (chantier livré : sept lots, portée CI/E2E sur PR et `main`, isolation charte/application dans `e2e-ui`, suppression des rechargements sur 8 langues, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests`, caches de `visual-validation.yml`) |

@@ -250,7 +250,9 @@ describe('push base detection', () => {
         fetcher,
       );
 
-      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=false\ndocs-changed=true\n');
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=false\ndocs-changed=true\napp-changed=false\napp-catchup=false\n',
+      );
       expect(responses).toHaveLength(0);
       expect(requestedUrls).toEqual([
         'https://api.github.com/repos/owner/repo/deployments?environment=alpha&per_page=1',
@@ -331,7 +333,7 @@ describe('push base detection', () => {
       );
 
       expect(readFileSync(outputPath, 'utf8')).toContain(
-        'code-changed=true\ndocs-changed=true\napp-changed=true\n',
+        'code-changed=true\ndocs-changed=true\napp-changed=true\napp-catchup=true\n',
       );
       expect(responses).toHaveLength(0);
     } finally {
@@ -409,7 +411,9 @@ describe('push base detection', () => {
         fetcher,
       );
 
-      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=true\napp-changed=true\napp-catchup=true\n',
+      );
       expect(responses).toHaveLength(0);
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -476,7 +480,7 @@ describe('push base detection', () => {
       );
 
       expect(readFileSync(outputPath, 'utf8')).toContain(
-        'code-changed=true\ndocs-changed=true\napp-changed=true\n',
+        'code-changed=true\ndocs-changed=true\napp-changed=true\napp-catchup=true\n',
       );
       expect(responses).toHaveLength(0);
     } finally {
@@ -513,7 +517,9 @@ describe('push base detection', () => {
         repo,
       );
 
-      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=true\napp-changed=true\napp-catchup=false\n',
+      );
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -547,7 +553,9 @@ describe('push base detection', () => {
         repo,
       );
 
-      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=true\napp-changed=true\napp-catchup=false\n',
+      );
       expect(readFileSync(summaryPath, 'utf8')).toContain(
         'No usable base commit, so the pipeline runs as usual.',
       );
@@ -590,7 +598,7 @@ describe('design-only scope branches', () => {
         repo,
       );
       expect(readFileSync(outputPath, 'utf8')).toContain(
-        'code-changed=true\ndocs-changed=false\napp-changed=false\n',
+        'code-changed=true\ndocs-changed=false\napp-changed=false\napp-catchup=false\n',
       );
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -621,7 +629,40 @@ describe('design-only scope branches', () => {
         verifiedAlphaFetcher(templateBase, 11),
       );
       expect(readFileSync(outputPath, 'utf8')).toContain(
-        'code-changed=true\ndocs-changed=false\napp-changed=false\n',
+        'code-changed=true\ndocs-changed=false\napp-changed=false\napp-catchup=false\n',
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('sets app-catchup=true for a charter-only push after an unverified app commit on main', async () => {
+    const { repo, commit } = makeRepo();
+    try {
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = true;\n');
+      const appPush = commit('App push whose Alpha deploy failed');
+      const outDir = join(repo, 'apps', 'design-system', 'src');
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'App.tsx'), 'export const charter = true;\n');
+      commit('Trailing charter-only push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: appPush,
+          PR_BASE_SHA: templateBase,
+        },
+        repo,
+        verifiedAlphaFetcher(templateBase, 13),
+      );
+      expect(readFileSync(outputPath, 'utf8')).toContain(
+        'code-changed=true\ndocs-changed=false\napp-changed=true\napp-catchup=true\n',
       );
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -656,7 +697,7 @@ describe('design-only scope branches', () => {
       // The charter-only commit never deployed Alpha, but it must not keep relaunching
       // checks + unit tests on every later documentation push.
       expect(readFileSync(outputPath, 'utf8')).toContain(
-        'code-changed=false\ndocs-changed=true\napp-changed=false\n',
+        'code-changed=false\ndocs-changed=true\napp-changed=false\napp-catchup=false\n',
       );
     } finally {
       rmSync(repo, { recursive: true, force: true });

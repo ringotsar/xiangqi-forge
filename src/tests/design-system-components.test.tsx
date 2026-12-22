@@ -546,6 +546,25 @@ describe('Design system interactive shell components (PR #310 review fixes)', ()
       } finally {
         Object.defineProperty(window, 'innerWidth', { value: prevWidth, configurable: true });
       }
+
+      // An empty options list must never expose a dangling aria-activedescendant.
+      act(() => {
+        root.render(
+          <div>
+            <span id="test-dd-empty-label">Vide</span>
+            <CharterDropdown
+              id="test-dd-empty"
+              labelId="test-dd-empty-label"
+              options={[]}
+              value=""
+              onChange={() => {}}
+              controlledOpen
+            />
+          </div>,
+        );
+      });
+      const emptyListbox = requireElement<HTMLDivElement>(host, '#test-dd-empty-listbox');
+      expect(emptyListbox.getAttribute('aria-activedescendant')).toBeNull();
     } finally {
       outside.remove();
     }

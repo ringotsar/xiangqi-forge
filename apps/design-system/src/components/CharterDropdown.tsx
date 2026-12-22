@@ -197,7 +197,9 @@ export const CharterDropdown: React.FC<CharterDropdownProps> = ({
           role="listbox"
           tabIndex={-1}
           aria-labelledby={labelId}
-          aria-activedescendant={open ? `${id}-opt-${activeIndex}` : undefined}
+          aria-activedescendant={
+            open && options.length > 0 ? `${id}-opt-${activeIndex}` : undefined
+          }
           onKeyDown={handleListKeyDown}
         >
           {options.map((opt, idx) => {

@@ -299,7 +299,7 @@ describe('design-scope git integration and CLI', () => {
       { GITHUB_EVENT_NAME: 'pull_request', PR_BASE_SHA: base, GITHUB_OUTPUT: docsOut },
       repo,
     );
-    expect(readFileSync(docsOut, 'utf8')).toBe('design-changed=false\n');
+    expect(readFileSync(docsOut, 'utf8')).toBe('design-changed=false\ndesign-catchup=false\n');
 
     const beforeCharter = execFileSync(resolveExecutable('git'), ['rev-parse', 'HEAD'], {
       cwd: repo,
@@ -318,7 +318,7 @@ describe('design-scope git integration and CLI', () => {
       { GITHUB_EVENT_NAME: 'pull_request', PR_BASE_SHA: beforeCharter, GITHUB_OUTPUT: charterOut },
       clone,
     );
-    expect(readFileSync(charterOut, 'utf8')).toBe('design-changed=true\n');
+    expect(readFileSync(charterOut, 'utf8')).toBe('design-changed=true\ndesign-catchup=false\n');
   });
 
   it('supports --check-range <base> <head> for promotion sync checks', () => {
@@ -399,7 +399,7 @@ describe('design-scope git integration and CLI', () => {
         ),
       ]),
     );
-    expect(readFileSync(verifiedOut, 'utf8')).toBe('design-changed=false\n');
+    expect(readFileSync(verifiedOut, 'utf8')).toBe('design-changed=false\ndesign-catchup=false\n');
 
     const failedVerifyOut = join(outDir, 'failed.txt');
     await runDesignScope(
@@ -440,7 +440,9 @@ describe('design-scope git integration and CLI', () => {
         ),
       ]),
     );
-    expect(readFileSync(failedVerifyOut, 'utf8')).toBe('design-changed=true\n');
+    expect(readFileSync(failedVerifyOut, 'utf8')).toBe(
+      'design-changed=true\ndesign-catchup=true\n',
+    );
 
     const failedRunConclusionOut = join(outDir, 'failed-run-conclusion.txt');
     const failedRunResponses = [
@@ -476,7 +478,9 @@ describe('design-scope git integration and CLI', () => {
       repo,
       makeFetcher(failedRunResponses),
     );
-    expect(readFileSync(failedRunConclusionOut, 'utf8')).toBe('design-changed=true\n');
+    expect(readFileSync(failedRunConclusionOut, 'utf8')).toBe(
+      'design-changed=true\ndesign-catchup=true\n',
+    );
     expect(failedRunResponses).toHaveLength(0);
   });
 });
@@ -504,15 +508,22 @@ describe('CI workflow design-system wiring', () => {
     const e2eJob = workflow.slice(e2eStart, deployStart);
     expect(e2eStart).toBeGreaterThan(-1);
     expect(e2eJob).toContain('needs: [checks, build-design]');
-    expect(e2eJob).toContain("needs.checks.outputs.run-heavy == 'true'");
-    expect(e2eJob).not.toContain("needs.checks.outputs.run-heavy == 'true' ||");
+    expect(e2eJob).toContain(
+      "(needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.design-catchup == 'true')",
+    );
     expect(e2eJob).toContain("needs.checks.outputs.design-changed != 'false'");
     expect(e2eJob).toContain("needs.build-design.outputs.design-changed != 'false'");
-    expect(e2eJob).toContain("needs.checks.outputs.run-e2e-design != 'false'");
     // A design catch-up on `main` (compared against the last verified Design Alpha, not
-    // the latest push) must force the suite even when `ui-scope.ts` saw no design file.
-    expect(e2eJob).toContain("(github.event_name == 'push' && github.ref == 'refs/heads/main')");
+    // the latest push) must force `e2e-design` even when `tree-guard.ts` reported
+    // `run-heavy=false` or `ui-scope.ts` saw no design file in the latest push.
+    expect(e2eJob).toContain(
+      "(needs.checks.outputs.run-e2e-design != 'false' || needs.checks.outputs.design-catchup == 'true')",
+    );
     expect(e2eJob).toContain('bun run test:e2e:design');
+
+    const unitJob = workflow.slice(unitStart, workflow.indexOf('\n  e2e-ui:\n', unitStart + 1));
+    expect(unitJob).toContain("needs.checks.outputs.app-catchup == 'true'");
+    expect(unitJob).toContain("needs.checks.outputs.design-catchup == 'true'");
   });
 
   it('deploys and verifies design.alpha.xiangqiforge.com on main without rollback jobs', () => {
@@ -555,6 +566,17 @@ describe('CI workflow design-system wiring', () => {
       const job = workflow.slice(start, end);
       expect(job).toContain("needs.checks.outputs.app-changed != 'false'");
       expect(job).toContain("needs.build.outputs.app-changed != 'false'");
+      if (startMarker.startsWith('  e2e-')) {
+        expect(job).toContain(
+          "(needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true')",
+        );
+        expect(job).toContain("needs.checks.outputs.app-catchup == 'true'");
+      }
+      if (startMarker === '  e2e-ui:\n') {
+        expect(job).toContain(
+          "E2E_UI_SPECS: ${{ needs.checks.outputs.app-catchup == 'true' && '' || needs.checks.outputs.e2e-ui-specs }}",
+        );
+      }
     }
   });
 });

@@ -205,6 +205,7 @@ export async function runCodeScope(
   // diff must never silence the checks.
   let decision = 'true';
   let appDecision = 'true';
+  let appCatchup = 'false';
   let reason: string;
   // Symmetrically, the documentation guards run unless the diff positively proves it touched no
   // documentation: the same uncertainty must not silence them either.
@@ -237,6 +238,7 @@ export async function runCodeScope(
         } else if (reachesPipeline) {
           if (mainPush) {
             if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+              appCatchup = 'true';
               reason =
                 'Cannot find the last verified Alpha deployment; the app pipeline runs safely.';
             } else {
@@ -246,8 +248,10 @@ export async function runCodeScope(
                 fetcher,
               );
               if (!deployedSha) {
+                appCatchup = 'true';
                 reason = 'No verified Alpha deployment was found; the app pipeline runs safely.';
               } else if (changesReachApp(changedPaths(cwd, deployedSha))) {
+                appCatchup = 'true';
                 reason =
                   'App-relevant changes remain since the last verified Alpha deployment; the app build and deployment run.';
               } else {
@@ -261,6 +265,7 @@ export async function runCodeScope(
           }
         } else if (mainPush) {
           if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+            appCatchup = 'true';
             reason = 'Cannot find the last verified Alpha deployment; the pipeline runs safely.';
           } else {
             const deployedSha = await latestVerifiedAlphaSha(
@@ -269,6 +274,7 @@ export async function runCodeScope(
               fetcher,
             );
             if (!deployedSha) {
+              appCatchup = 'true';
               reason = 'No verified Alpha deployment was found; the pipeline runs safely.';
             } else {
               const sinceDeployment = changedPaths(cwd, deployedSha);
@@ -281,6 +287,7 @@ export async function runCodeScope(
               // (`design-changed`), and the workflow keeps the static checks and unit
               // tests alive for it.
               if (changesReachApp(sinceDeployment)) {
+                appCatchup = 'true';
                 reason =
                   'App-relevant changes remain since the last verified Alpha deployment; the build and deployment run.';
               } else {
@@ -299,13 +306,14 @@ export async function runCodeScope(
     }
   } catch (error) {
     // Fail safe: an unreadable diff or GitHub API error keeps the checks and build.
+    if (mainPush) appCatchup = 'true';
     reason = `Could not establish the change scope (${errorMessage(error)}); the pipeline runs safely.`;
   }
 
   if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${reason}\n`);
   appendFileSync(
     GITHUB_OUTPUT,
-    `code-changed=${decision}\ndocs-changed=${docsChanged}\napp-changed=${appDecision}\n`,
+    `code-changed=${decision}\ndocs-changed=${docsChanged}\napp-changed=${appDecision}\napp-catchup=${appCatchup}\n`,
   );
   console.log(reason);
 }
