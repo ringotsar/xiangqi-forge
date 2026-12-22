@@ -1,0 +1,67 @@
+# TEMPORARY, to be deleted once the cause is known: runs the zh-CN "sheet tabs"
+# test 300 times on WebKit, on the same runner image as `e2e-mobile-safari`, with
+# logging that only observes. Results are published as annotations.
+name: Temporary tabs repro
+
+on:
+  push:
+    branches:
+      - arena/2f84f8a3-xiangqi-forge
+    paths:
+      - .github/tmp-repro-tabs/**
+      - .github/workflows/tmp-repro-tabs.yml
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    name: Tabs repro (webkit ${{ matrix.shard }}/3)
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js (LTS 26)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Compile the production bundle
+        run: bun run build:vite
+
+      - name: Install webkit
+        run: bunx playwright install webkit
+
+      - name: Add the logging to the spec (runner checkout only)
+        run: cat .github/tmp-repro-tabs/diag-hooks.ts >> e2e/mobile-layout.spec.ts
+
+      - name: Run the zh-CN sheet tabs test 100 times
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tabs-repro.json
+        run: >-
+          bunx playwright test e2e/mobile-layout.spec.ts --project=mobile-safari
+          --grep "keeps sheet tabs stable across selections \(zh-CN\)"
+          --repeat-each=100 --retries=0 --reporter=list,json
+
+      - name: Summarize
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node .github/tmp-repro-tabs/summarize.mjs tabs-repro.json
