@@ -502,4 +502,10 @@ export class XiangqiPage {
     await this.page.locator('#time-control').click();
     await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
   }
+
+  /** Opens the solo response-pace combobox on the setup screen and selects a delay in ms. */
+  async selectSoloResponsePace(value: '0' | '1000' | '2000' | '5000'): Promise<void> {
+    await this.page.getByTestId('solo-response-pace').click();
+    await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
+  }
 }

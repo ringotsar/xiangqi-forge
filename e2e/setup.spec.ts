@@ -75,10 +75,13 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await expect(xiangqi.clock('red')).toContainText('3:00');
 
     // Play a move and resign -> GameOverModal Replay stays directly on the board
+    await page.clock.install();
     await xiangqi.playMove(1, 2, 4, 2);
     await xiangqi.humanVsHumanLocalPanel.getByRole('button', { name: 'Abandonner' }).click();
     await xiangqi.confirmResign();
-    await expect(xiangqi.gameOverModal).toBeVisible({ timeout: 5_000 });
+    await expect(xiangqi.gameOverModal).toHaveCount(0);
+    await page.clock.fastForward(3_000);
+    await expect(xiangqi.gameOverModal).toBeVisible();
     await xiangqi.gameOverModal.getByRole('button', { name: 'Rejouer' }).click();
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
@@ -87,7 +90,9 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     // End the rematch, dismiss GameOverModal, click New Game -> returns to boardless setup
     await xiangqi.humanVsHumanLocalPanel.getByRole('button', { name: 'Abandonner' }).click();
     await xiangqi.confirmResign();
-    await expect(xiangqi.gameOverModal).toBeVisible({ timeout: 5_000 });
+    await expect(xiangqi.gameOverModal).toHaveCount(0);
+    await page.clock.fastForward(3_000);
+    await expect(xiangqi.gameOverModal).toBeVisible();
     await page.getByTestId('game-over-close-btn').click();
     await page.getByTestId('human-vs-human-local-reconfigure-btn').click();
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');

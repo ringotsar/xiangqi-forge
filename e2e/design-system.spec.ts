@@ -30,19 +30,21 @@ const charterUrl = '/';
  */
 async function waitForSettledStyle(locator: Locator): Promise<void> {
   await expect
-    .poll(() =>
-      locator.evaluate((element) => {
-        const read = () => {
-          const style = getComputedStyle(element);
-          return `${style.backgroundImage}|${style.borderColor}|${style.boxShadow}`;
-        };
-        return new Promise<boolean>((done) => {
-          requestAnimationFrame(() => {
-            const frame = read();
-            requestAnimationFrame(() => done(frame === read()));
+    .poll(
+      () =>
+        locator.evaluate((element) => {
+          const read = () => {
+            const style = getComputedStyle(element);
+            return `${style.backgroundImage}|${style.borderColor}|${style.boxShadow}`;
+          };
+          return new Promise<boolean>((done) => {
+            requestAnimationFrame(() => {
+              const frame = read();
+              requestAnimationFrame(() => done(frame === read()));
+            });
           });
-        });
-      }),
+        }),
+      { intervals: [50] },
     )
     .toBe(true);
 }

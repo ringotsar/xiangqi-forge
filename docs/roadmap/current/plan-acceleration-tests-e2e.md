@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 3/6 lots livrés.
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 4/6 lots livrés.
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -62,7 +62,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 | **Lot 1** | ✅ | Réglages locaux Playwright (`bun run dev` / `E2E_PREVIEW=1`) et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6) | Aucun | Exécutions locales nettement plus fluides ; 1 cache manqué évité en CI par mise à jour Playwright |
 | **Lot 2** | ✅ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
 | **Lot 3** | ✅ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
-| **Lot 4** | ⬜ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
+| **Lot 4** | ✅ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
 | **Lot 5** | ⬜ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
 | **Lot 6** | ⬜ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
 
@@ -169,8 +169,8 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * Suites modifiées dans `chromium-ui`, `mobile-chrome` et `chromium-design`.
 
-- [ ] Code — `page.clock`, `solo-response-pace = 0`, `.withRules(['color-contrast'])` et `intervals: [50]`
-- [ ] Validation — passages `chromium-ui`, `mobile-chrome` et `chromium-design` au vert
+- [x] Code — `page.clock`, `solo-response-pace = 0`, `.withRules(['color-contrast'])` et `intervals: [50]`
+- [x] Validation — passages `chromium-ui`, `mobile-chrome` et `chromium-design` au vert
 
 ---
 

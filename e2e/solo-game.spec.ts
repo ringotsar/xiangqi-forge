@@ -48,6 +48,7 @@ test.describe('Human vs bot E2E', () => {
   test('should handle resigning against the bot and show Game Over modal', async ({ page }) => {
     // Switch to human-vs-bot mode
     await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.selectSoloResponsePace('0');
 
     // Click Start Game
     await xiangqi.soloStartBtn.click();
@@ -59,12 +60,15 @@ test.describe('Human vs bot E2E', () => {
     await expect(xiangqi.soloResignBtn).toBeEnabled({ timeout: 10_000 });
 
     // Resign match: the question comes first, and only the answer ends the game
+    await page.clock.install();
     await xiangqi.soloResignBtn.click();
     await expect(xiangqi.resignConfirmModal).toBeVisible();
     await expect(xiangqi.gameOverModal).toHaveCount(0);
     await xiangqi.confirmResign();
 
-    // Game Over modal should be displayed with bot declared winner on resignation
+    // Game Over modal appears after the 3s delay with bot declared winner on resignation
+    await expect(xiangqi.gameOverModal).toHaveCount(0);
+    await page.clock.fastForward(3_000);
     await expect(xiangqi.gameOverModal).toBeVisible();
     await expect(xiangqi.gameOverModal).toHaveAttribute('data-winner', 'bot');
     await expect(xiangqi.gameOverModal).toHaveAttribute('data-reason', 'resignation');
@@ -78,6 +82,7 @@ test.describe('Human vs bot E2E', () => {
 
   test('cancelling the resignation keeps the match and its clock', async () => {
     await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(xiangqi.soloResignBtn).toBeEnabled({ timeout: 10_000 });
@@ -100,6 +105,7 @@ test.describe('Human vs bot E2E', () => {
     // Select Easy difficulty for fastest search response
     const easyDiffBtn = page.getByTestId('solo-difficulty-easy');
     await easyDiffBtn.click();
+    await xiangqi.selectSoloResponsePace('0');
 
     // Start game
     await xiangqi.soloStartBtn.click();

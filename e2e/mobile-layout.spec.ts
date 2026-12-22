@@ -18,7 +18,9 @@ const LANDSCAPE_VIEWPORT = { width: PORTRAIT_HEIGHT, height: 390 } as const;
 
 async function waitForViewportSettled(page: Page, width: number, height: number) {
   await expect
-    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })))
+    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })), {
+      intervals: [50],
+    })
     .toEqual({ width, height });
   await page.evaluate(
     () =>
@@ -208,6 +210,9 @@ test.describe('Mobile layout', () => {
         await xiangqi.gotoHome();
         await xiangqi.openModeFromHome(mode);
         await xiangqi.selectTimeControl('blitz');
+        if (mode === 'humanVsBot') {
+          await xiangqi.selectSoloResponsePace('0');
+        }
         await (
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
         ).tap();

@@ -65,13 +65,14 @@ test.describe('Home screen (D11 / W-15)', () => {
       });
     });
 
+    await page.clock.install();
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
     await xiangqi.expectNoViewportScroll();
     await expect(xiangqi.boardSvg).toHaveCount(0);
 
     // Give any stray post-mount timers a chance to fire — still zero workers on Home.
-    await page.waitForTimeout(300);
+    await page.clock.fastForward(300);
     const workersOnHome = await page.evaluate(() => window.__xfSpawnedWorkers ?? []);
     expect(workersOnHome, 'no engine worker should spawn on the Home screen').toEqual([]);
 
@@ -256,6 +257,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
+    await page.clock.install();
 
     const langTrigger = page.getByTestId('language-selector-trigger');
     await langTrigger.click();
@@ -273,8 +275,8 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.mouse.up();
     await expect(langPopover).toHaveCount(0);
 
-    // Wait for LanguageSelector's 500ms outside-click capture guard to clear before reopening.
-    await page.waitForTimeout(550);
+    // Advance LanguageSelector's 500ms outside-click capture guard before reopening.
+    await page.clock.fastForward(550);
     await langTrigger.click();
     await waitForDropdownSettled(langPopover);
     const playBox = await xiangqi.homePlayBotBtn.boundingBox();

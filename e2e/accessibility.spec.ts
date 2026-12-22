@@ -37,7 +37,7 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await expectNoViolations(new AxeBuilder({ page }), testInfo);
+    await expectNoViolations(new AxeBuilder({ page }).withRules(['color-contrast']), testInfo);
   });
 
   test('home more modes dialog', async ({ page }, testInfo) => {
