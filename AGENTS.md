@@ -51,7 +51,7 @@ Do not describe the product as permanently account-free or offline-only. Any fut
 
 See the [README](./README.md) for the stack and [`package.json`](./package.json) for installed dependencies and supported Node versions.
 
-**External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — and `@xiangqi-forge/design`).
+**External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — `@xiangqi-forge/design`, and web React package `@xiangqi-forge/ui`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import or assume them. Class names are composed with template strings. Add a dependency only when the task truly needs it, and explain why in the PR.
 
 Prefer Bun 1.5.0 for dependencies, scripts and unit tests (`bun run test`), and keep `bun.lock` committed.
@@ -62,7 +62,7 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core`, `packages/design`, `packages/ui`, and `apps/design-system`, including `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -88,7 +88,7 @@ bun run typecheck && bun run format:check && bun run lint && bun run test
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all five projects |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit && npx tsc -p packages/ui/tsconfig.json --noEmit && npx tsc -p apps/design-system/tsconfig.json --noEmit` | all seven projects |
 | `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
 | `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
 | `bun run test` | — *(Bun required: `bun test`)* | skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/` |
@@ -112,17 +112,17 @@ See [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture
 
 See [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md) for the module map and [`docs/README.md`](./docs/README.md) for the documentation index. Preserve these boundaries:
 
-- `packages/core` and `packages/design` are portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob, Node built-ins or bundler APIs; import through `@xiangqi-forge/core/<subpath>` and `@xiangqi-forge/design`.
+- `packages/core` and `packages/design` are portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob, Node built-ins or bundler APIs; import through `@xiangqi-forge/core/<subpath>` and `@xiangqi-forge/design`. `packages/ui` (`@xiangqi-forge/ui`) is a web React leaf package importing only React, React DOM, and `@xiangqi-forge/design`; `apps/design-system/` imports only `@xiangqi-forge/*` packages (never `src/`).
 - Keep source assets in `assets-src/` with provenance; `public/` is copied into the build.
   Never edit third-party `public/engine/` files. The offline toolchain in `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI; see [`scripts/README.md`](./scripts/README.md).
-- Import across modules through barrels where provided. `ui-primitives` imports no app module; `board-ui` imports no game module; game, review, solo and PGN-export modules import no `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic, and keep production source free of imports from test directories or `.test`/`.spec` files; `src/tests/module-boundaries.test.ts` enforces this boundary.
+- Import across modules through barrels where provided. `@xiangqi-forge/ui` imports no app module; `board-ui` imports no game module; game, review, solo and PGN-export modules import no `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic, and keep production source free of imports from test directories or `.test`/`.spec` files; `src/tests/module-boundaries.test.ts` enforces this boundary.
 - `board-ui` draws, not decides: keep decoration stateless, never validate moves in `useBoardDrag`, preserve layer order and `data-testid`, reuse `PieceArtwork`, and do not hide clipped captures with page overflow. Keep player projection outside `App.tsx` and `board-ui`.
 
 ## 5. CROSS-CUTTING RULES
 
 ### 5.0 UI/UX design reference
 
-[`docs/reference/design-system.html`](./docs/reference/design-system.html) is the reference for the application's design. Consult it and follow its applicable rules whenever a task concerns the user interface or user experience, including design proposals and implementation.
+[`apps/design-system/`](./apps/design-system/) (`bun run design:dev`, published on `design.xiangqiforge.com`) is the reference for the application's design. Consult it and follow its applicable rules whenever a task concerns the user interface or user experience, including design proposals and implementation.
 
 ### 5.1 Core purity
 
@@ -136,7 +136,7 @@ Keep `engineService` (analysis) and `opponentEngine` (bot moves) separate: never
 
 ### 5.3 i18n — mandatory
 
-Support all eight languages and translate every user-visible string; only `game-database/memorable-games-data.ts` is exempt. A missing key never falls back to another language. Load non-default dictionaries on demand; do not import aggregate `TRANSLATIONS` in `src/` outside tests or resolve it in `packages/core`. Read [`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md) before changing language detection, loading or error-screen behavior; pass dictionaries into pure core functions.
+Support all eight languages and translate every user-visible string; only `game-database/memorable-games-data.ts` and the internal French design app `apps/design-system/` are exempt. A missing key never falls back to another language. Load non-default dictionaries on demand; do not import aggregate `TRANSLATIONS` in `src/` outside tests or resolve it in `packages/core`. Read [`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md) before changing language detection, loading or error-screen behavior; pass dictionaries into pure core functions.
 
 ### 5.4 E2E selector contract
 
@@ -189,7 +189,7 @@ Put behavior-based `bun test` suites in `src/tests/`; mock only browser/network 
 
 The source of truth for engine URL validation is [`packages/core/src/engine/safe-url.ts`](./packages/core/src/engine/safe-url.ts), verified by [`src/tests/safe-url.test.ts`](./src/tests/safe-url.test.ts). Never pass a raw URL to `fetch`; validate at the network sink, validate untrusted data with Zod, and keep regular expressions linear. Do not duplicate URL validation.
 
-Before changing URL handling, network calls or related validation, read and preserve every rule in [`docs/reference/securite-url-reseau.md`](./docs/reference/securite-url-reseau.md), including the additional address tests required if the metadata-address guard changes. Sonar configuration is documented in [`docs/reference/sonarcloud-automatic-analysis.md`](./docs/reference/sonarcloud-automatic-analysis.md); keep new source in `src/` or `packages/core/src/` so it is analysed.
+Before changing URL handling, network calls or related validation, read and preserve every rule in [`docs/reference/securite-url-reseau.md`](./docs/reference/securite-url-reseau.md), including the additional address tests required if the metadata-address guard changes. Sonar configuration is documented in [`docs/reference/sonarcloud-automatic-analysis.md`](./docs/reference/sonarcloud-automatic-analysis.md); keep new source under `src/`, `packages/*/src/` or `apps/design-system/src/` (within the 50k LOC free-tier cap) so it is analysed.
 
 ## 8. CODE STYLE
 
@@ -202,7 +202,7 @@ Before changing URL handling, network calls or related validation, read and pres
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity matters (worker message handlers, effects).
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
-* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by `bun lint` `max-lines` (500 code lines, skipping blanks/comments) in `bunfig.toml`. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check. The 223-line cap on `AGENTS.md` is enforced by `src/tests/agents-line-limit.test.ts`.
+* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, `packages/ui/src/`, `apps/design-system/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by `bun lint` `max-lines` (500 code lines, skipping blanks/comments) in `bunfig.toml`. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check. The 223-line cap on `AGENTS.md` is enforced by `src/tests/agents-line-limit.test.ts`.
 
 ### 8.1 Documentation Conventions (TSDoc)
 

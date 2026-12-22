@@ -13,7 +13,6 @@ docs/
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
-│   ├── design-system.html             # charte graphique interactive, palette, typographie
 │   ├── dette-technique.md             # registre des contournements temporaires et conditions de retrait
 │   ├── documentation-code.md          # règles TSDoc et commentaires dans le code
 │   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
@@ -58,7 +57,8 @@ docs/
 │   ├── ADR-026-visual-design-reference.md
 │   ├── ADR-027-component-library-home.md
 │   ├── ADR-028-design-system-online-publication.md
-│   └── ADR-029-bun-test-runner-and-single-suite.md
+│   ├── ADR-029-bun-test-runner-and-single-suite.md
+│   └── ADR-030-design-system-compiled-app.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
@@ -77,6 +77,7 @@ docs/
 │       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-design-system-spa.md  # migration charte vers SPA compilée + @xiangqi-forge/ui, clos le 2026-12-21
 │       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
@@ -170,7 +171,7 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Règles détaillées d'échange et de conduite des agents | [`reference/guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) |
 | Chargement et gestion des langues | [`reference/internationalisation.md`](./reference/internationalisation.md) |
 | Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
-| Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.html`](./reference/design-system.html) |
+| Tokens de couleur, typographie, hiérarchie d'écran | `apps/design-system/` (`design.xiangqiforge.com`) et `packages/design/` |
 | Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
 | Pourquoi un choix a été fait | [`decisions/`](./decisions/README.md) |
 | Identifiants de tâches (`W-`, `C-`, `P-`, `N-`, `R-`) et jalons (`G0`…) | Roadmap actuelle, et elle seule |
@@ -267,13 +268,14 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 30 lignes `ADR-000` à `ADR-029`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 31 lignes `ADR-000` à `ADR-030`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
 | [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : direction visuelle validée (accès local remplacé par `ADR-028`) |
 | [`decisions/ADR-027-component-library-home.md`](./decisions/ADR-027-component-library-home.md) | Fiche complète : hébergement de la bibliothèque de composants dans `ui-primitives` (option A) et conventions |
 | [`decisions/ADR-028-design-system-online-publication.md`](./decisions/ADR-028-design-system-online-publication.md) | Fiche complète : publication en ligne de la charte graphique sur `design.xiangqiforge.com` derrière Cloudflare Access (remplace `ADR-026` §2) |
 | [`decisions/ADR-029-bun-test-runner-and-single-suite.md`](./decisions/ADR-029-bun-test-runner-and-single-suite.md) | Fiche complète : migration de Vitest vers `bun test` (Bun `1.5.0`), suppression de la liste `pure`/`dom` (`vitest-projects.ts`), et benchmarks mesurés |
+| [`decisions/ADR-030-design-system-compiled-app.md`](./decisions/ADR-030-design-system-compiled-app.md) | Fiche complète : migration de la charte vers l'app compilée `apps/design-system/`, réouverture de `@xiangqi-forge/ui` (`packages/ui/`), non-écrasement des rendus cibles, CI sélective, `design.alpha` et promotion unifiée dans `promote.yml` |
 
 ### Référence (`reference/`)
 
@@ -282,7 +284,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
 | [`guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) | Règles d'échange et de conduite des agents, décisions, langue et exemples de rédaction |
 | [`internationalisation.md`](./reference/internationalisation.md) | Langues, dictionnaires, détection, chargement à la demande et traitement des erreurs |
-| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ou consulter la copie publiée derrière Access (`ADR-028`) ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
 | [`dette-technique.md`](./reference/dette-technique.md) | Registre de la dette technique et des contournements temporaires (cause, risque, condition de retrait) |
 | [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements applicatifs, Workers séparés de la documentation et de la charte graphique, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
@@ -344,6 +345,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-design-system-spa.md`](./roadmap/archive/plan-design-system-spa.md) | Migration de la charte graphique vers l'app compilée `apps/design-system/` avec `@xiangqi-forge/ui`, tests Playwright `chromium-design` (21/21), CI sélective, `design.alpha.xiangqiforge.com` et promotion unifiée dans `promote.yml`, clos le 2026-12-21 |
 | [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + test `agents-line-limit` ; Lot 5 supplanté par la PR #299 — `bun test` adopté avec `TD-002`), clos le 2026-12-19 |
 | [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |
 | [`archive/plan-optimisation-minutes-ci.md`](./roadmap/archive/plan-optimisation-minutes-ci.md) | Chantier d'optimisation des minutes GitHub Actions en sept lots, clos le 2026-11-29 : fiabilisation de `code-scope.ts` sur `pull_request.synchronize`, isolation mutuelle charte graphique / application dans `e2e-ui` (Option B), portée E2E sur `main`, accélération de `e2e-ui`, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests` et caches de `visual-validation.yml` |

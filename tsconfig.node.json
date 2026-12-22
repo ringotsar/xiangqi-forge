@@ -4,6 +4,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "playwright.config.ts"],
+  "include": ["vite.config.ts", "playwright.config.ts", "apps/design-system/vite.config.ts"],
   "exclude": []
 }

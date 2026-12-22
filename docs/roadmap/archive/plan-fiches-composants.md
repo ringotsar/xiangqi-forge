@@ -6,7 +6,7 @@
 
 **Périmètre.**
 
-- Dans le périmètre : décrire les composants et états manquants dans [`docs/reference/design-system.html`](../../reference/design-system.html) (fiches §6.5, tableau des états, démos interactives associées), mettre à jour les tests de l'`e2e/design-system.spec.ts` qui verrouillent la charte, et trancher les écarts doc/code listés plus bas (corriger le code **ou** préciser la charte — décision explicite dans chaque lot).
+- Dans le périmètre : décrire les composants et états manquants dans `docs/reference/design-system.html` (fiches §6.5, tableau des états, démos interactives associées), mettre à jour les tests de l'`e2e/design-system.spec.ts` qui verrouillent la charte, et trancher les écarts doc/code listés plus bas (corriger le code **ou** préciser la charte — décision explicite dans chaque lot).
 - Hors périmètre : refonte de sections existantes de la charte, évolutions de tokens ou de direction visuelle (exigent une décision ADR distincte, `ADR-026` §3), tout chantier applicatif qui ne serait pas un écart listé dans ce plan.
 - Les règles nouvelles qui ne décrivent rien d'existant entrent dans la charte avec le libellé « Proposition » et sont soumises au propriétaire avant validation (gouvernance `ADR-025`, lecture des libellés §6.5).
 

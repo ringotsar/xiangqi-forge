@@ -19,26 +19,29 @@ Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflow
 
 **Il n'y a plus de filtre `paths-ignore` sur les déclencheurs.** Un workflow filtré ne démarre pas : ses checks ne sont donc jamais publiés, et un check requis resterait `Pending` à jamais. Le tri se fait désormais **à l'intérieur** du workflow, par un classifieur dont la sortie conditionne les jobs suivants. Un job sauté par son propre `if:` est publié comme `skipped`, ce que GitHub compte comme un succès — c'est toute la différence avec un workflow qui ne tourne pas.
 
-**Une PR en brouillon ne paie pas le contrôle complet.** Les cinq jobs lourds — `unit-tests` et les quatre legs navigateur — ne s'exécutent que sur une PR prête. Un brouillon ne paie que `checks` et `build`, soit **trois minutes facturées** (`checks` 64 s → 2 min, `build` 30 s → 1 min, l'arrondi s'appliquant job par job) au lieu des **vingt-quatre** que coûte le contrôle complet mesuré sur la fusion du 27/11. Le passage en relecture (`ready_for_review`) déclenche le reste sur le diff final, **une seule fois** ; une poussée ultérieure le relance, puisque le diff a changé. Les déclencheurs de `pull_request` listent donc `opened`, `synchronize`, `reopened` et `ready_for_review` : `types:` remplace la liste par défaut, et oublier `synchronize` couperait la CI à chaque poussée sans que rien ne le signale.
+**Une PR en brouillon ne paie pas le contrôle complet.** Les six jobs lourds — `unit-tests` et les cinq legs navigateur (`e2e-ui`, `e2e-engine`, `e2e-mobile-chrome`, `e2e-mobile-safari`, `e2e-design`) — ne s'exécutent que sur une PR prête. Un brouillon n'exécute que `checks`, `build` (si l'application est impactée) et `build-design` (si la charte ou un paquet partagé est impacté), sautant les six jobs lourds. Le passage en relecture (`ready_for_review`) déclenche le reste sur le diff final, **une seule fois** ; une poussée ultérieure le relance, puisque le diff a changé. Les déclencheurs de `pull_request` listent donc `opened`, `synchronize`, `reopened` et `ready_for_review` : `types:` remplace la liste par défaut, et oublier `synchronize` couperait la CI à chaque poussée sans que rien ne le signale.
 
 **Le déploiement ne peut pas rester en plan.** Un job sauté par sa propre condition entraîne le saut de tous ceux qui en dépendent. `deploy-alpha` continue malgré les jobs de tests sautés par le garde-fou, mais exige que `checks` et `build` confirment `code-changed != 'false'` et que `build` ait réussi (`needs.build.result == 'success'`) : une modification de documentation s'arrête dans `build` avant la compilation et ne tente jamais de déployer un artefact absent. `verify-alpha` ne s'exécute qu'après un déploiement réussi.
 
-**Le rejeu sur `main` a un garde-fou d'arbre** ([`.github/ci/tree-guard.ts`](../../.github/ci/tree-guard.ts)). Le ruleset exige une PR à jour avant fusion (§6), donc le commit de fusion porte exactement l'arbre de la branche déjà validée : le garde-fou compare les deux arbres et saute les jobs lourds quand ils sont identiques. Il demande le rejeu complet dès qu'il ne peut pas le prouver — aucune PR associée, récupération impossible, historique trop court, ou fusion touchant `.github/**`, `bun.lock` ou `package.json`, c'est-à-dire la machinerie qui produit le verdict lui-même. La variable de dépôt `FORCE_FULL_SUITE=true` force le rejeu, pour le jour où le garde-fou se trompe. Sur un changement qui atteint le code, un rejeu évité coûte `checks`, `build`, `deploy-alpha` et `verify-alpha`.
+**Le rejeu sur `main` a un garde-fou d'arbre** ([`.github/ci/tree-guard.ts`](../../.github/ci/tree-guard.ts)). Le ruleset exige une PR à jour avant fusion (§6), donc le commit de fusion porte exactement l'arbre de la branche déjà validée : le garde-fou compare les deux arbres et saute les jobs lourds quand ils sont identiques. Il demande le rejeu complet dès qu'il ne peut pas le prouver — aucune PR associée, récupération impossible, historique trop court, ou fusion touchant `.github/workflows/ci.yml`, `.github/actions/**`, `.github/ci/**`, `bun.lock` ou `package.json`, c'est-à-dire la machinerie CI qui produit le verdict lui-même. La variable de dépôt `FORCE_FULL_SUITE=true` force le rejeu, pour le jour où le garde-fou se trompe. Sur un changement qui atteint le code, un rejeu évité coûte `checks`, `build`, `deploy-alpha` et `verify-alpha`.
 
-**Un push documentaire ne peut pas masquer du code encore absent d'Alpha.** Le groupe `concurrency` peut remplacer une exécution en attente sur `main` par la plus récente, même si `cancel-in-progress` ne touche pas l'exécution en cours. Avant de sauter le pipeline pour un push documentaire, `code-scope.ts` lit le dernier déploiement de l'environnement Alpha et son état, puis vérifie que le dernier passage CI pour ce même commit a réussi `Deploy Alpha` et `Verify Alpha deployment`. Cette recherche est bornée à quatre requêtes, quelle que soit la longueur de l'historique. Si une vérification échoue ou n'est pas terminée — même après un déploiement réussi —, le pipeline tourne par prudence au lieu de revenir à une réussite plus ancienne. Si le commit vérifié ne contient pas tout le code courant, compilation et déploiement tournent ; les tests lourds restent régis par le garde-fou d'arbre, car les contrôles requis ont déjà validé les changements avant leur fusion. Un push documentaire sans code en attente garde son parcours court : compilation et déploiement sont sautés, mais les contrôles de documentation restent exécutés.
+**Un push documentaire ne peut pas masquer du code encore absent d'Alpha.** Le groupe `concurrency` peut remplacer une exécution en attente sur `main` par la plus récente, même si `cancel-in-progress` ne touche pas l'exécution en cours. Avant de sauter le pipeline pour un push documentaire, `code-scope.ts` lit le dernier déploiement de l'environnement Alpha et son état, puis vérifie que le dernier passage CI pour ce même commit a réussi `Deploy Alpha` et `Verify Alpha deployment`. Cette recherche est bornée à quatre requêtes, quelle que soit la longueur de l'historique. Si une vérification échoue ou n'est pas terminée — même après un déploiement réussi —, le pipeline tourne par prudence au lieu de revenir à une réussite plus ancienne. Si le commit vérifié ne contient pas tout le code courant, compilation et déploiement tournent **et** `code-scope.ts` émet `app-catchup=true` (symétriquement, `design-scope.ts` émet `design-catchup=true` pour la charte). Ces deux drapeaux de rattrapage outrepassent `run-heavy == 'false'` (de `tree-guard.ts`) et les filtres `ui-scope.ts` : aucun commit applicatif ou charte cassé ne peut donc être rattrapé et déployé sans repasser `unit-tests` et ses suites E2E. Un push documentaire sans code en attente garde son parcours court : compilation et déploiement sont sautés, mais les contrôles de documentation restent exécutés.
 
-Le job `checks` compare le commit testé à sa base (le parent côté `main` pour une PR, `github.event.before` pour un push), donc l'ensemble du changement et pas seulement le dernier commit. Trois classifieurs y publient un booléen, chacun répondant à une question différente :
+Le job `checks` compare le commit testé à sa base (le parent côté `main` pour une PR, `github.event.before` pour un push), donc l'ensemble du changement et pas seulement le dernier commit. Quatre classifieurs y publient un booléen, chacun répondant à une question différente :
 
-* **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**` hors `docs/reference/design-system.{html,-rules.js}`, `*.md`), des sources graphiques hors paquet (`assets-src/**`), la licence (`LICENSE`) ou de la configuration locale d'édition et d'agents (`.vscode/**`, `.agents/**`, `.opencode/**`, `*.code-workspace`, `.gitignore`, `.gitattributes`, `.editorconfig`). La charte graphique interactive (`docs/reference/design-system.html` et `docs/reference/design-system-rules.js`) n'est pas ignorée afin d'exécuter ses contrôles dédiés. Le classifieur s'exécute sur les PR comme sur les pushes et compare respectivement à la base de la PR (`PR_BASE_SHA`, y compris sur `pull_request.synchronize` où `github.event.before` désigne le commit précédent de la branche) ou au commit précédent (`github.event.before` sur `push`). Pour un push documentaire sur `main`, il compare aussi le commit courant au dernier déploiement Alpha, son état et les résultats des deux jobs de déploiement/vérification pour ce commit précis. Si du code reste à publier, ou si un de ces résultats manque ou échoue, compilation et déploiement tournent ; si l'API est inaccessible, le pipeline tourne par prudence. Base absente, diff illisible ou fichier inconnu : le pipeline tourne.
-* **Portée par sous-ensemble E2E** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sorties `ui-changed`, `run-e2e-ui`, `e2e-ui-scope`, `e2e-ui-specs`, `run-e2e-engine`, `run-e2e-mobile-chrome`, `run-e2e-mobile-safari`). Répond à la question : *quels runners Playwright et quelle tranche de `chromium-ui` une PR (ou un push sur `main` exigeant encore les jobs lourds, `run-heavy == 'true'`) peut-elle impacter ?*
-  * Les fichiers purement inertes pour l'écran et hors machinerie navigateur de `ci.yml` (`.github/workflows/**` hors `ci.yml`, `.github/ci/**` hors `ui-scope.ts`, `git-paths.ts` et `comment-only.ts`, `.github/{ISSUE_TEMPLATE,agents}/**`, `.github/dependabot.yml`, `scripts/**`, `bunfig.toml`, `.prettierrc*`, `.prettierignore`, `osv-scanner.toml`, `docs/**` hors `docs/reference/design-system.{html,-rules.js}`, `*.md`, `assets-src/**`, `LICENSE`, `src/tests/**`, `*.d.ts`, `.vscode/**`, `.agents/**`, `.opencode/**`, métadonnées, `packages/core/src/**` hors `game-mode/**`, `i18n/**` et `engine/**`) ne lancent aucun navigateur (`e2e-ui-scope=none`).
-  * `e2e/mobile-visual.spec.ts` et ses snapshots ne lancent aucun des 4 legs CI (gérés par `visual-validation.yml`).
-  * La charte graphique interactive autonome (`docs/reference/design-system.html`, `docs/reference/design-system-rules.js`, `e2e/design-system.spec.ts`) active uniquement `e2e-ui` avec `e2e-ui-scope=charter` (21 tests sur `file://`, sans téléchargement de `xiangqi-forge-dist` ni démarrage de `vite preview`). Inversement, un changement purement applicatif (`src/**`, `packages/core/src/{game-mode,i18n}/**`, `public/**` hors `public/logo_circle.svg`, `e2e/{pages,support}/**`, `index.html`, `vite.config.ts`) émet `e2e-ui-scope=app` et exclut `e2e/design-system.spec.ts` (72 tests sur les 12 fichiers applicatifs). Les entrées partagées (`public/logo_circle.svg`, `playwright.config.ts`, `package.json`, `bun.lock`), la machinerie navigateur de `ci.yml` (`.github/workflows/ci.yml`, `.github/actions/**`, `.github/ci/{ui-scope,git-paths,comment-only}.ts`), les PR mixtes et tout chemin inconnu émettent `e2e-ui-scope=all` (les 13 fichiers, 93 tests) et activent les 4 legs.
+* **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sorties `code-changed`, `docs-changed`, `app-changed`). Remplace l'ancien `paths-ignore` : `code-changed` passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`), des sources graphiques hors paquet (`assets-src/**`), la licence (`LICENSE`) ou de la configuration locale d'édition et d'agents (`.vscode/**`, `.agents/**`, `.opencode/**`, `*.code-workspace`, `.gitignore`, `.gitattributes`, `.editorconfig`). Un changement exclusif à la charte graphique (`apps/design-system/**`, `e2e/design-system.spec.ts`, `wrangler.design.json`) garde `code-changed=true` (afin d'exécuter `checks` et `unit-tests`) tout en émettant `app-changed=false` pour sauter `build`, les E2E applicatifs et `deploy-alpha`. Pour un push documentaire ou charte sur `main`, `code-scope.ts` vérifie aussi le dernier déploiement Alpha vérifié afin de ne jamais masquer un commit applicatif en attente.
+* **Portée du design system** ([`.github/ci/design-scope.ts`](../../.github/ci/design-scope.ts), sortie `design-changed`, mode `--check-range <base> <head>`). Active `build-design` (en parallèle de `checks` et `build`, artefact `xiangqi-forge-design-dist`), `e2e-design` (`chromium-design`, `bun run test:e2e:design`), `deploy-design-alpha` et `verify-design-alpha` (`--profile design`) uniquement lorsqu'un fichier pouvant affecter `apps/design-system/` change (paquets `@xiangqi-forge/ui`, `@xiangqi-forge/design`, `packages/core/src/xiangqi-core/`, visuels de marque autorisés dans `apps/design-system/vite.config.ts`, configs partagées, `wrangler.design.json`, `e2e/design-system.spec.ts`). Un garde-fou d'arbre d'imports AST (`src/tests/ci-design-scope.test.ts`) garantit l'exhaustivité de ce filtre. Sur `push` vers `main`, `design-scope.ts` vérifie le dernier déploiement `design-alpha` réussi.
+* **Portée par sous-ensemble E2E** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sorties `ui-changed`, `run-e2e-ui`, `e2e-ui-specs`, `run-e2e-engine`, `run-e2e-mobile-chrome`, `run-e2e-mobile-safari`, `run-e2e-design`). Répond à la question : *quels runners Playwright une PR (ou un push sur `main` exigeant encore les jobs lourds, `run-heavy == 'true'`) peut-elle impacter ?*
+  * Les fichiers purement inertes pour l'écran et hors machinerie navigateur de `ci.yml` (`.github/workflows/**` hors `ci.yml`, `.github/ci/**` hors `ui-scope.ts`, `design-scope.ts`, `git-paths.ts`, `comment-only.ts` et `resolve-executable.ts`, `.github/{ISSUE_TEMPLATE,agents}/**`, `.github/dependabot.yml`, `scripts/**`, `bunfig.toml`, `.prettierrc*`, `.prettierignore`, `osv-scanner.toml`, `docs/**`, `*.md`, `assets-src/**`, `LICENSE`, `src/tests/**`, `*.d.ts`, `.vscode/**`, `.agents/**`, `.opencode/**`, métadonnées, `packages/core/src/**` hors `game-mode/**`, `i18n/**` et `engine/**`) ne lancent aucun navigateur applicatif (`run-e2e-ui=false`).
+  * `e2e/mobile-visual.spec.ts` et ses snapshots ne lancent aucun des 5 legs CI (gérés par `visual-validation.yml`).
+  * Un changement exclusif à la charte graphique active uniquement `e2e-design` (`chromium-design`, 21 tests sur `http://127.0.0.1:5174`). Inversement, un changement purement applicatif active les legs applicatifs (`E2E_TARGET=app`) et laisse `run-e2e-design=false`. Les entrées partagées (`@xiangqi-forge/ui`, `@xiangqi-forge/design`, `packages/core/src/xiangqi-core/**`, visuels de marque autorisés, `playwright.config.ts`, `package.json`, `bun.lock`) et la machinerie navigateur de `ci.yml` activent les legs applicatifs concernés et `e2e-design`.
   * Une modification portant uniquement sur un ou plusieurs fichiers `e2e/*.spec.ts` ne relance que le(s) leg(s) correspondant(s), et publie dans `e2e-ui-specs` la liste exacte des fichiers `.spec.ts` de bureau modifiés afin que `e2e-ui` n'exécute que ceux-ci (avec repli sur la tranche entière si un fichier `.spec.ts` a été supprimé).
   * `packages/core/src/engine/**` relance `e2e-engine` seul ; inversement, `src/index.css`, `src/modules/audio/**`, les composants purement mobiles (`MobileBoard*`, `MobileMoveStrip`, `CompactEvalStrip`), les locales i18n, les thèmes/licence et les icônes `public/` (hors `public/engine/` et `public/_headers`) sautent `e2e-engine` tout en conservant `e2e-ui` et le mobile.
-  * Tout autre fichier (ou diff illisible) relance par défaut les 4 legs et les deux tranches de `chromium-ui` (*fail-safe*).
+  * Tout autre fichier (ou diff illisible) relance par défaut les 5 legs (*fail-safe*).
 
-* **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` ou `packages/core/src/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les quatre jobs Playwright sont ignorés **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
+* **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` ou `packages/core/src/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les cinq jobs Playwright sont ignorés **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
+
+**Promotion unifiée** ([`.github/workflows/promote.yml`](../../.github/workflows/promote.yml)). Trois cibles (`beta`, `production`, `design`) : `design` publie uniquement `design.xiangqiforge.com` depuis un run `design-alpha` vérifié ; `production` publie l'app et synchronise `design.xiangqiforge.com` via `.github/ci/resolve-design-release.sh` uniquement si la charte a changé depuis sa dernière mise en production **vérifiée** — le SHA en ligne est lu dans le reçu de provenance `xiangqi-forge-design-release` déposé par `verify-design-production` après vérification du site en direct (conservé 90 jours), avec repli sur le tag Git annoté non expirant `design-production-verified` mis à jour au même moment, et jamais dans le déploiement d'environnement `design` (dont le SHA est le commit de dispatch, pas le commit promu) ; sans reçu ni tag fiable, la synchronisation a lieu plutôt que d'être sautée (sans jamais recompiler d'artefact non testé).
 
 Les conditions sont évaluées **au niveau de chaque job** (`if:` sur `needs.checks.outputs.*`), pas étape par étape : un leg sauté ne démarre pas de runner, la facture est nulle, et son statut requis reste publié comme `skipped`.
 
@@ -48,50 +51,58 @@ Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisatio
 
 ```mermaid
 graph TD
-    Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~1 min 10]
-    Trigger --> Build[Tier 1b: Build partagé<br/>~35 s, en parallèle]
+    Trigger(["Push ou PR sur main"]) --> Checks["Tier 1: Fast Checks<br/>~1 min 10"]
+    Trigger --> Build["Tier 1b: Build partagé<br/>~35 s, en parallèle"]
+    Trigger --> BuildDesign["Tier 1b: Build design system<br/>en parallèle si charte impactée"]
 
-    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests bun test<br/>~30 s]
-    Checks & Build -.->|Playwright requis| E2E[Tier 2: E2E Tests<br/>~4-5 min]
-    Checks & Build -.->|Interface modifiée| E2EMobile[Tier 2: E2E Mobile<br/>~2 min 30 - 4 min]
-    Sonar[SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner]
+    Checks -.->|"code-changed ou design-changed"| Unit["Tier 1c: Unit Tests bun test<br/>~30 s"]
+    Checks & Build -.->|"Playwright app requis"| E2E["Tier 2: E2E Tests<br/>~4-5 min"]
+    Checks & Build -.->|"Interface modifiée"| E2EMobile["Tier 2: E2E Mobile<br/>~2 min 30 - 4 min"]
+    Checks & BuildDesign -.->|"Charte impactée"| E2EDesign["Leg design: chromium-design<br/>21 tests, port 5174"]
+    Sonar["SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner"]
 
     subgraph "Checks (Tier 1 - Démarre à t=0)"
-        Checks --> Gitleaks[Gitleaks Secret Scan]
-        Checks --> OSV[OSV-Scanner Vulnérabilités]
-        Checks --> Types[bun check]
-        Checks --> I18n[check:jsx-literals]
-        Checks --> Lint[bun lint + bun fmt]
-        Checks --> Workflows[actionlint + shellcheck]
+        Checks --> Gitleaks["Gitleaks Secret Scan"]
+        Checks --> OSV["OSV-Scanner Vulnérabilités"]
+        Checks --> Types["bun check"]
+        Checks --> I18n["check:jsx-literals"]
+        Checks --> Lint["bun lint + bun fmt"]
+        Checks --> Workflows["actionlint + shellcheck"]
     end
 
     subgraph "Build partagé (Tier 1b)"
-        Build --> Vite[vite build<br/>bun check déjà passé en checks]
-        Vite --> Sum[Empreintes SHA-256]
-        Sum --> DryRun[wrangler --dry-run<br/>alpha / beta / production]
-        DryRun --> Artefact[(Artefact dist/<br/>7 j sur main, 1 j sur PR)]
+        Build --> Vite["vite build<br/>bun check déjà passé en checks"]
+        Vite --> Sum["Empreintes SHA-256"]
+        Sum --> DryRun["wrangler --dry-run<br/>alpha / beta / production"]
+        DryRun --> Artefact[("Artefact dist/<br/>7 j sur main, 1 j sur PR")]
+        BuildDesign --> ArtefactDesign[("Artefact design-dist/<br/>90 j sur main, 1 j sur PR")]
     end
 
-    subgraph "Unit Tests (Tier 1c - Après build)"
-        Unit --> Cov[bun test LCOV Coverage<br/>seuils globaux]
-        Cov --> Summary[Run summary<br/>lines & functions]
+    subgraph "Unit Tests (Tier 1c - Après checks)"
+        Unit --> Cov["bun test LCOV Coverage<br/>seuils globaux"]
+        Cov --> Summary["Run summary<br/>lines & functions"]
     end
 
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
-        E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
-        E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
-        E2EMobile --> MobileChrome[Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium]
-        E2EMobile --> MobileSafari[Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26]
+        E2E --> UI["Leg ui: chromium-ui + axe<br/>2 workers"]
+        E2E --> Engine["Leg engine: chromium-engine<br/>14 tests, 1 worker"]
+        E2EMobile --> MobileChrome["Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium"]
+        E2EMobile --> MobileSafari["Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26"]
         Artefact -.->|téléchargé| UI
         Artefact -.->|téléchargé| Engine
         Artefact -.->|téléchargé| MobileChrome
         Artefact -.->|téléchargé| MobileSafari
+        ArtefactDesign -.->|téléchargé| E2EDesign
     end
 
-    Checks & Build & Unit & E2E & E2EMobile --> Gate{Tous les jobs de gate au vert ?}
-    Gate -->|Oui & push main| Deploy[Job: Deploy Alpha<br/>publie l'artefact testé]
-    Deploy --> Verify[Job: Verify Alpha<br/>en-têtes, empreinte, assets]
-    Gate -->|Non| Stop([Échec & Notification PR])
+    Checks & Build & Unit & E2E & E2EMobile --> Gate{"Jobs app au vert ?"}
+    Gate -->|"Oui & push main"| Deploy["Job: Deploy Alpha<br/>publie l'artefact testé"]
+    Deploy --> Verify["Job: Verify Alpha<br/>en-têtes, empreinte, assets"]
+    Gate -->|Non| Stop(["Échec & Notification PR"])
+
+    Checks & BuildDesign & Unit & E2EDesign --> GateDesign{"Charte au vert ?"}
+    GateDesign -->|"Oui & push main"| DeployDesign["Job: Deploy Design Alpha"]
+    DeployDesign --> VerifyDesign["Job: Verify Design Alpha<br/>--profile design"]
 ```
 
 ---
@@ -99,18 +110,18 @@ graph TD
 ## 3. Détail des Jobs
 
 ### A. Job `checks` (Fast Feedback — timeout : 5 min)
-Exécute les contrôles statiques avec Bun 1.5.0 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
+Exécute les contrôles statiques avec Bun 1.5.0 et Node.js 26, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
-**Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — cache des outils externes (`~/.cache/ci-tools`), OSV-Scanner, `Setup Node`, cache Bun, installation, exécution parallèle en quatre voies des contrôles en lecture seule (`bun check`, `bun lint` + i18n, `bun fmt`, `actionlint` + `shellcheck` + tests de provenance et retour arrière), puis classifieurs navigateur (`comment-only.ts` sur PR, puis `ui-scope.ts` après `tree-guard.ts`). Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes sur de la documentation et reste sous la minute sur un changement de code.
+**Ordre des étapes.** Le job commence par `checkout`, `Setup Bun`, `code-scope.ts` puis `design-scope.ts` : les classifieurs doivent parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'` — cache des outils externes (`~/.cache/ci-tools`), OSV-Scanner, `Setup Node`, cache Bun, installation, exécution parallèle en quatre voies des contrôles en lecture seule (`bun check`, `bun lint` + i18n, `bun fmt`, `actionlint` + `shellcheck` + tests de provenance et retour arrière), puis classifieurs navigateur (`comment-only.ts` sur PR, puis `ui-scope.ts` après `tree-guard.ts`). Sur une PR de documentation, il ne reste donc que `checkout`, les classifieurs et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes sur de la documentation et reste sous la minute sur un changement de code.
 
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés. **Toujours exécutée**, même sur une PR de documentation.
 * **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. Le binaire est mis en cache sous `~/.cache/ci-tools` et systématiquement vérifié par empreinte SHA-256 avant exécution (avec retéléchargement automatique vérifié en cas d'absence ou d'altération). Un workflow planifié hebdomadaire ([`security-audit.yml`](../../.github/workflows/security-audit.yml)) réutilise ce même cache vérifié chaque lundi même en l'absence de commit.
-* **Vérification de type (`bun run typecheck`)** : Exécute `bun check` sur les quatre configurations TypeScript (`tsconfig.json`, `tsconfig.node.json`, `packages/core/tsconfig.json`, `packages/design/tsconfig.json`) avec les options strictes sans émettre de code. C'est l'unique passage de vérification de types du pipeline : ni `build` ni les legs `e2e` ne le répètent.
+* **Vérification de type (`bun run typecheck`)** : Exécute `bun check` sur les sept configurations TypeScript (`tsconfig.json`, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core/tsconfig.json`, `packages/design/tsconfig.json`, `packages/ui/tsconfig.json`, `apps/design-system/tsconfig.json`) avec les options strictes sans émettre de code. C'est l'unique passage de vérification de types du pipeline : ni `build` ni les legs `e2e` ne le répètent.
 * **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture (en stdout et dans `$GITHUB_STEP_SUMMARY` lorsqu'il y a des résultats), sans bloquer la CI.
 * **Lint (`bun run lint`)** : Exécute `bun lint --no-script --max-warnings=0` sur les règles TypeScript, React Hooks et `max-lines` définies dans `bunfig.toml`. Le plafond de 223 lignes sur `AGENTS.md` est vérifié par `src/tests/agents-line-limit.test.ts`.
 * **Formatage (`bun run format:check`)** : Vérifie le formatage via `bun fmt --check .` (configuration `.prettierrc.json`) sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
 * **actionlint + shellcheck (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows, puis confie chaque bloc `run:` à shellcheck — c'est lui qui attrape les variables non protégées par des guillemets et les `set -euo pipefail` manquants ; `log-run.sh` et les scripts de promotion/retour arrière sont également contrôlés directement par shellcheck et leurs garde-fous sont testés hors ligne en CI. L'archive `actionlint` 1.7.12 est mise en cache sous `~/.cache/ci-tools` et son empreinte SHA-256 est contrôlée à chaque exécution avant extraction, puis le job **échoue si shellcheck est absent** : un linter silencieusement dégradé ne vaut pas mieux qu'aucun linter. En local, installer les deux sur le `PATH`.
-* **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `comment-only.ts` (PRs seulement) vérifie si le diff se limite à des commentaires, et `ui-scope.ts` (PRs et pushes sur `main` lorsque `tree-guard.ts` répond `run-heavy == 'true'`) sélectionne les tâches navigateur et la tranche de `chromium-ui`. Trois questions distinctes, voir §2. Ces classifieurs s'exécutent après l'installation : `comment-only.ts` lit les sources TypeScript et reconstruit deux bundles Vite.
+* **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `design-scope.ts` (tous les événements) décide si la charte graphique est impactée, `comment-only.ts` (PRs seulement) vérifie si le diff se limite à des commentaires, et `ui-scope.ts` (PRs et pushes sur `main` lorsque `tree-guard.ts` répond `run-heavy == 'true'`) sélectionne les tâches navigateur et la liste des fichiers `.spec.ts` ciblés pour `e2e-ui`. Quatre questions distinctes, voir §2. `comment-only.ts` s'exécute après l'installation : il lit les sources TypeScript et reconstruit deux bundles Vite (et ne reconstruit `design-dist/` que si un fichier modifié relève de `isDesignSystemPath`).
 * **Résumé des échecs** ([`.github/ci/failure-summary.ts`](../../.github/ci/failure-summary.ts)) : les huit contrôles parallèles — `bun lint`, `bun fmt`, `bun check`, i18n, `actionlint`, `shellcheck`, tests de provenance et de retour arrière — tamponnent leur sortie via `log-run.sh --quiet` afin d'être rejoués dans le journal sans entrelacement, et seuls ceux qui échouent écrivent `.ci-logs/<nom>.log` ([`.github/ci/log-run.sh`](../../.github/ci/log-run.sh)). Une étape en `if: failure()` en affiche la fin dans `$GITHUB_STEP_SUMMARY`. Coût : quelques centaines de millisecondes dans une minute déjà payée. Sans cela, un échec réel n'est lisible que dans l'archive de journal — inaccessible depuis l'environnement filtré des agents. Une étape d'agent aurait résumé plus intelligemment, mais l'appel dépasserait la minute et facturerait une minute de plus sur **chaque** run en échec.
 * **Garde-fou d'arbre** ([`.github/ci/tree-guard.ts`](../../.github/ci/tree-guard.ts), sortie `run-heavy`) : sur un `push` vers `main`, compare l'arbre fusionné à celui de la tête de PR et décide si les jobs lourds doivent rejouer (§2). Sur tout autre événement il répond `true` ; en cas de doute aussi.
 
@@ -127,7 +138,7 @@ Démarre à `t = 0` en parallèle de `checks`, exécute `code-scope.ts` en premi
 * **Pourquoi un check obligatoire distinct** : un job sauté via `needs` est publié comme `skipped`, ce que la protection de branche compte comme un succès. Un build en échec caché derrière ce job laisserait donc fusionner une PR cassée ; `Production Build (shared artifact)` figure pour cette raison dans les sept statuts requis (§6), et non parmi les jobs facultatifs.
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
-Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
+Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` et `design-changed` valent tous deux `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
 * **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute la suite `bun test` en parallèle (`--parallel --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts --path-ignore-patterns='**/dev-service.test.ts'`) et génère `coverage/lcov.info` ainsi que le tableau console (`text`). [`src/tests/setup.ts`](../../src/tests/setup.ts) déclare la suite française et ne précharge que le dictionnaire français : l'anglais replie sur sa table embarquée statiquement, et [`src/tests/test-project-assignment.test.ts`](../../src/tests/test-project-assignment.test.ts) vérifie qu'une suite qui affiche du texte dans une autre langue précharge elle-même ce qu'elle affirme. Les tests `src/tests/dev-service.test.ts` sont exécutés par l'étape conditionnelle `Dev-service Tests` uniquement lorsque `scripts/dev/` ou `src/tests/dev-service.test.ts` est modifié (avec repli *fail-safe* si `git fetch`/`git diff` échoue).
 * **Résumé de couverture CI & seuil bloquant (`$GITHUB_STEP_SUMMARY`)** : Exécute `bun scripts/ci/generate-coverage-summary.mjs` sur `coverage/lcov.info` pour publier un tableau markdown des taux (`lines`, `functions`) et faire respecter les planchers globaux (`lines >= 88 %`, `functions >= 81 %`), avec un code de sortie non nul en cas de régression. Les seuils `statements` (`87 %`) et `branches` (`80 %`) sont temporairement suspendus en attente d'`oven-sh/bun#7100` (voir [`TD-002`](./dette-technique.md)).
 * **Aucun artefact HTML en CI** : `coverage/lcov.info` est produit par `bun test` pour `generate-coverage-summary.mjs` en CI et pour les éditeurs en local (extension *Coverage Gutters*, SonarLint).
@@ -141,11 +152,11 @@ L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` util
 
 ### D. Jobs `e2e-ui` et `e2e-engine` (Tests Navigateur Desktop — ~3 min 30 ; délais limites : 13 min et 9 min)
 Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` indique que le sous-ensemble n'est pas concerné (`run-e2e-ui` / `run-e2e-engine` à `false`). Valident l'intégration complète de la SPA contre le bundle de production sur **deux runners indépendants** :
-* **Téléchargement du bundle testé (`actions/download-artifact`)** : le dossier `dist/` produit par `build` est récupéré tel quel, puis servi par `vite preview` (étape sautée dans `e2e-ui` lorsque `e2e-ui-scope` vaut `charter`, car la charte graphique est ouverte directement en `file://`). Aucun leg ne recompile : ce que le navigateur évalue est exactement ce que `deploy-alpha` publiera.
+* **Téléchargement du bundle testé (`actions/download-artifact`)** : le dossier `dist/` produit par `build` est récupéré tel quel, puis servi par `vite preview` (la charte graphique dispose de son propre job `e2e-design`, qui télécharge `design-dist/` et le sert via `bun run design:preview` avec `E2E_TARGET=design`). Aucun leg ne recompile : ce que le navigateur évalue est exactement ce que `deploy-alpha` (ou `deploy-design-alpha`) publiera.
 * **Deux caches, deux objets.** L'étape `Restore Playwright Chromium from cache` met en cache `~/.cache/ms-playwright` — **les binaires de navigateur, et eux seuls** — avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). L'étape `Restore apt archives` (action composite [`.github/actions/apt-archive-cache`](../../.github/actions/apt-archive-cache/action.yml)) met en cache `/var/cache/apt/archives` — **les paquets Debian, et eux seuls**. Aucun des deux ne contient l'autre, et `cache-hit` ne parle jamais que du premier.
 * **Pourquoi deux.** Les branchements de `ci.yml` ne portent que sur le cache **navigateur**, et leurs noms le disent : `Install Chromium and system packages [browser cache miss]` puis `Install system packages [browser cache hit]`. Les paquets système sont installés dans **les deux** branches — 28 paquets déjà fournis par l'image, plus 9 nouveaux et 4 mises à niveau, soit 32,1 Mo observés le 23 novembre 2026. Un cache navigateur touché n'en dispense donc pas : sans le second cache, chaque job de chaque run repayait ces 32,1 Mo.
 * **Le plafond de 5 min dans `e2e-ui`** porte sur l'étape `Install system packages [browser cache hit]`, qui passe par `apt` et dure **15 à 35 s** au régime nominal. Il fait nommer l'étape fautive en cinq minutes au lieu de laisser mourir le job entier à son plafond ; dans `e2e-engine`, cette étape est limitée à 6 min. L'incident du 23 novembre 2026 n'était pas un verrou `dpkg` : le miroir a servi les archives à **71,1 kB/s** après avoir servi les index à **8051 kB/s** deux minutes plus tôt, et l'étape a consommé 7 min 31 s sur les 7 min 48 s restantes. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
-* **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI de bureau et audits axe (WCAG 2.1 A/AA), modulés par `E2E_UI_SCOPE` (`charter` : `e2e/design-system.spec.ts` seul sans `vite preview` ; `app` : les 12 fichiers applicatifs sans la charte ; `all` ou non défini : les 13 fichiers) et `E2E_UI_SPECS` (ciblage des `.spec.ts` modifiés). Les détails des violations sont joints au rapport Playwright en cas d'échec.
+* **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI de bureau et audits axe (WCAG 2.1 A/AA) de l'application (`E2E_TARGET=app`), modulés par `E2E_UI_SPECS` (ciblage des `.spec.ts` modifiés). Les détails des violations sont joints au rapport Playwright en cas d'échec. La charte graphique compilée (`e2e/design-system.spec.ts`) s'exécute dans le job dédié `e2e-design` (`E2E_TARGET=design`).
 * **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore.
 * Captures d'écran uniquement en cas d'échec en CI.
@@ -308,8 +319,8 @@ l'image imposée à `runs-on:` impose donc de changer aussi les clés de cache a
 prix d'un cache partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les huit workflows et dans l'action composite — 27 occurrences, soit 21 `runs-on:`
-(20 Ubuntu et 1 `macos-26` pour `e2e-mobile-safari`), 5 clés de cache Linux (4 Playwright + 1 `apt`)
+clair dans les huit workflows et dans l'action composite — 34 occurrences, soit 27 `runs-on:`
+(26 Ubuntu et 1 `macos-26` pour `e2e-mobile-safari`), 6 clés de cache Linux (5 Playwright + 1 `apt`)
 et 1 clé de cache Playwright macOS — et `src/tests/workflow-runner-image.test.ts` échoue dès que
 deux fichiers, ou un fichier et les clés de cache, ne disent plus la même image. Le test lit aussi
 `.github/actions/**`, sans quoi la clé `apt` serait le seul littéral capable de dériver en silence.
@@ -319,7 +330,7 @@ C'est ce que demandait la consigne « un changement d'image doit être une seule
 en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,
 où ni revue, ni `git log`, ni un clone ne le montrent ; un workflow réutilisable aurait imposé de
 réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
-changement d'image Ubuntu reste 25 remplacements (et `macos-26` 2 remplacements : `runs-on` + clé de
+changement d'image Ubuntu reste 32 remplacements (et `macos-26` 2 remplacements : `runs-on` + clé de
 cache), **mais un oubli devient impossible** — la CI refuse le run avant qu'un navigateur incompatible
 n'arrive sur le runner.
 
@@ -331,6 +342,8 @@ le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'imp
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
 | `xiangqi-forge-dist` | `dist/` et `dist.sha256` produits par `build`, un seul par run, partagé par toutes ses tentatives | 7 jours sur `main`, 1 jour sur PR |
+| `xiangqi-forge-design-dist` | `design-dist/` et `design-dist.sha256` produits par `build-design` | 90 jours sur `main`, 1 jour sur PR |
+| `xiangqi-forge-design-release` | Reçu JSON de provenance de la dernière promotion design vérifiée (complété par le tag Git annoté `design-production-verified` sans expiration) | 90 jours |
 | `playwright-report-*` | Rapport HTML, traces, vidéos et captures, **uniquement en cas d'échec** | 7 jours |
 | `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
@@ -397,6 +410,8 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 | `CLOUDFLARE_API_TOKEN` | Oui (pour CD) | Secret du GitHub Environment cible. `CLOUDFLARE_ACCOUNT_ID` est une variable du même environnement. |
 | `CF_ACCESS_CLIENT_ID` | Recommandé | Jeton de service Cloudflare Access, pour que `verify-alpha` traverse le Zero Trust d'Alpha (procédure : [guide de déploiement](./cloudflare-deployment.md)). |
 | `CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret du même jeton, affiché **une seule fois** par Cloudflare à sa création. |
+| `DESIGN_CF_ACCESS_CLIENT_ID` | Recommandé | Secret de dépôt : jeton de service Cloudflare Access utilisé par `verify-design-alpha` et `verify-design-production`. |
+| `DESIGN_CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret de dépôt associé à `DESIGN_CF_ACCESS_CLIENT_ID`. |
 | `GITHUB_TOKEN` | Automatique | Fourni par GitHub Actions pour l'action Gitleaks et les statuts de checks. |
 
 Les deux variables `CF_ACCESS_*` sont **facultatives au sens technique** : absentes, le job ne
@@ -421,7 +436,7 @@ La protection ne vit plus dans la protection de branche historique mais dans un 
 | Force-push sur `main` | bloqué | — |
 | Liste de contournement (*bypass*) | **vide** | personne, administrateur compris, ne peut fusionner avec un check rouge |
 
-Les sept statuts requis :
+Les sept statuts requis (et les deux statuts obligatoires à ajouter dès la fusion du design system compilé) :
 
 1. `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
 2. `Production Build (shared artifact)`
@@ -430,6 +445,8 @@ Les sept statuts requis :
 5. `E2E Tests (engine)`
 6. `E2E Mobile Tests (mobile-chrome)`
 7. `E2E Mobile Tests (mobile-safari)`
+8. `Design System Build` *(obligatoire dès la fusion — pas optionnel : sans cela, une PR cassant le build de la charte ou `e2e-design` peut fusionner avec `run-heavy=false`)*
+9. `E2E Tests (design-system)` *(obligatoire dès la fusion — requis pour que `tree-guard.ts` puisse sauter le rejeu sur `main` en toute sécurité)*
 
 Ne jamais rendre obligatoires Sonar, le workflow visuel manuel, `Deploy Alpha` ni `Verify Alpha deployment` : ils ne s'exécutent pas sur les PRs, ou dépendent d'un service extérieur.
 

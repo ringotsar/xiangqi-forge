@@ -14,7 +14,7 @@ import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 
 const SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/app-shell/HomeScreen.tsx');
-const BUTTON_SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/ui-primitives/Button.tsx');
+const BUTTON_SOURCE_PATH = path.resolve(process.cwd(), 'packages/ui/src/Button.tsx');
 const SOURCE = [
   fs.readFileSync(SOURCE_PATH, 'utf-8'),
   fs.readFileSync(BUTTON_SOURCE_PATH, 'utf-8'),

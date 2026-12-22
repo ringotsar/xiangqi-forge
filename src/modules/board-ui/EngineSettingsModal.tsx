@@ -13,7 +13,7 @@
  *
  * @packageDocumentation
  */
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 import React, { useState, useEffect } from 'react';
 import { X, RotateCcw, Sliders, Check, CheckCircle2 } from 'lucide-react';
 import { EngineSettings, DEFAULT_ENGINE_SETTINGS } from '../engine';

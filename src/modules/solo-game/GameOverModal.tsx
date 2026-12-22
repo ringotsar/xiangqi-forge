@@ -12,7 +12,7 @@ import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'luci
 import type { GameResult } from '@xiangqi-forge/core/solo-game';
 import { downloadPgnFile } from '../pgn-export';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 
 interface GameOverModalProps {
   isOpen: boolean;

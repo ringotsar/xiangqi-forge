@@ -1,23 +1,77 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
-const uiScope = process.env.E2E_UI_SCOPE ?? '';
+const e2eTarget = process.env.E2E_TARGET ?? '';
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const uiSpecsPatterns = (process.env.E2E_UI_SPECS ?? '')
   .split(',')
   .map((entry) => entry.trim())
   .filter((entry) => /^e2e\/[A-Za-z0-9._-]+\.spec\.ts$/.test(entry))
   .map((entry) => new RegExp(`(?:^|/)${escapeRegExp(entry)}$`));
-const uiTestMatch =
-  uiSpecsPatterns.length > 0
-    ? uiSpecsPatterns
-    : uiScope === 'charter'
-      ? /design-system\.spec\.ts/
-      : undefined;
+const uiTestMatch = uiSpecsPatterns.length > 0 ? uiSpecsPatterns : undefined;
 const uiTestIgnore = [
   /engine-analysis\.spec\.ts/,
   /mobile-.*\.spec\.ts/,
-  ...(uiScope === 'app' ? [/design-system\.spec\.ts/] : []),
+  /design-system\.spec\.ts/,
+];
+
+function readSelectedProjects(argv: readonly string[]): string[] {
+  const projects: string[] = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? '';
+    if (arg.startsWith('--project=')) {
+      const value = arg.slice('--project='.length).trim();
+      if (value) projects.push(value);
+    } else if (arg === '--project') {
+      const next = argv[i + 1]?.trim();
+      if (next) {
+        projects.push(next);
+        i += 1;
+      }
+    }
+  }
+  return projects;
+}
+
+const selectedProjects = readSelectedProjects(process.argv.slice(2));
+const needDesignServer =
+  e2eTarget === 'design' ||
+  (selectedProjects.length === 0 && e2eTarget !== 'app') ||
+  selectedProjects.includes('chromium-design');
+const needAppServer =
+  e2eTarget === 'app' ||
+  (selectedProjects.length === 0 && e2eTarget !== 'design') ||
+  selectedProjects.some((project) => project !== 'chromium-design');
+
+const appWebServer = {
+  // In CI, serve the production bundle instead of the dev server: every
+  // page load is faster (no on-the-fly transform) and the suite validates
+  // exactly what players receive. Requires `bun run build` (or
+  // `bun run build:vite`) before `bun run test:e2e` in CI.
+  command: isCI
+    ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
+    : 'npx vite --host 127.0.0.1 --port 5173',
+  url: 'http://127.0.0.1:5173',
+  reuseExistingServer: !isCI,
+  timeout: 30_000,
+  stdout: 'pipe' as const,
+  stderr: 'pipe' as const,
+};
+
+const designWebServer = {
+  command: isCI
+    ? 'bun run design:preview -- --host 127.0.0.1 --port 5174 --strictPort'
+    : 'bun run design:dev -- --host 127.0.0.1 --port 5174 --strictPort',
+  url: 'http://127.0.0.1:5174',
+  reuseExistingServer: !isCI,
+  timeout: 30_000,
+  stdout: 'pipe' as const,
+  stderr: 'pipe' as const,
+};
+
+const activeWebServers = [
+  ...(needAppServer ? [appWebServer] : []),
+  ...(needDesignServer ? [designWebServer] : []),
 ];
 
 /**
@@ -95,6 +149,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'chromium-design',
+      testMatch: /design-system\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5174' },
+    },
+    {
       name: 'mobile-chrome',
       testMatch: /mobile-layout\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
@@ -118,23 +177,9 @@ export default defineConfig({
       use: { ...devices['iPhone 14'] },
     },
   ],
-  // The standalone design charter (`file://`) uses neither `dist/` nor `vite preview`.
-  ...(uiScope === 'charter'
-    ? {}
-    : {
-        webServer: {
-          // In CI, serve the production bundle instead of the dev server: every
-          // page load is faster (no on-the-fly transform) and the suite validates
-          // exactly what players receive. Requires `bun run build` (or
-          // `bun run build:vite`) before `bun run test:e2e` in CI.
-          command: isCI
-            ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
-            : 'npx vite --host 127.0.0.1 --port 5173',
-          url: 'http://127.0.0.1:5173',
-          reuseExistingServer: !isCI,
-          timeout: 30_000,
-          stdout: 'pipe',
-          stderr: 'pipe',
-        },
-      }),
+  ...(activeWebServers.length === 1
+    ? { webServer: activeWebServers[0] }
+    : activeWebServers.length > 1
+      ? { webServer: activeWebServers }
+      : {}),
 });

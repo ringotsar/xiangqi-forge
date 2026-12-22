@@ -15,7 +15,7 @@ import {
   SegmentedControl,
   isAdaptiveDrawerOptionCount,
   useAnimatedPresence,
-} from '../ui-primitives';
+} from '@xiangqi-forge/ui';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {

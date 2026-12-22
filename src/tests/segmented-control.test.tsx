@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   mountSegmentedControl,
   type SegmentedControlOption,
-} from '../modules/ui-primitives';
+} from '@xiangqi-forge/ui';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

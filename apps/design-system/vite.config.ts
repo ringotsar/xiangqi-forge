@@ -1,0 +1,132 @@
+import { copyFileSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { resolveAllowedHosts } from '../../vite.config.ts';
+
+const APP_ROOT = import.meta.dirname;
+const REPO_ROOT = path.resolve(APP_ROOT, '../..');
+const PUBLIC_ROOT = path.join(REPO_ROOT, 'public');
+const OUT_DIR = path.join(REPO_ROOT, 'design-dist');
+
+/**
+ * Explicit allowlist of brand assets needed by the design system.
+ * `publicDir` stays disabled so third-party engine WASM/GPL files in
+ * `public/engine/` are never copied into `design-dist/`.
+ */
+export const ALLOWED_BRAND_ASSETS: readonly string[] = [
+  'logo_circle.svg',
+  'logo_circle.png',
+  'favicon.ico',
+  'favicon.png',
+  'apple-touch-icon.png',
+  'images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',
+  'images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp',
+  'images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp',
+  'images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp',
+];
+
+const MIME_TYPES: Readonly<Record<string, string>> = {
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+};
+
+function serveAllowlistedAsset(
+  middlewares: {
+    use: (handler: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void;
+  },
+  allowedSet: ReadonlySet<string>,
+): void {
+  middlewares.use((req, res, next) => {
+    const rawUrl = (req.url ?? '').split('?')[0] ?? '';
+    const relPath = rawUrl.startsWith('/') ? rawUrl.slice(1) : rawUrl;
+    if (!allowedSet.has(relPath)) {
+      next();
+      return;
+    }
+    const sourcePath = path.join(PUBLIC_ROOT, relPath);
+    if (!existsSync(sourcePath) || !statSync(sourcePath).isFile()) {
+      next();
+      return;
+    }
+    const contentType = MIME_TYPES[path.extname(relPath).toLowerCase()];
+    if (contentType) {
+      res.setHeader('Content-Type', contentType);
+    }
+    res.statusCode = 200;
+    createReadStream(sourcePath).pipe(res);
+  });
+}
+
+function brandAssetsPlugin(targetDir: string): Plugin {
+  const allowedSet = new Set(ALLOWED_BRAND_ASSETS);
+
+  return {
+    name: 'xiangqi-design-brand-assets',
+    configureServer(server) {
+      serveAllowlistedAsset(server.middlewares, allowedSet);
+    },
+    // No `configurePreviewServer`: `vite preview` must serve the copied assets from the
+    // build output (`design-dist/` via `closeBundle` below), never from `public/`, so a
+    // missing or corrupt asset in the artifact cannot be masked during E2E preview runs.
+    closeBundle() {
+      for (const relPath of ALLOWED_BRAND_ASSETS) {
+        const sourcePath = path.join(PUBLIC_ROOT, relPath);
+        if (!existsSync(sourcePath)) {
+          throw new Error(`Missing allowlisted brand asset for design-dist: ${relPath}`);
+        }
+        const targetPath = path.join(targetDir, relPath);
+        mkdirSync(path.dirname(targetPath), { recursive: true });
+        copyFileSync(sourcePath, targetPath);
+      }
+    },
+  };
+}
+
+export default defineConfig(() => {
+  const allowedHosts = resolveAllowedHosts(process.env);
+  const outDir = process.env.DESIGN_OUT_DIR
+    ? path.resolve(REPO_ROOT, process.env.DESIGN_OUT_DIR)
+    : OUT_DIR;
+
+  return {
+    root: APP_ROOT,
+    publicDir: false as const,
+    plugins: [tailwindcss(), react(), brandAssetsPlugin(outDir)],
+    server: {
+      port: 5174,
+      strictPort: true,
+      allowedHosts: allowedHosts.dev,
+    },
+    preview: {
+      port: 5174,
+      strictPort: true,
+      allowedHosts: allowedHosts.preview,
+    },
+    build: {
+      outDir,
+      emptyOutDir: true,
+      sourcemap: false,
+      rolldownOptions: {
+        output: {
+          comments: {
+            legal: false,
+          },
+          minify:
+            process.env.NODE_ENV === 'production'
+              ? {
+                  compress: {
+                    dropConsole: true,
+                    dropDebugger: true,
+                  },
+                }
+              : false,
+        },
+      },
+    },
+  };
+});

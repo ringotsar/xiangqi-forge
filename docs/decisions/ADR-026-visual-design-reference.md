@@ -1,14 +1,14 @@
 # Decision ADR-026 — Visual design reference and validated direction
 
 **Date**: 2026-11-24 (recorded; the dates of the individual choices were not captured) ·
-**Status**: ✅ Accepted (visual direction); ↩️ Access choice (§2) superseded by [`ADR-028`](./ADR-028-design-system-online-publication.md) · **Supersedes**: nothing.
+**Status**: ✅ Accepted (visual direction); ↩️ Access choice (§2) superseded by [`ADR-028`](./ADR-028-design-system-online-publication.md) and static HTML format superseded by [`ADR-030`](./ADR-030-design-system-compiled-app.md) · **Supersedes**: nothing.
 
 ## 1. Decision
 
 Maintain a single interactive HTML design reference, readable locally by designers and as source
 text by agents. It describes the existing application separately from rules validated for new
 designs; those rules do not by themselves change the application. The detailed values and uses
-belong to the [design reference](../reference/design-system.html), not this record.
+belong to the design reference (`docs/reference/design-system.html`, migrated to `apps/design-system/` by [`ADR-030`](./ADR-030-design-system-compiled-app.md)), not this record.
 
 The owner selected a warm palette, Outfit for ordinary interface text and JetBrains Mono for
 fixed-width data, compact card spacing, the landing page's red gradient for the primary action, and
@@ -43,7 +43,7 @@ explicit new decision; the reference must then be updated.
 
 ## 5. References
 
-* [Interactive design reference](../reference/design-system.html): the current rules and examples.
+* Design reference (`docs/reference/design-system.html`, migrated to `apps/design-system/` by [`ADR-030`](./ADR-030-design-system-compiled-app.md)): the current rules and examples.
 * Owner's review of the interactive proposals and subsequent correction about the chevron's pivot:
   the decisions were communicated in the project conversation; the full exchange is not recorded
   in this repository.

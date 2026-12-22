@@ -18,7 +18,7 @@ import {
 import { MAX_CANDIDATE_LINES } from '../engine';
 import { EngineModelId } from '@xiangqi-forge/core/engine';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 
 interface CustomDifficultyModalProps {
   isOpen: boolean;

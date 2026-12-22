@@ -38,12 +38,16 @@ jobs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
       run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
-      e2e-ui-scope: ${{ steps.classify-ui.outputs.e2e-ui-scope }}
       e2e-ui-specs: ${{ steps.classify-ui.outputs.e2e-ui-specs }}
       run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
       run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
+      run-e2e-design: ${{ steps.classify-ui.outputs.run-e2e-design }}
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
+      app-changed: ${{ steps.classify-code.outputs.app-changed }}
+      app-catchup: ${{ steps.classify-code.outputs.app-catchup }}
+      design-changed: ${{ steps.classify-design.outputs.design-changed }}
+      design-catchup: ${{ steps.classify-design.outputs.design-catchup }}
       run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
       actions: read
@@ -71,6 +75,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/code-scope.ts
 
+      - name: Classify design system scope
+        id: classify-design
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun .github/ci/design-scope.ts
+
       # A documentation-only change is inert for the build, but not unguarded:
       # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
       # broken link or a stale version is precisely what such a change produces. This step keeps
@@ -86,8 +98,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The static checks also run when only a design catch-up is pending
+      # (`code-changed=false` but `design-changed=true`): `code-scope.ts` no longer keeps
+      # `code-changed` true for design-only changes that never deploy Alpha.
       - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ci-tools
@@ -97,7 +112,7 @@ jobs:
             ${{ runner.os }}-ci-tools-osv-v2.7.1
 
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         shell: bash
         run: |
           set -euo pipefail
@@ -120,13 +135,13 @@ jobs:
           "$bin" scan -L bun.lock
 
       - name: Setup Node.js (LTS 26)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
       - name: Cache Bun dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -135,11 +150,11 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Static, i18n, workflow and release checks (parallel)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         shell: bash
         run: |
           set -euo pipefail
@@ -274,6 +289,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
+      app-changed: ${{ steps.classify-code.outputs.app-changed }}
     permissions:
       actions: read
       contents: read
@@ -299,13 +315,13 @@ jobs:
         run: bun .github/ci/code-scope.ts
 
       - name: Setup Node.js (LTS 26)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
       - name: Cache Bun dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -314,17 +330,17 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Type-checking already ran in `checks` (a merge gate): this job proves the
       # bundle compiles, which a type check alone does not.
       - name: Compile the production bundle
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         run: bun run build:vite
 
       - name: Record the build checksum
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         run: |
           set -euo pipefail
           test -f dist/index.html
@@ -335,7 +351,7 @@ jobs:
       # publishing or needing a token: a configuration typo fails here instead
       # of at the end of a pipeline on `main`.
       - name: Validate the deployment configuration (wrangler --dry-run)
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/wrangler-dry-run"
@@ -352,7 +368,7 @@ jobs:
       # provenance of a deployment is still pinned by the attempt number
       # recorded next to it, not by the artifact name.
       - name: Upload the tested build
-        if: steps.classify-code.outputs.code-changed != 'false'
+        if: steps.classify-code.outputs.app-changed != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xiangqi-forge-dist
@@ -367,6 +383,90 @@ jobs:
           overwrite: true
           retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
+  build-design:
+    name: Design System Build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      design-changed: ${{ steps.classify-design.outputs.design-changed }}
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Classify design system scope
+        id: classify-design
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun .github/ci/design-scope.ts
+
+      - name: Setup Node.js (LTS 26)
+        if: steps.classify-design.outputs.design-changed != 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Cache Bun dependencies
+        if: steps.classify-design.outputs.design-changed != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        if: steps.classify-design.outputs.design-changed != 'false'
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Compile the design system bundle
+        if: steps.classify-design.outputs.design-changed != 'false'
+        run: bun run design:build
+
+      - name: Record the design build checksum
+        if: steps.classify-design.outputs.design-changed != 'false'
+        run: |
+          set -euo pipefail
+          test -f design-dist/index.html
+          find design-dist -type f -print0 | sort -z | xargs -0 -r sha256sum > design-dist.sha256
+          wc -l < design-dist.sha256
+
+      - name: Validate the design deployment configuration (wrangler --dry-run)
+        if: steps.classify-design.outputs.design-changed != 'false'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/wrangler-design-dry-run"
+          bun run wrangler deploy --config wrangler.design.json --dry-run --env="" --outdir "$out/design-production"
+          bun run wrangler deploy --config wrangler.design.json --dry-run --env alpha --outdir "$out/design-alpha"
+
+      - name: Upload the tested design system build
+        if: steps.classify-design.outputs.design-changed != 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xiangqi-forge-design-dist
+          path: |
+            design-dist/
+            design-dist.sha256
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          # Match the 90-day `xiangqi-forge-design-release` receipt so a long gap without
+          # design edits cannot expire the last verified Design Alpha build before promotion.
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 1 }}
+
   unit-tests:
     name: Unit & Integration Tests (bun test)
     needs: [checks]
@@ -375,8 +475,10 @@ jobs:
     # A draft gets `checks` and `build` only — its code is not finished.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.code-changed != 'false' &&
-      needs.checks.outputs.run-heavy == 'true'
+      (needs.checks.outputs.code-changed != 'false' || needs.checks.outputs.design-changed != 'false') &&
+      (needs.checks.outputs.run-heavy == 'true' ||
+        needs.checks.outputs.app-catchup == 'true' ||
+        needs.checks.outputs.design-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -442,11 +544,13 @@ jobs:
     # success for a required check; a workflow filtered out by `paths-ignore` reports nothing.
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
+      needs.checks.outputs.app-changed != 'false' &&
+      needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-ui != 'false'
+      (needs.checks.outputs.run-e2e-ui != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 13
     steps:
@@ -478,9 +582,7 @@ jobs:
 
       # The bundle was compiled once in `build` and its checksum published with
       # it: `vite preview` serves exactly the bytes that will be deployed.
-      # Skipped when only the standalone `file://` design charter is exercised.
       - name: Download the tested build
-        if: needs.checks.outputs.e2e-ui-scope != 'charter'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xiangqi-forge-dist
@@ -524,8 +626,8 @@ jobs:
 
       - name: E2E Tests (Playwright ui)
         env:
-          E2E_UI_SCOPE: ${{ needs.checks.outputs.e2e-ui-scope }}
-          E2E_UI_SPECS: ${{ needs.checks.outputs.e2e-ui-specs }}
+          E2E_TARGET: app
+          E2E_UI_SPECS: ${{ needs.checks.outputs.app-catchup == 'true' && '' || needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure
@@ -541,11 +643,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
+      needs.checks.outputs.app-changed != 'false' &&
+      needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-engine != 'false'
+      (needs.checks.outputs.run-e2e-engine != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
@@ -633,11 +737,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
+      needs.checks.outputs.app-changed != 'false' &&
+      needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-mobile-chrome != 'false'
+      (needs.checks.outputs.run-e2e-mobile-chrome != 'false' || needs.checks.outputs.app-catchup == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
@@ -722,11 +828,13 @@ jobs:
     needs: [checks, build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
-      needs.checks.outputs.run-heavy == 'true' &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.app-catchup == 'true') &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
+      needs.checks.outputs.app-changed != 'false' &&
+      needs.build.outputs.app-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
-      needs.checks.outputs.run-e2e-mobile-safari != 'false'
+      (needs.checks.outputs.run-e2e-mobile-safari != 'false' || needs.checks.outputs.app-catchup == 'true')
     # Pinned to macOS 26 (Apple Silicon) for native WebKit parity and speed; kept
     # explicit (not `macos-latest`) so a runner rotation cannot mismatch the cache.
     # Capped at 5 min (measured ~1m05s even on cache miss) to limit macOS billing on stalls.
@@ -795,6 +903,96 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  e2e-design:
+    name: E2E Tests (design-system)
+    needs: [checks, build-design]
+    # On a push to `main`, `design-catchup=true` signals that an unverified charter change
+    # remains since the last verified Design Alpha deployment (`design-scope.ts`), even
+    # when `tree-guard.ts` reported `run-heavy=false` for the trailing PR or `ui-scope.ts`
+    # saw no design file in the latest push. Override both so a broken charter can never be
+    # deployed without passing `e2e-design`.
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      (needs.checks.outputs.run-heavy == 'true' || needs.checks.outputs.design-catchup == 'true') &&
+      needs.checks.outputs.design-changed != 'false' &&
+      needs.build-design.outputs.design-changed != 'false' &&
+      needs.checks.outputs.skip-browser-tests != 'true' &&
+      (needs.checks.outputs.run-e2e-design != 'false' || needs.checks.outputs.design-catchup == 'true')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 9
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js (LTS 26)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Download the tested design system build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xiangqi-forge-design-dist
+          path: .
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
+          echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright Chromium from cache
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Chromium and system packages [browser cache miss]
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bun run test:e2e:install
+
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium
+
+      - name: Install system packages [browser cache hit]
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 5
+        run: bun run test:e2e:install-deps
+
+      - name: E2E Tests (Playwright design-system)
+        env:
+          E2E_TARGET: design
+        run: bun run test:e2e:design
+
+      - name: Upload Playwright Report on Failure
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-design
+          path: playwright-report/
+          retention-days: 7
+
   deploy-alpha:
     name: Deploy Alpha
     needs: [checks, build, unit-tests, e2e-ui, e2e-engine, e2e-mobile-chrome, e2e-mobile-safari]
@@ -813,6 +1011,8 @@ jobs:
       github.event_name == 'push' &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.build.outputs.code-changed != 'false' &&
+      needs.checks.outputs.app-changed != 'false' &&
+      needs.build.outputs.app-changed != 'false' &&
       needs.build.result == 'success' &&
       !cancelled() && !failure()
     runs-on: ubuntu-26.04
@@ -1026,3 +1226,107 @@ jobs:
             echo '## Retour arrière ou vérification en échec' >> "$GITHUB_STEP_SUMMARY"
             echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  # Aligned with `deploy-alpha`: `!cancelled() && !failure()` lets a deployment proceed
+  # when `tree-guard.ts` skipped `e2e-design` on an identical merge tree, while still
+  # blocking on any failed job. Requires `Design System Build` and `E2E Tests
+  # (design-system)` as required status checks in the `main` ruleset.
+  deploy-design-alpha:
+    name: Deploy Design Alpha
+    needs: [checks, build-design, unit-tests, e2e-design]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.checks.outputs.design-changed != 'false' &&
+      needs.build-design.outputs.design-changed != 'false' &&
+      needs.build-design.result == 'success' &&
+      !cancelled() && !failure()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 6
+    environment:
+      name: design-alpha
+      url: https://design.alpha.xiangqiforge.com
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js (LTS 26)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Download the tested design system build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xiangqi-forge-design-dist
+          path: .
+
+      - name: Verify the design build checksum
+        run: |
+          set -euo pipefail
+          test -f design-dist/index.html
+          sha256sum --check --quiet design-dist.sha256
+
+      - name: Deploy Design Alpha to Cloudflare Workers
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure CLOUDFLARE_ACCOUNT_ID in the design-alpha environment}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN in the design-alpha environment}"
+          bun run wrangler deploy --config wrangler.design.json --env alpha --message "$RELEASE_SHA"
+
+  verify-design-alpha:
+    name: Verify Design Alpha deployment
+    needs: [deploy-design-alpha]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.deploy-design-alpha.result == 'success' &&
+      !cancelled()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Download the tested design system build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xiangqi-forge-design-dist
+          path: .
+
+      - name: Verify the live Design Alpha site
+        env:
+          DEPLOYMENT_URL: https://design.alpha.xiangqiforge.com
+          CF_ACCESS_CLIENT_ID: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_SECRET }}
+        run: bun scripts/ci/verify-deployment.ts --profile design --url "$DEPLOYMENT_URL" --dist design-dist

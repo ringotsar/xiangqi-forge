@@ -8,6 +8,15 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKEN_MAP, UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 import {
+  blendRgbaOverHex,
+  classifyContrastRating,
+  computeBoardLayerContrast,
+  formatContrastRatioFr,
+  parseRgbaString,
+  resolveArrowCasing,
+  thirdVariantAlpha,
+} from '@xiangqi-forge/design/contrast';
+import {
   BOARD_THEMES,
   CLASSIC_WOOD_BOARD,
   DARK_BOARD_OVERLAY_TOKENS,
@@ -61,22 +70,27 @@ describe('Design overlay tokens (C-09)', () => {
   });
 
   it('uses distinct crimson-safe non-red check warning on red-lacquer', () => {
-    const lacquer = BOARD_THEMES['red-lacquer']!;
+    const lacquer = BOARD_THEMES['red-lacquer'];
+    expect(lacquer).toBeDefined();
+    if (!lacquer) return;
     const tokens = resolveBoardOverlayTokens(lacquer);
     expect(tokens.checkWarning.stroke).not.toBe('#ef4444');
     expect(tokens.legalTargetCapture.stroke).not.toBe('#ef4444');
   });
 
   it('falls back by boardBg luminance for unknown custom themes and supports partial overrides', () => {
+    const classicWood = BOARD_THEMES['classic-wood'];
+    expect(classicWood).toBeDefined();
+    if (!classicWood) return;
     const customDark: BoardTheme = {
-      ...BOARD_THEMES['classic-wood']!,
+      ...classicWood,
       id: 'custom-night',
       boardBg: '#111827',
     };
     expect(resolveBoardOverlayTokens(customDark)).toEqual(DARK_BOARD_OVERLAY_TOKENS);
 
     const customLight: BoardTheme = {
-      ...BOARD_THEMES['classic-wood']!,
+      ...classicWood,
       id: 'custom-ivory',
       boardBg: '#f8fafc',
       overlays: {
@@ -122,7 +136,15 @@ describe('Design overlay tokens (C-09)', () => {
   });
 });
 
-const INDEX_CSS = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+const UI_STYLES_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'packages/ui/src/styles.css'),
+  'utf-8',
+);
+const APP_INDEX_CSS = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+const DESIGN_INDEX_CSS = fs.readFileSync(
+  path.resolve(process.cwd(), 'apps/design-system/src/index.css'),
+  'utf-8',
+);
 const INTERFACE_CSS_VARIABLE = /(--color-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g;
 
 /** Extracts the bodies of every top-level CSS block opened by `opener`, respecting nested braces and comments. */
@@ -154,7 +176,11 @@ const findInterfaceBlock = (css: string, opener: RegExp): string => {
     body.includes('--color-surface-paper'),
   );
   expect(matches, opener.source).toHaveLength(1);
-  return matches[0]!;
+  const first = matches[0];
+  if (first === undefined) {
+    throw new Error(`Expected interface block for ${opener.source}`);
+  }
+  return first;
 };
 
 const stripCssComments = (css: string): string => {
@@ -175,7 +201,9 @@ const stripCssComments = (css: string): string => {
 const parseCssColorVariables = (block: string): Map<string, string> => {
   const variables = new Map<string, string>();
   for (const match of stripCssComments(block).matchAll(INTERFACE_CSS_VARIABLE)) {
-    variables.set(match[1]!, match[2]!.toLowerCase());
+    const name = match[1];
+    const value = match[2];
+    if (name && value) variables.set(name, value.toLowerCase());
   }
   return variables;
 };
@@ -202,8 +230,13 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     }
   });
 
-  it('publishes exactly the light interface values in the interface @theme block of src/index.css', () => {
-    const block = findInterfaceBlock(INDEX_CSS, /@theme\s*\{/g);
+  it('imports @xiangqi-forge/ui/styles.css in both web applications', () => {
+    expect(APP_INDEX_CSS).toContain("@import '@xiangqi-forge/ui/styles.css';");
+    expect(DESIGN_INDEX_CSS).toContain("@import '@xiangqi-forge/ui/styles.css';");
+  });
+
+  it('publishes exactly the light interface values in the interface @theme block of packages/ui/src/styles.css', () => {
+    const block = findInterfaceBlock(UI_STYLES_CSS, /@theme\s*\{/g);
     const published = parseCssColorVariables(block);
     expect(published.size).toBe(UI_INTERFACE_TOKENS.length);
     for (const token of UI_INTERFACE_TOKENS) {
@@ -219,8 +252,8 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     expect(parsed.get('--color-surface-paper')).toBe('#faf6ee');
   });
 
-  it('publishes exactly the dark interface values in the interface .dark block of src/index.css', () => {
-    const block = findInterfaceBlock(INDEX_CSS, /\.dark\s*\{/g);
+  it('publishes exactly the dark interface values in the interface .dark block of packages/ui/src/styles.css', () => {
+    const block = findInterfaceBlock(UI_STYLES_CSS, /\.dark\s*\{/g);
     const published = parseCssColorVariables(block);
     expect(published.size).toBe(UI_INTERFACE_TOKENS.length);
     for (const token of UI_INTERFACE_TOKENS) {
@@ -233,11 +266,16 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     expect(focusToken.light).toBe('#b91c1c');
     expect(focusToken.dark).toBe('#f87171');
 
-    const modulesDir = path.resolve(process.cwd(), 'src/modules');
-    const stack = [modulesDir];
+    const roots = [
+      path.resolve(process.cwd(), 'src/modules'),
+      path.resolve(process.cwd(), 'packages/ui/src'),
+      path.resolve(process.cwd(), 'apps/design-system/src'),
+    ];
+    const stack = [...roots];
     const tsxFiles: string[] = [];
     while (stack.length > 0) {
-      const dir = stack.pop()!;
+      const dir = stack.pop();
+      if (!dir) continue;
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) stack.push(fullPath);
@@ -258,125 +296,48 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
   });
 });
 
-const CHARTER_HTML = fs.readFileSync(
-  path.resolve(process.cwd(), 'docs/reference/design-system.html'),
-  'utf-8',
-);
-const SIX_DIGIT_HEX = /#[0-9a-fA-F]{6}\b/g;
-
-/** Slice of the charter covering §3.1 through §3.5 (up to, but excluding, §3.6). */
-const charterSection3 = (() => {
-  const start = CHARTER_HTML.indexOf('<h3 id="31-');
-  const end = CHARTER_HTML.indexOf('<h3 id="36-');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('design-system.html: unable to locate the §3.1–§3.5 anchors');
-  }
-  return CHARTER_HTML.slice(start, end);
-})();
-
-const charterSection3HexValues = new Set(
-  [...charterSection3.matchAll(SIX_DIGIT_HEX)].map((match) => match[0].toLowerCase()),
-);
-
-/** Every six-digit hex published by the UI tokens or board CSS palette that the charter §3 may reference. */
-const codeHexValues = (() => {
-  const hexes = new Set<string>();
-  for (const token of UI_INTERFACE_TOKENS) {
-    hexes.add(token.light.toLowerCase());
-    hexes.add(token.dark.toLowerCase());
-  }
-  for (const match of INDEX_CSS.matchAll(/--color-xiangqi-[a-z-]+\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-    hexes.add(match[1]!.toLowerCase());
-  }
-  return hexes;
-})();
-
-/**
- * Hex values published by the charter §3 that intentionally carry no interface token.
- * Each entry must stay justified; stale entries fail the allowlist hygiene test below.
- */
-const CHARTER_HEX_WITHOUT_TOKEN: ReadonlyMap<string, string> = new Map([
-  ['#c6020b', 'médaillon : arc rouge du logo (illustration, hors palette d’interface)'],
-  ['#0f0d0e', 'médaillon : silhouette du cavalier (illustration, hors palette d’interface)'],
-  [
-    '#166534',
-    '§3.5 « Confirmation, sur surface » (clair) : retour positif, volontairement hors des familles surface/text/border/brand',
-  ],
-  [
-    '#020617',
-    '§3.3 « Surfaces générales — existant » (dark.surface.base / slate-950) : palette froide hors périmètre (décision A1)',
-  ],
-  [
-    '#334155',
-    '§3.3 « Surfaces générales — existant » (dark.border / slate-700) : palette froide hors périmètre (décision A1)',
-  ],
-  [
-    '#94a3b8',
-    '§3.3 « Surfaces générales — existant » (dark.text.secondary / slate-400) : palette froide hors périmètre (décision A1)',
-  ],
-  [
-    '#1d293a',
-    '§3.3 « Accueil sombre — existant » : piste ardoise nuit du sélecteur segmenté (.ui-segmented)',
-  ],
-  [
-    '#f5efe4',
-    '§3.3 « Accueil sombre — existant » : pastille active ivoire inversée du sélecteur segmenté (.ui-segmented-thumb-inner)',
-  ],
-]);
-
-describe('Charte ↔ code mechanical sync (C-09 / #207, plan-tokens-design lot 5)', () => {
-  it('contains no hex without a code counterpart in the interface tokens or board palette', () => {
-    const drift: string[] = [];
-    for (const hex of charterSection3HexValues) {
-      if (codeHexValues.has(hex)) continue;
-      if (CHARTER_HEX_WITHOUT_TOKEN.has(hex)) continue;
-      drift.push(hex);
-    }
-    expect(
-      drift,
-      `Hex publiés dans la charte §3 sans correspondance dans le code (ajouter le jeton, ou une entrée documentée) : ${drift.join(', ')}`,
-    ).toEqual([]);
+describe('Board overlay composite contrast helpers (@xiangqi-forge/design/contrast)', () => {
+  it('computes thirdVariantAlpha as 80% rounded to two decimals matching E2E contract', () => {
+    expect(thirdVariantAlpha(0.75)).toBe(0.6);
+    expect(thirdVariantAlpha(0.5)).toBe(0.4);
   });
 
-  it('keeps every allowlist entry justified and actually published by the charter', () => {
-    for (const [hex, reason] of CHARTER_HEX_WITHOUT_TOKEN) {
-      expect(
-        charterSection3HexValues.has(hex),
-        `${hex} (${reason}) est périmé : retirer l’entrée`,
-      ).toBe(true);
-    }
+  it('resolves white casing on dark boards and slate casing on light boards', () => {
+    expect(resolveArrowCasing('#70102b').css).toBe('rgba(255,255,255,0.85)');
+    expect(resolveArrowCasing('#0f172a').css).toBe('rgba(255,255,255,0.85)');
+    expect(resolveArrowCasing('#e9be78').css).toBe('rgba(15,23,42,0.55)');
   });
 
-  it('publishes every interface token value (light and dark) in the charter §3', () => {
-    for (const token of UI_INTERFACE_TOKENS) {
-      expect(
-        charterSection3HexValues.has(token.light.toLowerCase()),
-        `${token.name}.light (${token.light}) est absent de la charte §3`,
-      ).toBe(true);
-      expect(
-        charterSection3HexValues.has(token.dark.toLowerCase()),
-        `${token.name}.dark (${token.dark}) est absent de la charte §3`,
-      ).toBe(true);
-    }
+  it('blends foreground RGBA over background hex and parses rgba strings', () => {
+    expect(blendRgbaOverHex('#ffffff', 0.5, '#000000')).toBe('#808080');
+    expect(parseRgbaString('rgba(59, 130, 246, 0.45)')).toEqual({ hex: '#3b82f6', alpha: 0.45 });
+    expect(parseRgbaString('#abcdef')).toEqual({ hex: '#abcdef', alpha: 1 });
+    expect(parseRgbaString('invalid')).toBeNull();
   });
 
-  it('publishes the §3.4 board palette exactly as declared in the board @theme block', () => {
-    const published = new Map<string, string>();
-    for (const match of charterSection3.matchAll(
-      /(--color-xiangqi-[a-z-]+)<\/code>\s*<\/td>\s*<td>\s*<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:(#[0-9a-fA-F]{6})"/g,
-    )) {
-      published.set(match[1]!, match[2]!.toLowerCase());
-    }
-    expect(published.size).toBe(8);
+  it('matches the red-lacquer cyan arrow composite contrast case (~2,2 : 1 without casing)', () => {
+    const lacquer = BOARD_THEMES['red-lacquer'];
+    expect(lacquer).toBeDefined();
+    if (!lacquer) return;
+    const noCasing = computeBoardLayerContrast({
+      boardBg: lacquer.boardBg,
+      colorHex: '#06b6d4',
+      alpha: 0.6,
+      isArrow: true,
+      useCasing: false,
+    });
+    expect(formatContrastRatioFr(noCasing.direct)).toBe('2,2 : 1');
+    expect(classifyContrastRating(noCasing.direct)).toBe('warn');
 
-    const declared = new Map<string, string>();
-    for (const match of INDEX_CSS.matchAll(
-      /(--color-xiangqi-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g,
-    )) {
-      declared.set(match[1]!, match[2]!.toLowerCase());
-    }
-    expect(Object.fromEntries([...declared.entries()].sort())).toEqual(
-      Object.fromEntries([...published.entries()].sort()),
-    );
+    const withCasing = computeBoardLayerContrast({
+      boardBg: lacquer.boardBg,
+      colorHex: '#06b6d4',
+      alpha: 0.6,
+      isArrow: true,
+      useCasing: true,
+    });
+    expect(withCasing.onCasing).toBeDefined();
+    expect(withCasing.casingOnBoard).toBeDefined();
+    expect(withCasing.effective).toBeGreaterThanOrEqual(noCasing.direct);
   });
 });

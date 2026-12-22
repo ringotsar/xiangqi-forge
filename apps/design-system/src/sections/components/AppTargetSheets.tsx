@@ -1,0 +1,247 @@
+/**
+ * Component usage sheets §6.5.20 (Replay Toolbar), §6.5.21 (Engine Banner),
+ * §6.5.22 (PGN Dropzone), §6.5.23 (Sidebar Nav), §6.5.24 (Mobile Board Sheet),
+ * and §6.5.25 (Evaluation Visualizations).
+ *
+ * @packageDocumentation
+ */
+import React from 'react';
+import { ComponentSheet } from '../../components/ComponentSheet';
+import { HexSwatch } from '../../components/HexSwatch';
+import { EngineBannerDemo } from '../../targets/EngineBannerDemo';
+import { EvaluationVizDemo } from '../../targets/EvaluationVizDemo';
+import { MobileSheetDemo } from '../../targets/MobileSheetDemo';
+import { PgnDropzoneDemo } from '../../targets/PgnDropzoneDemo';
+import { ReplayToolbarDemo } from '../../targets/ReplayToolbarDemo';
+import { SidebarNavDemo } from '../../targets/SidebarNavDemo';
+
+/** Renders §6.5.20 through §6.5.25. */
+export const AppTargetSheets: React.FC = () => (
+  <>
+    <ComponentSheet
+      id="comp-barre-outils"
+      number="6.5.20"
+      title="Barre d'outils d'icônes (transport de relecture, barre d'actions du plateau)"
+      demo={<ReplayToolbarDemo />}
+      whenToUse={
+        <p>
+          Pour regrouper 3 à 6 actions fréquentes (<code>GameControls.tsx</code>,{' '}
+          <code>MobileBoardActionBar.tsx</code>) dans un espace contraint.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            Conteneur <code>role=&quot;toolbar&quot;</code>, cibles ≥ <code>44 × 44 px</code>,
+            espacement <code>8 px</code>, <code>aria-label</code> explicites,{' '}
+            <code>aria-pressed</code> sur lecture / pause et infobulles accessibles au focus.
+          </p>
+          <p>
+            <strong>
+              Écart actuel dans le code (décision <code>DS-03</code>) :
+            </strong>{' '}
+            <code>GameControls.tsx</code> utilise des attributs natifs <code>title=</code>, une
+            hauteur <code>32 px</code> sur bureau et omet <code>aria-pressed</code>.
+          </p>
+        </>
+      }
+      doItems={[
+        "Conserver une largeur constante pour chaque emplacement d'icône.",
+        'Ignorer les raccourcis clavier globaux quand un champ ou une modale est actif.',
+      ]}
+      dontItems={[
+        'Masquer un bouton arrivé en butée au lieu de le désactiver.',
+        'Compter uniquement sur title= pour décrire une commande.',
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-bandeau"
+      number="6.5.21"
+      title="Bandeau d'état persistant (moteur d'analyse)"
+      demo={<EngineBannerDemo />}
+      whenToUse={
+        <p>
+          Pour afficher en continu l&apos;état du moteur (<code>EngineBanner.tsx</code>,{' '}
+          <code>CompactEvalStrip.tsx</code>). Distinct d&apos;un toast ponctuel.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            Cinq états sur place (chargement, prêt, analyse, hors-ligne, erreur) dans une région{' '}
+            <code>role=&quot;status&quot;</code> / <code>aria-live=&quot;polite&quot;</code> avec
+            bordure latérale <code>4 px</code>.
+          </p>
+          <p>
+            <strong>
+              Écarts actuels dans le code (décision <code>DS-04</code>) :
+            </strong>{' '}
+            <code>EngineBanner.tsx</code> et <code>CompactEvalStrip.tsx</code> n&apos;exposent pas
+            encore <code>role=&quot;status&quot;</code> ni <code>aria-live=&quot;polite&quot;</code>
+            .
+          </p>
+        </>
+      }
+      doItems={[
+        'Réserver la hauteur du bandeau pour éviter tout décalage du plateau.',
+        "Garder l'action de récupération (« Réglages ») active en hors-ligne et en erreur.",
+      ]}
+      dontItems={[
+        'Ajouter un bouton « Fermer » sur un bandeau persistant.',
+        'Utiliser role="alert" sur chaque mise à jour de profondeur.',
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-depot"
+      number="6.5.22"
+      title="Zone de dépôt de fichier (import PGN)"
+      demo={<PgnDropzoneDemo />}
+      whenToUse={
+        <p>
+          Pour l&apos;import de parties PGN (<code>PgnImportTab.tsx</code>) en complément du bouton
+          « Parcourir » et du collage de texte.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            <strong>Existant :</strong> glisser-déposer, input fichier <code>.pgn,.txt</code> et
+            collage texte. <strong>Proposition :</strong> 6 états sur place (repos, survol accepté,
+            survol refusé, lecture, succès, erreur), validation type/taille avant lecture.
+          </p>
+          <p>
+            <strong>
+              Écart actuel dans le code (décision <code>DS-05</code>) :
+            </strong>{' '}
+            <code>PgnImportTab.tsx</code> ne distingue pas encore survol accepté et refusé et ne
+            vérifie pas la taille avant <code>FileReader.readAsText</code>.
+          </p>
+        </>
+      }
+      doItems={[
+        'Indiquer dès le repos les formats (.pgn, .txt) et la taille maximale (1 Mo).',
+        'Garder Parcourir et Coller toujours accessibles au clavier.',
+      ]}
+      dontItems={[
+        "Faire du glisser-déposer le seul moyen d'importer un fichier.",
+        'Signaler un refus par une bordure rouge seule sans motif textuel.',
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-navigation"
+      number="6.5.23"
+      title="Élément de navigation (barre latérale et tiroir mobile)"
+      demo={<SidebarNavDemo />}
+      whenToUse={
+        <p>
+          Pour changer de destination principale (modes de jeu) et accéder aux outils transverses
+          depuis <code>Sidebar.tsx</code>.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            Encapsuler dans <code>&lt;nav&gt;</code>, séparer modes (
+            <code>aria-current=&quot;page&quot;</code>) et outils (
+            <code>role=&quot;group&quot;</code>). En mode replié (<code>68 px</code>), cibles{' '}
+            <code>44 × 44 px</code>, <code>aria-label</code> et infobulle au focus.
+          </p>
+          <p>
+            <strong>
+              Écart actuel dans le code (décision <code>DS-06</code>) :
+            </strong>{' '}
+            <code>Sidebar.tsx</code> n&apos;expose pas encore <code>&lt;nav&gt;</code> ni{' '}
+            <code>aria-current=&quot;page&quot;</code> et utilise <code>w-10 h-10</code> replié.
+          </p>
+        </>
+      }
+      doItems={[
+        'Associer aria-current="page", un filet latéral et un marqueur géométrique.',
+        'Fournir un aria-label et une infobulle au focus sur chaque icône repliée.',
+      ]}
+      dontItems={[
+        'Indiquer le mode actif par une couleur de fond seule.',
+        'Appliquer aria-current aux actions secondaires qui ouvrent une modale.',
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-feuille-mobile"
+      number="6.5.24"
+      title="Feuille mobile à onglets (MobileBoardSheet)"
+      demo={<MobileSheetDemo />}
+      whenToUse={
+        <p>
+          Sur téléphone (<code>390 px</code>) pour consulter les panneaux secondaires du plateau (
+          <code>MobileBoardSheet.tsx</code>) en gardant la coque figée à <code>100dvh</code>.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            <strong>Existant :</strong> hauteur plafonnée à <code>78dvh</code>, barre{' '}
+            <code>role=&quot;tablist&quot;</code>, fermeture <code>×</code> / <code>Échap</code> /
+            voile. <strong>Proposition :</strong> poignée visuelle de fermeture en haut de feuille
+            et flèches <code>Gauche</code>/<code>Droite</code>/<code>Début</code>/<code>Fin</code> (
+            <strong>
+              décision <code>DS-09</code>
+            </strong>
+            ).
+          </p>
+        </>
+      }
+      doItems={[
+        'Restituer le focus au déclencheur et neutraliser les raccourcis plateau à l’ouverture.',
+        "Conserver l'en-tête et la barre d'onglets fixes.",
+      ]}
+      dontItems={[
+        'Laisser la feuille dépasser 78dvh ou provoquer un scroll de page.',
+        'Empiler une seconde modale au-dessus de la feuille mobile.',
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-evaluation"
+      number="6.5.25"
+      title="Visualisations d'évaluation (barre latérale, bande compacte et graphe)"
+      demo={<EvaluationVizDemo />}
+      whenToUse={
+        <p>
+          Pour lire l&apos;évaluation moteur via <code>EvaluationBar.tsx</code>,{' '}
+          <code>CompactEvalStrip.tsx</code> et <code>EvaluationGraph.tsx</code>.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            Rouge (<HexSwatch hex="#DC2626" /> / <HexSwatch hex="#EF4444" />) et Noir (
+            <HexSwatch hex="#56799C" /> / <HexSwatch hex="#6C93B9" /> ; barre{' '}
+            <HexSwatch hex="#334155" />
+            ), ligne zéro ambre <HexSwatch hex="#D97706" />.
+          </p>
+          <p>
+            Pastilles AA : clair Rouge <HexSwatch hex="#991B1B" /> / <HexSwatch hex="#FEF2F2" />,
+            Égalité <HexSwatch hex="#334155" /> / <HexSwatch hex="#F1F5F9" />, Noir{' '}
+            <HexSwatch hex="#1E3A5F" /> / <HexSwatch hex="#EEF4FA" /> ; sombre Rouge{' '}
+            <HexSwatch hex="#FECACA" /> / <HexSwatch hex="#450A0A" />, Égalité{' '}
+            <HexSwatch hex="#E2E8F0" /> / <HexSwatch hex="#1E293B" />, Noir{' '}
+            <HexSwatch hex="#DBEAFE" /> / <HexSwatch hex="#172554" />.
+          </p>
+        </>
+      }
+      doItems={[
+        'Doubler la couleur par un score signé en chasse fixe (+2.4, 0.0, -2.8, M3).',
+        'Conserver une largeur fixe sur la pastille de score (tabular-nums).',
+      ]}
+      dontItems={[
+        'Relier des demi-coups non évalués par un segment à zéro.',
+        <>
+          Employer <HexSwatch hex="#56799C" /> comme texte courant sur fond clair.
+        </>,
+      ]}
+    />
+  </>
+);

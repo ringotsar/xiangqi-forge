@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
-const PRIMITIVES_DIR = path.resolve(__dirname, '../modules/ui-primitives');
+const PRIMITIVES_DIR = path.resolve(__dirname, '../../packages/ui/src');
 const MODULES_DIR = path.resolve(__dirname, '../modules');
+const DESIGN_APP_DIR = path.resolve(__dirname, '../../apps/design-system/src');
 const TESTS_DIR = path.resolve(__dirname);
 
 function collectSourceFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
   const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -20,12 +22,12 @@ function collectSourceFiles(dir: string): string[] {
   return results;
 }
 
-describe('ui-primitives component library rules', () => {
+describe('@xiangqi-forge/ui component library rules', () => {
   const files = fs
     .readdirSync(PRIMITIVES_DIR)
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
 
-  it('forbids literal hex or rgb(a) colours in ui-primitives components', () => {
+  it('forbids literal hex or rgb(a) colours in @xiangqi-forge/ui components', () => {
     const colorLiteral = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
     for (const file of files) {
       if (file === 'player-colors.ts' || file === 'Button.tsx') continue;
@@ -35,7 +37,7 @@ describe('ui-primitives component library rules', () => {
     }
   });
 
-  it('enforces leaf-module boundary: ui-primitives imports only React, @xiangqi-forge/design, or siblings', () => {
+  it('enforces leaf-module boundary: @xiangqi-forge/ui imports only React, @xiangqi-forge/design, or siblings', () => {
     const importRe = /from\s+['"]([^'"]+)['"]/g;
     for (const file of files) {
       const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
@@ -53,7 +55,7 @@ describe('ui-primitives component library rules', () => {
   });
 
   it('requires a behavioural test file for every primitive component exported from index.ts', async () => {
-    const barrel = await import('../modules/ui-primitives');
+    const barrel = await import('@xiangqi-forge/ui');
     const componentNames = Object.keys(barrel).filter(
       (name) => /^[A-Z][a-z]/.test(name) && !name.startsWith('ADAPTIVE_'),
     );
@@ -72,7 +74,7 @@ describe('ui-primitives component library rules', () => {
     }
   });
 
-  it('forbids reintroducing extracted primitive class patterns outside ui-primitives', () => {
+  it('forbids reintroducing extracted primitive class patterns outside @xiangqi-forge/ui', () => {
     const extractedPatterns = [
       'ui-btn-primary',
       'ui-btn-secondary',
@@ -83,13 +85,16 @@ describe('ui-primitives component library rules', () => {
       'ui-segmented-btn',
       'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm',
     ];
-    const consumerFiles = collectSourceFiles(MODULES_DIR);
+    const consumerFiles = [
+      ...collectSourceFiles(MODULES_DIR),
+      ...collectSourceFiles(DESIGN_APP_DIR),
+    ];
     for (const file of consumerFiles) {
       const content = fs.readFileSync(file, 'utf8');
       for (const pattern of extractedPatterns) {
         expect(
           content.includes(pattern),
-          `${path.relative(MODULES_DIR, file)} should use ui-primitives instead of duplicating "${pattern}"`,
+          `${path.relative(process.cwd(), file)} should use @xiangqi-forge/ui instead of duplicating "${pattern}"`,
         ).toBe(false);
       }
     }

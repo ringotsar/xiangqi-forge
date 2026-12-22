@@ -12,6 +12,8 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 ## 1. Principes de découpage
 
 - **Le domaine pur va dans `packages/core` et les jetons visuels purs dans `packages/design`.** Pas de DOM, React, Node, Worker ni stockage dans `packages/core/src/**` ni `packages/design/src/**`.
+- **`packages/ui` (`@xiangqi-forge/ui`) est une feuille web React partagée.** Elle importe uniquement `react`, `react-dom` et `@xiangqi-forge/design`, fournit les primitives UI communes et la feuille `packages/ui/src/styles.css` (jetons Tailwind v4 et classes `.ui-*`), et n'importe aucun module de `src/`.
+- **`apps/design-system/` est l'application compilée de la charte graphique.** Elle consomme exclusivement `@xiangqi-forge/core/*`, `@xiangqi-forge/design` et `@xiangqi-forge/ui` (jamais `src/`), héberge les prototypes cibles non encore refondus dans `apps/design-system/src/targets/`, et exclut `public/engine/` via une liste blanche d'actifs de marque dans `apps/design-system/vite.config.ts`.
 - **La couche web va dans `src/modules`.** UI React, hooks navigateur, workers, `localStorage`,
   audio, intégration DOM.
 - **Un fichier = une responsabilité principale.** Les fichiers au-dessus du plafond `max-lines`
@@ -199,7 +201,6 @@ après la session de jeu et le contrôleur de mode.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `ui-primitives/` | `Button`, `IconButton`, `ModalShell`, `SegmentedControl` (+ `segmented-control-behavior.ts`), `Tooltip`, `Switch`, `Field`, `Alert`, `Badge` | Bibliothèque de composants UI partagés sans dépendance applicative (`Button`, `Switch`, `SegmentedControl` à pastille coulissante utilisé par l'accueil et la charte). |
 | `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 
 ## 4. Points d'assemblage

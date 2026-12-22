@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useState } from 'react';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import {
   ChevronFirst,

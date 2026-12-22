@@ -1,7 +1,7 @@
 # Algorithme de calcul du contraste des calques de l'échiquier
 
 Ce document décrit le calcul de contraste affiché en direct dans le démonstrateur d'échiquier
-de la charte graphique ([`docs/reference/design-system.html`](./design-system.html), section `#echiquier`).
+de la charte graphique ([`apps/design-system/`](../../apps/design-system/), section `#echiquier`), implémenté dans [`packages/design/src/contrast.ts`](../../packages/design/src/contrast.ts).
 Il précise les entrées mesurées, les formules utilisées, le traitement du contour de lisibilité,
 le cas des variantes secondaires (Multi-PV) et les limites connues du modèle.
 
@@ -13,7 +13,7 @@ Pour chaque calque ou aide d'analyse, le calcul utilise quatre données :
 
 | Entrée | Provenance | Rôle |
 | :--- | :--- | :--- |
-| Couleur de fond du plateau (`bg`) | Champ `boardBg` du thème actif dans [`src/modules/board-ui/themes.ts`](../../src/modules/board-ui/themes.ts) | Surface de référence contre laquelle le contraste est mesuré |
+| Couleur de fond du plateau (`bg`) | Champ `boardBg` du thème actif dans [`packages/design/src/themes.ts`](../../packages/design/src/themes.ts) | Surface de référence contre laquelle le contraste est mesuré |
 | Couleur du calque (`hex`) | Sélecteur de couleur du tableau (initialisé depuis [`BoardHighlights.tsx`](../../src/modules/board-ui/BoardHighlights.tsx) ou les valeurs proposées en feuille de route) | Teinte de base du trait ou de la flèche |
 | Opacité du calque (`alpha`) | Curseur d'opacité du tableau (`0,10` à `1,00`) | Transparence appliquée au calque sur le fond |
 | Contour de lisibilité (`useCasing`) | Case à cocher *« Contour de lisibilité sous les flèches »* | Active la prise en compte du liseré sous les cinq aides à flèches |
@@ -94,7 +94,7 @@ case est cochée.
 L'aide *Variantes secondaires* dessine deux flèches d'opacité différente :
 
 - variante `#2` à l'opacité du curseur ($\alpha_2 = \alpha$) ;
-- variante `#3` plus discrète ($\alpha_3 = \max(0{,}28,\ \alpha \times 0{,}65)$).
+- variante `#3` plus discrète ($\alpha_3 = \operatorname{arrondi}(\alpha \times 80) / 100$, soit `80 %` de $\alpha$ arrondi au centième : ex. `0,75 → 0,60`, `0,50 → 0,40`, implémenté par `thirdVariantAlpha` dans `packages/design/src/contrast.ts`).
 
 La pastille du tableau affiche le **cas le plus contraignant** (variante `#3`). L'infobulle au
 survol indique les deux valeurs (`Variante #3` et `Variante #2`).

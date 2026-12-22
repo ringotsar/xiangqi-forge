@@ -47,3 +47,17 @@ export {
   type UiInterfaceToken,
   type UiInterfaceTokenName,
 } from './ui-tokens';
+
+export {
+  blendRgbaOverHex,
+  classifyContrastRating,
+  computeBoardLayerContrast,
+  formatContrastRatioFr,
+  parseRgbaString,
+  resolveArrowCasing,
+  thirdVariantAlpha,
+  type ArrowCasingSpec,
+  type BoardLayerContrastInput,
+  type BoardLayerContrastResult,
+  type ContrastRating,
+} from './contrast';

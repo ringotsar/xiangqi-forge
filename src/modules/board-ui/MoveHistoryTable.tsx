@@ -12,7 +12,7 @@ import { PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import { PieceStyleMode } from './types';
 import { useI18n } from '../i18n';
 import { X, Tag } from 'lucide-react';
-import { BLACK_PLAYER_COLOR } from '../ui-primitives';
+import { BLACK_PLAYER_COLOR } from '@xiangqi-forge/ui';
 
 /** Data and actions required to display and navigate the move list. */
 export interface MoveHistoryTableProps {

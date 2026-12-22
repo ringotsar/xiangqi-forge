@@ -2,12 +2,12 @@
 
 **Chantier clos le 2026-11-30** — lots 1 à 5 livrés (lots 1 et 2 : `459601a`, `c6ade9f` ; lots 3 à 5 : `85657e6` et correctifs de revue dans la PR #227).  
 **Issue liée :** [#207](https://github.com/ringotsar/xiangqi-forge/issues/207) (symptôme des couleurs réinventées par écran ; à passer en validation / test une fois les 5 lots livrés).  
-**Référence roadmap :** [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) (`C-09`, `§ 2.3`, `§ 4.1`, `§ 4.4`) et [`design-system.html`](../../reference/design-system.html) (`§ 3.1`–`§ 3.5`, `§ 8`).
+**Référence roadmap :** [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) (`C-09`, `§ 2.3`, `§ 4.1`, `§ 4.4`) et `docs/reference/design-system.html` (`§ 3.1`–`§ 3.5`, `§ 8`).
 
 ## Décisions actées avant démarrage (2026-11-30)
 
 1. **Périmètre du fond global (Option A1) :** le lot 4 migre d'abord [`HomeScreen.tsx`](../../../src/modules/app-shell/HomeScreen.tsx) sur les nouveaux jetons sémantiques ; [`index.html`](../../../index.html) et [`App.tsx`](../../../src/App.tsx) conservent leurs surfaces `slate-50` / `slate-950` pour ne pas perturber les écrans froids existants (`setup`, `board`) ni casser les captures de référence en cours.
-2. **Source unique des jetons d'interface (Option B2) :** les jetons sémantiques d'interface (`surface.*`, `text.*`, `border.*`, `brand.*`) sont aussi décrits en TypeScript pur dans `packages/design`, puis vérifiés par test contre [`src/index.css`](../../../src/index.css) et [`design-system.html`](../../reference/design-system.html).
+2. **Source unique des jetons d'interface (Option B2) :** les jetons sémantiques d'interface (`surface.*`, `text.*`, `border.*`, `brand.*`) sont aussi décrits en TypeScript pur dans `packages/design`, puis vérifiés par test contre [`src/index.css`](../../../src/index.css) et `docs/reference/design-system.html`.
 
 **Règle de lotissement** (`AGENTS.md` §0.13) : exécution stricte `1 → 2 → 3 → 4 → 5`. Chaque lot indique son unique prérequis réel, son effet utilisateur, ses fichiers et ses tests.
 
@@ -75,10 +75,10 @@
 ## Lot 5 — Synchronisation mécanique charte ↔ code et clôture (`C-09` + `#207`) — ✅ livré le 2026-11-30
 
 - **Lot préalable :** Lots 2 et 4.
-- **Raison de livraison :** automatiser la règle `§ 8` de [`design-system.html`](../../reference/design-system.html#L3846-L3852) pour empêcher toute nouvelle dérive entre la charte, [`src/index.css`](../../../src/index.css) et `packages/design`, puis clôturer ce plan.
+- **Raison de livraison :** automatiser la règle `§ 8` de `docs/reference/design-system.html` pour empêcher toute nouvelle dérive entre la charte, [`src/index.css`](../../../src/index.css) et `packages/design`, puis clôturer ce plan.
 - **Ce qui change pour l'utilisateur :** aucun changement visuel ; protection continue contre les dérives document/code.
 - **Fichiers :**
-  - Étendre `src/tests/design-tokens.test.ts` (ou [`docs-integrity.test.ts`](../../../src/tests/docs-integrity.test.ts)) : vérifier que les valeurs hexadécimales et variables CSS publiées dans [`design-system.html`](../../reference/design-system.html#L1220-L1480) correspondent à `packages/design` et [`src/index.css`](../../../src/index.css).
+  - Étendre `src/tests/design-tokens.test.ts` (ou [`docs-integrity.test.ts`](../../../src/tests/docs-integrity.test.ts)) : vérifier que les valeurs hexadécimales et variables CSS publiées dans `docs/reference/design-system.html` correspondent à `packages/design` et [`src/index.css`](../../../src/index.css).
   - Mettre à jour [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) (`C-09` passé à `✅`), archiver le présent plan dans `docs/roadmap/archive/`, mettre à jour [`docs/roadmap/archive/README.md`](../../roadmap/archive/README.md) et [`docs/README.md`](../../README.md), puis passer l'issue `#207` en validation / test avec renvoi vers la livraison.
 - **Tests :**
   - Exécuter `e2e/design-system.spec.ts` et la porte complète avant PR (`bun run typecheck && bunx prettier --check . && bun run lint && bun run test`).

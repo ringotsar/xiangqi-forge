@@ -4,6 +4,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -165,5 +166,40 @@ describe('PR comment-only classification', () => {
     chmodSync(join(repo, source), 0o755);
     simulatePrCheckout(commit('Edit comment and mode'));
     expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+  });
+});
+
+describe('comment-only bundle-proof wiring', () => {
+  const classifier = readFileSync(join(process.cwd(), '.github/ci/comment-only.ts'), 'utf8');
+
+  it('does not reject shared design inputs at classification time', () => {
+    // Regression guard: classification is token-level only. Rejecting
+    // `packages/core/src/xiangqi-core/` here (as a design-system path) used to re-run
+    // every browser suite for a pure comment edit.
+    expect(classifier).not.toContain('if (isDesignSystemPath(path)) return false');
+    // `changesAffectDesignSystem` is used strictly to skip redundant `design:build` runs
+    // when no changed file can affect `design-dist/`, never inside `isCommentOnlyPrDiff`.
+    expect(classifier).toContain('changesAffectDesignSystem');
+    const classifyStart = classifier.indexOf('export function isCommentOnlyPrDiff');
+    const classifyEnd = classifier.indexOf('\nfunction buildAppBundle', classifyStart);
+    expect(classifier.slice(classifyStart, classifyEnd)).not.toContain('changesAffectDesignSystem');
+  });
+
+  it('proves both bundles identical before Playwright can be skipped', () => {
+    expect(classifier).toContain('function productionBundlesUnchanged');
+    expect(classifier).toContain("'design:build'");
+    expect(classifier).toContain('DESIGN_OUT_DIR');
+    expect(classifier).toContain('directoriesEqual(before, after)');
+    expect(classifier).toContain('directoriesEqual(beforeDesign, afterDesign)');
+  });
+
+  it('installs real baseline dependencies instead of symlinking the head tree', () => {
+    // A symlinked `node_modules` made chunk hashes diverge between roots (and resolved
+    // workspace packages in the head tree), so the bundles could never compare equal
+    // and Playwright always ran.
+    expect(classifier).toContain(
+      "'install', '--frozen-lockfile', '--ignore-scripts', '--prefer-offline'",
+    );
+    expect(classifier).not.toContain('symlinkSync');
   });
 });

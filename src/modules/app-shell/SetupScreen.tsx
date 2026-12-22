@@ -13,7 +13,7 @@
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
 import React, { useState } from 'react';
-import { Button } from '../ui-primitives';
+import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {

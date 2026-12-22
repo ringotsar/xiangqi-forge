@@ -1,6 +1,6 @@
 # ADR-027 — Component library home (`ui-primitives`) and conventions
 
-**Status:** Accepted
+**Status:** ↩️ Option A superseded by [`ADR-030`](./ADR-030-design-system-compiled-app.md) (reopens Option B: `@xiangqi-forge/ui`)
 **Date:** 2026-12-02
 **Related:** [`ADR-026`](./ADR-026-visual-design-reference.md) (visual design governance), [`AGENTS.md`](../../AGENTS.md) §2, §4, §8, [`plan-bibliotheque-composants.md`](../roadmap/archive/plan-bibliotheque-composants.md)
 

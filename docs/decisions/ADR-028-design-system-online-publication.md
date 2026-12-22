@@ -1,15 +1,15 @@
 # Decision ADR-028 — Publish the interactive design reference on design.xiangqiforge.com behind Access
 
-**Date**: 2026-12-04 · **Status**: ✅ Accepted ·
+**Date**: 2026-12-04 · **Status**: ↩️ Static preparation and separate manual workflow superseded by [`ADR-030`](./ADR-030-design-system-compiled-app.md) (subdomain and Cloudflare Access retained) ·
 **Supersedes**: [`ADR-026`](./ADR-026-visual-design-reference.md) (§2 local-only access choice).
 
 ## 1. Decision
 
-Publish the interactive design reference ([`design-system.html`](../reference/design-system.html))
+Publish the interactive design reference (`docs/reference/design-system.html`, migrated to `apps/design-system/` by [`ADR-030`](./ADR-030-design-system-compiled-app.md))
 online at `https://design.xiangqiforge.com` through a dedicated third Cloudflare Worker
 (`xiangqi-forge-design` in `wrangler.design.json`), protected by
 Cloudflare Access using the shared policy library used by `developers.xiangqiforge.com`.
-[`design-system.html`](../reference/design-system.html) remains the single source of truth; the
+`docs/reference/design-system.html` remains the historical source of truth; the
 published `design-dist/` directory is a generated, non-versioned output prepared for standalone
 serving (`index.html`, `design-system-rules.js`, copied `public/` assets, and repository links
 rewritten to GitHub) and deployed independently of the application's CI/CD and promotion workflows

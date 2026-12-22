@@ -7,7 +7,7 @@
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
-* La refonte graphique (charte [`docs/reference/design-system.html`](../../reference/design-system.html),
+* La refonte graphique (charte `docs/reference/design-system.html`,
   [`ADR-026`](../../decisions/ADR-026-visual-design-reference.md)) est **mise en pause** pour ce
   chantier. Elle reprendra sur des fichiers rangés.
 * Les **pull requests** sont explicites et fusionnées par étape, avec **un engagement par lot** : la

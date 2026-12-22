@@ -156,8 +156,12 @@ xiangqi-forge/
 │   ├── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
 │   │   └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
 │   │                              # engine, solo-game, game-mode, game-review, game-database, utils
-│   └── design/                    # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
-│       └── src/                   # themes, theme-presets, theme-types, overlay-tokens, ui-tokens
+│   ├── design/                    # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
+│   │   └── src/                   # themes, theme-presets, theme-types, overlay-tokens, ui-tokens, contrast
+│   └── ui/                        # `@xiangqi-forge/ui` — shared web React primitives & styles.css
+│       └── src/                   # Button, IconButton, ModalShell, SegmentedControl, Select, Tooltip, Switch, Field, Alert, Badge
+├── apps/
+│   └── design-system/             # `@xiangqi-forge/design-system` — compiled React/Vite design system SPA
 ├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` & `@xiangqi-forge/design` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
@@ -188,8 +192,7 @@ xiangqi-forge/
     │   ├── preferences/           # Preference registry: the only owner of `localStorage` keys
     │   ├── solo-game/             # Solo game panel & game-over modal
     │   ├── theme/                 # DarkModeToggle, ThemeContext
-    │   ├── time-control/          # Clock state and time controls
-    │   └── ui-primitives/         # Shared UI component library (Button, IconButton, ModalShell, SegmentedControl, Tooltip, Switch, Field, Alert, Badge)
+    │   └── time-control/          # Clock state and time controls
     └── tests/                     # Bun test suites covering all modules
 ```
 

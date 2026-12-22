@@ -551,48 +551,32 @@ réutilisées pour `design.xiangqiforge.com` ; ne pas modifier les jetons Alpha/
    `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur : il ne convient
    pas au site de documentation. Vérifier séparément que la production reste publique.
 
-## Charte graphique : Worker séparé
+## Charte graphique : Workers dédiés (`design-alpha` et `design`)
 
-La charte graphique interactive est publiée indépendamment de l'application et de la documentation
-développeur (décision `ADR-028`) : `wrangler.design.json` décrit ce Worker dédié et son domaine
-personnalisé. Il ne modifie ni le Worker public, ni `ci.yml`, ni `promote.yml`. Le fichier
-[`design-system.html`](./design-system.html) reste la source unique de vérité ; le dossier de sortie
-`design-dist/` (hors Git) doit être régénéré après ses changements.
+La charte graphique interactive est désormais une application React/Vite compilée dans
+[`apps/design-system/`](../../apps/design-system/) (décision `ADR-030`, remplaçant l'ancien flux
+HTML statique d'`ADR-028`). Le fichier [`wrangler.design.json`](../../wrangler.design.json) déclare
+le routage SPA (`not_found_handling: "single-page-application"`) et deux environnements :
 
-**Prérequis avant toute publication**, y compris le premier `docs:design-deploy` : dans
-**Zero Trust** → **Access controls** → **Policies**, réutiliser la politique partagée **Allow** de
-la documentation (ou en créer une pour les courriels autorisés). Dans **Applications**, créer une
-application **Self-hosted** pour le domaine personnalisé déclaré dans `wrangler.design.json`, puis
-rattacher la politique avec **Add existing policy**. Vérifier le domaine et la politique enregistrés
-avant de déployer : la configuration Wrangler ne protège pas le site.
+- `env.alpha` : Worker `xiangqi-forge-design-alpha` sur `https://design.alpha.xiangqiforge.com`,
+  déployé automatiquement par `ci.yml` (`deploy-design-alpha`) et vérifié par
+  `verify-design-alpha` (`scripts/ci/verify-deployment.ts --profile design`) à chaque push sur
+  `main` qui modifie la charte ou un paquet partagé (`@xiangqi-forge/ui`, `@xiangqi-forge/design`,
+  `packages/core/src/xiangqi-core`).
+- Production : Worker `xiangqi-forge-design` sur `https://design.xiangqiforge.com`, promu par
+  [`.github/workflows/promote.yml`](../../.github/workflows/promote.yml) (cible `design` indépendante
+  ou synchronisation conditionnelle lors d'une promotion `production`, sans jamais recompiler un
+  artefact non testé).
 
-Si une vérification machine est souhaitée, réutiliser le jeton de la documentation via la politique
-partagée **Service Auth** ou créer un jeton dédié dans **Service credentials** (par exemple
-`ci-verify-design`), sans modifier les jetons Alpha/Bêta/Production existants.
+**Prérequis avant la première publication** : dans **Zero Trust** → **Access controls** →
+**Applications**, créer les applications **Self-hosted** pour `design.alpha.xiangqiforge.com` et
+`design.xiangqiforge.com` avec les politiques partagées **Allow** et **Service Auth**. Créer les
+Workers `xiangqi-forge-design-alpha` et `xiangqi-forge-design`, configurer les environnements GitHub
+`design-alpha` et `design` (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, branche `main`), et
+renseigner les secrets de dépôt `DESIGN_CF_ACCESS_CLIENT_ID` / `DESIGN_CF_ACCESS_CLIENT_SECRET`.
 
-1. Installer les dépendances avec `bun install --frozen-lockfile`, puis lancer `bun run docs:design`.
-   Le script `scripts/docs/prepare-design.mjs` prépare `design-dist/` (`index.html`,
-   `design-system-rules.js`, images copiées depuis `public/` et liens vers le dépôt réécrits).
-2. **Créer le Worker `xiangqi-forge-design` avant le jeton** si ce dernier est restreint à ce
-   Worker : dans Cloudflare, ouvrir **Workers & Pages** → **Create** → **Workers**, créer le Worker
-   avec le nom déclaré dans `wrangler.design.json` et le déployer tel quel. Sans ce Worker existant,
-   un jeton restreint ne peut pas être autorisé sur ce script et `wrangler deploy` échoue sur
-   `/workers/scripts/xiangqi-forge-design/deployments` avec `No access to the specified resource.`.
-3. **Créer le jeton API dédié et configurer l'environnement GitHub `design`** : dans Cloudflare
-   (**Manage Account → Settings → Account API Tokens** ou **My Profile → API Tokens**), créer un
-   jeton depuis le modèle **Edit Cloudflare Workers** (droits **Workers Scripts** et **Workers
-   Routes** en édition, lecture des paramètres du compte) autorisant ce Worker sur le compte cible
-   et la zone `xiangqiforge.com`. Dans GitHub (**Settings → Environments → `design`**), définir la
-   variable `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN`.
-4. Une fois Access, le Worker et le jeton configurés, contrôler sans publier avec
-   `bun run wrangler deploy --dry-run --config wrangler.design.json`, puis publier localement avec
-   `bun run docs:design-deploy`, ou lancer **Actions** → **Publish design system** → **Run
-   workflow** sur `main` (`.github/workflows/design.yml`). Ce workflow indépendant ne se déclenche
-   jamais automatiquement et prépare `design-dist/` avant de publier ; les exécutions simultanées
-   sont sérialisées, et un lancement sur une autre branche ne publie pas. Vérifier le Worker et son
-   domaine dans **Workers & Pages** → **xiangqi-forge-design** → **Settings** → **Domains &
-   Routes**, ainsi que la désactivation des adresses alternatives.
-5. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
-   affiche la charte graphique avec son logo et ses images. Comme pour le site de documentation,
-   `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur et ne convient pas
-   à la charte ; contrôler séparément que `https://xiangqiforge.com/` reste public.
+La vérification HTTP (`--profile design`) contrôle HTTP 200, `text/html`, `id="root"`, l'hôte final,
+l'empreinte SHA-256 de `index.html`, les ressources `/assets/` et la détection Zero Trust, sans
+exiger les en-têtes COOP/COEP ni les fichiers moteur WASM (exclus de `design-dist/`). Aucun job
+`*-rollback` dédié n'est configuré (Option 4A) ; en cas d'anomalie, utiliser le retour arrière
+manuel dans Cloudflare Workers.

@@ -4,7 +4,7 @@ import { useXiangqiAudio } from '../audio';
 import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageSelector } from './LanguageSelector';
-import { FOCUS_OUTLINE_CLASS, ModalShell, Switch } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS, ModalShell, Switch } from '@xiangqi-forge/ui';
 
 import { useBoardPieceTheme } from './board-theme-context';
 

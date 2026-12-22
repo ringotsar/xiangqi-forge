@@ -10,7 +10,7 @@ import { DarkModeToggle } from '../modules/board-ui/DarkModeToggle';
 import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
 import { LanguageProvider } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
-import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../modules/ui-primitives';
+import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '@xiangqi-forge/ui';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

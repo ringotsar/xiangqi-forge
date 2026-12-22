@@ -1,4 +1,4 @@
-name: Promote release to Beta or Production
+name: Promote release to Beta, Production or Design
 
 on:
   workflow_dispatch:
@@ -10,8 +10,9 @@ on:
         options:
           - beta
           - production
+          - design
       source_run_id:
-        description: 'For Beta: CI run ID; for Production: successful Beta promotion run ID'
+        description: 'For Beta or Design: CI run ID; for Production: successful Beta promotion run ID'
         type: string
         required: true
       source_run_attempt:
@@ -23,10 +24,15 @@ on:
 permissions:
   actions: read
   contents: read
+  deployments: read
 
 # Hold the lock for the entire workflow, including post-deployment verification.
+# `production` and `design` share one lock because both can deploy and verify
+# `design.xiangqiforge.com` (and upload the `xiangqi-forge-design-release` receipt);
+# job-level concurrency alone would release the lock between `promote-design` and
+# `verify-design-production`. `beta` stays isolated.
 concurrency:
-  group: promote-${{ inputs.target }}
+  group: ${{ inputs.target == 'beta' && 'promote-beta' || 'promote-production-design' }}
   cancel-in-progress: false
 
 jobs:
@@ -287,4 +293,245 @@ jobs:
           else
             echo '## Retour arrière ou vérification en échec' >> "$GITHUB_STEP_SUMMARY"
             echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  resolve-design:
+    name: Resolve Design release
+    needs: [promote, verify-production]
+    # `promote` and `verify-production` are skipped for `target == 'design'`, so
+    # `!cancelled()` is required to avoid GitHub Actions implicitly skipping this job as
+    # well. For `target == 'production'`, wait for `verify-production` so a failed app
+    # verification never leaves `design.xiangqiforge.com` ahead of a rolled-back app.
+    # Kept without `environment: design` so a production promotion with no charter change
+    # (`should_deploy=false`) neither creates a no-op GitHub Deployment nor requests an
+    # unnecessary manual approval on the `design` environment.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !cancelled() &&
+      (inputs.target == 'design' || (inputs.target == 'production' && needs.promote.result == 'success' && needs.verify-production.result == 'success'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      should_deploy: ${{ steps.release.outputs.should_deploy }}
+      sha: ${{ steps.release.outputs.sha }}
+      design_run_id: ${{ steps.release.outputs.design_run_id }}
+      design_attempt: ${{ steps.release.outputs.design_attempt }}
+      digest: ${{ steps.release.outputs.digest }}
+    steps:
+      - name: Checkout promotion tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Resolve verified Design Alpha artifact
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_ATTEMPT: ${{ inputs.source_run_attempt }}
+          RELEASE_SHA: ${{ needs.promote.outputs.sha }}
+          ALPHA_RUN_ID: ${{ needs.promote.outputs.alpha_run_id }}
+          ALPHA_ATTEMPT: ${{ needs.promote.outputs.alpha_attempt }}
+        run: bash .github/ci/resolve-design-release.sh
+
+  promote-design:
+    name: Promote Design System
+    needs: [resolve-design]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !cancelled() &&
+      needs.resolve-design.result == 'success' &&
+      needs.resolve-design.outputs.should_deploy == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 6
+    environment:
+      name: design
+      url: https://design.xiangqiforge.com
+    steps:
+      - name: Checkout promotion tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout tested design commit configuration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-design.outputs.sha }}
+          path: release-source
+          persist-credentials: false
+
+      - name: Setup Node.js (LTS 26)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Setup Bun (1.5.0)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Download and verify resolved Design Alpha build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESIGN_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          EXPECTED_DIGEST: ${{ needs.resolve-design.outputs.digest }}
+        run: |
+          set -euo pipefail
+          gh run download "$DESIGN_RUN_ID" --repo "$GITHUB_REPOSITORY" --name xiangqi-forge-design-dist --dir "$RUNNER_TEMP/release-design-dist"
+          restored_digest=$(bash .github/ci/restore-release.sh "$RUNNER_TEMP/release-design-dist" "$RUNNER_TEMP/restored-design-dist" design-dist design-dist.sha256)
+          if [ "$restored_digest" != "$EXPECTED_DIGEST" ]; then
+            echo "Restored design digest ($restored_digest) does not match resolved digest ($EXPECTED_DIGEST)." >&2
+            exit 1
+          fi
+
+      - name: Install dependencies and restore design build
+        working-directory: release-source
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          test ! -e design-dist
+          mv "$RUNNER_TEMP/restored-design-dist" design-dist
+
+      - name: Deploy design system to Cloudflare Workers
+        working-directory: release-source
+        env:
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure CLOUDFLARE_ACCOUNT_ID in the design environment}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN in the design environment}"
+          bun run wrangler deploy --config wrangler.design.json --env="" --message "$RELEASE_SHA"
+
+  verify-design-production:
+    name: Verify Design deployment
+    needs: [resolve-design, promote-design]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !cancelled() &&
+      needs.promote-design.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      deployments: read
+    steps:
+      - name: Checkout verification tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Verify the live Design site against the deployed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALPHA_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          ALPHA_ATTEMPT: ${{ needs.resolve-design.outputs.design_attempt }}
+          EXPECTED_DIGEST: ${{ needs.resolve-design.outputs.digest }}
+          ARTIFACT_NAME: xiangqi-forge-design-dist
+          ARTIFACT_SUBDIR: design-dist
+          ARTIFACT_MANIFEST: design-dist.sha256
+          VERIFY_PROFILE: design
+          DEPLOYMENT_URL: https://design.xiangqiforge.com
+          CF_ACCESS_CLIENT_ID: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.DESIGN_CF_ACCESS_CLIENT_SECRET }}
+        run: bash .github/ci/verify-release.sh
+
+      # Only a successful live verification can create the production receipt that
+      # `resolve-design-release.sh` trusts on the next promotion (it selects the newest
+      # receipt by creation date); the `design` environment deployment cannot play
+      # that role because its SHA is the dispatch commit, not the promoted release.
+      - name: Record verified Design production provenance
+        env:
+          DESIGN_RUN_ID: ${{ needs.resolve-design.outputs.design_run_id }}
+          DESIGN_ATTEMPT: ${{ needs.resolve-design.outputs.design_attempt }}
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
+          DIGEST: ${{ needs.resolve-design.outputs.digest }}
+        run: |
+          set -euo pipefail
+          jq -n --arg promote_run_id "$GITHUB_RUN_ID" --arg promote_attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg design_run_id "$DESIGN_RUN_ID" --arg design_attempt "$DESIGN_ATTEMPT" \
+            --arg sha "$RELEASE_SHA" --arg digest "$DIGEST" \
+            '{schema: 1, target: "design", promote_run_id: $promote_run_id, promote_attempt: $promote_attempt, design_run_id: $design_run_id, design_attempt: $design_attempt, sha: $sha, digest: $digest}' > "$RUNNER_TEMP/release.json"
+          {
+            echo "### Verified Design production release"
+            echo "- Promote run: $GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
+            echo "- Design Alpha CI run: $DESIGN_RUN_ID (attempt $DESIGN_ATTEMPT)"
+            echo "- Commit: $RELEASE_SHA"
+            echo "- Build SHA-256: $DIGEST"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified Design production provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xiangqi-forge-design-release
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
+      # Non-expiring pointer read by `resolve-design-release.sh` after the 90-day
+      # `xiangqi-forge-design-release` artifact expires, so app-only production
+      # promotions never deadlock when the charter has stayed unchanged > 90 days.
+      # Runs with `continue-on-error: true` after uploading the artifact so a tag ruleset
+      # rejection or transient API error never fails `Verify Design deployment` or
+      # invalidates the 90-day receipt that was just uploaded.
+      - name: Record non-expiring Design production tag
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.resolve-design.outputs.sha }}
+        run: |
+          set -euo pipefail
+          update_tag() {
+            local message tag_date tag_sha ref_err
+            message=$(cat "$RUNNER_TEMP/release.json")
+            tag_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+            tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+              -f tag='design-production-verified' \
+              -f message="$message" \
+              -f object="$RELEASE_SHA" \
+              -f type='commit' \
+              -f "tagger[name]=github-actions[bot]" \
+              -f "tagger[email]=41898282+github-actions[bot]@users.noreply.github.com" \
+              -f "tagger[date]=$tag_date" \
+              --jq '.sha')
+            ref_err=$(mktemp)
+            if ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/design-production-verified" 2>"$ref_err"); then
+              rm -f "$ref_err"
+              # GitHub returns a prefix-match array with HTTP 200 when only similar tag names exist.
+              if jq -e 'type == "object" and .ref == "refs/tags/design-production-verified"' <<< "$ref_json" >/dev/null; then
+                gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/design-production-verified" \
+                  -f sha="$tag_sha" -F force=true >/dev/null
+              else
+                gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                  -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
+              fi
+            elif grep -qiE '404|not found' "$ref_err"; then
+              rm -f "$ref_err"
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                -f ref='refs/tags/design-production-verified' -f sha="$tag_sha" >/dev/null
+            else
+              cat "$ref_err" >&2
+              rm -f "$ref_err"
+              return 1
+            fi
+          }
+          if ! update_tag; then
+            echo '::warning::Failed to update non-expiring tag design-production-verified; the 90-day receipt artifact remains valid.'
+            exit 1
           fi

@@ -18,7 +18,7 @@ import {
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { IconButton, ModalShell, Select, FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { IconButton, ModalShell, Select, FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 interface CadencePickerProps {
   readonly timeControl: TimeControl;

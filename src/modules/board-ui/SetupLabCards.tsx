@@ -16,7 +16,7 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { BOT_PERSONAS, type BotCustomSettings } from '@xiangqi-forge/core/solo-game';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 interface LabOpponentCardProps {
   readonly customSettings: BotCustomSettings;

@@ -25,10 +25,15 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests
 const isScannable = (file) =>
   file.endsWith('.tsx') && !file.includes('__tests__') && !file.includes('.test.');
 
+// `apps/design-system` is a French-only internal design reference (exempt from 8-language `t()`).
+const EXEMPT_DIRS = new Set([join(ROOT, 'apps', 'design-system')]);
+
 const collect = (dir, out = []) => {
+  if (EXEMPT_DIRS.has(dir)) return out;
   for (const entry of readdirSync(dir)) {
     if (SKIP_DIRS.has(entry)) continue;
     const full = join(dir, entry);
+    if (EXEMPT_DIRS.has(full)) continue;
     if (statSync(full).isDirectory()) collect(full, out);
     else if (isScannable(full)) out.push(full);
   }

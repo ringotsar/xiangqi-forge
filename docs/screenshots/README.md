@@ -91,7 +91,7 @@ Sur `mobile-chrome` et `mobile-safari`, les écrans portrait sont déclinés en 
    est validé (structure, hiérarchie, jetons), identifier ce qui change (mise en page, espacement,
    réglages `PREF-08`, responsive `W-18`).
 2. **Stabiliser le design system avant de toucher au code.** Toute évolution retenue alimente d'abord
-   `docs/reference/design-system.html`, puis le code applicatif.
+   `apps/design-system/`, puis le code applicatif.
 3. **Ne pas les confondre avec les preuves de rendu CI.** Ces captures servent la revue de design ;
    la non-régression visuelle est tenue séparément par `e2e/mobile-visual.spec.ts` et
    `.github/workflows/visual-validation.yml`, qui comparent pixel par pixel et échouent.

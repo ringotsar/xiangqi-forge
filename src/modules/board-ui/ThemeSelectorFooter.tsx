@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import { useBoardPieceTheme } from './board-theme-context';
 import { ThemePreviewMini } from './ThemePreviewMini';
 import { ALL_PRESETS, BOARD_THEMES, PIECE_THEMES, getPreset } from './themes';

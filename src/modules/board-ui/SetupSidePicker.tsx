@@ -10,7 +10,7 @@ import React, { useId } from 'react';
 import { Dices } from 'lucide-react';
 import { type PlayerSideChoice } from '@xiangqi-forge/core/solo-game';
 import { useI18n } from '../i18n';
-import { SegmentedControl, type SegmentedControlOption } from '../ui-primitives';
+import { SegmentedControl, type SegmentedControlOption } from '@xiangqi-forge/ui';
 
 interface SidePickerProps {
   readonly playerSide: PlayerSideChoice;

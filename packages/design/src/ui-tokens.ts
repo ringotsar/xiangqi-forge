@@ -4,10 +4,10 @@
  * @remarks
  * Option B2 of the tokens plan (`C-09` / issue #207): the semantic interface
  * tokens (`surface.*`, `text.*`, `border.*`, `brand.*`) are described in pure
- * TypeScript so the charter (`docs/reference/design-system.html`, §3.1–§3.5),
- * `src/index.css` (`@theme` + `.dark`) and this catalog cannot drift apart.
+ * TypeScript so the compiled design system (`apps/design-system/`, §3.1–§3.5),
+ * `packages/ui/src/styles.css` (`@theme` + `.dark`) and this catalog cannot drift apart.
  * `src/tests/design-tokens.test.ts` verifies that every token below has both
- * appearances and that the CSS variables published in `src/index.css` match
+ * appearances and that the CSS variables published in `packages/ui/src/styles.css` match
  * these names and values exactly.
  *
  * Opacities currently applied at call sites (`/90`, `/85`, `/80`, …) are
@@ -29,7 +29,7 @@ export type UiInterfaceTokenName = keyof typeof rawInterfaceTokens;
 export interface UiInterfaceToken {
   /** Canonical dotted name from the charter (e.g. `surface.card`). */
   readonly name: UiInterfaceTokenName;
-  /** CSS custom property emitted by `src/index.css` (e.g. `--color-surface-card`). */
+  /** CSS custom property emitted by `packages/ui/src/styles.css` (e.g. `--color-surface-card`). */
   readonly cssVariable: `--color-${string}`;
   /** Opaque hex value for the light appearance. */
   readonly light: string;

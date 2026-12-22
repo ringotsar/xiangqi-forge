@@ -21,18 +21,15 @@
  */
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { isDesignOnlyPath } from './design-scope';
 import { changedPaths, isZeroSha } from './git-paths';
 
 /**
  * Mirrors the removed `paths-ignore` list: files that cannot affect code, tests or the build.
  * Kept deliberately narrow — anything not listed here runs the rest of the pipeline.
- *
- * `docs/reference/design-system.html` and its generated `design-system-rules.js` bundle are
- * deliberately excluded from `/^docs\//`: unlike static Markdown pages, they are exercised by
- * `src/tests/design-system-rules.test.ts` and `e2e/design-system.spec.ts`.
  */
 const ignorablePaths: readonly RegExp[] = [
-  /^docs\/(?!reference\/design-system(?:\.html|-rules\.js)$)/,
+  /^docs\//,
   /\.md$/,
   /^assets-src\//,
   /^LICENSE$/,
@@ -54,6 +51,11 @@ export function isPipelineIgnorablePath(path: string): boolean {
 /** Whether at least one changed path can affect code, tests, the build or the documentation guards. */
 export function changesReachPipeline(paths: readonly string[]): boolean {
   return paths.some((path) => !isPipelineIgnorablePath(path));
+}
+
+/** Whether at least one changed path can affect the main application build or Alpha deployment. */
+export function changesReachApp(paths: readonly string[]): boolean {
+  return paths.some((path) => !isPipelineIgnorablePath(path) && !isDesignOnlyPath(path));
 }
 
 /**
@@ -140,7 +142,8 @@ async function latestVerifiedAlphaSha(
     run.head_sha !== deployment.sha ||
     run.head_branch !== 'main' ||
     run.event !== 'push' ||
-    run.status !== 'completed'
+    run.status !== 'completed' ||
+    run.conclusion !== 'success'
   ) {
     return null;
   }
@@ -201,6 +204,8 @@ export async function runCodeScope(
   // The pipeline runs unless an explicit `false` is published: an unknown base or an unreadable
   // diff must never silence the checks.
   let decision = 'true';
+  let appDecision = 'true';
+  let appCatchup = 'false';
   let reason: string;
   // Symmetrically, the documentation guards run unless the diff positively proves it touched no
   // documentation: the same uncertainty must not silence them either.
@@ -226,10 +231,41 @@ export async function runCodeScope(
         reason = 'No changed file was found, so the pipeline runs as usual.';
       } else {
         docsChanged = changesTouchDocumentation(paths) ? 'true' : 'false';
-        if (changesReachPipeline(paths)) {
-          reason = `Pipeline required: ${paths.length} changed file(s) reach code, tests or the build.`;
+        const reachesPipeline = changesReachPipeline(paths);
+        const reachesApp = changesReachApp(paths);
+        if (reachesApp) {
+          reason = `Pipeline required: ${paths.length} changed file(s) reach the application build or tests.`;
+        } else if (reachesPipeline) {
+          if (mainPush) {
+            if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+              appCatchup = 'true';
+              reason =
+                'Cannot find the last verified Alpha deployment; the app pipeline runs safely.';
+            } else {
+              const deployedSha = await latestVerifiedAlphaSha(
+                GITHUB_REPOSITORY,
+                GITHUB_TOKEN,
+                fetcher,
+              );
+              if (!deployedSha) {
+                appCatchup = 'true';
+                reason = 'No verified Alpha deployment was found; the app pipeline runs safely.';
+              } else if (changesReachApp(changedPaths(cwd, deployedSha))) {
+                appCatchup = 'true';
+                reason =
+                  'App-relevant changes remain since the last verified Alpha deployment; the app build and deployment run.';
+              } else {
+                appDecision = 'false';
+                reason = `App build skipped: ${paths.length} changed file(s) affect only the design system, and no app change remains since the last verified Alpha deployment.`;
+              }
+            }
+          } else {
+            appDecision = 'false';
+            reason = `App build skipped: ${paths.length} changed file(s) affect only the design system.`;
+          }
         } else if (mainPush) {
           if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) {
+            appCatchup = 'true';
             reason = 'Cannot find the last verified Alpha deployment; the pipeline runs safely.';
           } else {
             const deployedSha = await latestVerifiedAlphaSha(
@@ -238,31 +274,47 @@ export async function runCodeScope(
               fetcher,
             );
             if (!deployedSha) {
+              appCatchup = 'true';
               reason = 'No verified Alpha deployment was found; the pipeline runs safely.';
             } else {
               const sinceDeployment = changedPaths(cwd, deployedSha);
-              if (changesReachPipeline(sinceDeployment)) {
+              // Ask whether the *application* still owes a deployment, not whether anything
+              // at all changed since Alpha: a design-only (`apps/design-system/`) commit
+              // reaches the pipeline but never deploys Alpha (`app-changed=false`), so it
+              // would otherwise keep `code-changed=true` — and relaunch checks + unit tests
+              // — on every later documentation-only push until the next app deployment.
+              // A pending design catch-up is handled separately by `design-scope.ts`
+              // (`design-changed`), and the workflow keeps the static checks and unit
+              // tests alive for it.
+              if (changesReachApp(sinceDeployment)) {
+                appCatchup = 'true';
                 reason =
-                  'Code-relevant changes remain since the last verified Alpha deployment; the build and deployment run.';
+                  'App-relevant changes remain since the last verified Alpha deployment; the build and deployment run.';
               } else {
                 decision = 'false';
-                reason = `Pipeline skipped: all ${paths.length} changed file(s) are documentation or editor configuration, and no code-relevant change remains since the last verified Alpha deployment.`;
+                appDecision = 'false';
+                reason = `Pipeline skipped: all ${paths.length} changed file(s) are documentation or editor configuration, and no app-relevant change remains since the last verified Alpha deployment.`;
               }
             }
           }
         } else {
           decision = 'false';
+          appDecision = 'false';
           reason = `Pipeline skipped: all ${paths.length} changed file(s) are documentation or editor configuration.`;
         }
       }
     }
   } catch (error) {
     // Fail safe: an unreadable diff or GitHub API error keeps the checks and build.
+    if (mainPush) appCatchup = 'true';
     reason = `Could not establish the change scope (${errorMessage(error)}); the pipeline runs safely.`;
   }
 
   if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${reason}\n`);
-  appendFileSync(GITHUB_OUTPUT, `code-changed=${decision}\ndocs-changed=${docsChanged}\n`);
+  appendFileSync(
+    GITHUB_OUTPUT,
+    `code-changed=${decision}\ndocs-changed=${docsChanged}\napp-changed=${appDecision}\napp-catchup=${appCatchup}\n`,
+  );
   console.log(reason);
 }
 

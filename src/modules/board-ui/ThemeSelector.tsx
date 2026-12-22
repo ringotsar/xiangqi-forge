@@ -24,7 +24,7 @@ import { ThemeSelectorFooter } from './ThemeSelectorFooter';
 import { ThemePersonalizedPanel } from './ThemePersonalizedPanel';
 import { useThemeLabels } from './theme-selector-labels';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 
 interface ThemeSelectorProps {
   className?: string;

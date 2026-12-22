@@ -10,7 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, BookOpen, Sparkles, Upload, X } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell } from '@xiangqi-forge/ui';
 import { PgnDatabaseBrowser } from './PgnDatabaseBrowser';
 import { PgnImportTab } from '../board-ui/PgnImportTab';
 

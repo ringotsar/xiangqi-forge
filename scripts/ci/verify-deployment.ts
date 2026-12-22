@@ -42,6 +42,17 @@ export const ENGINE_FILES: readonly EngineFile[] = Object.freeze([
   { path: '/engine/stockfish-nnue.wasm', minBytes: 1_000_000 },
 ]);
 
+/** Required response headers for the design system app (no WASM worker isolation needed). */
+export const DESIGN_REQUIRED_HEADERS: Readonly<Record<string, string>> = Object.freeze({});
+
+/** Static brand asset required for the design system app (`public/engine/` is excluded). */
+export const DESIGN_ENGINE_FILES: readonly EngineFile[] = Object.freeze([
+  { path: '/logo_circle.svg', minBytes: 64 },
+]);
+
+/** Deployment verification profile selecting expected headers and engine artifacts. */
+export type DeploymentProfile = 'app' | 'design';
+
 /** Host suffix of the Cloudflare Access login service. */
 const ACCESS_HOST_SUFFIX = '.cloudflareaccess.com';
 
@@ -281,21 +292,27 @@ function checkIndexDocument(
   return checks;
 }
 
-/** Fetches one file and reports its status and size. */
+/** Fetches one file and reports its status, size, and normalized Content-Type. */
 async function inspectFile(
   get: Get,
   url: string,
-): Promise<{ status: number; size: number; error?: string }> {
+): Promise<{ status: number; size: number; contentType: string; error?: string }> {
   try {
     const response = await get(url);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return { status: response.status, size: bytes.byteLength };
+    const contentType = (response.headers.get('content-type') ?? '').trim().toLowerCase();
+    return { status: response.status, size: bytes.byteLength, contentType };
   } catch (error) {
-    return { status: 0, size: 0, error: error instanceof Error ? error.message : String(error) };
+    return {
+      status: 0,
+      size: 0,
+      contentType: '',
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
-/** Checks the bundle files referenced by the page, then the engine files. */
+/** Checks the bundle files referenced by the page, then the engine/brand files. */
 async function checkReferencedFiles(
   get: Get,
   base: string,
@@ -306,23 +323,31 @@ async function checkReferencedFiles(
 
   for (const assetUrl of assetUrls) {
     const file = await inspectFile(get, `${base}${assetUrl}`);
-    checks.push(
-      file.status === 200 && file.size > 0
-        ? pass(assetUrl, `${file.size} octets`)
-        : fail(assetUrl, file.error ?? `HTTP ${file.status}, ${file.size} octet(s)`),
-    );
+    if (file.status === 200 && file.contentType.includes('text/html')) {
+      checks.push(fail(assetUrl, `« ${file.contentType} » (repli SPA inattendu)`));
+    } else {
+      checks.push(
+        file.status === 200 && file.size > 0
+          ? pass(assetUrl, `${file.size} octets`)
+          : fail(assetUrl, file.error ?? `HTTP ${file.status}, ${file.size} octet(s)`),
+      );
+    }
   }
 
   for (const { path, minBytes } of engineFiles) {
     const file = await inspectFile(get, `${base}${path}`);
-    checks.push(
-      file.status === 200 && file.size >= minBytes
-        ? pass(path, `${file.size} octets`)
-        : fail(
-            path,
-            file.error ?? `HTTP ${file.status}, ${file.size} octet(s), ${minBytes} attendus`,
-          ),
-    );
+    if (file.status === 200 && file.contentType.includes('text/html')) {
+      checks.push(fail(path, `« ${file.contentType} » (repli SPA inattendu)`));
+    } else {
+      checks.push(
+        file.status === 200 && file.size >= minBytes
+          ? pass(path, `${file.size} octets`)
+          : fail(
+              path,
+              file.error ?? `HTTP ${file.status}, ${file.size} octet(s), ${minBytes} attendus`,
+            ),
+      );
+    }
   }
 
   return checks;
@@ -419,9 +444,15 @@ export async function main(
   const url = readArgument('--url') ?? env.DEPLOYMENT_URL;
   const distDir = readArgument('--dist');
   const indexSha256 = readArgument('--index-sha256');
+  const profileArg = readArgument('--profile') ?? 'app';
+  if (profileArg !== 'app' && profileArg !== 'design') {
+    console.error(`Profil invalide : « ${profileArg} » (attendu : app ou design).`);
+    return 1;
+  }
+  const profile: DeploymentProfile = profileArg;
   if (!url) {
     console.error(
-      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--dist <dossier> | --index-sha256 <empreinte>]',
+      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--profile app|design] [--dist <dossier> | --index-sha256 <empreinte>]',
     );
     return 1;
   }
@@ -439,6 +470,8 @@ export async function main(
   const accessHeaders = readAccessHeaders(env);
   const result = await runDeploymentChecks({
     url,
+    headers: profile === 'design' ? DESIGN_REQUIRED_HEADERS : REQUIRED_HEADERS,
+    engineFiles: profile === 'design' ? DESIGN_ENGINE_FILES : ENGINE_FILES,
     ...(expectedIndexSha256 ? { expectedIndexSha256 } : {}),
     ...(accessHeaders ? { accessHeaders } : {}),
     log: (message) => console.log(message),
