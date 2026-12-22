@@ -63,5 +63,4 @@ Un raccourci qui se déclenche pendant que l'utilisateur tape, ou derrière une 
 
 | Touche | Effet | Portée |
 |---|---|---|
-| `F` | retourne le plateau | là où le retournement est autorisé |
 | `Espace` | démarre une relecture | là où la lecture automatique est autorisée |

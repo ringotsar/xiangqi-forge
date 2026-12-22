@@ -117,7 +117,7 @@ export const FeedbackListSheets: React.FC = () => {
               onMouseEnter={() => setTooltipHovered(true)}
               onMouseLeave={() => setTooltipHovered(false)}
             >
-              F : retourner l&apos;échiquier · Espace : lecture
+              Espace : lecture
             </span>
           </>
         }

@@ -38,7 +38,6 @@ import {
   isBoardCommandEnabled,
   type BoardCommand,
 } from './board-commands';
-import { isTextEntryTarget } from '../keyboard/shortcuts';
 
 // ---------------------------------------------------------------------------
 // 1. PlaybackControls (Navigation Buttons: |<  <  ▶  >  >|)
@@ -305,20 +304,6 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
       openPopover();
     }
   };
-
-  // Keyboard shortcut: 'f' or 'F' to flip board
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTextEntryTarget(e.target)) return;
-      if (canFlipBoard && (e.key === 'f' || e.key === 'F')) {
-        e.preventDefault();
-        onFlip();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canFlipBoard, onFlip]);
 
   return (
     <div

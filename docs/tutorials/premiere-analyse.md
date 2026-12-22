@@ -54,7 +54,6 @@ Les commandes de déplacement, sur ordinateur :
 | `Flèche gauche` / `Flèche droite` | demi-coup précédent / suivant |
 | `Flèche haut` / `Flèche bas` | premier / dernier demi-coup |
 | `Espace` | lecture automatique, puis pause |
-| `F` | retourner le plateau |
 
 Deux réserves, qui surprennent en pratique. Les flèches et `Espace` sont **ignorés quand le focus est
 sur un bouton**, dans un champ de saisie ou derrière une fenêtre ouverte : c'est voulu, pour qu'un

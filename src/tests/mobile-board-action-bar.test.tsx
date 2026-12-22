@@ -24,7 +24,6 @@ interface BarFacts {
   canOfferDraw?: boolean;
   canClaim60MovesDraw?: boolean;
   canResign?: boolean;
-  canFlipBoard?: boolean;
   isReviewLoading?: boolean;
 }
 
@@ -42,11 +41,9 @@ function defaultProps(
     canOfferDraw = false,
     canClaim60MovesDraw = false,
     canResign = false,
-    canFlipBoard = false,
     isReviewLoading = false,
     ...props
   } = overrides;
-  void canFlipBoard;
 
   return {
     gameMode,
@@ -78,7 +75,6 @@ function defaultProps(
     onRestart: vi.fn(),
     onReconfigure: vi.fn(),
     onStartReview: vi.fn(),
-    onFlipBoard: vi.fn(),
     onOpenSheet: vi.fn(),
     ...props,
   };
@@ -334,19 +330,16 @@ describe('MobileBoardActionBar', () => {
     const onNext = vi.fn();
     const onLast = vi.fn();
     const onTogglePlay = vi.fn();
-    const onFlipBoard = vi.fn();
     render(
       defaultProps({
         gameMode: 'analysis',
         currentPly: 2,
         totalPlies: 5,
-        canFlipBoard: true,
         onFirst,
         onPrev,
         onNext,
         onLast,
         onTogglePlay,
-        onFlipBoard,
       }),
     );
 
@@ -361,13 +354,11 @@ describe('MobileBoardActionBar', () => {
     fire('ArrowUp');
     fire('ArrowDown');
     fire(' ');
-    fire('f');
     expect(onPrev).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
     expect(onFirst).toHaveBeenCalledTimes(1);
     expect(onLast).toHaveBeenCalledTimes(1);
     expect(onTogglePlay).toHaveBeenCalledTimes(1);
-    expect(onFlipBoard).toHaveBeenCalledTimes(1);
 
     // Ignored when focus is inside an input or when a modal dialog is open.
     const input = document.createElement('input');

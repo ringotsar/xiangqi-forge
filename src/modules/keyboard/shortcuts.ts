@@ -3,10 +3,9 @@
  *
  * @remarks
  * A shortcut is a page-level affordance: it must never fire while the user is
- * typing, while a dialog owns the keyboard, or when a modifier is held (those
- * combinations belong to the browser and the OS). Every listener asks these
- * guards instead of re-implementing the check, so the shortcuts behave the same
- * wherever they are mounted.
+ * typing or while a dialog owns the keyboard. Every listener asks these guards
+ * instead of re-implementing the check, so the shortcuts behave the same
+ * wherever they are mounted. No guard looks at modifier keys (Ctrl, Alt, Meta).
  *
  * @packageDocumentation
  */

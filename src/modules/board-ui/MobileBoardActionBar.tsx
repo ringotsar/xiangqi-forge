@@ -55,7 +55,6 @@ export interface MobileBoardActionBarProps {
   onRestart: () => void;
   onReconfigure: () => void;
   onStartReview: () => void;
-  onFlipBoard: () => void;
   onOpenSheet: (tab: MobileSheetTab) => void;
   /** Layout variant: bottom `'bar'` (portrait) or compact side `'rail'` (landscape). @defaultValue 'bar' */
   layout?: 'bar' | 'rail';
@@ -96,7 +95,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   onRestart,
   onReconfigure,
   onStartReview,
-  onFlipBoard,
   onOpenSheet,
   layout = 'bar',
 }) => {
@@ -135,9 +133,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
       } else if (event.key === ' ' && hasBoardCommand(commands, 'playPause')) {
         event.preventDefault();
         if (!playDisabled) onTogglePlay();
-      } else if ((event.key === 'f' || event.key === 'F') && hasBoardCommand(commands, 'flip')) {
-        event.preventDefault();
-        onFlipBoard();
       }
     };
 
@@ -153,7 +148,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     onNext,
     onLast,
     onTogglePlay,
-    onFlipBoard,
   ]);
 
   const movesButton = (compactIconOnly = false) => {
