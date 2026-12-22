@@ -10,11 +10,11 @@
 
 ## Ce que ce plan ne touche pas et décisions actées
 
-* **Décision actée le 2026-12-22 — Pas de répartition (`sharding`) de `e2e-engine` sur deux machines CI (ex-piste 3b écartée)** :
+* **Décision actée le 2026-12-22 ([`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md)) — Pas de répartition (`sharding`) de `e2e-engine` sur deux machines CI (ex-piste 3b écartée)** :
   * **Raisons** : **coût** (+1 à +2 minutes facturées par exécution de la CI sur un dépôt privé soumis au plafond mensuel de 2 000 minutes incluses) et **complexité** (tâche ou matrice CI supplémentaire, duplication du démarrage machine / cache Chromium / `apt`, et mise à jour de la règle de protection de branche `27398878` si les noms de statuts requis évoluent).
   * **Condition de révision** : ne rouvrir cette piste que si, après la livraison complète du Lot 6 (ex-piste 3a), la durée de `e2e-engine` reste durablement pénalisante sur le chemin critique.
-  * **Propriétaire durable** : consignée dans [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §7 afin de survivre à l'archivage de ce plan (`docs/README.md` §1).
-* **Réglages CI conservés (`AGENTS.md` §0.5)** : `video: 'on-first-retry'` et `screenshot: 'only-on-failure'` en CI (la CI ne filme déjà qu'au rejeu depuis le 29 novembre 2026 ; seul le réglage **local** évolue au Lot 1), relance unique `retries: 1`, durées de conservation (`retention-days`), plafonds `timeout-minutes` et protection de branche `27398878`.
+  * **Propriétaires durables** : [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md) et [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §7 afin de survivre à l'archivage de ce plan (`docs/README.md` §1).
+* **Réglages CI et locaux déjà traités par la PR `#321` (`a3427ce`)** : `video: 'on-first-retry'`, `screenshot: 'only-on-failure'`, `retries: 1`, `failOnFlakyTests: !isCI`, fermeture de la page des tests réussis via [`e2e/support/fixtures.ts`](../../../e2e/support/fixtures.ts) et règles de lint E2E dans [`bunfig.toml`](../../../bunfig.toml) sont déjà en place. Ces réglages, ainsi que `retention-days`, `timeout-minutes` et la règle `27398878`, ne sont pas modifiés par ce plan (`AGENTS.md` §0.5).
 * **Couverture fonctionnelle non négociable (`AGENTS.md` §3)** : aucun test supprimé ni affaibli ; `chromium-engine` reste à 100 % sur le vrai moteur WebAssembly (WASM) Fairy-Stockfish (analyse et adversaire) avec ses vérifications UCI (`attributionErrors`, `prematureBarReadings`, `reconstructSearches`) ; les tests dédiés à la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts)) et aux animations ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts)) conservent leur comportement réel.
 
 ---
@@ -46,25 +46,24 @@ Avant d'appliquer le Lot 1, consigner une mesure de référence reproductible af
 
 ### Lot 1 — Réglages locaux Playwright et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6)
 
-**Raison de livraison.** En local (`isCI === false`), [`playwright.config.ts`](../../../playwright.config.ts) lance `npx vite` (transpilation à la volée), capture une image sur **chaque** test réussi (`screenshot: 'on'`, ligne 128) et filme **tous** les tests avant de jeter les vidéos réussies (`video: 'retain-on-failure'`, ligne 134). Côté CI, dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `e2e-mobile-chrome` (ligne 797) utilise la clé de cache `...-playwright-chromium-...` alors que `e2e-ui` (ligne 645), `e2e-engine` (ligne 728) et `e2e-design` (ligne 969) utilisent `...-playwright-...` pour le même binaire Chromium.
+**Raison de livraison.** Depuis la PR `#321` (`a3427ce`), `retries: 1`, `screenshot: 'only-on-failure'` et `video: 'on-first-retry'` sont déjà appliqués en local comme en CI. En revanche, [`playwright.config.ts`](../../../playwright.config.ts) lance encore `npx vite` (ligne 53) en local sans option pour servir le paquet de production (`vite preview`), et dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `e2e-mobile-chrome` (ligne 797) utilise la clé de cache `...-playwright-chromium-...` alors que `e2e-ui` (ligne 645), `e2e-engine` (ligne 728) et `e2e-design` (ligne 969) utilisent `...-playwright-...` pour le même binaire Chromium.
 
-**Ce qui change pour toi.** Les exécutions E2E locales consomment moins de processeur et d'entrées/sorties disque, avec un mode `E2E_PREVIEW=1` optionnel pour tester le paquet de production et `E2E_VIDEO=1` pour activer la vidéo à la demande ; en CI, un seul binaire Chromium est téléchargé et partagé entre les quatre tâches Ubuntu lors d'une montée de version de Playwright. Les réglages vidéo/capture de la CI (`on-first-retry` / `only-on-failure`) ne changent pas.
+**Ce qui change pour toi.** Les exécutions E2E locales passent par `bun run dev` avec un mode `E2E_PREVIEW=1` optionnel pour tester le paquet de production ; en CI, un seul binaire Chromium est téléchargé et partagé entre les quatre tâches Ubuntu lors d'une montée de version de Playwright. Les réglages vidéo/capture/reprise issus de la PR `#321` ne changent pas.
 
 **Lot préalable.** Aucun.
 
 **Fichiers touchés.**
-* [`playwright.config.ts`](../../../playwright.config.ts) : remplacer `npx vite` par `bun run dev` (ligne 53) et ajouter un mode optionnel `E2E_PREVIEW=1` sur `vite preview` ; passer `screenshot` à `'only-on-failure'` en local (ligne 128) et `video` à `'off'` par défaut en local avec activation via `E2E_VIDEO=1` (ligne 134). Conserver strictement `video: 'on-first-retry'` et `screenshot: 'only-on-failure'` en CI.
+* [`playwright.config.ts`](../../../playwright.config.ts) : remplacer `npx vite` par `bun run dev -- --host 127.0.0.1 --port 5173 --strictPort` et ajouter `E2E_PREVIEW=1` pour activer `vite preview` en local sur les deux serveurs (app et design system).
 * [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : harmoniser la clé de cache Chromium de `e2e-mobile-chrome` (ligne 797) sur `${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}`.
-* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.E et §4, mise à jour de la clé de cache documentée).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.E et §4, mise à jour de la clé de cache documentée) et [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (`E2E_PREVIEW=1`).
 
 **Tests à vérifier.**
 * `src/tests/workflow-runner-image.test.ts` (garde-fou d'image et clés de cache).
-* `src/tests/docs-integrity.test.ts` et `bun run lint:workflows`.
-* Vérification locale Playwright avec et sans `E2E_PREVIEW=1` / `E2E_VIDEO=1`.
+* `src/tests/visual-validation-config.test.ts`, `src/tests/docs-integrity.test.ts` et `bun run lint:workflows`.
 
-- [ ] Code — réglages locaux dans `playwright.config.ts` et clé de cache harmonisée dans `ci.yml`
-- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md` (§3.E et §4)
-- [ ] Validation — `workflow-runner-image.test.ts`, `docs-integrity.test.ts`, `bun run lint:workflows` et essai local
+- [ ] Code — `bun run dev` / `E2E_PREVIEW=1` dans `playwright.config.ts` et clé de cache harmonisée dans `ci.yml`
+- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md` (§3.E et §4) et `docs/how-to/tests-automatises.md`
+- [ ] Validation — `workflow-runner-image.test.ts`, `visual-validation-config.test.ts`, `docs-integrity.test.ts` et `bun run lint:workflows`
 
 ---
 
@@ -77,7 +76,7 @@ Avant d'appliquer le Lot 1, consigner une mesure de référence reproductible af
 **Lot préalable.** Aucun.
 
 **Fichiers touchés.**
-* Nouvelle fonction d'aide / fixture Playwright dans `e2e/support/` (nom à figer à l'implémentation) interceptant `/engine/engine-worker.js*` pour déclencher soit le repli heuristique léger de `LocalWorkerProvider.select()` (lignes 269–277), soit un mini-worker UCI simulé répondant immédiatement (`ready` / `uciok` / `readyok` / `bestmove`).
+* Nouveau module `e2e/support/mock-engine-worker.ts` et extension de [`e2e/support/fixtures.ts`](../../../e2e/support/fixtures.ts) (introduit par PR `#321`) interceptant `/engine/engine-worker.js*` pour fournir un mini-worker UCI instantané (en conservant la fermeture de page des tests réussis).
 * Application aux specs `chromium-ui`, `mobile-chrome` et `mobile-safari`, avec désactivation explicite pour les tests qui vérifient la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) lignes 46–82 et [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) lignes 21–57).
 * [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 36–43) : retirer le passage par `home-action-analysis` du `beforeEach` pour les 4 tests qui démarrent directement en `humanVsHumanLocal`.
 * [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) : documenter la fixture et sa liste d'exceptions.
@@ -102,9 +101,7 @@ Avant d'appliquer le Lot 1, consigner une mesure de référence reproductible af
 
 **Lot préalable.** Aucun.
 
-**Décision d'empaquetage à trancher à l'ouverture du lot.** Choisir entre :
-* des fichiers `.woff2` découpés par plages Unicode versionnés sous `public/fonts/` avec une fiche `public/fonts/PROVENANCE.md` (aucune nouvelle dépendance) ;
-* des paquets `@fontsource/*` (à justifier conformément à `AGENTS.md` §2).
+**Choix d'empaquetage retenu.** Fichiers `.woff2` découpés par plages Unicode versionnés sous `public/fonts/` avec une fiche `assets-src/fonts/PROVENANCE.md` (aucune nouvelle dépendance npm, conforme à `AGENTS.md` §2 et `LEG-04`).
 
 **Fichiers touchés.**
 * [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) : retirer les `<link>` vers `fonts.googleapis.com` et `fonts.gstatic.com` et brancher les feuilles `@font-face` locales.

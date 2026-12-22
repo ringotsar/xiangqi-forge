@@ -51,14 +51,15 @@ docs/
 ├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant
 │   └── premiere-analyse.md             # analyser sa première partie, de bout en bout
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
-│   ├── README.md                      # registre des 29 décisions, gabarit, code des identifiants
+│   ├── README.md                      # registre des 32 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
 │   ├── ADR-024-editorial-catalogue-localisation.md
 │   ├── ADR-026-visual-design-reference.md
 │   ├── ADR-027-component-library-home.md
 │   ├── ADR-028-design-system-online-publication.md
 │   ├── ADR-029-bun-test-runner-and-single-suite.md
-│   └── ADR-030-design-system-compiled-app.md
+│   ├── ADR-030-design-system-compiled-app.md
+│   └── ADR-031-no-e2e-engine-ci-sharding.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
@@ -269,7 +270,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 31 lignes `ADR-000` à `ADR-030`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 32 lignes `ADR-000` à `ADR-031`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
 | [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : direction visuelle validée (accès local remplacé par `ADR-028`) |
@@ -277,6 +278,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`decisions/ADR-028-design-system-online-publication.md`](./decisions/ADR-028-design-system-online-publication.md) | Fiche complète : publication en ligne de la charte graphique sur `design.xiangqiforge.com` derrière Cloudflare Access (remplace `ADR-026` §2) |
 | [`decisions/ADR-029-bun-test-runner-and-single-suite.md`](./decisions/ADR-029-bun-test-runner-and-single-suite.md) | Fiche complète : migration de Vitest vers `bun test` (Bun `1.5.0`), suppression de la liste `pure`/`dom` (`vitest-projects.ts`), et benchmarks mesurés |
 | [`decisions/ADR-030-design-system-compiled-app.md`](./decisions/ADR-030-design-system-compiled-app.md) | Fiche complète : migration de la charte vers l'app compilée `apps/design-system/`, réouverture de `@xiangqi-forge/ui` (`packages/ui/`), non-écrasement des rendus cibles, CI sélective, `design.alpha` et promotion unifiée dans `promote.yml` |
+| [`decisions/ADR-031-no-e2e-engine-ci-sharding.md`](./decisions/ADR-031-no-e2e-engine-ci-sharding.md) | Fiche complète : conserver `e2e-engine` sur un seul runner CI (écarter la répartition sur 2 runners pour raisons de coût en minutes facturées et de complexité CI / ruleset `27398878`) |
 
 ### Référence (`reference/`)
 
