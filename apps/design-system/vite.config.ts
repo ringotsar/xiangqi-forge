@@ -26,6 +26,22 @@ export const ALLOWED_BRAND_ASSETS: readonly string[] = [
   'images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp',
   'images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp',
   'images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp',
+  'fonts/fonts.css',
+  'fonts/cinzel-latin-600.woff2',
+  'fonts/cinzel-latin-ext-600.woff2',
+  'fonts/inter-cyrillic-400.woff2',
+  'fonts/inter-cyrillic-ext-400.woff2',
+  'fonts/inter-latin-400.woff2',
+  'fonts/inter-latin-ext-400.woff2',
+  'fonts/inter-vietnamese-400.woff2',
+  'fonts/jetbrains-mono-cyrillic-400.woff2',
+  'fonts/jetbrains-mono-cyrillic-ext-400.woff2',
+  'fonts/jetbrains-mono-latin-400.woff2',
+  'fonts/jetbrains-mono-latin-ext-400.woff2',
+  'fonts/jetbrains-mono-vietnamese-400.woff2',
+  'fonts/noto-serif-sc-subset-600.woff2',
+  'fonts/outfit-latin-400.woff2',
+  'fonts/outfit-latin-ext-400.woff2',
 ];
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
@@ -33,6 +49,8 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 
 function serveAllowlistedAsset(

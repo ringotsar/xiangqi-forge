@@ -1907,7 +1907,7 @@ test('tooltip hover bridges stay continuous for real pointer movement (WCAG 1.4.
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(charterUrl);
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
   async function verifyHoverBridge(
     trigger: ReturnType<typeof page.locator>,

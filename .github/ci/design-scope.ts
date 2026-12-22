@@ -27,6 +27,7 @@ const designSystemPaths: readonly RegExp[] = [
   /^packages\/ui\//,
   /^packages\/design\//,
   /^packages\/core\/(?:package\.json|tsconfig\.json|src\/xiangqi-core\/)/,
+  /^public\/fonts\//,
   /^public\/(?:logo_circle\.(?:svg|png)|favicon\.(?:ico|png)|apple-touch-icon\.png|images\/home-backdrop\/xiangqi_forge_fond_(?:clair|sombre)(?:_mobile)?_(?:1920x1080|1080x1920)\.webp)$/,
   /^(?:package\.json|bun\.lock|tsconfig(?:\.node)?\.json|vite\.config\.ts|playwright\.config\.ts|wrangler\.design\.json)$/,
   /^e2e\/design-system\.spec\.ts$/,

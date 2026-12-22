@@ -198,8 +198,8 @@ export default function App(): React.ReactElement {
               ses calques d&apos;analyse, ainsi que des règles de composition et d&apos;animation.
             </p>
             <p className="small">
-              Les polices Outfit et JetBrains Mono sont chargées depuis Google Fonts ; sans
-              connexion, des polices de remplacement s’affichent.
+              Les polices Outfit, Inter, JetBrains Mono, Cinzel et Noto Serif SC sont servies
+              localement depuis <code>/fonts/</code> (aucune requête vers Google Fonts).
             </p>
           </header>
 

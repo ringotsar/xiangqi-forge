@@ -24,9 +24,18 @@ test.describe('Home screen (D11 / W-15)', () => {
   test('applies the interface and monospaced fonts across home, setup, and board', async ({
     page,
   }) => {
+    const externalFontRequests: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com')) {
+        externalFontRequests.push(url);
+      }
+    });
+
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
     await page.evaluate(() => document.fonts.ready);
+    expect(externalFontRequests, 'no external Google Fonts request should be made').toEqual([]);
     await expect(xiangqi.homePlayBotBtn).toHaveCSS('font-family', /^"?Outfit"?,/);
 
     await xiangqi.openModeFromHome('humanVsHumanLocal');
@@ -373,7 +382,7 @@ test.describe('Home screen (D11 / W-15)', () => {
   test('applies the design-system button feedback on HomeScreen in light and dark mode', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     const primary = page.getByTestId('home-action-humanVsBot');
     const secondary = page.getByTestId('home-action-lab');
     const more = page.getByTestId('home-btn-more');

@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 0/6 lots livrés.
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 3/6 lots livrés.
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -61,7 +61,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 | :--- | :---: | :--- | :--- | :--- |
 | **Lot 1** | ✅ | Réglages locaux Playwright (`bun run dev` / `E2E_PREVIEW=1`) et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6) | Aucun | Exécutions locales nettement plus fluides ; 1 cache manqué évité en CI par mise à jour Playwright |
 | **Lot 2** | ✅ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
-| **Lot 3** | ⬜ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
+| **Lot 3** | ✅ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
 | **Lot 4** | ⬜ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
 | **Lot 5** | ⬜ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
 | **Lot 6** | ⬜ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
@@ -112,7 +112,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * `bun run test:e2e:chromium-ui`, `bun run test:e2e:mobile-chrome`, `bun run test:e2e:mobile-safari` et `bun run test:e2e:chromium-engine`.
 
-- [x] Code — fixture d'interception `/engine/engine-worker.js*` (avec en-têtes COOP/COEP/CORP) et option `useRealEngine`
+- [x] Code — fixture d'interception `/engine/engine-worker.js*` (avec en-têtes COOP/COEP/CORP) et option `useRealEngine` (`e2e/home.spec.ts` et `e2e/setup.spec.ts` vérifient toujours la vraie construction `window.Worker` — 0 sur Accueil/Préparation, > 0 en Analyse — et `useRealEngine: true` reste disponible si un autre projet doit lancer le vrai WASM)
 - [x] Code — `waitUntil: 'domcontentloaded'` ajouté dans `e2e/time-controls.spec.ts` (`beforeEach` conserve le préchargement instantané de `BoardWorkspace` avant le gel de `page.clock` afin d'éviter le blocage `React.lazy()`)
 - [x] Documentation — mise à jour de `docs/how-to/tests-automatises.md`
 - [x] Validation — `chromium-ui`, `mobile-chrome` et `chromium-engine` (vrai WASM) au vert
@@ -142,10 +142,10 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * Test typographique [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (lignes 24–44), `bun run test:e2e:chromium-ui`, `bun run test:e2e:design`, `bun run test:e2e:mobile-chrome` et `src/tests/docs-integrity.test.ts`.
 
-- [ ] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé
-- [ ] Code — polices locales intégrées, provenance OFL-1.1 consignée, `waitUntil: 'domcontentloaded'` unifié
-- [ ] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
-- [ ] Validation — mesure de taille `dist/`, absence de requête externe et suites E2E au vert
+- [x] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé (`public/fonts/` sans dépendance npm)
+- [x] Code — polices locales intégrées (15 fichiers WOFF2 + `fonts.css`, +408,3 KiB / 418 146 octets dans `dist/fonts/` et `design-dist/fonts/`), provenance OFL-1.1 consignée, `waitUntil: 'domcontentloaded'` unifié
+- [x] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
+- [x] Validation — mesure de taille `dist/`/`design-dist/`, absence de requête externe et suites E2E au vert
 
 ---
 
