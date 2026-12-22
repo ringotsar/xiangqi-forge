@@ -1,0 +1,208 @@
+# Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
+
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 0/6 lots livrés.
+
+**Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
+
+**Méthode (`AGENTS.md` §0.13)** : Six lots ordonnés **1 → 2 → 3 → 4 → 5 → 6**. Chaque lot livre un gain mesurable sans affaiblir la couverture fonctionnelle, indique uniquement le lot préalable qui justifie réellement sa position (ou « Aucun »), et distingue les **mesures datées** (relevé du 18 novembre 2026 dans [`docs/explanation/ci-cd-e2e-analysis.md`](../../explanation/ci-cd-e2e-analysis.md) ; relevés du 29 novembre 2026 dans [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md)) des **ordres de grandeur** attendus.
+
+---
+
+## Ce que ce plan ne touche pas et décisions actées
+
+* **Décision actée le 2026-12-22 — Pas de répartition (`sharding`) de `e2e-engine` sur deux machines CI (ex-piste 3b écartée)** :
+  * **Raisons** : **coût** (+1 à +2 minutes facturées par exécution de la CI sur un dépôt privé soumis au plafond mensuel de 2 000 minutes incluses) et **complexité** (tâche ou matrice CI supplémentaire, duplication du démarrage machine / cache Chromium / `apt`, et mise à jour de la règle de protection de branche `27398878` si les noms de statuts requis évoluent).
+  * **Condition de révision** : ne rouvrir cette piste que si, après la livraison complète du Lot 6 (ex-piste 3a), la durée de `e2e-engine` reste durablement pénalisante sur le chemin critique.
+  * **Propriétaire durable** : consignée dans [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §7 afin de survivre à l'archivage de ce plan (`docs/README.md` §1).
+* **Réglages CI conservés (`AGENTS.md` §0.5)** : `video: 'on-first-retry'` et `screenshot: 'only-on-failure'` en CI (la CI ne filme déjà qu'au rejeu depuis le 29 novembre 2026 ; seul le réglage **local** évolue au Lot 1), relance unique `retries: 1`, durées de conservation (`retention-days`), plafonds `timeout-minutes` et protection de branche `27398878`.
+* **Couverture fonctionnelle non négociable (`AGENTS.md` §3)** : aucun test supprimé ni affaibli ; `chromium-engine` reste à 100 % sur le vrai moteur WebAssembly (WASM) Fairy-Stockfish (analyse et adversaire) avec ses vérifications UCI (`attributionErrors`, `prematureBarReadings`, `reconstructSearches`) ; les tests dédiés à la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts)) et aux animations ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts)) conservent leur comportement réel.
+
+---
+
+## Mesure de référence préalable (avant le Lot 1)
+
+Avant d'appliquer le Lot 1, consigner une mesure de référence reproductible afin de vérifier chaque gain lot par lot :
+
+* Durée locale par projet Playwright : `chromium-ui`, `chromium-engine`, `mobile-chrome`, `mobile-safari`, `chromium-design`.
+* Liste des 15 tests les plus lents en local (avec le détail de leur temps d'exécution).
+* Durées mesurées par tâche sur une exécution CI de référence (avec indication de l'état des caches navigateurs et `apt`).
+
+---
+
+## Vue d'ensemble
+
+| Lot | État | Livraison (ex-piste) | Lot préalable | Effet attendu (ordre de grandeur) |
+| :--- | :---: | :--- | :--- | :--- |
+| **Lot 1** | ⬜ | Réglages locaux Playwright et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6) | Aucun | Exécutions locales nettement plus fluides ; 1 cache manqué évité en CI par mise à jour Playwright |
+| **Lot 2** | ⬜ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
+| **Lot 3** | ⬜ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
+| **Lot 4** | ⬜ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
+| **Lot 5** | ⬜ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
+| **Lot 6** | ⬜ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
+
+---
+
+## Lots
+
+### Lot 1 — Réglages locaux Playwright et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6)
+
+**Raison de livraison.** En local (`isCI === false`), [`playwright.config.ts`](../../../playwright.config.ts) lance `npx vite` (transpilation à la volée), capture une image sur **chaque** test réussi (`screenshot: 'on'`, ligne 128) et filme **tous** les tests avant de jeter les vidéos réussies (`video: 'retain-on-failure'`, ligne 134). Côté CI, dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `e2e-mobile-chrome` (ligne 797) utilise la clé de cache `...-playwright-chromium-...` alors que `e2e-ui` (ligne 645), `e2e-engine` (ligne 728) et `e2e-design` (ligne 969) utilisent `...-playwright-...` pour le même binaire Chromium.
+
+**Ce qui change pour toi.** Les exécutions E2E locales consomment moins de processeur et d'entrées/sorties disque, avec un mode `E2E_PREVIEW=1` optionnel pour tester le paquet de production et `E2E_VIDEO=1` pour activer la vidéo à la demande ; en CI, un seul binaire Chromium est téléchargé et partagé entre les quatre tâches Ubuntu lors d'une montée de version de Playwright. Les réglages vidéo/capture de la CI (`on-first-retry` / `only-on-failure`) ne changent pas.
+
+**Lot préalable.** Aucun.
+
+**Fichiers touchés.**
+* [`playwright.config.ts`](../../../playwright.config.ts) : remplacer `npx vite` par `bun run dev` (ligne 53) et ajouter un mode optionnel `E2E_PREVIEW=1` sur `vite preview` ; passer `screenshot` à `'only-on-failure'` en local (ligne 128) et `video` à `'off'` par défaut en local avec activation via `E2E_VIDEO=1` (ligne 134). Conserver strictement `video: 'on-first-retry'` et `screenshot: 'only-on-failure'` en CI.
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : harmoniser la clé de cache Chromium de `e2e-mobile-chrome` (ligne 797) sur `${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}`.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.E et §4, mise à jour de la clé de cache documentée).
+
+**Tests à vérifier.**
+* `src/tests/workflow-runner-image.test.ts` (garde-fou d'image et clés de cache).
+* `src/tests/docs-integrity.test.ts` et `bun run lint:workflows`.
+* Vérification locale Playwright avec et sans `E2E_PREVIEW=1` / `E2E_VIDEO=1`.
+
+- [ ] Code — réglages locaux dans `playwright.config.ts` et clé de cache harmonisée dans `ci.yml`
+- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md` (§3.E et §4)
+- [ ] Validation — `workflow-runner-image.test.ts`, `docs-integrity.test.ts`, `bun run lint:workflows` et essai local
+
+---
+
+### Lot 2 — Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1)
+
+**Raison de livraison.** Dès que le plateau s'affiche, `useEngineAnalysis` ([`src/modules/engine/useEngineAnalysis.ts`](../../../src/modules/engine/useEngineAnalysis.ts)) initialise le moteur via `LocalWorkerProvider.select()` ([`src/modules/engine/providers/local-worker-provider.ts`](../../../src/modules/engine/providers/local-worker-provider.ts)), qui crée un worker réel chargeant `stockfish-hce.wasm` (1,6 Mo, 64 Mo de table de hachage, 2 fils pendant 4 s par défaut selon [`packages/core/src/engine/settings.ts`](../../../packages/core/src/engine/settings.ts)). Sur une machine CI à 2 cœurs avec 2 processus Playwright parallèles, les tests purement interface (`chromium-ui`, `mobile-chrome`, `mobile-safari`) subissent une forte contention processeur. De plus, [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 36–43) passe par le mode analyse dans son `beforeEach` alors que 4 tests sur 5 partent aussitôt en `humanVsHumanLocal`.
+
+**Ce qui change pour toi.** Les tests d'interface, d'accessibilité et de mise en page mobile ne lancent plus le moteur WASM et s'exécutent plus vite et de manière plus stable.
+
+**Lot préalable.** Aucun.
+
+**Fichiers touchés.**
+* Nouvelle fonction d'aide / fixture Playwright dans `e2e/support/` (nom à figer à l'implémentation) interceptant `/engine/engine-worker.js*` pour déclencher soit le repli heuristique léger de `LocalWorkerProvider.select()` (lignes 269–277), soit un mini-worker UCI simulé répondant immédiatement (`ready` / `uciok` / `readyok` / `bestmove`).
+* Application aux specs `chromium-ui`, `mobile-chrome` et `mobile-safari`, avec désactivation explicite pour les tests qui vérifient la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) lignes 46–82 et [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) lignes 21–57).
+* [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 36–43) : retirer le passage par `home-action-analysis` du `beforeEach` pour les 4 tests qui démarrent directement en `humanVsHumanLocal`.
+* [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) : documenter la fixture et sa liste d'exceptions.
+
+**Garde-fou.** Le projet `chromium-engine` n'utilise **jamais** cette fixture et exécute 100 % du vrai moteur WASM (analyse et adversaire).
+
+**Tests à vérifier.**
+* `bun run test:e2e:chromium-ui`, `bun run test:e2e:mobile-chrome`, `bun run test:e2e:mobile-safari` et `bun run test:e2e:chromium-engine`.
+
+- [ ] Code — fixture d'interception `/engine/engine-worker.js*` et exceptions explicites
+- [ ] Code — nettoyage du `beforeEach` dans `e2e/time-controls.spec.ts`
+- [ ] Documentation — mise à jour de `docs/how-to/tests-automatises.md`
+- [ ] Validation — quatre passages E2E au vert et vérification de l'absence de worker WASM hors `chromium-engine`
+
+---
+
+### Lot 3 — Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2)
+
+**Raison de livraison.** [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) chargent cinq familles Google Fonts (`Cinzel`, `Inter`, `JetBrains Mono`, `Noto Serif SC`, `Outfit`) depuis le réseau externe. Chaque test Playwright démarrant avec un cache HTTP vide, chaque changement de langue dans `XiangqiPage.selectLanguage()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 213–223) attend `document.fonts.ready` sur Internet. En outre, trois appels `page.goto('/')` n'utilisent pas `{ waitUntil: 'domcontentloaded' }` : [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 365), [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (ligne 39) et [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1823).
+
+**Ce qui change pour toi.** Zéro latence réseau et zéro dépendance externe sur Google Fonts pendant les tests comme en production (ce qui traite aussi l'item `LEG-04` de [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md)), tout en conservant les métriques typographiques exactes pour les contrôles de débordement.
+
+**Lot préalable.** Aucun.
+
+**Décision d'empaquetage à trancher à l'ouverture du lot.** Choisir entre :
+* des fichiers `.woff2` découpés par plages Unicode versionnés sous `public/fonts/` avec une fiche `public/fonts/PROVENANCE.md` (aucune nouvelle dépendance) ;
+* des paquets `@fontsource/*` (à justifier conformément à `AGENTS.md` §2).
+
+**Fichiers touchés.**
+* [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) : retirer les `<link>` vers `fonts.googleapis.com` et `fonts.gstatic.com` et brancher les feuilles `@font-face` locales.
+* Fichiers de polices locaux (découpés par plages Unicode pour maîtriser le poids de `Noto Serif SC`) et fiche `PROVENANCE.md` (licence OFL-1.1, origine, version, empreinte SHA-256).
+* [`docs/reference/provenance.md`](../../reference/provenance.md) (`AGENTS.md` §5.11) et [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md) (`LEG-04` et `CONT-03`).
+* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 365), [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (ligne 39) et [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1823) : aligner `page.goto` sur `{ waitUntil: 'domcontentloaded' }`.
+
+**Garde-fous.**
+* Mesurer l'impact exact sur la taille de `dist/` et de l'artefact `xiangqi-forge-dist` (~21 Mo sur disque, ~11,5 Mo compressés selon [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §4).
+* Vérifier qu'aucune requête vers `fonts.googleapis.com` ni `fonts.gstatic.com` n'est émise au chargement.
+
+**Tests à vérifier.**
+* Test typographique [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (lignes 24–44), `bun run test:e2e:chromium-ui`, `bun run test:e2e:design`, `bun run test:e2e:mobile-chrome` et `src/tests/docs-integrity.test.ts`.
+
+- [ ] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé
+- [ ] Code — polices locales intégrées, provenance OFL-1.1 consignée, `waitUntil: 'domcontentloaded'` unifié
+- [ ] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
+- [ ] Validation — mesure de taille `dist/`, absence de requête externe et suites E2E au vert
+
+---
+
+### Lot 4 — Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5)
+
+**Raison de livraison.** Plusieurs tests attendent en temps réel des délais fixes de l'interface : 2 × 3 s de `GAME_OVER_MODAL_DELAY_MS` ([`packages/core/src/solo-game/constants.ts`](../../../packages/core/src/solo-game/constants.ts), ligne 211) dans [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 79–91), 3 s dans [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) (lignes 66–71), la garde de 500 ms de `LanguageSelector` ([`src/modules/board-ui/LanguageSelector.tsx`](../../../src/modules/board-ui/LanguageSelector.tsx), ligne 103) dans [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 266), et la cadence de réponse par défaut d'1 s (`solo-response-pace`) dans les tests solo. Par ailleurs, la passe sombre de l'accueil dans [`e2e/accessibility.spec.ts`](../../../e2e/accessibility.spec.ts) (ligne 39) relance Axe en entier alors que la structure ARIA est identique au thème clair, et deux fonctions de scrutation (`waitForViewportSettled` et `waitForSettledStyle`) laissent Playwright élargir son intervalle à 250–500 ms.
+
+**Ce qui change pour toi.** Suppression de ~12 à 20 s d'attentes mortes cumulées sans modifier une seule ligne de code applicatif ; les tests de fin de partie vérifient même explicitement le délai de 3 s.
+
+**Lot préalable.** **Lot 2** (élimine d'abord la contention WASM sur les tests solo et mobile).
+
+**Fichiers touchés.**
+* [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 79–91) et [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) (lignes 66–71) : utiliser `page.clock` pour franchir instantanément les 3 s avant la modale de fin de partie ; sur `solo-game.spec.ts` (lignes 100–116), choisir `solo-response-pace = 0`.
+* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 266) : avancer la garde de 500 ms de `LanguageSelector` via `page.clock`.
+* [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) (ligne 19) : préciser `intervals: [50]` dans `waitForViewportSettled` ; choisir `solo-response-pace = 0` sur le scénario `humanVsBot` (lignes 194–246).
+* [`e2e/accessibility.spec.ts`](../../../e2e/accessibility.spec.ts) (ligne 39) : limiter la passe sombre de l'accueil à `.withRules(['color-contrast'])` (comme à la ligne 83).
+* [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 21) : préciser `intervals: [50]` dans `waitForSettledStyle`.
+
+**Garde-fou.** Geler `page.clock` uniquement **après** le montage des écrans chargés à la demande (`lazy()`), conformément au constat documenté dans [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 11–26).
+
+**Tests à vérifier.**
+* Suites modifiées dans `chromium-ui`, `mobile-chrome` et `chromium-design`.
+
+- [ ] Code — `page.clock`, `solo-response-pace = 0`, `.withRules(['color-contrast'])` et `intervals: [50]`
+- [ ] Validation — passages `chromium-ui`, `mobile-chrome` et `chromium-design` au vert
+
+---
+
+### Lot 5 — Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4)
+
+**Raison de livraison.** Quatre suites imbriquent `for (const width of [...])` à l'extérieur et `for (const language of ALL_E2E_LANGUAGES)` à l'intérieur : elles changent de langue et ouvrent les mêmes modales jusqu'à 24 fois dans un même test (plafonds de 90 à 120 s), créant une longue traîne qui laisse le second processus Playwright inactif. Sous 640 px, `waitForDropdownSettled()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 21–28) attend en plus l'animation de tiroir (280 ms) à chaque ouverture. Enfin, les grilles de formats ([`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) et [`e2e/desktop-formats.spec.ts`](../../../e2e/desktop-formats.spec.ts)) démarrent autant de pages vierges que de combinaisons `(mode × format)`.
+
+**Ce qui change pour toi.** Division par ~3 du nombre d'ouvertures de modales et de changements de langue, meilleur équilibrage sur 2 processus Playwright, et réduction forte du nombre de démarrages de page complets, en conservant **toutes** les combinaisons `(langue × largeur)` et tous les marquages `@webkit`.
+
+**Lot préalable.** **Lots 2 et 3** (polices locales = `document.fonts.ready` instantané ; WASM neutralisé = mesures de géométrie stables et rapides).
+
+**Fichiers touchés.**
+* [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) (lignes 192–311), [`e2e/board-shell-desktop.spec.ts`](../../../e2e/board-shell-desktop.spec.ts) (lignes 102–145 et 171–271), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 148–201) et [`e2e/pgn-database.spec.ts`](../../../e2e/pgn-database.spec.ts) (lignes 22–72) : inverser `langue × largeur` (8 ouvertures au lieu de 16–24), découper chaque test long en 2 lots de 4 langues et activer `reducedMotion: 'reduce'` dans les blocs purement géométriques.
+* [`e2e/desktop-formats.spec.ts`](../../../e2e/desktop-formats.spec.ts) (lignes 28–60) : regrouper les 3 formats par mode via `setViewportSize` et `test.step` (6 → 2 tests).
+* [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) : regrouper les formats `PREF-07` par mode (lignes 566–616, 15 → 5 tests en conservant les marquages `@webkit` sur `humanVsHumanLocal`) ; garder `fr` et `zh-CN` isolés pour `@webkit` et regrouper les 6 autres langues sur une page partagée côté Chromium (lignes 817–866).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) : mettre à jour les compteurs de tests cités si le nombre de scénarios change.
+
+**Garde-fous.**
+* Ne jamais activer `reducedMotion: 'reduce'` dans les tests dédiés aux transitions et animations ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) lignes 156–283, [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts)).
+* Vérifier que chaque combinaison `(langue × largeur)` reste nommée via `test.step` afin de garder un diagnostic immédiat en cas d'échec.
+
+**Tests à vérifier.**
+* `bun run test:e2e:chromium-ui`, `bun run test:e2e:mobile-chrome` et `bun run test:e2e:mobile-safari`.
+
+- [ ] Code — inversion des boucles, découpage en 2 lots de 4 langues et `reducedMotion` hors animations
+- [ ] Code — regroupement des grilles de formats et des 6 langues non-`@webkit`
+- [ ] Documentation — mise à jour des compteurs dans `docs/reference/ci-cd-architecture.md` si modifiés
+- [ ] Validation — passages `chromium-ui`, `mobile-chrome` et `mobile-safari` au vert
+
+---
+
+### Lot 6 — Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a)
+
+**Raison de livraison.** Les 14 tests de [`e2e/engine-analysis.spec.ts`](../../../e2e/engine-analysis.spec.ts) s'exécutent en séquence sur 1 seul processus (`workers: 1`) et constituaient le chemin critique de la CI (3 min 11 s mesurées le 18 novembre 2026 dans [`docs/explanation/ci-cd-e2e-analysis.md`](../../explanation/ci-cd-e2e-analysis.md)). Quatre appels à `collectPositionFens()` (lignes 123, 149, 355 et 380) déclenchent 68 clics sur `btnNextMove` pour relire les 18 FEN constants de la partie par défaut (`dan-ti-pao-classic`, [`src/modules/game-database/memorable-games-data.ts`](../../../src/modules/game-database/memorable-games-data.ts) lignes 632–682). Plusieurs tests attendent également des recherches complètes de 4 s (`searchTimeSeconds: 4`, `depth: 18`) alors qu'ils n'en ont pas besoin, et le test 7 attend `waitForTimeout(1000)` (ligne 349) pour un délai d'anti-rebond de 120 ms (`EVALUATION_DEBOUNCE_MS`, [`src/modules/engine/engine-service.ts`](../../../src/modules/engine/engine-service.ts) ligne 79).
+
+**Ce qui change pour toi.** Réduction sensible du temps d'attente total de la CI sur le vrai moteur WASM **sans** ajouter de machine ni modifier la règle de protection de branche `27398878` (la répartition multi-machines ex-piste 3b ayant été écartée le 2026-12-22).
+
+**Lot préalable.** Aucun (indépendant des lots interface, car `chromium-engine` reste à 100 % sur le vrai WASM).
+
+**Fichiers touchés.**
+* [`e2e/engine-analysis.spec.ts`](../../../e2e/engine-analysis.spec.ts) et [`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts) :
+  1. Remplacer les 4 appels à `collectPositionFens()` par une lecture ou un calcul unique des 18 FEN déterministes de la partie par défaut.
+  2. Pré-configurer `depth: 8, searchTimeSeconds: 1` dans `localStorage` (`ENGINE_SETTINGS_STORAGE_KEY` de [`packages/core/src/engine/settings.ts`](../../../packages/core/src/engine/settings.ts)) pour les tests de visibilité DOM sans aides (tests 10, 11 et 12, lignes 452–518) et sélectionner `solo-response-pace = 0` sur le test 10 (`humanVsBot`).
+  3. Ramener `waitForTimeout(1000)` (ligne 349) à `400` ms (> 3 × `EVALUATION_DEBOUNCE_MS = 120`).
+  4. Mutualiser via `test.step` les vérifications observant la même recherche initiale de la position 0 (tests 1, 4, 5, 6 et 7), et valider expérimentalement sur un runner CI 2 cœurs la borne `searchTimeSeconds: 2` sur les tests du seuil `ANALYSIS_DISPLAY_MIN_DEPTH = 10` (en vérifiant que `search.depths` atteint toujours au moins 10 et que `mostScoresReported > maxReadingsPerPosition` reste stable).
+
+**Garde-fous.**
+* Ne jamais affaiblir `attributionErrors`, `prematureBarReadings` ni `reconstructSearches`.
+* Conserver intégralement les tests sur le vrai adversaire bot (`expert` et `hard`).
+* **Clôture du chantier (`AGENTS.md` §3 point 6)** : à la livraison de ce dernier lot, déplacer ce plan de `docs/roadmap/current/` vers `docs/roadmap/archive/`, ajouter sa ligne dans [`docs/roadmap/archive/README.md`](../archive/README.md), mettre à jour [`docs/README.md`](../../README.md) et consigner les commits de livraison dans l'en-tête.
+
+**Tests à vérifier.**
+* `bun run test:e2e:chromium-engine` en local et sur une exécution CI complète (vérifier stabilité et absence de reprise sur les 14 tests).
+
+- [ ] Code — calcul/collecte unique des 18 FEN de `dan-ti-pao-classic`
+- [ ] Code — limites `localStorage` ciblées (tests 10–12), `solo-response-pace = 0` et `waitForTimeout(400)`
+- [ ] Code — mutualisation en `test.step` de la recherche `ply 0` et validation CI de `searchTimeSeconds: 2`
+- [ ] Clôture — archivage du plan et relevé final comparé à la mesure de référence
