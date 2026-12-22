@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 4/6 lots livrés.
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Plan ouvert — 5/6 lots livrés.
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -63,7 +63,7 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 | **Lot 2** | ✅ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
 | **Lot 3** | ✅ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
 | **Lot 4** | ✅ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
-| **Lot 5** | ⬜ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
+| **Lot 5** | ✅ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
 | **Lot 6** | ⬜ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
 
 ---
@@ -195,10 +195,10 @@ Top 15 des tests les plus lents (médiane sur les 3 passes) :
 **Tests à vérifier.**
 * `bun run test:e2e:chromium-ui`, `bun run test:e2e:mobile-chrome` et `bun run test:e2e:mobile-safari`.
 
-- [ ] Code — inversion des boucles, découpage en 2 lots de 4 langues et `reducedMotion` hors animations
-- [ ] Code — regroupement des grilles de formats et des 6 langues non-`@webkit`
-- [ ] Documentation — mise à jour des compteurs dans `docs/reference/ci-cd-architecture.md` si modifiés
-- [ ] Validation — passages `chromium-ui`, `mobile-chrome` et `mobile-safari` au vert
+- [x] Code — inversion des boucles, découpage en 2 lots de 4 langues et `reducedMotion` hors animations
+- [x] Code — regroupement des grilles de formats et des 6 langues non-`@webkit`
+- [x] Documentation — mise à jour des compteurs dans `docs/reference/ci-cd-architecture.md` (`chromium-ui` : 67, `mobile-chrome` : 34, `mobile-safari` : 16 `@webkit`)
+- [x] Validation — passages `chromium-ui`, `mobile-chrome` et liste `mobile-safari` au vert
 
 ---
 

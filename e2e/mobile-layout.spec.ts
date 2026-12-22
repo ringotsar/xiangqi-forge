@@ -598,43 +598,54 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     { id: 'lab', startTestId: 'solo-start-btn', hasClocks: true },
   ] as const;
 
-  for (const format of FORMATS) {
-    for (const mode of MODES) {
-      test(
-        `${mode.id} holds its board, clocks and commands on ${format.name}`,
-        {
-          // WebKit runs one compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
-          tag: mode.id === 'humanVsHumanLocal' && format.webkit ? ['@webkit'] : [],
-        },
-        async ({ page }) => {
-          const xiangqi = new XiangqiPage(page);
-          await page.setViewportSize({ width: format.width, height: format.height });
+  for (const mode of MODES) {
+    test(
+      `${mode.id} holds its board, clocks and commands across reference formats`,
+      {
+        // WebKit runs compact portrait and landscape for humanVsHumanLocal; Chromium runs all formats.
+        tag: mode.id === 'humanVsHumanLocal' ? ['@webkit'] : [],
+      },
+      async ({ page }, testInfo) => {
+        const xiangqi = new XiangqiPage(page);
+        const formats =
+          testInfo.project.name === 'mobile-safari'
+            ? FORMATS.filter((format) => format.webkit)
+            : FORMATS;
+        const initialFormat = formats[0];
+        if (!initialFormat) throw new Error('Missing target mobile format');
 
-          if (mode.startTestId) {
-            await xiangqi.gotoHome();
-            await xiangqi.openModeFromHome(mode.id);
-            await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
-            // A setup screen never shows a board: the board appears on start only.
-            await expect(xiangqi.boardSvg).toHaveCount(0);
-            if (mode.hasClocks) {
-              await xiangqi.selectTimeControl('blitz');
-            }
-            await page.getByTestId(mode.startTestId).click();
-          } else {
-            await xiangqi.goto();
-          }
+        await page.setViewportSize({ width: initialFormat.width, height: initialFormat.height });
 
-          await expect(xiangqi.boardSvg).toBeVisible();
-          await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
+        if (mode.startTestId) {
+          await xiangqi.gotoHome();
+          await xiangqi.openModeFromHome(mode.id);
+          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+          // A setup screen never shows a board: the board appears on start only.
+          await expect(xiangqi.boardSvg).toHaveCount(0);
           if (mode.hasClocks) {
-            await expect(page.getByTestId('clock-red')).toBeVisible();
-            await expect(page.getByTestId('clock-black')).toBeVisible();
+            await xiangqi.selectTimeControl('blitz');
           }
-          await xiangqi.expectNoViewportScroll();
-          await expectNoHorizontalOverflow(page);
-        },
-      );
-    }
+          await page.getByTestId(mode.startTestId).click();
+        } else {
+          await xiangqi.goto();
+        }
+
+        for (const format of formats) {
+          await test.step(format.name, async () => {
+            await page.setViewportSize({ width: format.width, height: format.height });
+            await waitForViewportSettled(page, format.width, format.height);
+            await expect(xiangqi.boardSvg).toBeVisible();
+            await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
+            if (mode.hasClocks) {
+              await expect(page.getByTestId('clock-red')).toBeVisible();
+              await expect(page.getByTestId('clock-black')).toBeVisible();
+            }
+            await xiangqi.expectNoViewportScroll();
+            await expectNoHorizontalOverflow(page);
+          });
+        }
+      },
+    );
   }
 
   test('panel open and close leaves the game state intact', async ({ page }) => {
@@ -817,60 +828,82 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
-  const SHEET_TAB_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
-  // WebKit runs one Western (`fr`) and one Asian (`zh-CN`) locale; Chromium keeps all eight.
-  const WEBKIT_SHEET_TAB_LANGUAGES = new Set<string>(['fr', 'zh-CN']);
+  // WebKit runs one Western (`fr`) and one Asian (`zh-CN`) locale as separate tagged tests;
+  // Chromium also verifies the remaining six locales on a single shared page.
+  const WEBKIT_SHEET_TAB_LANGUAGES = ['fr', 'zh-CN'] as const;
+  const CHROMIUM_EXTRA_SHEET_TAB_LANGUAGES = ['en', 'de', 'es', 'ru', 'zh-TW', 'vi'] as const;
 
-  for (const language of SHEET_TAB_LANGUAGES) {
+  const assertSheetTabsStableForLanguage = async (page: Page, language: string) => {
+    await page.getByTestId('btn-mobile-sheet-options').click();
+    await page.getByTestId('mobile-open-general-settings').click();
+    await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
+    await page.keyboard.press('Escape');
+    await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    const tabs = page.getByRole('tablist').getByRole('tab');
+    await expect(tabs).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+    const geometry = () =>
+      tabs.evaluateAll((elements) =>
+        elements.map((element) => {
+          const parent = element.parentElement;
+          if (!parent) throw new Error('Missing tab list');
+          const origin = parent.getBoundingClientRect();
+          const rect = element.getBoundingClientRect();
+          return {
+            x: rect.x - origin.x,
+            y: rect.y - origin.y,
+            width: rect.width,
+            height: rect.height,
+          };
+        }),
+      );
+    const initial = await geometry();
+    expect(initial).toHaveLength(3);
+    for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
+      const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
+      await selected.focus();
+      await page.keyboard.press('Enter');
+      await expect(selected).toHaveAttribute('aria-selected', 'true');
+      expect(await geometry(), language).toEqual(initial);
+    }
+    for (const rect of initial) {
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+  };
+
+  for (const language of WEBKIT_SHEET_TAB_LANGUAGES) {
     test(
       `keeps sheet tabs stable across selections (${language})`,
-      { tag: WEBKIT_SHEET_TAB_LANGUAGES.has(language) ? ['@webkit'] : [] },
+      { tag: '@webkit' },
       async ({ page }) => {
         await page.setViewportSize(PORTRAIT_VIEWPORT);
         await xiangqi.goto();
-        await page.getByTestId('btn-mobile-sheet-options').click();
-        await page.getByTestId('mobile-open-general-settings').click();
-        await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
-        await page.keyboard.press('Escape');
-        await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
-        await page.getByTestId('btn-mobile-sheet-moves').click();
-        const tabs = page.getByRole('tablist').getByRole('tab');
-        await expect(tabs).toHaveCount(3);
-        await page.evaluate(() => document.fonts.ready);
-        const geometry = () =>
-          tabs.evaluateAll((elements) =>
-            elements.map((element) => {
-              const parent = element.parentElement;
-              if (!parent) throw new Error('Missing tab list');
-              const origin = parent.getBoundingClientRect();
-              const rect = element.getBoundingClientRect();
-              return {
-                x: rect.x - origin.x,
-                y: rect.y - origin.y,
-                width: rect.width,
-                height: rect.height,
-              };
-            }),
-          );
-        const initial = await geometry();
-        expect(initial).toHaveLength(3);
-        for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
-          const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
-          await selected.focus();
-          await page.keyboard.press('Enter');
-          await expect(selected).toHaveAttribute('aria-selected', 'true');
-          expect(await geometry(), language).toEqual(initial);
-        }
-        for (const rect of initial) {
-          expect(rect.width).toBeGreaterThanOrEqual(44);
-          expect(rect.height).toBeGreaterThanOrEqual(44);
-        }
-        await expectNoHorizontalOverflow(page);
-        await page.getByTestId('btn-close-mobile-sheet').click();
-        await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+        await assertSheetTabsStableForLanguage(page, language);
       },
     );
   }
+
+  test.describe('Additional sheet tab languages', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('keeps sheet tabs stable across selections for the remaining six languages', async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize(PORTRAIT_VIEWPORT);
+      await xiangqi.goto();
+      for (const language of CHROMIUM_EXTRA_SHEET_TAB_LANGUAGES) {
+        await test.step(language, async () => {
+          await assertSheetTabsStableForLanguage(page, language);
+        });
+      }
+    });
+  });
 
   test('mobile options open global settings without stacking drawers', async ({ page }) => {
     await xiangqi.goto();

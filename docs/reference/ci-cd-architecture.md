@@ -86,8 +86,8 @@ graph TD
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
         E2E --> UI["Leg ui: chromium-ui + axe<br/>2 workers"]
         E2E --> Engine["Leg engine: chromium-engine<br/>14 tests, 1 worker"]
-        E2EMobile --> MobileChrome["Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium"]
-        E2EMobile --> MobileSafari["Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26"]
+        E2EMobile --> MobileChrome["Leg mobile-chrome: Pixel 7<br/>34 tests, Chromium"]
+        E2EMobile --> MobileSafari["Leg mobile-safari: iPhone 14<br/>16 tests @webkit, WebKit, macos-26"]
         Artefact -.->|téléchargé| UI
         Artefact -.->|téléchargé| Engine
         Artefact -.->|téléchargé| MobileChrome
@@ -169,7 +169,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
   * Sur `ubuntu-26.04` (`e2e-mobile-chrome`), `Restore Playwright chromium from cache` couvre `~/.cache/ms-playwright` avec la même clé que les tâches Chromium de bureau et de la charte (`${{ runner.os }}-ubuntu-26.04-playwright-<version>`), et `Restore apt archives` couvre les paquets Debian (`prefix: chromium`) avec un plafond de **6 min** sur `[browser cache hit]`.
   * Sur `macos-26` (`e2e-mobile-safari`), `Restore Playwright webkit from cache` couvre `~/Library/Caches/ms-playwright` avec la clé `${{ runner.os }}-macos-26-${{ runner.arch }}-playwright-webkit-<version>` (OS et architecture inclus pour éviter un mismatch binaire en cas de rotation). Aucun paquet `apt` n'est installé sur macOS.
   * Le workflow `.github/workflows/visual-validation.yml` conserve volontairement Chromium et WebKit sur `ubuntu-26.04` pour ses preuves visuelles comparatives.
-* **Tests Playwright Mobile (`bun run test:e2e:mobile-chrome` / `test:e2e:mobile-safari`)** : `mobile-chrome` exécute les **49 scénarios** de `e2e/mobile-layout.spec.ts` (suite complète, incluant les 8 langues découpées pour la stabilité des onglets). `mobile-safari` filtre via `grep: /@webkit/` sur les **17 scénarios** pertinents sous WebKit (débordements CSS/layout sur les bornes extrêmes, `100dvh`, SVG des pièces et du plateau, tap tactile non forcé, tiroir/modale/sheet, onglets sur `fr` et `zh-CN`, `COI/SAB`, `bfcache` retour/avance). Les tests de régression visuelle (`mobile-visual.spec.ts`) restent isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
+* **Tests Playwright Mobile (`bun run test:e2e:mobile-chrome` / `test:e2e:mobile-safari`)** : `mobile-chrome` exécute les **34 scénarios** de `e2e/mobile-layout.spec.ts` (suite complète, formats `PREF-07` regroupés par mode via `test.step` et 6 langues non-`@webkit` regroupées sur une page partagée pour la stabilité des onglets). `mobile-safari` filtre via `grep: /@webkit/` sur les **16 scénarios** pertinents sous WebKit (débordements CSS/layout sur les bornes extrêmes, `100dvh`, SVG des pièces et du plateau, tap tactile non forcé, tiroir/modale/sheet, formats `PREF-07` `humanVsHumanLocal` regroupés via `test.step`, onglets sur `fr` et `zh-CN`, `COI/SAB`, `bfcache` retour/avance). Les tests de régression visuelle (`mobile-visual.spec.ts`) restent isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous deux artifacts distincts (`playwright-report-mobile-chrome`, `playwright-report-mobile-safari`).
 
 ### F. Alpha automatique et promotion manuelle

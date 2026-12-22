@@ -10,6 +10,12 @@ import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 /** All eight supported application languages exercised by layout/overflow checks. */
 export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
 
+/** Splits the eight supported languages into two balanced batches for parallel E2E workers. */
+export const E2E_LANGUAGE_BATCHES = [
+  ['fr', 'en', 'de', 'es'],
+  ['ru', 'zh-CN', 'zh-TW', 'vi'],
+] as const;
+
 /**
  * Representative subset (long Latin strings + CJK glyphs) used for repeated keyboard-toggle
  * stability loops after layout overflow has been verified across all eight languages.
@@ -23,6 +29,25 @@ export async function waitForDropdownSettled(menu: Locator): Promise<void> {
     Promise.all(
       element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
     ),
+  );
+}
+
+/** Resizes the viewport and waits for resize/media-query state and layout frames to settle. */
+export async function setViewportAndWait(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  await page.setViewportSize(viewport);
+  await expect
+    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })), {
+      intervals: [50],
+    })
+    .toEqual(viewport);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
   );
 }
 

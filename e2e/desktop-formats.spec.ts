@@ -24,38 +24,54 @@ const MODES = [
 ] as const;
 
 test.describe('Desktop formats (PREF-07)', () => {
-  for (const format of DESKTOP_FORMATS) {
-    for (const mode of MODES) {
-      test(`${mode.id} keeps board, clocks and inner scrolling on ${format.name}`, async ({
-        page,
-      }) => {
-        const xiangqi = new XiangqiPage(page);
-        await page.setViewportSize({ width: format.width, height: format.height });
-        await xiangqi.gotoHome();
+  for (const mode of MODES) {
+    test(`${mode.id} keeps board, clocks and inner scrolling across desktop formats`, async ({
+      page,
+    }) => {
+      const xiangqi = new XiangqiPage(page);
+      const initialFormat = DESKTOP_FORMATS[0];
+      await page.setViewportSize({ width: initialFormat.width, height: initialFormat.height });
+      await xiangqi.gotoHome();
 
-        await xiangqi.openModeFromHome(mode.id);
-        await xiangqi.selectTimeControl('blitz');
-        await page.getByTestId(mode.startTestId).click();
+      await xiangqi.openModeFromHome(mode.id);
+      await xiangqi.selectTimeControl('blitz');
+      await page.getByTestId(mode.startTestId).click();
+      await expect(xiangqi.boardSvg).toBeVisible();
 
-        await expect(xiangqi.boardSvg).toBeVisible();
-        await expect(page.getByTestId('clock-red')).toBeVisible();
-        await expect(page.getByTestId('clock-black')).toBeVisible();
+      for (const format of DESKTOP_FORMATS) {
+        await test.step(format.name, async () => {
+          await page.setViewportSize({ width: format.width, height: format.height });
+          await expect
+            .poll(
+              () =>
+                page.evaluate(() => ({
+                  width: window.innerWidth,
+                  height: window.innerHeight,
+                })),
+              { intervals: [50] },
+            )
+            .toEqual({ width: format.width, height: format.height });
 
-        // The page itself never scrolls: only the side column may.
-        await xiangqi.expectNoViewportScroll();
+          await expect(xiangqi.boardSvg).toBeVisible();
+          await expect(page.getByTestId('clock-red')).toBeVisible();
+          await expect(page.getByTestId('clock-black')).toBeVisible();
 
-        const sideColumn = page
-          .locator('section')
-          .filter({ has: page.getByTestId('move-history-table') });
-        if ((await sideColumn.count()) > 0) {
-          const overflow = await sideColumn.first().evaluate((element) => {
-            const style = getComputedStyle(element);
-            return { overflowY: style.overflowY, scrollHeight: element.scrollHeight };
-          });
-          expect(overflow.overflowY, 'the side column scrolls on its own').toBe('auto');
-        }
-      });
-    }
+          // The page itself never scrolls: only the side column may.
+          await xiangqi.expectNoViewportScroll();
+
+          const sideColumn = page
+            .locator('section')
+            .filter({ has: page.getByTestId('move-history-table') });
+          if ((await sideColumn.count()) > 0) {
+            const overflow = await sideColumn.first().evaluate((element) => {
+              const style = getComputedStyle(element);
+              return { overflowY: style.overflowY, scrollHeight: element.scrollHeight };
+            });
+            expect(overflow.overflowY, 'the side column scrolls on its own').toBe('auto');
+          }
+        });
+      }
+    });
   }
 
   test('a live match offers no replay control, an analysis board does', async ({ page }) => {

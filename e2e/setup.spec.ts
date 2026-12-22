@@ -10,8 +10,9 @@
 
 import { expect, test } from './support/fixtures';
 import {
-  ALL_E2E_LANGUAGES,
+  E2E_LANGUAGE_BATCHES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  setViewportAndWait,
   XiangqiPage,
 } from './pages/XiangqiPage';
 
@@ -150,58 +151,72 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.expectNoViewportScroll();
 });
 
-for (const viewport of [
-  { width: 1280, height: 800 },
-  { width: 390, height: 844 },
-  { width: 320, height: 568 },
-]) {
-  test(`keeps solo setup controls stable across bot descriptions at ${viewport.width}px`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize(viewport);
-    const xiangqi = new XiangqiPage(page);
-    await xiangqi.gotoHome();
-    for (const language of ALL_E2E_LANGUAGES) {
-      await xiangqi.selectLanguage(language);
-      await xiangqi.homePlayBotBtn.click();
-      const controlIds = [
-        'solo-difficulty-easy',
-        'solo-difficulty-medium',
-        'solo-difficulty-hard',
-        'solo-difficulty-expert',
-        'solo-side-red',
-        'solo-side-black',
-        'solo-response-pace',
-        'solo-start-btn',
-      ];
-      const geometry = () =>
-        page.evaluate(
-          (ids) =>
-            ids.map((id) => {
-              const element = document.querySelector(`[data-testid="${id}"]`);
-              if (!element) throw new Error(`Missing setup control: ${id}`);
-              const { x, y, width, height } = element.getBoundingClientRect();
-              return { x, y, width, height };
-            }),
-          controlIds,
-        );
-      // The setup screen is a lazily loaded screen: the click above returns before its
-      // chunk has mounted, so the first measurement would read the landing screen.
-      await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
-      const initial = await geometry();
-      if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
-        for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
-          const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
-          await selected.focus();
-          await page.keyboard.press('Enter');
-          await expect(selected).toHaveAttribute('aria-pressed', 'true');
-          expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+test.describe('Solo setup layout stability', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  const controlIds = [
+    'solo-difficulty-easy',
+    'solo-difficulty-medium',
+    'solo-difficulty-hard',
+    'solo-difficulty-expert',
+    'solo-side-red',
+    'solo-side-black',
+    'solo-response-pace',
+    'solo-start-btn',
+  ];
+
+  const viewports = [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ] as const;
+
+  for (const [batchIndex, languages] of E2E_LANGUAGE_BATCHES.entries()) {
+    test(`keeps solo setup controls stable across bot descriptions (batch ${batchIndex + 1})`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
+      for (const language of languages) {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await xiangqi.selectLanguage(language);
+        await xiangqi.homePlayBotBtn.click();
+        // The setup screen is a lazily loaded screen: the click above returns before its
+        // chunk has mounted, so the first measurement would read the landing screen.
+        await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+
+        for (const viewport of viewports) {
+          await test.step(`${language} at ${viewport.width}px`, async () => {
+            await setViewportAndWait(page, viewport);
+            const geometry = () =>
+              page.evaluate(
+                (ids) =>
+                  ids.map((id) => {
+                    const element = document.querySelector(`[data-testid="${id}"]`);
+                    if (!element) throw new Error(`Missing setup control: ${id}`);
+                    const { x, y, width, height } = element.getBoundingClientRect();
+                    return { x, y, width, height };
+                  }),
+                controlIds,
+              );
+            const initial = await geometry();
+            if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+              for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
+                const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
+                await selected.focus();
+                await page.keyboard.press('Enter');
+                await expect(selected).toHaveAttribute('aria-pressed', 'true');
+                expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+              }
+            }
+            await xiangqi.expectNoViewportScroll();
+          });
         }
+
+        await xiangqi.setupBackHomeBtn.click();
+        await expect(xiangqi.homeScreen).toBeVisible();
       }
-      await xiangqi.expectNoViewportScroll();
-      await xiangqi.setupBackHomeBtn.click();
-      await expect(xiangqi.homeScreen).toBeVisible();
-    }
-  });
-}
+    });
+  }
+});

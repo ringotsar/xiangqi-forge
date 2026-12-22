@@ -6,8 +6,9 @@
 
 import { test, expect } from './support/fixtures';
 import {
-  ALL_E2E_LANGUAGES,
+  E2E_LANGUAGE_BATCHES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  setViewportAndWait,
   XiangqiPage,
 } from './pages/XiangqiPage';
 
@@ -189,124 +190,141 @@ test.describe('Laboratory E2E', () => {
     for (const setting of folded) await expect(setting).toBeHidden();
   });
 
-  for (const width of [1280, 390, 320]) {
-    test(`keeps engine choices, badges and setting controls stable at ${width}px`, async ({
-      page,
-    }) => {
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width, height: 844 });
-      await xiangqi.gotoHome();
-      for (const language of ALL_E2E_LANGUAGES) {
-        await xiangqi.selectLanguage(language);
-        await xiangqi.homeMoreBtn.click();
-        await xiangqi.homeSettingsBtn.click();
-        await page.getByTestId('settings-analysis-engine').click();
+  test.describe('Engine settings layout stability', () => {
+    test.use({ reducedMotion: 'reduce' });
 
-        const choices = page.getByTestId(/^engine-mode-/);
-        await expect(choices).toHaveCount(4);
-        const geometry = () =>
-          choices.evaluateAll((elements) => {
-            const first = elements[0];
-            if (!first) throw new Error('Missing engine choices');
-            const origin = first.getBoundingClientRect();
-            return elements.map((element) => {
-              const rect = element.getBoundingClientRect();
-              const heading = element.firstElementChild;
-              const title = heading?.firstElementChild;
-              const badge = heading?.lastElementChild;
-              if (!title || !badge) throw new Error('Missing engine choice title or badge');
-              const titleRect = title.getBoundingClientRect();
-              const badgeRect = badge.getBoundingClientRect();
-              return {
-                x: rect.x - origin.x,
-                y: rect.y - origin.y,
-                width: rect.width,
-                height: rect.height,
-                titleWidth: titleRect.width,
-                badgeX: badgeRect.x - rect.x,
-                badgeY: badgeRect.y - rect.y,
-                badgeWidth: badgeRect.width,
-                badgeHeight: badgeRect.height,
-                fits:
-                  rect.left >= 0 &&
-                  rect.right <= window.innerWidth &&
-                  title.scrollWidth <= title.clientWidth &&
-                  badge.scrollWidth <= badge.clientWidth,
-              };
-            });
-          });
-        const initial = await geometry();
-        expect(initial).toHaveLength(4);
-        expect(initial.every((choice) => choice.fits)).toBe(true);
+    for (const [batchIndex, languages] of E2E_LANGUAGE_BATCHES.entries()) {
+      test(`keeps engine choices, badges and setting controls stable (batch ${batchIndex + 1})`, async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        await xiangqi.gotoHome();
+        for (const language of languages) {
+          await page.setViewportSize({ width: 1280, height: 844 });
+          await xiangqi.selectLanguage(language);
+          await xiangqi.homeMoreBtn.click();
+          await xiangqi.homeSettingsBtn.click();
+          await page.getByTestId('settings-analysis-engine').click();
 
-        const exerciseKeyboard = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
-        if (exerciseKeyboard) {
-          for (const index of [1, 2, 3, 0]) {
-            const selected = choices.nth(index);
-            await selected.focus();
-            await page.keyboard.press('Enter');
-            await expect(selected.locator('svg').first()).toBeVisible();
-            await expect(page.locator('[data-testid^="engine-mode-"] svg:visible')).toHaveCount(1);
-            expect(await geometry(), `${language}: ${index}`).toEqual(initial);
-          }
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true,
-        );
+          for (const width of [1280, 390, 320]) {
+            await test.step(`${language} at ${width}px`, async () => {
+              await setViewportAndWait(page, { width, height: 844 });
 
-        if (width !== 320) {
-          await page.getByTestId('engine-advanced-settings-toggle').click();
-          await expect(page.getByTestId('engine-setting-multipv')).toBeVisible();
-          for (const [setting, first, last] of [
-            ['multipv', '1', '5'],
-            ['depth', '0', '30'],
-            ['search-time', '0', '20'],
-            ['threads', '1', 'max'],
-          ]) {
-            const section = page.getByTestId(`engine-setting-${setting}`);
-            const slider = section.getByRole('slider');
-            const buttons = section.getByRole('button');
-            const maximum = last === 'max' ? await slider.getAttribute('max') : last;
-            if (!maximum) throw new Error('Missing thread limit');
-            const settingGeometry = () =>
-              buttons.evaluateAll((elements) =>
-                elements.map((element) => {
-                  const parent = element.parentElement;
-                  if (!parent) throw new Error('Missing settings choice group');
-                  const origin = parent.getBoundingClientRect();
-                  const rect = element.getBoundingClientRect();
-                  return {
-                    x: rect.x - origin.x,
-                    y: rect.y - origin.y,
-                    width: rect.width,
-                    height: rect.height,
-                    fits: element.scrollWidth <= element.clientWidth,
-                  };
-                }),
-              );
-            const initialSetting = await settingGeometry();
-            expect(initialSetting.every((button) => button.fits)).toBe(true);
-            if (exerciseKeyboard) {
-              for (const [index, value] of [
-                [0, first],
-                [(await buttons.count()) - 1, maximum],
-                [0, first],
-              ] as const) {
-                await buttons.nth(index).focus();
-                await page.keyboard.press('Enter');
-                await expect(slider).toHaveValue(value);
-                expect(await settingGeometry(), `${language}: ${setting}`).toEqual(initialSetting);
+              const choices = page.getByTestId(/^engine-mode-/);
+              await expect(choices).toHaveCount(4);
+              const geometry = () =>
+                choices.evaluateAll((elements) => {
+                  const first = elements[0];
+                  if (!first) throw new Error('Missing engine choices');
+                  const origin = first.getBoundingClientRect();
+                  return elements.map((element) => {
+                    const rect = element.getBoundingClientRect();
+                    const heading = element.firstElementChild;
+                    const title = heading?.firstElementChild;
+                    const badge = heading?.lastElementChild;
+                    if (!title || !badge) throw new Error('Missing engine choice title or badge');
+                    const titleRect = title.getBoundingClientRect();
+                    const badgeRect = badge.getBoundingClientRect();
+                    return {
+                      x: rect.x - origin.x,
+                      y: rect.y - origin.y,
+                      width: rect.width,
+                      height: rect.height,
+                      titleWidth: titleRect.width,
+                      badgeX: badgeRect.x - rect.x,
+                      badgeY: badgeRect.y - rect.y,
+                      badgeWidth: badgeRect.width,
+                      badgeHeight: badgeRect.height,
+                      fits:
+                        rect.left >= 0 &&
+                        rect.right <= window.innerWidth &&
+                        title.scrollWidth <= title.clientWidth &&
+                        badge.scrollWidth <= badge.clientWidth,
+                    };
+                  });
+                });
+              const initial = await geometry();
+              expect(initial).toHaveLength(4);
+              expect(initial.every((choice) => choice.fits)).toBe(true);
+
+              const exerciseKeyboard = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+              if (exerciseKeyboard) {
+                for (const index of [1, 2, 3, 0]) {
+                  const selected = choices.nth(index);
+                  await selected.focus();
+                  await page.keyboard.press('Enter');
+                  await expect(selected.locator('svg').first()).toBeVisible();
+                  await expect(
+                    page.locator('[data-testid^="engine-mode-"] svg:visible'),
+                  ).toHaveCount(1);
+                  expect(await geometry(), `${language}: ${index}`).toEqual(initial);
+                }
               }
-            }
-          }
-          expect(
-            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-          ).toBe(true);
-        }
+              expect(
+                await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+              ).toBe(true);
 
-        await xiangqi.btnCancelEngineSettings.click();
-        await expect(page.getByTestId('engine-settings-dialog')).toHaveCount(0);
-      }
-    });
-  }
+              if (width !== 320) {
+                const advancedToggle = page.getByTestId('engine-advanced-settings-toggle');
+                await advancedToggle.click();
+                await expect(page.getByTestId('engine-setting-multipv')).toBeVisible();
+                for (const [setting, first, last] of [
+                  ['multipv', '1', '5'],
+                  ['depth', '0', '30'],
+                  ['search-time', '0', '20'],
+                  ['threads', '1', 'max'],
+                ]) {
+                  const section = page.getByTestId(`engine-setting-${setting}`);
+                  const slider = section.getByRole('slider');
+                  const buttons = section.getByRole('button');
+                  const maximum = last === 'max' ? await slider.getAttribute('max') : last;
+                  if (!maximum) throw new Error('Missing thread limit');
+                  const settingGeometry = () =>
+                    buttons.evaluateAll((elements) =>
+                      elements.map((element) => {
+                        const parent = element.parentElement;
+                        if (!parent) throw new Error('Missing settings choice group');
+                        const origin = parent.getBoundingClientRect();
+                        const rect = element.getBoundingClientRect();
+                        return {
+                          x: rect.x - origin.x,
+                          y: rect.y - origin.y,
+                          width: rect.width,
+                          height: rect.height,
+                          fits: element.scrollWidth <= element.clientWidth,
+                        };
+                      }),
+                    );
+                  const initialSetting = await settingGeometry();
+                  expect(initialSetting.every((button) => button.fits)).toBe(true);
+                  if (exerciseKeyboard) {
+                    for (const [index, value] of [
+                      [0, first],
+                      [(await buttons.count()) - 1, maximum],
+                      [0, first],
+                    ] as const) {
+                      await buttons.nth(index).focus();
+                      await page.keyboard.press('Enter');
+                      await expect(slider).toHaveValue(value);
+                      expect(await settingGeometry(), `${language}: ${setting}`).toEqual(
+                        initialSetting,
+                      );
+                    }
+                  }
+                }
+                expect(
+                  await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+                ).toBe(true);
+                await advancedToggle.click();
+                await expect(page.getByTestId('engine-setting-multipv')).toBeHidden();
+              }
+            });
+          }
+
+          await xiangqi.btnCancelEngineSettings.click();
+          await expect(page.getByTestId('engine-settings-dialog')).toHaveCount(0);
+        }
+      });
+    }
+  });
 });
