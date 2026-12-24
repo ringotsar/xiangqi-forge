@@ -39,6 +39,8 @@ docs/
 │   └── web-safari-test-plan.md        # procédure Safari iPhone / iPad
 ├── explanation/         # Diátaxis — Explication : pourquoi est-ce ainsi ?
 │   ├── ci-cd-e2e-analysis.md          # durées mesurées des contrôles
+│   ├── concurrents-son-raccourcis-clavier.md # silence et raccourci clavier chez les concurrents
+│   ├── concurrents-support-linguistique.md   # langues d'interface, pièces et notation des concurrents
 │   ├── correctifs-moteur-rust.md     # explication des correctifs du moteur Rust
 │   ├── manques-doc-produit.md         # manques de doc produit, tous à arbitrer
 │   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
