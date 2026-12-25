@@ -49,21 +49,21 @@ Mesurées localement sur le commit `c0e1fec` *(avant les renforcements post-revu
 
 La baisse du nombre de tests (`157 → 131`) reflète exclusivement le regroupement via `test.step` des grilles de formats, des 6 langues non-`@webkit` d'onglets mobiles et des séquences `ply 0–2` / interruption de `engine-analysis.spec.ts` : **aucune assertion fonctionnelle ni aucun marquage `@webkit` (16 tests `mobile-safari` après regroupement `PREF-07`) n'a été retiré**. `chromium-engine` n'est plus le goulot d'étranglement (66,6 s face à 79,5 s pour `chromium-ui`), ce qui conforte [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md).
 
-### Validation CI complète (`51829275886`, commit `0493025`)
+### Validation CI complète (`51829275886`, commit `0493025`) et comparaison avant/après
 
-Exécution GitHub Actions du 2026-12-25 (`status: completed`, `conclusion: success`, 9/9 tâches exécutées au vert) :
+Comparaison entre le dernier passage CI complet de la base (`a3427ce`, PR #321, run `51129346057`, 2026-12-22) et celui de la PR #323 (`0493025`, run `51829275886`, 2026-12-25) — **1 passage complet par branche** (pas une médiane multi-passes), même périmètre de 9 tâches toutes vertes :
 
-| Tâche CI | Durée totale | Détail |
-| :--- | ---: | :--- |
-| `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)` | 43 s | OK |
-| `Production Build (shared artifact)` | 24 s | OK |
-| `Design System Build` | 30 s | OK |
-| `Unit & Integration Tests (bun test)` | 49 s | OK |
-| `E2E Tests (design-system)` | 1 min 01 s | OK |
-| `E2E Mobile Tests (mobile-chrome)` | 1 min 16 s | OK |
-| `E2E Mobile Tests (mobile-safari)` | 1 min 20 s | WebKit validé |
-| `E2E Tests (engine)` | 1 min 42 s | 9/9 réussis en `1,0 m` Playwright (`ply 0–2` : `11,7 s`, marge large sous `45 s`) |
-| `E2E Tests (ui)` | 2 min 00 s | Chemin critique CI (`e2e-engine` est 18 s plus rapide) |
+| Tâche CI | Avant — PR #321 (`51129346057`) | Après — PR #323 (`51829275886`) | Écart | Gain |
+| :--- | ---: | ---: | ---: | ---: |
+| `E2E Tests (ui)` | 3 min 23 s (203 s) | **2 min 00 s** (120 s) | −1 min 23 s | **−40,9 %** |
+| `E2E Tests (engine)` | 2 min 53 s (173 s) | **1 min 42 s** (102 s) | −1 min 11 s | **−41,0 %** |
+| `E2E Mobile Tests (mobile-chrome)` | 1 min 27 s (87 s) | **1 min 16 s** (76 s) | −11 s | **−12,6 %** |
+| `E2E Mobile Tests (mobile-safari)` | 1 min 32 s (92 s) | **1 min 20 s** (80 s) | −12 s | **−13,0 %** |
+| `E2E Tests (design-system)` | 1 min 11 s (71 s) | **1 min 01 s** (61 s) | −10 s | **−14,1 %** |
+| **Somme des 5 tâches E2E** | **10 min 26 s** (626 s) | **7 min 19 s** (439 s) | **−3 min 07 s** | **−29,9 %** |
+| **Délai total CI (chemin critique)** | **4 min 08 s** (248 s) | **2 min 50 s** (170 s) | **−1 min 18 s** | **−31,5 %** |
+
+Autres tâches du run `51829275886` : `Fast Checks` **43 s**, `Production Build` **24 s**, `Design System Build` **30 s**, `Unit & Integration Tests (bun test)` **49 s**. Dans `E2E Tests (engine)`, les 9 tests réussissent en `1,0 m` d'exécution Playwright (`ply 0–2` en `11,7 s`, marge large sous `45 s`) — `e2e-engine` est désormais 18 s plus rapide que `e2e-ui`. `mobile-safari` (WebKit) est validé.
 
 Top 15 des tests les plus lents après optimisation (médiane sur les 2 passes) :
 
