@@ -10,7 +10,7 @@
  */
 
 import { test, expect } from './support/fixtures';
-import { XiangqiPage } from './pages/XiangqiPage';
+import { setViewportAndWait, XiangqiPage } from './pages/XiangqiPage';
 
 const DESKTOP_FORMATS = [
   { name: '1280x600, écran peu haut', width: 1280, height: 600 },
@@ -34,23 +34,22 @@ test.describe('Desktop formats (PREF-07)', () => {
       await xiangqi.gotoHome();
 
       await xiangqi.openModeFromHome(mode.id);
+      for (const format of DESKTOP_FORMATS) {
+        await test.step(`setup ${format.name}`, async () => {
+          await setViewportAndWait(page, { width: format.width, height: format.height });
+          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+          // Desktop `humanVsBot` shows a read-only board preview; the live board area only mounts on start.
+          await expect(xiangqi.boardArea).toHaveCount(0);
+          await xiangqi.expectNoViewportScroll();
+        });
+      }
       await xiangqi.selectTimeControl('blitz');
       await page.getByTestId(mode.startTestId).click();
       await expect(xiangqi.boardSvg).toBeVisible();
 
       for (const format of DESKTOP_FORMATS) {
         await test.step(format.name, async () => {
-          await page.setViewportSize({ width: format.width, height: format.height });
-          await expect
-            .poll(
-              () =>
-                page.evaluate(() => ({
-                  width: window.innerWidth,
-                  height: window.innerHeight,
-                })),
-              { intervals: [50] },
-            )
-            .toEqual({ width: format.width, height: format.height });
+          await setViewportAndWait(page, { width: format.width, height: format.height });
 
           await expect(xiangqi.boardSvg).toBeVisible();
           await expect(page.getByTestId('clock-red')).toBeVisible();

@@ -12,8 +12,10 @@
  * @remarks
  * Answers the exact `{ type: 'ready' }` / `{ type: 'uci', line }` handshake expected by
  * `LocalWorkerProvider` and `OpponentEngine`, and replies to every `go` command with a
- * legal opening move (`h2e2` for Red, `h9g7` for Black) without loading WASM or allocating
- * transposition-table memory.
+ * hardcoded opening move (`h2e2` for Red, `h9g7` for Black) without loading WASM or allocating
+ * transposition-table memory. In multi-move games (such as `botVsBot`), those fixed moves are
+ * only legal on the first move of each side; from move 2 onward, `pickValidatedBotMove` in
+ * `useBotMoveScheduler.ts` logs a warning and falls back to a legal move.
  */
 export const MOCK_UCI_WORKER_SOURCE = `
 (function () {

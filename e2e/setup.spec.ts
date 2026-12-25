@@ -186,7 +186,7 @@ test.describe('Solo setup layout stability', () => {
           // chunk has mounted, so the first measurement would read the landing screen.
           await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
         };
-        await page.setViewportSize({ width: 1280, height: 800 });
+        await setViewportAndWait(page, { width: 1280, height: 800 });
         await xiangqi.selectLanguage(language);
         await openSoloSetup();
 

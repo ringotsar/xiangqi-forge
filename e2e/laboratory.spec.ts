@@ -206,7 +206,7 @@ test.describe('Laboratory E2E', () => {
             await xiangqi.homeSettingsBtn.click();
             await page.getByTestId('settings-analysis-engine').click();
           };
-          await page.setViewportSize({ width: 1280, height: 844 });
+          await setViewportAndWait(page, { width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
           await openEngineSettings();
 

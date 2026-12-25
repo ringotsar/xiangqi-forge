@@ -104,6 +104,28 @@ describe('design system Vite build output', () => {
     expect(viteConfig).toContain('closeBundle()');
   });
 
+  it('keeps ALLOWED_BRAND_ASSETS in sync with every font URL declared in public/fonts/fonts.css', () => {
+    const fontsCss = readFileSync(resolve('public/fonts/fonts.css'), 'utf8');
+    const urlMatches = [...fontsCss.matchAll(/url\('([^']+)'\)/g)];
+    const referencedAssets = new Set(
+      urlMatches.map((match) => {
+        const rawUrl = match[1] ?? '';
+        const cleanPath = rawUrl.split('?')[0] ?? '';
+        return cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
+      }),
+    );
+
+    expect(referencedAssets.size).toBe(15);
+    expect(ALLOWED_BRAND_ASSETS).toContain('fonts/fonts.css');
+    expect(ALLOWED_BRAND_ASSETS).toContain('fonts/OFL-1.1.txt');
+    for (const asset of referencedAssets) {
+      expect(
+        ALLOWED_BRAND_ASSETS,
+        `font asset ${asset} referenced in public/fonts/fonts.css is missing from ALLOWED_BRAND_ASSETS`,
+      ).toContain(asset);
+    }
+  });
+
   it('produces design-dist/ with brand assets only and excludes engine WASM files', () => {
     // Build into an isolated temporary folder so parallel docs-site.test.ts runs cannot race on design-dist/.
     const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-design-build-'));

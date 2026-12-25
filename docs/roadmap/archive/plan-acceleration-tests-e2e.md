@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`).
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025` et post-revue #2).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -37,7 +37,7 @@ Mesurée localement sur le commit `b648c3d` (post-PR `#321`), en mode **`CI=1`**
 
 ## Mesures finales (après Lots 1–6) et comparaison
 
-Mesurées localement sur le commit `c0e1fec`, dans les mêmes conditions (`CI=1`, `vite preview` sur `dist/` et `design-dist/`, polices servies localement, `0` échec et `0` test instable sur les 2 passes) :
+Mesurées localement sur le commit `c0e1fec` *(avant les renforcements post-revue `0493025` : attente réelle `300 ms` sur l'accueil, contrôles `document.fonts`, réouverture mobile à `390 px` pour `de`/`zh-CN`, vérification `setup-screen` multi-formats dans `PREF-07`)*, dans les mêmes conditions (`CI=1`, `vite preview` sur `dist/` et `design-dist/`, polices servies localement, `0` échec et `0` test instable sur les 2 passes) :
 
 | Projet | Tests (avant → après) | Médiane avant (3 passes) | Passe 1 après | Passe 2 après | Médiane après (2 passes) | Écart | Gain |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -48,6 +48,22 @@ Mesurées localement sur le commit `c0e1fec`, dans les mêmes conditions (`CI=1`
 | **Total (séquentiel)** | **157 → 131** | **320,7 s** | **208,0 s** | **209,1 s** | **208,6 s** | **−112,1 s** | **−35,0 %** |
 
 La baisse du nombre de tests (`157 → 131`) reflète exclusivement le regroupement via `test.step` des grilles de formats, des 6 langues non-`@webkit` d'onglets mobiles et des séquences `ply 0–2` / interruption de `engine-analysis.spec.ts` : **aucune assertion fonctionnelle ni aucun marquage `@webkit` (16 tests `mobile-safari` après regroupement `PREF-07`) n'a été retiré**. `chromium-engine` n'est plus le goulot d'étranglement (66,6 s face à 79,5 s pour `chromium-ui`), ce qui conforte [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md).
+
+### Validation CI complète (`51829275886`, commit `0493025`)
+
+Exécution GitHub Actions du 2026-12-25 (`status: completed`, `conclusion: success`, 9/9 tâches exécutées au vert) :
+
+| Tâche CI | Durée totale | Détail |
+| :--- | ---: | :--- |
+| `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)` | 43 s | OK |
+| `Production Build (shared artifact)` | 24 s | OK |
+| `Design System Build` | 30 s | OK |
+| `Unit & Integration Tests (bun test)` | 49 s | OK |
+| `E2E Tests (design-system)` | 1 min 01 s | OK |
+| `E2E Mobile Tests (mobile-chrome)` | 1 min 16 s | OK |
+| `E2E Mobile Tests (mobile-safari)` | 1 min 20 s | WebKit validé |
+| `E2E Tests (engine)` | 1 min 42 s | 9/9 réussis en `1,0 m` Playwright (`ply 0–2` : `11,7 s`, marge large sous `45 s`) |
+| `E2E Tests (ui)` | 2 min 00 s | Chemin critique CI (`e2e-engine` est 18 s plus rapide) |
 
 Top 15 des tests les plus lents après optimisation (médiane sur les 2 passes) :
 
@@ -139,7 +155,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 
 **Fichiers touchés.**
 * Nouveau module `e2e/support/mock-engine-worker.ts` et extension de [`e2e/support/fixtures.ts`](../../../e2e/support/fixtures.ts) (introduit par PR `#321`) interceptant `/engine/engine-worker.js*` pour fournir un mini-worker UCI instantané (en conservant la fermeture de page des tests réussis).
-* Application aux specs `chromium-ui`, `mobile-chrome` et `mobile-safari`, avec désactivation explicite pour les tests qui vérifient la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) lignes 46–82 et [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) lignes 21–57).
+* Application aux specs `chromium-ui`, `mobile-chrome` et `mobile-safari` ; les tests vérifiant la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) et [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts)) continuent d'observer la vraie construction `window.Worker` (`0` sur Accueil/Préparation, `> 0` en Analyse), et l'option `useRealEngine: true` reste disponible pour forcer le vrai WASM hors `chromium-engine`.
 * [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 36–43) : retirer le passage par `home-action-analysis` du `beforeEach` pour les 4 tests qui démarrent directement en `humanVsHumanLocal`.
 * [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) : documenter la fixture et sa liste d'exceptions.
 
@@ -179,7 +195,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * Test typographique [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (lignes 24–44), `bun run test:e2e:chromium-ui`, `bun run test:e2e:design`, `bun run test:e2e:mobile-chrome` et `src/tests/docs-integrity.test.ts`.
 
 - [x] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé (`public/fonts/` sans dépendance npm)
-- [x] Code — polices locales intégrées (15 fichiers WOFF2 + `fonts.css` + `OFL-1.1.txt`, provenance OFL-1.1 consignée, `Cache-Control` à 2 niveaux dans `public/_headers`), `waitUntil: 'domcontentloaded'` unifié
+- [x] Code — polices locales intégrées (17 fichiers : 15 WOFF2 + `fonts.css` compacté CSS Fonts 4 `?v=20261222` + `OFL-1.1.txt`, **400 377 octets / 391,0 Kio** dans `dist/fonts/` et `design-dist/fonts/`, provenance OFL-1.1 consignée, `Cache-Control` à 2 niveaux dans `public/_headers`), `waitUntil: 'domcontentloaded'` unifié
 - [x] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
 - [x] Validation — mesure de taille `dist/`/`design-dist/`, absence de requête externe et suites E2E au vert
 

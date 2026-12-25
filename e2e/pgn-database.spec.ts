@@ -35,7 +35,7 @@ test.describe('PGN Database & Import E2E', () => {
             await xiangqi.homeMoreBtn.click();
             await xiangqi.homeMoreDatabaseBtn.click();
           };
-          await page.setViewportSize({ width: 1280, height: 844 });
+          await setViewportAndWait(page, { width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
           await openDatabase();
 

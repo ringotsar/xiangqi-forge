@@ -62,7 +62,7 @@
 | Notice + offre de sources GPLv3 | ✅ (partiel) | `LicenseModal.tsx` → `/engine/fairy-stockfish-nnue-src.zip` + lien GitHub ; correspondance binaire/sources **non vérifiée en CI** |
 | COOP / COEP | ✅ | `public/_headers` (`same-origin` / `require-corp`), dupliqué dans `vite.config.ts` pour dev/preview |
 | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | ❌ | Non configurés |
-| Cache HTTP des assets | ❌ | Aucune règle `Cache-Control` dans `_headers` ; WASM moteur à noms **non hachés** (`/engine/stockfish-nnue.wasm`) |
+| Cache HTTP des assets | ✅ (partiel) | `public/_headers` configure `/fonts/*.woff2` (`1 an, immutable`, URL versionnées `?v=...`) et `/fonts/fonts.css` (`24 h`, `stale-while-revalidate=7 j`) ; aucune règle `Cache-Control` encore pour le WASM moteur à noms **non hachés** (`/engine/stockfish-nnue.wasm`) et les autres ressources |
 | Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
 | Requêtes tierces | ✅ (par absence) | Polices auto-hébergées dans `public/fonts/` (fiche `assets-src/fonts/PROVENANCE.md`, zéro requête vers Google Fonts) |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |

@@ -130,9 +130,9 @@ const DISPLAY_LIMITS = {
  * Cached FENs of the deterministic default game (`dan-ti-pao-classic`), collected once
  * per worker so tests avoid repeating 17 navigation clicks before starting their assertions.
  */
-let cachedDefaultGameFens: string[] | null = null;
+let cachedDefaultGameFens: readonly string[] | null = null;
 
-async function getDefaultPositionFens(xiangqi: XiangqiPage): Promise<string[]> {
+async function getDefaultPositionFens(xiangqi: XiangqiPage): Promise<readonly string[]> {
   if (cachedDefaultGameFens !== null) {
     expect(await xiangqi.displayedFen()).toBe(cachedDefaultGameFens[0]);
     return cachedDefaultGameFens;

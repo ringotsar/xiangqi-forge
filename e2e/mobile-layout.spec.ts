@@ -9,26 +9,12 @@
 
 import { type Locator, type Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { ALL_E2E_LANGUAGES, XiangqiPage } from './pages/XiangqiPage';
+import { ALL_E2E_LANGUAGES, setViewportAndWait, XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];
 const PORTRAIT_HEIGHT = 844;
 const PORTRAIT_VIEWPORT = { width: 390, height: PORTRAIT_HEIGHT } as const;
 const LANDSCAPE_VIEWPORT = { width: PORTRAIT_HEIGHT, height: 390 } as const;
-
-async function waitForViewportSettled(page: Page, width: number, height: number) {
-  await expect
-    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })), {
-      intervals: [50],
-    })
-    .toEqual({ width, height });
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-}
 
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => {
@@ -105,8 +91,7 @@ test.describe('Mobile layout', () => {
       const widths = testInfo.project.name === 'mobile-safari' ? [320, 430] : PORTRAIT_WIDTHS;
       for (const width of widths) {
         const viewport = { width, height: PORTRAIT_HEIGHT };
-        await page.setViewportSize(viewport);
-        await waitForViewportSettled(page, viewport.width, viewport.height);
+        await setViewportAndWait(page, viewport);
         await expectNoHorizontalOverflow(page);
       }
     },
@@ -318,8 +303,7 @@ test.describe('Mobile layout', () => {
     { tag: '@webkit' },
     async ({ page }) => {
       await xiangqi.goto();
-      await page.setViewportSize(LANDSCAPE_VIEWPORT);
-      await waitForViewportSettled(page, LANDSCAPE_VIEWPORT.width, LANDSCAPE_VIEWPORT.height);
+      await setViewportAndWait(page, LANDSCAPE_VIEWPORT);
 
       await expectNoHorizontalOverflow(page);
       await expect(xiangqi.mobileHeader).toBeVisible();
@@ -619,9 +603,16 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
         if (mode.startTestId) {
           await xiangqi.gotoHome();
           await xiangqi.openModeFromHome(mode.id);
-          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
-          // A setup screen never shows a board: the board appears on start only.
-          await expect(xiangqi.boardSvg).toHaveCount(0);
+          for (const format of formats) {
+            await test.step(`setup ${format.name}`, async () => {
+              await setViewportAndWait(page, { width: format.width, height: format.height });
+              await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+              // A setup screen never shows a board: the board appears on start only.
+              await expect(xiangqi.boardSvg).toHaveCount(0);
+              await xiangqi.expectNoViewportScroll();
+              await expectNoHorizontalOverflow(page);
+            });
+          }
           if (mode.hasClocks) {
             await xiangqi.selectTimeControl('blitz');
           }
@@ -632,8 +623,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
         for (const format of formats) {
           await test.step(format.name, async () => {
-            await page.setViewportSize({ width: format.width, height: format.height });
-            await waitForViewportSettled(page, format.width, format.height);
+            await setViewportAndWait(page, { width: format.width, height: format.height });
             await expect(xiangqi.boardSvg).toBeVisible();
             await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
             if (mode.hasClocks) {
@@ -749,8 +739,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),
         LANDSCAPE_VIEWPORT,
       ]) {
-        await page.setViewportSize(viewport);
-        await waitForViewportSettled(page, viewport.width, viewport.height);
+        await setViewportAndWait(page, viewport);
         await xiangqi.expectNoViewportScroll();
         await expect(xiangqi.boardSvg).toBeVisible();
         await expectNoHorizontalOverflow(page);

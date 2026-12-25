@@ -6,7 +6,7 @@ origin: https://fonts.google.com/ (via fonts.googleapis.com / fonts.gstatic.com)
 version: Google Fonts CSS2 API snapshot retrieved 2026-12-22
 license: OFL-1.1 (SIL Open Font License 1.1)
 retrieved: 2026-12-22
-modifications: subsetted to latin/latin-ext/cyrillic/cyrillic-ext/vietnamese (UI fonts) and used CJK characters (Noto Serif SC)
+modifications: subsetted to latin/latin-ext/cyrillic/cyrillic-ext/vietnamese (UI fonts) and used CJK characters (Noto Serif SC) ; fonts.css compacted to 15 variable-font blocks (CSS Fonts 4) with ?v=20261222 cache-busting query strings
 evidence: public/fonts/OFL-1.1.txt (notices de droits d'auteur des 5 familles et texte intégral OFL-1.1)
 distribution: Web (dist/ and design-dist/)
 ```
@@ -36,7 +36,13 @@ distribution: Web (dist/ and design-dist/)
 | `outfit-latin-ext-400.woff2` | Outfit | latin-ext | `400` | 14808 | `0f53d1c03b3918d744a843b5039001ee31695ca1e255e3914188df81beb461e9` |
 | `outfit-latin-400.woff2` | Outfit | latin | `400` | 32292 | `6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887` |
 | `noto-serif-sc-subset-600.woff2` | Noto Serif SC | text-subset (146 chars) | `600` | 53212 | `a4a96193e76e19f798856df9425ab1d0ebe43c746d49cc361b1b0d6eb1897802` |
-| `fonts.css` | Feuille `@font-face` | — | — | 29334 | `b16088ff0038016df1a7ec791a717b90a9ad50dc9f3eeaf1934dd65651cf9a3f` |
+| `fonts.css` | Feuille `@font-face` (15 blocs CSS Fonts 4, `?v=20261222`) | — | — | 6831 | `77fa70f62cd225761f9e8298d7e0a444cdce5510f6cd0bdabf215ad85931ca0c` |
 | `OFL-1.1.txt` | Notices & licence OFL-1.1 | — | — | 4734 | `f12678c7899eb719d8d1dfc7cfd2cc0529f5f00d86845aea267e0ee9c8ce9ceb` |
 
-Total polices WOFF2 : **388812 octets** (379.7 KiB).
+Total polices WOFF2 : **388812 octets** (379.7 KiB). Total `public/fonts/` (17 fichiers) : **400377 octets** (391.0 KiB).
+
+> **Cache et mise à jour des binaires.** `public/_headers` sert `/fonts/*.woff2` avec
+> `Cache-Control: public, max-age=31536000, immutable` et `/fonts/fonts.css` avec
+> `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`. Si un fichier `.woff2`
+> est régénéré (par exemple ajout de sinogrammes dans `noto-serif-sc-subset-600.woff2`),
+> incrémenter le paramètre `?v=AAAAMMJJ` correspondant dans `public/fonts/fonts.css`.

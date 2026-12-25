@@ -186,7 +186,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
             await page.getByTestId('settings-appearance').click();
             await expect(xiangqi.themeFooter).toBeVisible();
           };
-          await page.setViewportSize({ width: 1280, height: 844 });
+          await setViewportAndWait(page, { width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
           await openAppearanceSettings();
 

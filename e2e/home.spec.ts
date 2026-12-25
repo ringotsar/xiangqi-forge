@@ -40,6 +40,19 @@ test.describe('Home screen (D11 / W-15)', () => {
         externalFontRequests.push(url);
       }
     });
+    page.on('requestfailed', (request) => {
+      const url = request.url();
+      let pathname: string;
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        return;
+      }
+      if (!pathname.startsWith('/fonts/')) return;
+      fontResponseErrors.push(
+        `request failed (${request.failure()?.errorText ?? 'unknown'}) for ${pathname}`,
+      );
+    });
     page.on('response', (response) => {
       const url = response.url();
       let pathname: string;
@@ -51,6 +64,13 @@ test.describe('Home screen (D11 / W-15)', () => {
       if (!pathname.startsWith('/fonts/')) return;
       if (response.status() !== 200) {
         fontResponseErrors.push(`${response.status()} ${pathname}`);
+        return;
+      }
+      if (pathname === '/fonts/fonts.css') {
+        const contentType = response.headers()['content-type'] ?? '';
+        if (!contentType.includes('text/css')) {
+          fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+        }
         return;
       }
       if (pathname.endsWith('.woff2')) {
@@ -89,6 +109,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
+    await expectFontLoaded('Noto Serif SC');
 
     expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
     expect(loadedWoff2Urls.length, 'at least one .woff2 font file should load').toBeGreaterThan(0);
