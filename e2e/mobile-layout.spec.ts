@@ -9,7 +9,7 @@
 
 import { type Locator, type Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { XiangqiPage } from './pages/XiangqiPage';
+import { ALL_E2E_LANGUAGES, XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];
 const PORTRAIT_HEIGHT = 844;
@@ -831,7 +831,10 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   // WebKit runs one Western (`fr`) and one Asian (`zh-CN`) locale as separate tagged tests;
   // Chromium also verifies the remaining six locales on a single shared page.
   const WEBKIT_SHEET_TAB_LANGUAGES = ['fr', 'zh-CN'] as const;
-  const CHROMIUM_EXTRA_SHEET_TAB_LANGUAGES = ['en', 'de', 'es', 'ru', 'zh-TW', 'vi'] as const;
+  const webkitSheetTabLanguageSet: ReadonlySet<string> = new Set(WEBKIT_SHEET_TAB_LANGUAGES);
+  const CHROMIUM_EXTRA_SHEET_TAB_LANGUAGES = ALL_E2E_LANGUAGES.filter(
+    (language) => !webkitSheetTabLanguageSet.has(language),
+  );
 
   const assertSheetTabsStableForLanguage = async (page: Page, language: string) => {
     await page.getByTestId('btn-mobile-sheet-options').click();

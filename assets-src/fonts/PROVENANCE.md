@@ -7,7 +7,7 @@ version: Google Fonts CSS2 API snapshot retrieved 2026-12-22
 license: OFL-1.1 (SIL Open Font License 1.1)
 retrieved: 2026-12-22
 modifications: subsetted to latin/latin-ext/cyrillic/cyrillic-ext/vietnamese (UI fonts) and used CJK characters (Noto Serif SC)
-evidence: Google Fonts catalog (Cinzel, Inter, JetBrains Mono, Noto Serif SC, Outfit) — all distributed under OFL-1.1
+evidence: public/fonts/OFL-1.1.txt (notices de droits d'auteur des 5 familles et texte intégral OFL-1.1)
 distribution: Web (dist/ and design-dist/)
 ```
 
@@ -37,5 +37,6 @@ distribution: Web (dist/ and design-dist/)
 | `outfit-latin-400.woff2` | Outfit | latin | `400` | 32292 | `6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887` |
 | `noto-serif-sc-subset-600.woff2` | Noto Serif SC | text-subset (146 chars) | `600` | 53212 | `a4a96193e76e19f798856df9425ab1d0ebe43c746d49cc361b1b0d6eb1897802` |
 | `fonts.css` | Feuille `@font-face` | — | — | 29334 | `b16088ff0038016df1a7ec791a717b90a9ad50dc9f3eeaf1934dd65651cf9a3f` |
+| `OFL-1.1.txt` | Notices & licence OFL-1.1 | — | — | 4734 | `f12678c7899eb719d8d1dfc7cfd2cc0529f5f00d86845aea267e0ee9c8ce9ceb` |
 
 Total polices WOFF2 : **388812 octets** (379.7 KiB).

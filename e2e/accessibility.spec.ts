@@ -37,7 +37,7 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await expectNoViolations(new AxeBuilder({ page }).withRules(['color-contrast']), testInfo);
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
   });
 
   test('home more modes dialog', async ({ page }, testInfo) => {
@@ -75,13 +75,13 @@ test.describe('Accessibility', () => {
       await xiangqi.setupBackHomeBtn.click();
     }
 
-    // Pass 2: switch to dark theme once and audit color contrast (DOM structure is identical).
+    // Pass 2: switch to dark theme once and run the full WCAG audit across every mode.
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     for (const mode of modes) {
       await xiangqi.openModeFromHome(mode);
       await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
-      await expectNoViolations(new AxeBuilder({ page }).withRules(['color-contrast']), testInfo);
+      await expectNoViolations(new AxeBuilder({ page }), testInfo);
       await xiangqi.setupBackHomeBtn.click();
     }
   });

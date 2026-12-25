@@ -30,14 +30,25 @@ test.describe('PGN Database & Import E2E', () => {
         await xiangqi.gotoHome();
 
         for (const language of languages) {
+          const reopenAtMobile = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+          const openDatabase = async () => {
+            await xiangqi.homeMoreBtn.click();
+            await xiangqi.homeMoreDatabaseBtn.click();
+          };
           await page.setViewportSize({ width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
-          await xiangqi.homeMoreBtn.click();
-          await xiangqi.homeMoreDatabaseBtn.click();
+          await openDatabase();
 
           for (const width of [1280, 390]) {
             await test.step(`${language} at ${width}px`, async () => {
-              await setViewportAndWait(page, { width, height: 844 });
+              if (reopenAtMobile && width === 390) {
+                await xiangqi.pgnModalClose.click();
+                await expect(xiangqi.pgnModal).toBeHidden();
+                await setViewportAndWait(page, { width, height: 844 });
+                await openDatabase();
+              } else {
+                await setViewportAndWait(page, { width, height: 844 });
+              }
               const filters = page.getByTestId('database-category-filters');
               const buttons = filters.getByRole('button');
               const geometry = () =>

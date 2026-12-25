@@ -179,12 +179,16 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         test.setTimeout(120_000);
         await xiangqi.gotoHome();
         for (const language of languages) {
+          const reopenAtMobile = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+          const openAppearanceSettings = async () => {
+            await xiangqi.homeMoreBtn.click();
+            await xiangqi.homeSettingsBtn.click();
+            await page.getByTestId('settings-appearance').click();
+            await expect(xiangqi.themeFooter).toBeVisible();
+          };
           await page.setViewportSize({ width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
-          await xiangqi.homeMoreBtn.click();
-          await xiangqi.homeSettingsBtn.click();
-          await page.getByTestId('settings-appearance').click();
-          await expect(xiangqi.themeFooter).toBeVisible();
+          await openAppearanceSettings();
 
           const viewports = desktopLanguages.has(language)
             ? [
@@ -200,7 +204,14 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
 
           for (const viewport of viewports) {
             await test.step(`${language} at ${viewport.width}px`, async () => {
-              await setViewportAndWait(page, viewport);
+              if (reopenAtMobile && viewport.width === 390) {
+                await page.keyboard.press('Escape');
+                await expect(xiangqi.themeDialog).toHaveCount(0);
+                await setViewportAndWait(page, viewport);
+                await openAppearanceSettings();
+              } else {
+                await setViewportAndWait(page, viewport);
+              }
               await xiangqi.themeCategory('chinese').click();
 
               const footer = xiangqi.themeFooter;

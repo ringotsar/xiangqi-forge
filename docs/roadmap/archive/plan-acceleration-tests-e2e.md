@@ -98,7 +98,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 | **Lot 1** | ✅ | Réglages locaux Playwright (`bun run dev` / `E2E_PREVIEW=1`) et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6) | Aucun | Exécutions locales nettement plus fluides ; 1 cache manqué évité en CI par mise à jour Playwright |
 | **Lot 2** | ✅ | Neutraliser le vrai moteur WASM dans les tests purement interface et mobiles (ex-piste 1) | Aucun | −25 à −45 % sur `e2e-ui`, `e2e-mobile-chrome` et en local |
 | **Lot 3** | ✅ | Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2) | Aucun | −10 à −25 s sur les boucles 8 langues ; zéro dépendance réseau externe |
-| **Lot 4** | ✅ | Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
+| **Lot 4** | ✅ | Supprimer les attentes d'horloge réelles et réduire les intervalles de scrutation (ex-piste 5) | Lot 2 | −12 à −20 s cumulées sur `e2e-ui` et `e2e-design` |
 | **Lot 5** | ✅ | Inverser les boucles `langue × largeur`, activer `reducedMotion` hors tests d'animation et regrouper les grilles de formats (ex-piste 4) | Lots 2 et 3 | −30 à −50 % sur les suites multilangues et multi-formats |
 | **Lot 6** | ✅ | Optimiser le chemin critique `e2e/engine-analysis.spec.ts` sans répartition multi-machines (ex-piste 3a) | Aucun | −35 à −60 s sur `e2e-engine` et en local, à coût CI nul |
 
@@ -179,15 +179,15 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * Test typographique [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (lignes 24–44), `bun run test:e2e:chromium-ui`, `bun run test:e2e:design`, `bun run test:e2e:mobile-chrome` et `src/tests/docs-integrity.test.ts`.
 
 - [x] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé (`public/fonts/` sans dépendance npm)
-- [x] Code — polices locales intégrées (15 fichiers WOFF2 + `fonts.css`, +408,3 KiB / 418 146 octets dans `dist/fonts/` et `design-dist/fonts/`), provenance OFL-1.1 consignée, `waitUntil: 'domcontentloaded'` unifié
+- [x] Code — polices locales intégrées (15 fichiers WOFF2 + `fonts.css` + `OFL-1.1.txt`, provenance OFL-1.1 consignée, `Cache-Control` à 2 niveaux dans `public/_headers`), `waitUntil: 'domcontentloaded'` unifié
 - [x] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
 - [x] Validation — mesure de taille `dist/`/`design-dist/`, absence de requête externe et suites E2E au vert
 
 ---
 
-### Lot 4 — Supprimer les attentes d'horloge réelles, cibler Axe en thème sombre et réduire les intervalles de scrutation (ex-piste 5)
+### Lot 4 — Supprimer les attentes d'horloge réelles et réduire les intervalles de scrutation (ex-piste 5)
 
-**Raison de livraison.** Plusieurs tests attendent en temps réel des délais fixes de l'interface : 2 × 3 s de `GAME_OVER_MODAL_DELAY_MS` ([`packages/core/src/solo-game/constants.ts`](../../../packages/core/src/solo-game/constants.ts), ligne 211) dans [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 79–91), 3 s dans [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) (lignes 66–71), la garde de 500 ms de `LanguageSelector` ([`src/modules/board-ui/LanguageSelector.tsx`](../../../src/modules/board-ui/LanguageSelector.tsx), ligne 103) dans [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 266), et la cadence de réponse par défaut d'1 s (`solo-response-pace`) dans les tests solo. Par ailleurs, la passe sombre de l'accueil dans [`e2e/accessibility.spec.ts`](../../../e2e/accessibility.spec.ts) (ligne 39) relance Axe en entier alors que la structure ARIA est identique au thème clair, et deux fonctions de scrutation (`waitForViewportSettled` et `waitForSettledStyle`) laissent Playwright élargir son intervalle à 250–500 ms.
+**Raison de livraison.** Plusieurs tests attendent en temps réel des délais fixes de l'interface : 2 × 3 s de `GAME_OVER_MODAL_DELAY_MS` ([`packages/core/src/solo-game/constants.ts`](../../../packages/core/src/solo-game/constants.ts), ligne 211) dans [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 79–91), 3 s dans [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) (lignes 66–71), la garde de 500 ms de `LanguageSelector` ([`src/modules/board-ui/LanguageSelector.tsx`](../../../src/modules/board-ui/LanguageSelector.tsx), ligne 103) dans [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 266), et la cadence de réponse par défaut d'1 s (`solo-response-pace`) dans les tests solo. Par ailleurs, deux fonctions de scrutation (`waitForViewportSettled` et `waitForSettledStyle`) laissent Playwright élargir son intervalle à 250–500 ms. *(Revue PR #323 : l'attente réelle de 300 ms vérifiant l'absence de worker sur l'accueil est conservée pour attraper un chargement asynchrone, et `.withRules(['color-contrast'])` a été retiré de `e2e/accessibility.spec.ts` car `.withTags(WCAG_TAGS)` l'écrasait — l'audit WCAG complet reste donc actif en thème sombre.)*
 
 **Ce qui change pour toi.** Suppression de ~12 à 20 s d'attentes mortes cumulées sans modifier une seule ligne de code applicatif ; les tests de fin de partie vérifient même explicitement le délai de 3 s.
 
@@ -197,7 +197,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts) (lignes 79–91) et [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) (lignes 66–71) : utiliser `page.clock` pour franchir instantanément les 3 s avant la modale de fin de partie ; sur `solo-game.spec.ts` (lignes 100–116), choisir `solo-response-pace = 0`.
 * [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 266) : avancer la garde de 500 ms de `LanguageSelector` via `page.clock`.
 * [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) (ligne 19) : préciser `intervals: [50]` dans `waitForViewportSettled` ; choisir `solo-response-pace = 0` sur le scénario `humanVsBot` (lignes 194–246).
-* [`e2e/accessibility.spec.ts`](../../../e2e/accessibility.spec.ts) (ligne 39) : limiter la passe sombre de l'accueil à `.withRules(['color-contrast'])` (comme à la ligne 83).
+* [`e2e/accessibility.spec.ts`](../../../e2e/accessibility.spec.ts) : conserver l'audit WCAG complet sur la passe sombre de l'accueil et des écrans de configuration (retrait de `.withRules(['color-contrast'])` sans effet).
 * [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 21) : préciser `intervals: [50]` dans `waitForSettledStyle`.
 
 **Garde-fou.** Geler `page.clock` uniquement **après** le montage des écrans chargés à la demande (`lazy()`), conformément au constat documenté dans [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 11–26).
@@ -205,7 +205,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 **Tests à vérifier.**
 * Suites modifiées dans `chromium-ui`, `mobile-chrome` et `chromium-design`.
 
-- [x] Code — `page.clock`, `solo-response-pace = 0`, `.withRules(['color-contrast'])` et `intervals: [50]`
+- [x] Code — `page.clock` (hors attente réelle de 300 ms sur l'accueil), `solo-response-pace = 0`, audit WCAG complet conservé en thème sombre et `intervals: [50]`
 - [x] Validation — passages `chromium-ui`, `mobile-chrome` et `chromium-design` au vert
 
 ---

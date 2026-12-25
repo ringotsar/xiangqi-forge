@@ -26,6 +26,8 @@ test.describe('Home screen (D11 / W-15)', () => {
   }) => {
     const externalFontHosts = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
     const externalFontRequests: string[] = [];
+    const fontResponseErrors: string[] = [];
+    const loadedWoff2Urls: string[] = [];
     page.on('request', (request) => {
       const url = request.url();
       let hostname: string;
@@ -38,11 +40,42 @@ test.describe('Home screen (D11 / W-15)', () => {
         externalFontRequests.push(url);
       }
     });
+    page.on('response', (response) => {
+      const url = response.url();
+      let pathname: string;
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        return;
+      }
+      if (!pathname.startsWith('/fonts/')) return;
+      if (response.status() !== 200) {
+        fontResponseErrors.push(`${response.status()} ${pathname}`);
+        return;
+      }
+      if (pathname.endsWith('.woff2')) {
+        const contentType = response.headers()['content-type'] ?? '';
+        if (!contentType.includes('font/woff2')) {
+          fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+        } else {
+          loadedWoff2Urls.push(pathname);
+        }
+      }
+    });
+
+    const expectFontLoaded = async (familyName: string) => {
+      const loadedFamilies = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return Array.from(document.fonts)
+          .filter((face) => face.status === 'loaded')
+          .map((face) => face.family.replace(/["']/g, ''));
+      });
+      expect(loadedFamilies, `${familyName} font face should be loaded`).toContain(familyName);
+    };
 
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    await page.evaluate(() => document.fonts.ready);
-    expect(externalFontRequests, 'no external Google Fonts request should be made').toEqual([]);
+    await expectFontLoaded('Outfit');
     await expect(xiangqi.homePlayBotBtn).toHaveCSS('font-family', /^"?Outfit"?,/);
 
     await xiangqi.openModeFromHome('humanVsHumanLocal');
@@ -51,10 +84,15 @@ test.describe('Home screen (D11 / W-15)', () => {
       'font-family',
       /^"?JetBrains Mono"?,/,
     );
+    await expectFontLoaded('JetBrains Mono');
     await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
+
+    expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
+    expect(loadedWoff2Urls.length, 'at least one .woff2 font file should load').toBeGreaterThan(0);
+    expect(externalFontRequests, 'no external Google Fonts request should be made').toEqual([]);
   });
 
   test('boots on a zero-scroll Home screen and defers WASM worker creation until leaving Home', async ({
@@ -72,14 +110,13 @@ test.describe('Home screen (D11 / W-15)', () => {
       });
     });
 
-    await page.clock.install();
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
     await xiangqi.expectNoViewportScroll();
     await expect(xiangqi.boardSvg).toHaveCount(0);
 
-    // Give any stray post-mount timers a chance to fire — still zero workers on Home.
-    await page.clock.fastForward(300);
+    // Wait in real time so any stray async import/fetch + Worker spawn has time to fire.
+    await page.waitForTimeout(300);
     const workersOnHome = await page.evaluate(() => window.__xfSpawnedWorkers ?? []);
     expect(workersOnHome, 'no engine worker should spawn on the Home screen').toEqual([]);
 

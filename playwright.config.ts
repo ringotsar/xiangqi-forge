@@ -53,7 +53,7 @@ const appWebServer = {
     ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
     : 'bun run dev -- --host 127.0.0.1 --port 5173 --strictPort',
   url: 'http://127.0.0.1:5173',
-  reuseExistingServer: !isCI,
+  reuseExistingServer: !usePreviewServer,
   timeout: 30_000,
   stdout: 'pipe' as const,
   stderr: 'pipe' as const,
@@ -64,7 +64,7 @@ const designWebServer = {
     ? 'bun run design:preview -- --host 127.0.0.1 --port 5174 --strictPort'
     : 'bun run design:dev -- --host 127.0.0.1 --port 5174 --strictPort',
   url: 'http://127.0.0.1:5174',
-  reuseExistingServer: !isCI,
+  reuseExistingServer: !usePreviewServer,
   timeout: 30_000,
   stdout: 'pipe' as const,
   stderr: 'pipe' as const,
@@ -166,7 +166,7 @@ export default defineConfig({
       name: 'mobile-safari',
       testMatch: /mobile-layout\.spec\.ts/,
       // WebKit (CI on macOS 26) runs the @webkit smoke subset (layout, SVG, unforced touch,
-      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 49-test suite.
+      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 34-test suite.
       grep: /@webkit/,
       use: { ...devices['iPhone 14'] },
     },

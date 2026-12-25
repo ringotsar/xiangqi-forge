@@ -200,15 +200,26 @@ test.describe('Laboratory E2E', () => {
         test.setTimeout(120_000);
         await xiangqi.gotoHome();
         for (const language of languages) {
+          const reopenAtMobile = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+          const openEngineSettings = async () => {
+            await xiangqi.homeMoreBtn.click();
+            await xiangqi.homeSettingsBtn.click();
+            await page.getByTestId('settings-analysis-engine').click();
+          };
           await page.setViewportSize({ width: 1280, height: 844 });
           await xiangqi.selectLanguage(language);
-          await xiangqi.homeMoreBtn.click();
-          await xiangqi.homeSettingsBtn.click();
-          await page.getByTestId('settings-analysis-engine').click();
+          await openEngineSettings();
 
           for (const width of [1280, 390, 320]) {
             await test.step(`${language} at ${width}px`, async () => {
-              await setViewportAndWait(page, { width, height: 844 });
+              if (reopenAtMobile && width === 390) {
+                await xiangqi.btnCancelEngineSettings.click();
+                await expect(page.getByTestId('engine-settings-dialog')).toHaveCount(0);
+                await setViewportAndWait(page, { width, height: 844 });
+                await openEngineSettings();
+              } else {
+                await setViewportAndWait(page, { width, height: 844 });
+              }
 
               const choices = page.getByTestId(/^engine-mode-/);
               await expect(choices).toHaveCount(4);

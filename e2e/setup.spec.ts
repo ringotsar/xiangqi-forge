@@ -179,16 +179,27 @@ test.describe('Solo setup layout stability', () => {
       const xiangqi = new XiangqiPage(page);
       await xiangqi.gotoHome();
       for (const language of languages) {
+        const reopenAtMobile = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+        const openSoloSetup = async () => {
+          await xiangqi.homePlayBotBtn.click();
+          // The setup screen is a lazily loaded screen: the click above returns before its
+          // chunk has mounted, so the first measurement would read the landing screen.
+          await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+        };
         await page.setViewportSize({ width: 1280, height: 800 });
         await xiangqi.selectLanguage(language);
-        await xiangqi.homePlayBotBtn.click();
-        // The setup screen is a lazily loaded screen: the click above returns before its
-        // chunk has mounted, so the first measurement would read the landing screen.
-        await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+        await openSoloSetup();
 
         for (const viewport of viewports) {
           await test.step(`${language} at ${viewport.width}px`, async () => {
-            await setViewportAndWait(page, viewport);
+            if (reopenAtMobile && viewport.width === 390) {
+              await xiangqi.setupBackHomeBtn.click();
+              await expect(xiangqi.homeScreen).toBeVisible();
+              await setViewportAndWait(page, viewport);
+              await openSoloSetup();
+            } else {
+              await setViewportAndWait(page, viewport);
+            }
             const geometry = () =>
               page.evaluate(
                 (ids) =>

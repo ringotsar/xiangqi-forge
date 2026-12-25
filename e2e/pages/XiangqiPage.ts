@@ -10,10 +10,12 @@ import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 /** All eight supported application languages exercised by layout/overflow checks. */
 export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
 
-/** Splits the eight supported languages into two balanced batches for parallel E2E workers. */
+const LANGUAGE_BATCH_SIZE = Math.ceil(ALL_E2E_LANGUAGES.length / 2);
+
+/** Splits the supported languages into two balanced batches for parallel E2E workers. */
 export const E2E_LANGUAGE_BATCHES = [
-  ['fr', 'en', 'de', 'es'],
-  ['ru', 'zh-CN', 'zh-TW', 'vi'],
+  ALL_E2E_LANGUAGES.slice(0, LANGUAGE_BATCH_SIZE),
+  ALL_E2E_LANGUAGES.slice(LANGUAGE_BATCH_SIZE),
 ] as const;
 
 /**

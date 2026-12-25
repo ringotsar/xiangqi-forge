@@ -27,6 +27,7 @@ export const ALLOWED_BRAND_ASSETS: readonly string[] = [
   'images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp',
   'images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp',
   'fonts/fonts.css',
+  'fonts/OFL-1.1.txt',
   'fonts/cinzel-latin-600.woff2',
   'fonts/cinzel-latin-ext-600.woff2',
   'fonts/inter-cyrillic-400.woff2',
@@ -50,6 +51,7 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
   '.css': 'text/css; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
 };
 
