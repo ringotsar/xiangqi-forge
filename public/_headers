@@ -23,9 +23,6 @@
 /logo_circle.svg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/logo_circle.png
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
 /favicon.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
