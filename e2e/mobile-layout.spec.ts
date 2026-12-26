@@ -561,11 +561,12 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 /**
  * The five modes on the three reference formats (PREF-07).
  *
- * One test per format and mode: a failure names the format and the mode instead
- * of hiding them in a loop. What is checked is the invariant the refonte must
- * keep — board and clocks on screen, only inner surfaces scrolling, the mode's
- * commands present in the action bar — never a pixel comparison, which belongs
- * to the visual campaign and to real devices.
+ * One test per mode iterating over the reference formats with `test.step`, so a
+ * failure names both the mode and the format without duplicating setup flows.
+ * What is checked is the invariant the refonte must keep — board and clocks on
+ * screen, only inner surfaces scrolling, the mode's commands present in the
+ * action bar — never a pixel comparison, which belongs to the visual campaign
+ * and to real devices.
  */
 test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
   const FORMATS = [
@@ -595,7 +596,8 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
           testInfo.project.name === 'mobile-safari'
             ? FORMATS.filter((format) => format.webkit)
             : FORMATS;
-        const initialFormat = formats[0];
+        const setupFormats = [...formats].reverse();
+        const initialFormat = mode.startTestId ? setupFormats[0] : formats[0];
         if (!initialFormat) throw new Error('Missing target mobile format');
 
         await page.setViewportSize({ width: initialFormat.width, height: initialFormat.height });
@@ -603,7 +605,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
         if (mode.startTestId) {
           await xiangqi.gotoHome();
           await xiangqi.openModeFromHome(mode.id);
-          for (const format of formats) {
+          for (const format of setupFormats) {
             await test.step(`setup ${format.name}`, async () => {
               await setViewportAndWait(page, { width: format.width, height: format.height });
               await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
@@ -613,6 +615,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
               await expectNoHorizontalOverflow(page);
             });
           }
+          // Setup ends on 320x568 so the live board mounts cold on the tightest mobile format.
           if (mode.hasClocks) {
             await xiangqi.selectTimeControl('blitz');
           }

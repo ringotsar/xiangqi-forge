@@ -30,11 +30,25 @@ export const MOCK_UCI_WORKER_SOURCE = `
   var role = params && params.get('role') === 'opponent' ? 'opponent' : 'analysis';
   var currentTurn = 'w';
   var pendingTimer = null;
+  var pendingMove = null;
+
+  function fallbackMove() {
+    return currentTurn === 'b' ? 'h9g7' : 'h2e2';
+  }
 
   function clearPending() {
     if (pendingTimer !== null) {
       clearTimeout(pendingTimer);
       pendingTimer = null;
+      pendingMove = null;
+    }
+  }
+
+  function finishPendingSearch() {
+    if (pendingTimer !== null) {
+      var interruptedMove = pendingMove || fallbackMove();
+      clearPending();
+      postUci('bestmove ' + interruptedMove);
     }
   }
 
@@ -63,23 +77,26 @@ export const MOCK_UCI_WORKER_SOURCE = `
     }
     if (command.indexOf('position fen ') === 0) {
       var fen = command.slice('position fen '.length);
-      var parts = fen.split(' ');
-      currentTurn = parts[1] === 'b' ? 'b' : 'w';
+      var parts = fen.split(/\\s+/).filter(Boolean);
+      var turn = parts[1] === 'b' ? 'b' : 'w';
+      var movesIndex = parts.indexOf('moves');
+      if (movesIndex !== -1 && (parts.length - movesIndex - 1) % 2 === 1) {
+        turn = turn === 'b' ? 'w' : 'b';
+      }
+      currentTurn = turn;
       return;
     }
     if (command === 'stop') {
-      if (pendingTimer !== null) {
-        clearPending();
-        var stopMove = currentTurn === 'b' ? 'h9g7' : 'h2e2';
-        postUci('bestmove ' + stopMove);
-      }
+      finishPendingSearch();
       return;
     }
-    if (command.indexOf('go') === 0) {
-      clearPending();
-      var move = currentTurn === 'b' ? 'h9g7' : 'h2e2';
+    if (command === 'go' || command.indexOf('go ') === 0) {
+      finishPendingSearch();
+      var move = fallbackMove();
+      pendingMove = move;
       pendingTimer = setTimeout(function () {
         pendingTimer = null;
+        pendingMove = null;
         if (role === 'opponent') {
           postUci('info depth 4 seldepth 4 multipv 1 score cp 10 nodes 200 nps 100000 time 2 pv ' + move);
         } else {

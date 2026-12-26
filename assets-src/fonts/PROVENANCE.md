@@ -43,6 +43,9 @@ Total polices WOFF2 : **388812 octets** (379.7 KiB). Total `public/fonts/` (17 f
 
 > **Cache et mise à jour des binaires.** `public/_headers` sert `/fonts/*.woff2` avec
 > `Cache-Control: public, max-age=31536000, immutable` et `/fonts/fonts.css` avec
-> `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`. Si un fichier `.woff2`
-> est régénéré (par exemple ajout de sinogrammes dans `noto-serif-sc-subset-600.woff2`),
-> incrémenter le paramètre `?v=AAAAMMJJ` correspondant dans `public/fonts/fonts.css`.
+> `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` ; `design-dist/_headers`
+> reprend uniquement ces règles `/fonts/*` (sans `COOP`/`COEP`) via `extractDesignHeaders()` dans
+> `apps/design-system/vite.config.ts`. Si un fichier `.woff2` est régénéré (par exemple ajout de
+> sinogrammes dans `noto-serif-sc-subset-600.woff2`), incrémenter le paramètre `?v=AAAAMMJJ` dans
+> `public/fonts/fonts.css` ainsi que dans `index.html` et `apps/design-system/index.html` (contrôlé
+> par `src/tests/design-system-build.test.ts`).

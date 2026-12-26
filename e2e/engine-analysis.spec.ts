@@ -13,6 +13,9 @@ import {
   ANALYSIS_DISPLAY_MIN_DEPTH,
   ENGINE_SETTINGS_STORAGE_KEY,
 } from '@xiangqi-forge/core/engine';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { SAMPLE_GAMES } from '../src/modules/game-database';
 import {
   attributionErrors,
   prematureBarReadings,
@@ -25,6 +28,9 @@ import {
   type EngineName,
   type EngineSearch,
 } from './support/engine-traffic';
+
+// Guarantee real Fairy-Stockfish WASM even if this spec is executed under another project name.
+test.use({ useRealEngine: true });
 
 /** Polls the interface until `isReached`, and returns the capture that satisfied it. */
 async function captureWhen(
@@ -127,17 +133,38 @@ const DISPLAY_LIMITS = {
 };
 
 /**
- * Cached FENs of the deterministic default game (`dan-ti-pao-classic`), collected once
- * per worker so tests avoid repeating 17 navigation clicks before starting their assertions.
+ * Deterministic FEN sequence of the default game (`SAMPLE_GAMES[0]`, `dan-ti-pao-classic`),
+ * computed purely from `@xiangqi-forge/core` so no test triggers extra UI navigation clicks
+ * while the real WASM worker is mounted.
  */
 let cachedDefaultGameFens: readonly string[] | null = null;
 
-async function getDefaultPositionFens(xiangqi: XiangqiPage): Promise<readonly string[]> {
-  if (cachedDefaultGameFens !== null) {
-    expect(await xiangqi.displayedFen()).toBe(cachedDefaultGameFens[0]);
-    return cachedDefaultGameFens;
+function computeDefaultGameFens(): readonly string[] {
+  const defaultGame = SAMPLE_GAMES[0];
+  if (!defaultGame) {
+    throw new Error('Missing default sample game (SAMPLE_GAMES[0])');
   }
-  cachedDefaultGameFens = await xiangqi.collectPositionFens();
+  const parsed = parsePgn(defaultGame.pgn);
+  if (parsed.errors.length > 0) {
+    throw new Error(`Failed to parse default sample game PGN: ${parsed.errors.join('; ')}`);
+  }
+  const game = new XiangqiGame(parsed.initialFen);
+  const fens = [game.getFen()];
+  for (const node of parsed.mainLine) {
+    const moved = game.makeMove(node.move.from, node.move.to);
+    if (!moved) {
+      throw new Error(`Failed to replay default game move ${node.rawMove} at ply ${node.ply}`);
+    }
+    fens.push(game.getFen());
+  }
+  return fens;
+}
+
+async function getDefaultPositionFens(xiangqi: XiangqiPage): Promise<readonly string[]> {
+  if (cachedDefaultGameFens === null) {
+    cachedDefaultGameFens = computeDefaultGameFens();
+  }
+  expect(await xiangqi.displayedFen()).toBe(cachedDefaultGameFens[0]);
   return cachedDefaultGameFens;
 }
 

@@ -29,12 +29,14 @@ test.describe('Desktop formats (PREF-07)', () => {
       page,
     }) => {
       const xiangqi = new XiangqiPage(page);
-      const initialFormat = DESKTOP_FORMATS[0];
+      const setupFormats = [...DESKTOP_FORMATS].reverse();
+      const initialFormat = setupFormats[0];
+      if (!initialFormat) throw new Error('Missing target desktop format');
       await page.setViewportSize({ width: initialFormat.width, height: initialFormat.height });
       await xiangqi.gotoHome();
 
       await xiangqi.openModeFromHome(mode.id);
-      for (const format of DESKTOP_FORMATS) {
+      for (const format of setupFormats) {
         await test.step(`setup ${format.name}`, async () => {
           await setViewportAndWait(page, { width: format.width, height: format.height });
           await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
@@ -43,6 +45,7 @@ test.describe('Desktop formats (PREF-07)', () => {
           await xiangqi.expectNoViewportScroll();
         });
       }
+      // Setup ends on 1280x600 so the live board mounts cold on the tightest desktop format.
       await xiangqi.selectTimeControl('blitz');
       await page.getByTestId(mode.startTestId).click();
       await expect(xiangqi.boardSvg).toBeVisible();

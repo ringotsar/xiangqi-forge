@@ -23,21 +23,24 @@ declare global {
 test.describe('Home screen (D11 / W-15)', () => {
   test('applies the interface and monospaced fonts across home, setup, and board', async ({
     page,
-  }) => {
-    const externalFontHosts = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
-    const externalFontRequests: string[] = [];
+  }, testInfo) => {
+    const allowedOrigin = new URL(testInfo.project.use.baseURL ?? 'http://127.0.0.1:5173').origin;
+    const externalRequests: string[] = [];
     const fontResponseErrors: string[] = [];
     const loadedWoff2Urls: string[] = [];
     page.on('request', (request) => {
       const url = request.url();
-      let hostname: string;
+      let parsed: URL;
       try {
-        hostname = new URL(url).hostname;
+        parsed = new URL(url);
       } catch {
         return;
       }
-      if (externalFontHosts.has(hostname)) {
-        externalFontRequests.push(url);
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        parsed.origin !== allowedOrigin
+      ) {
+        externalRequests.push(url);
       }
     });
     page.on('requestfailed', (request) => {
@@ -98,6 +101,21 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expectFontLoaded('Outfit');
     await expect(xiangqi.homePlayBotBtn).toHaveCSS('font-family', /^"?Outfit"?,/);
 
+    // Verify Western piece fonts (Cinzel, Inter) through the real Appearance presets.
+    await xiangqi.homeMoreBtn.click();
+    await xiangqi.homeSettingsBtn.click();
+    await page.getByTestId('settings-appearance').click();
+    await expect(xiangqi.themeFooter).toBeVisible();
+    await xiangqi.themeCategory('western').click();
+    await page.getByTestId('theme-preset-western-tournament').click();
+    await expectFontLoaded('Cinzel');
+    await page.getByTestId('theme-preset-western-studio').click();
+    await expectFontLoaded('Inter');
+    await xiangqi.themeCategory('chinese').click();
+    await page.getByTestId('theme-preset-chinese-classic').click();
+    await page.keyboard.press('Escape');
+    await expect(xiangqi.themeDialog).toHaveCount(0);
+
     await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(page.getByTestId('active-time-control')).toHaveCSS(
@@ -113,7 +131,7 @@ test.describe('Home screen (D11 / W-15)', () => {
 
     expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
     expect(loadedWoff2Urls.length, 'at least one .woff2 font file should load').toBeGreaterThan(0);
-    expect(externalFontRequests, 'no external Google Fonts request should be made').toEqual([]);
+    expect(externalRequests, 'no third-party cross-origin request should be made').toEqual([]);
   });
 
   test('boots on a zero-scroll Home screen and defers WASM worker creation until leaving Home', async ({

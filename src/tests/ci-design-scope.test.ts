@@ -175,6 +175,7 @@ describe('design-scope path classification', () => {
     'packages/design/src/contrast.ts',
     'packages/core/src/xiangqi-core/rules.ts',
     'public/logo_circle.svg',
+    'public/_headers',
     'public/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',
     'package.json',
     'bun.lock',
@@ -219,6 +220,7 @@ describe('design-scope path classification', () => {
     expect(isDesignOnlyPath('packages/design/src/contrast.ts')).toBe(false);
     expect(isDesignOnlyPath('packages/core/src/xiangqi-core/rules.ts')).toBe(false);
     expect(isDesignOnlyPath('public/logo_circle.svg')).toBe(false);
+    expect(isDesignOnlyPath('public/_headers')).toBe(false);
   });
 
   it('covers every file transitively imported by apps/design-system/src/main.tsx and CSS', () => {

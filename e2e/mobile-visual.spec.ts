@@ -71,7 +71,7 @@ async function prepareVisualPage(
   }, theme);
 
   await page.emulateMedia({ colorScheme: theme });
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByTestId('home-action-analysis').click();
 
   // Ensure core board SVG is rendered and mounted

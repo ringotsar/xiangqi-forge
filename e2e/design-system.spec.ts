@@ -1960,3 +1960,113 @@ test('tooltip hover bridges stay continuous for real pointer movement (WCAG 1.4.
     page.locator('#demo-nav-tip-solo'),
   );
 });
+
+test('serves self-hosted fonts from design-dist without third-party requests', async ({
+  page,
+}, testInfo) => {
+  const allowedOrigin = new URL(testInfo.project.use.baseURL ?? 'http://127.0.0.1:5174').origin;
+  const externalRequests: string[] = [];
+  const fontResponseErrors: string[] = [];
+  const loadedWoff2Urls: string[] = [];
+  let fontsCssLoaded = false;
+
+  page.on('request', (request) => {
+    const url = request.url();
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return;
+    }
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.origin !== allowedOrigin
+    ) {
+      externalRequests.push(url);
+    }
+  });
+  page.on('requestfailed', (request) => {
+    const url = request.url();
+    let pathname: string;
+    try {
+      pathname = new URL(url).pathname;
+    } catch {
+      return;
+    }
+    if (!pathname.startsWith('/fonts/')) return;
+    fontResponseErrors.push(
+      `request failed (${request.failure()?.errorText ?? 'unknown'}) for ${pathname}`,
+    );
+  });
+  page.on('response', (response) => {
+    const url = response.url();
+    let pathname: string;
+    try {
+      pathname = new URL(url).pathname;
+    } catch {
+      return;
+    }
+    if (!pathname.startsWith('/fonts/')) return;
+    if (response.status() !== 200) {
+      fontResponseErrors.push(`${response.status()} ${pathname}`);
+      return;
+    }
+    if (pathname === '/fonts/fonts.css') {
+      const contentType = response.headers()['content-type'] ?? '';
+      if (!contentType.includes('text/css')) {
+        fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+      } else {
+        fontsCssLoaded = true;
+      }
+      return;
+    }
+    if (pathname.endsWith('.woff2')) {
+      const contentType = response.headers()['content-type'] ?? '';
+      if (!contentType.includes('font/woff2')) {
+        fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+      } else {
+        loadedWoff2Urls.push(pathname);
+      }
+    }
+  });
+
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('body')).toHaveCSS('font-family', /^"?Outfit"?,/);
+
+  const initialLoadedFamilies = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts)
+      .filter((face) => face.status === 'loaded')
+      .map((face) => face.family.replace(/["']/g, ''));
+  });
+  expect(initialLoadedFamilies, 'Outfit font face should load from rendered DOM').toContain(
+    'Outfit',
+  );
+  expect(initialLoadedFamilies, 'JetBrains Mono font face should load from rendered DOM').toContain(
+    'JetBrains Mono',
+  );
+
+  // BoardLab currently hardcodes `serif`/`Outfit` instead of `pieceTheme.fontFamily` /
+  // `--font-chinese`, so exercise the remaining three self-hosted families directly.
+  const allLoadedFamilies = await page.evaluate(async () => {
+    await Promise.all([
+      document.fonts.load('600 16px "Cinzel"', 'K'),
+      document.fonts.load('400 16px "Inter"', 'K'),
+      document.fonts.load('600 16px "Noto Serif SC"', '象'),
+    ]);
+    await document.fonts.ready;
+    return Array.from(document.fonts)
+      .filter((face) => face.status === 'loaded')
+      .map((face) => face.family.replace(/["']/g, ''));
+  });
+
+  for (const family of ['Outfit', 'JetBrains Mono', 'Cinzel', 'Inter', 'Noto Serif SC']) {
+    expect(allLoadedFamilies, `${family} font face should be loaded`).toContain(family);
+  }
+  expect(fontsCssLoaded, '/fonts/fonts.css should load with text/css').toBe(true);
+  expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
+  expect(loadedWoff2Urls.length, 'all 5 self-hosted families should fetch .woff2').toBeGreaterThan(
+    4,
+  );
+  expect(externalRequests, 'no third-party cross-origin request should be made').toEqual([]);
+});

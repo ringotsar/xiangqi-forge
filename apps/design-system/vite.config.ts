@@ -1,4 +1,12 @@
-import { copyFileSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -82,6 +90,53 @@ function serveAllowlistedAsset(
   });
 }
 
+/**
+ * Extracts only the `/fonts/*` route blocks from `public/_headers` so `design-dist/`
+ * inherits the exact two-tier font caching policy without copying `COOP`/`COEP`.
+ */
+export function extractDesignHeaders(publicHeadersContent: string): string {
+  const blocks: string[] = [];
+  let currentPath: string | null = null;
+  let currentLines: string[] = [];
+
+  const flush = (): void => {
+    if (currentPath && currentPath.startsWith('/fonts/') && currentLines.length > 1) {
+      blocks.push(currentLines.join('\n'));
+    }
+    currentPath = null;
+    currentLines = [];
+  };
+
+  for (const rawLine of publicHeadersContent.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flush();
+      continue;
+    }
+    if (trimmed.startsWith('#')) {
+      continue;
+    }
+    if (!/^\s/.test(rawLine)) {
+      flush();
+      currentPath = trimmed;
+      currentLines = [trimmed];
+    } else if (currentPath) {
+      currentLines.push(rawLine);
+    }
+  }
+  flush();
+
+  if (blocks.length === 0) {
+    throw new Error('No /fonts/ header rules found in public/_headers for design-dist');
+  }
+
+  const result = `${blocks.join('\n\n')}\n`;
+  if (/Cross-Origin-Opener-Policy|Cross-Origin-Embedder-Policy/i.test(result)) {
+    throw new Error('COOP/COEP headers must not be emitted into design-dist/_headers');
+  }
+  return result;
+}
+
 function brandAssetsPlugin(targetDir: string): Plugin {
   const allowedSet = new Set(ALLOWED_BRAND_ASSETS);
 
@@ -103,6 +158,14 @@ function brandAssetsPlugin(targetDir: string): Plugin {
         mkdirSync(path.dirname(targetPath), { recursive: true });
         copyFileSync(sourcePath, targetPath);
       }
+
+      const publicHeadersPath = path.join(PUBLIC_ROOT, '_headers');
+      if (!existsSync(publicHeadersPath)) {
+        throw new Error('Missing public/_headers needed to emit design-dist/_headers');
+      }
+      const designHeaders = extractDesignHeaders(readFileSync(publicHeadersPath, 'utf8'));
+      mkdirSync(targetDir, { recursive: true });
+      writeFileSync(path.join(targetDir, '_headers'), designHeaders, 'utf8');
     },
   };
 }

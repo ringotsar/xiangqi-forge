@@ -184,6 +184,7 @@ describe('per-leg E2E targeting', () => {
       '.github/ci/comment-only.ts',
       '.github/ci/resolve-executable.ts',
       'playwright.config.ts',
+      'public/_headers',
       '',
     ]) {
       expect(e2eTargetsForPath(path), path).toEqual({
@@ -200,7 +201,6 @@ describe('per-leg E2E targeting', () => {
       'e2e/pages/XiangqiPage.ts',
       'e2e/support/engine-traffic.ts',
       'public/engine/stockfish.wasm',
-      'public/_headers',
       'unknown-file.bin',
     ]) {
       expect(e2eTargetsForPath(path), path).toEqual({

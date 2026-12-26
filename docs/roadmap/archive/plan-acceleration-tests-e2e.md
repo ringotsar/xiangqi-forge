@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025` et post-revue #2).
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025`, `18cc3f6`, `51b8f87` et post-revue #3).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -124,7 +124,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 
 ### Lot 1 — Réglages locaux Playwright et harmonisation de la clé de cache Chromium de `e2e-mobile-chrome` (ex-piste 6)
 
-**Raison de livraison.** Depuis la PR `#321` (`a3427ce`), `retries: 1`, `screenshot: 'only-on-failure'` et `video: 'on-first-retry'` sont déjà appliqués en local comme en CI. En revanche, [`playwright.config.ts`](../../../playwright.config.ts) lance encore `npx vite` (ligne 53) en local sans option pour servir le paquet de production (`vite preview`), et dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `e2e-mobile-chrome` (ligne 797) utilise la clé de cache `...-playwright-chromium-...` alors que `e2e-ui` (ligne 645), `e2e-engine` (ligne 728) et `e2e-design` (ligne 969) utilisent `...-playwright-...` pour le même binaire Chromium.
+**Raison de livraison.** Depuis la PR `#321` (`a3427ce`), `retries: 1`, `screenshot: 'only-on-failure'` et `video: 'on-first-retry'` sont déjà appliqués en local comme en CI. En revanche, [`playwright.config.ts`](../../../playwright.config.ts) lance encore `npx vite` (ligne 53) en local sans option pour servir le paquet de production (`vite preview`), et dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `e2e-mobile-chrome` (ligne 797) utilise la clé de cache `...-playwright-chromium-...` alors que `e2e-ui` (ligne 606), `e2e-engine` (ligne 703) et `e2e-design` (ligne 967) utilisent `...-playwright-...` pour le même binaire Chromium.
 
 **Ce qui change pour toi.** Les exécutions E2E locales passent par `bun run dev` avec un mode `E2E_PREVIEW=1` optionnel pour tester le paquet de production ; en CI, un seul binaire Chromium est téléchargé et partagé entre les quatre tâches Ubuntu lors d'une montée de version de Playwright. Les réglages vidéo/capture/reprise issus de la PR `#321` ne changent pas.
 
@@ -173,7 +173,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 
 ### Lot 3 — Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2)
 
-**Raison de livraison.** [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) chargent cinq familles Google Fonts (`Cinzel`, `Inter`, `JetBrains Mono`, `Noto Serif SC`, `Outfit`) depuis le réseau externe. Chaque test Playwright démarrant avec un cache HTTP vide, chaque changement de langue dans `XiangqiPage.selectLanguage()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 213–223) attend `document.fonts.ready` sur Internet. En outre, trois appels `page.goto('/')` n'utilisent pas `{ waitUntil: 'domcontentloaded' }` : [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 365), [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (ligne 39) et [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1823).
+**Raison de livraison.** [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) chargent cinq familles Google Fonts (`Cinzel`, `Inter`, `JetBrains Mono`, `Noto Serif SC`, `Outfit`) depuis le réseau externe. Chaque test Playwright démarrant avec un cache HTTP vide, chaque changement de langue dans `XiangqiPage.selectLanguage()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 213–223) attend `document.fonts.ready` sur Internet. En outre, plusieurs appels `page.goto('/')` n'utilisaient pas `{ waitUntil: 'domcontentloaded' }` : [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 452 après diff), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912 après diff) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74).
 
 **Ce qui change pour toi.** Zéro latence réseau et zéro dépendance externe sur Google Fonts pendant les tests comme en production (ce qui traite aussi l'item `LEG-04` de [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md)), tout en conservant les métriques typographiques exactes pour les contrôles de débordement.
 
@@ -185,7 +185,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) : retirer les `<link>` vers `fonts.googleapis.com` et `fonts.gstatic.com` et brancher les feuilles `@font-face` locales.
 * Fichiers de polices locaux (découpés par plages Unicode pour maîtriser le poids de `Noto Serif SC`) et fiche `PROVENANCE.md` (licence OFL-1.1, origine, version, empreinte SHA-256).
 * [`docs/reference/provenance.md`](../../reference/provenance.md) (`AGENTS.md` §5.11) et [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md) (`LEG-04` et `CONT-03`).
-* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 365), [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (ligne 39) et [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1823) : aligner `page.goto` sur `{ waitUntil: 'domcontentloaded' }`.
+* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 452), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74) : aligner `page.goto` sur `{ waitUntil: 'domcontentloaded' }`.
 
 **Garde-fous.**
 * Mesurer l'impact exact sur la taille de `dist/` et de l'artefact `xiangqi-forge-dist` (~21 Mo sur disque, ~11,5 Mo compressés selon [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §4).
@@ -195,7 +195,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * Test typographique [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (lignes 24–44), `bun run test:e2e:chromium-ui`, `bun run test:e2e:design`, `bun run test:e2e:mobile-chrome` et `src/tests/docs-integrity.test.ts`.
 
 - [x] Décision — choix d'empaquetage (`public/fonts/` vs `@fontsource/*`) validé (`public/fonts/` sans dépendance npm)
-- [x] Code — polices locales intégrées (17 fichiers : 15 WOFF2 + `fonts.css` compacté CSS Fonts 4 `?v=20261222` + `OFL-1.1.txt`, **400 377 octets / 391,0 Kio** dans `dist/fonts/` et `design-dist/fonts/`, provenance OFL-1.1 consignée, `Cache-Control` à 2 niveaux dans `public/_headers`), `waitUntil: 'domcontentloaded'` unifié
+- [x] Code — polices locales intégrées (17 fichiers : 15 WOFF2 + `fonts.css` compacté CSS Fonts 4 `?v=20261222` + `OFL-1.1.txt`, **400 377 octets / 391,0 Kio** dans `dist/fonts/` et `design-dist/fonts/`, provenance OFL-1.1 consignée, `Cache-Control` à 2 niveaux dans `public/_headers` et extrait sans `COOP`/`COEP` dans `design-dist/_headers`, appel HTML versionné `?v=20261222` dans `index.html` et `apps/design-system/index.html`), `waitUntil: 'domcontentloaded'` unifié
 - [x] Documentation — mise à jour de `docs/reference/provenance.md` et `docs/how-to/pre-publication-checklist.md`
 - [x] Validation — mesure de taille `dist/`/`design-dist/`, absence de requête externe et suites E2E au vert
 
