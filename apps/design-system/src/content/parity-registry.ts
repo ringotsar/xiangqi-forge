@@ -47,6 +47,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/core',
     divergences: [
       'L’UI et les calques du démonstrateur cible (pièce fantôme, trajet bicolore, étincelles de capture, flèches Multi-PV 1/2/3, contour de lisibilité) ne sont pas encore intégrés dans XiangqiBoard.tsx / BoardHighlights.tsx.',
+      'Dans le laboratoire de plateau de la charte (board-lab-svg-helpers.tsx et BoardLabLayers.tsx), les pièces et la rivière utilisent encore des polices figées (serif / Outfit, sans-serif) au lieu de pieceTheme.fontFamily (Cinzel, Inter) et de --font-chinese (Noto Serif SC) comme dans l’application (PieceArtwork.tsx).',
     ],
   },
   {
