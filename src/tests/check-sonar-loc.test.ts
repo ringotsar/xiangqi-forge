@@ -17,6 +17,8 @@ import {
   countNloc,
   collectSonarLoc,
   buildLocSummaryMarkdown,
+  buildLocAnnotation,
+  escapeWorkflowCommand,
   runSonarLocCheck,
 } from '../../scripts/ci/check-sonar-loc.mjs';
 
@@ -219,6 +221,29 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
 
     it('flags an imminent breach at the hard threshold', () => {
       expect(buildLocSummaryMarkdown(HARD_AT_LOC, opts)).toContain('🔴');
+    });
+  });
+
+  describe('buildLocAnnotation', () => {
+    const opts = { warnAt: WARN_AT_LOC, hardAt: HARD_AT_LOC, ceiling: SONAR_FREE_TIER_LOC };
+
+    it('emits nothing below the warning threshold', () => {
+      expect(buildLocAnnotation(WARN_AT_LOC - 1, opts)).toBeNull();
+    });
+
+    it('emits a warning from the warning threshold up to the hard threshold', () => {
+      expect(buildLocAnnotation(WARN_AT_LOC, opts)).toStartWith('::warning title=');
+      expect(buildLocAnnotation(HARD_AT_LOC - 1, opts)).toStartWith('::warning title=');
+    });
+
+    it('emits an error from the hard threshold on', () => {
+      expect(buildLocAnnotation(HARD_AT_LOC, opts)).toStartWith('::error title=');
+      expect(buildLocAnnotation(51_384, opts)).toStartWith('::error title=');
+    });
+
+    it('escapes the message so a line break cannot corrupt the command', () => {
+      expect(escapeWorkflowCommand('a%b\nc\rd')).toBe('a%25b%0Ac%0Dd');
+      expect(escapeWorkflowCommand('x, y: z', true)).toBe('x%2C y%3A z');
     });
   });
 

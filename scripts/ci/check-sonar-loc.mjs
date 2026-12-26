@@ -242,7 +242,47 @@ export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling }) {
 }
 
 /**
- * Counts the Sonar perimeter LOC and reports it (console + step summary).
+ * Escapes a value for a GitHub workflow command (`::warning::`, `::error::`).
+ * Without it, a `%`, a line break or a `,` / `:` in a title would corrupt the annotation.
+ *
+ * @param value - Raw text.
+ * @param isProperty - Whether the text is a property (title) rather than the message.
+ */
+export function escapeWorkflowCommand(value, isProperty = false) {
+  const escaped = String(value)
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A');
+  return isProperty ? escaped.replaceAll(':', '%3A').replaceAll(',', '%2C') : escaped;
+}
+
+/**
+ * Builds the GitHub annotation for the LOC estimate, or `null` below the warning threshold.
+ * An annotation is shown on the workflow run and on the pull request checks; it never fails the job.
+ *
+ * @param total - Estimated NLOC of the perimeter.
+ * @param thresholds - Warning, hard-alert and ceiling values.
+ * @returns A `::warning::` or `::error::` line, or `null`.
+ */
+export function buildLocAnnotation(total, { warnAt, hardAt, ceiling }) {
+  const title = escapeWorkflowCommand('Périmètre SonarCloud', true);
+  if (total >= hardAt) {
+    const message = escapeWorkflowCommand(
+      `${total} LOC estimées, au-delà du plafond de ${ceiling} du plan gratuit. L'analyse Sonar sera refusée. Ajoutez des exclusions dans ${SONAR_PROPERTIES_FILE}.`,
+    );
+    return `::error title=${title}::${message}`;
+  }
+  if (total >= warnAt) {
+    const message = escapeWorkflowCommand(
+      `${total} LOC estimées, sur ${ceiling} du plan gratuit (marge ${ceiling - total}). Surveillez le périmètre dans ${SONAR_PROPERTIES_FILE}.`,
+    );
+    return `::warning title=${title}::${message}`;
+  }
+  return null;
+}
+
+/**
+ * Counts the Sonar perimeter LOC and reports it (console + step summary + annotation).
  * Never throws: a measurement failure must not break the pipeline.
  *
  * @param root - Repository root to scan.
@@ -264,6 +304,12 @@ export function runSonarLocCheck(root = process.cwd(), summaryPath = process.env
   console.log(
     `${level} Sonar LOC estimate: ${total} / ${SONAR_FREE_TIER_LOC} (free-tier ceiling, margin ${margin})`,
   );
+  const annotation = buildLocAnnotation(total, {
+    warnAt: WARN_AT_LOC,
+    hardAt: HARD_AT_LOC,
+    ceiling: SONAR_FREE_TIER_LOC,
+  });
+  if (annotation) console.log(annotation);
 
   if (summaryPath) {
     try {
