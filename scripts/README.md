@@ -7,7 +7,8 @@ scripts/
 ├── dev/               # Cross-platform background service for automatic dev-server startup
 ├── fairy-stockfish/   # Offline WSL/Linux Fairy-Stockfish WASM + NNUE build & GPLv3 source archive
 ├── ci/                # CI checks, Bun coverage summary & post-deployment live verifier
-└── screenshots/       # Playwright screenshots of the real UI across Desktop, Mobile Chrome & Mobile Safari
+├── screenshots/       # Playwright screenshots of the real UI across Desktop, Mobile Chrome & Mobile Safari
+└── benchmarks/        # Manual before/after payload & render-cost benchmarks (never run in CI)
 ```
 
 > **Note:** None of the scripts in `scripts/fairy-stockfish/` or `scripts/screenshots/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine).
@@ -88,3 +89,13 @@ cp /opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js public/engine/st
 | File | Command | Purpose |
 | :--- | :--- | :--- |
 | `generate-screenshots.mjs` | `bun run screenshots:generate` (or `node scripts/screenshots/generate-screenshots.mjs [--profile desktop\|mobile-chrome\|mobile-safari] [--port 4179]`) | Serves the production build (`dist/`, building it automatically if missing) via `vite preview` and drives Playwright (`chromium` + `webkit`) across light and dark themes to populate [`docs/screenshots/desktop/`](../docs/screenshots), [`docs/screenshots/mobile-chrome/`](../docs/screenshots) and [`docs/screenshots/mobile-safari/`](../docs/screenshots). The PNGs are **not versioned** (`docs/screenshots/.gitignore`); only the folder's `README.md` is. Never touches that `README.md`. |
+
+## 4. `scripts/benchmarks/` — Before/After Performance Benchmarks
+
+| File | Command | Purpose |
+| :--- | :--- | :--- |
+| `compare.sh [ref]` | `scripts/benchmarks/compare.sh [ref]` | Builds a baseline ref (default `main`) in a temporary worktree plus the current tree, then diffs bundle payloads and render costs. Manual only; never runs in CI. |
+| `bundle-compare.py` | `python3 scripts/benchmarks/bundle-compare.py <baseline-dist> <current-dist>` | Eager vs lazy JS payload, CSS and logo comparison between two `dist/` builds. |
+| `render-bench.test.tsx` | `bun test ... scripts/benchmarks/render-bench.test.tsx` | Happy-dom React re-render micro-benchmarks (board tick/mount, move history). See the folder `README.md`. |
+| `load-bench.mjs` | `node scripts/benchmarks/load-bench.mjs [--url <origin>] [--runs <n>] [--json <path>]` | Real-browser (Playwright/Chromium) load timings: FCP/LCP/CLS/long tasks/resources, cold-cache medians per profile. Local manual tool; needs `bunx playwright install chromium` once. |
+

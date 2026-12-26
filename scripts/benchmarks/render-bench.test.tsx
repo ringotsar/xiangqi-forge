@@ -1,0 +1,176 @@
+/**
+ * Render-cost micro-benchmarks (happy-dom, not a real browser).
+ *
+ * Measures the React CPU cost of the updates that happen constantly during a
+ * game: clock ticks re-rendering the board (100 ms cadence), drag
+ * pointermove re-renders, and move-history updates when a move is played.
+ * Each scenario reports median/mean/min wall time of `root.render(...)`
+ * executions under `act()`, printed as `BENCH ...` lines.
+ *
+ * These numbers are only meaningful as before/after comparisons produced by
+ * this exact file on the same machine: happy-dom has no layout engine (board
+ * containers measure 0x0), so absolute values do not transfer to real
+ * browsers. For user-perceived timings (FCP/LCP/INP) use a real browser
+ * (Lighthouse, Playwright e2e) instead. `compare.sh` next to this file
+ * automates the before/after protocol against a baseline git ref.
+ *
+ * Standalone run (current tree only):
+ *   bun test --isolate=global --environment=happy-dom \
+ *     --preload ./src/tests/setup.ts scripts/benchmarks/render-bench.test.tsx
+ *
+ * Scenarios:
+ * - board-tick refs-stables: re-render XiangqiBoard with identical props
+ *   (clock tick). Memoized layers (grid, coordinates, highlights, pieces)
+ *   should bail out.
+ * - board-tick refs-recreees (control): same, but prop objects are recreated
+ *   every render, defeating piece memoization. Pessimistic bound.
+ * - board-mount: first render of a fresh board (memoization cannot help).
+ * - table-tick identique: re-render MoveHistoryTable (120 plies) unchanged.
+ * - table-ajout-1-coup: alternate 120/121 plies (one move played/undone).
+ *
+ * This file deliberately lives outside src/tests/ so the regular suite never
+ * executes it (timings would be noise in CI). Namespace imports with
+ * fallbacks (SAMPLE_GAMES / MEMORABLE_GAMES_DATA, LanguageProvider) let the
+ * same file run unmodified on older baseline refs that compare.sh copies it
+ * into via a git worktree.
+ */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, it } from 'bun:test';
+import { XiangqiBoard } from '../../src/modules/board-ui/XiangqiBoard';
+import { MoveHistoryTable } from '../../src/modules/board-ui/MoveHistoryTable';
+import * as I18N from '../../src/modules/i18n';
+import * as GD from '../../src/modules/game-database';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
+
+(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Stubs happy-dom pour des APIs sans implementation utile ici.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function scrollIntoView() {};
+}
+const g = globalThis as Record<string, unknown>;
+if (typeof g.ResizeObserver === 'undefined') {
+  g.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
+const LanguageProvider = (I18N as Record<string, unknown>).LanguageProvider as React.FC<{
+  children: React.ReactNode;
+}>;
+const GAMES = ((GD as Record<string, unknown>).SAMPLE_GAMES ??
+  (GD as Record<string, unknown>).MEMORABLE_GAMES_DATA) as { pgn: string }[];
+const noop = () => {};
+
+function median(a: number[]): number {
+  const s = [...a].sort((x, y) => x - y);
+  return s[Math.floor(s.length / 2)] ?? 0;
+}
+function stats(label: string, samples: number[]): void {
+  const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
+  console.log(
+    `BENCH ${label} median=${median(samples).toFixed(3)}ms mean=${mean.toFixed(3)}ms min=${Math.min(...samples).toFixed(3)}ms n=${samples.length}`,
+  );
+}
+function mkRoot(): { render: (el: React.ReactNode) => void; unmount: () => void } {
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  const root = createRoot(div);
+  return {
+    render: (el) =>
+      act(() => {
+        root.render(el);
+      }),
+    unmount: () => {
+      act(() => root.unmount());
+      div.remove();
+    },
+  };
+}
+function measureRerenders(
+  label: string,
+  render: (el: React.ReactNode) => void,
+  makeEl: (i: number) => React.ReactNode,
+  iters = 100,
+): void {
+  for (let i = 0; i < 10; i++) render(makeEl(i));
+  const samples: number[] = [];
+  for (let i = 0; i < iters; i++) {
+    const t0 = performance.now();
+    render(makeEl(i));
+    samples.push(performance.now() - t0);
+  }
+  stats(label, samples);
+}
+
+describe('render-bench', () => {
+  it('board: re-render tick horloge, montage', () => {
+    const board = new XiangqiGame().getBoard();
+    const selectedPos = { col: 1, row: 2 };
+    const legalDestinations = [{ col: 4, row: 2 }];
+    const elStable = () => (
+      <XiangqiBoard
+        board={board}
+        selectedPos={selectedPos}
+        legalDestinations={legalDestinations}
+        showCapturedPieces={false}
+        onSquareClick={noop}
+      />
+    );
+    const freshBoards = Array.from({ length: 20 }, () => new XiangqiGame().getBoard());
+    const elFresh = (i: number) => (
+      <XiangqiBoard
+        board={freshBoards[i % 20]!}
+        selectedPos={{ col: 1, row: 2 }}
+        legalDestinations={[{ col: 4, row: 2 }]}
+        showCapturedPieces={false}
+        onSquareClick={noop}
+      />
+    );
+
+    const a = mkRoot();
+    a.render(elStable());
+    measureRerenders('board-tick refs-stables', a.render, elStable, 100);
+    measureRerenders('board-tick refs-recreees (controle)', a.render, elFresh, 100);
+    a.unmount();
+
+    const mountSamples: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      const m = mkRoot();
+      const t0 = performance.now();
+      m.render(elStable());
+      mountSamples.push(performance.now() - t0);
+      m.unmount();
+    }
+    stats('board-mount', mountSamples);
+  });
+
+  it('table: re-rendu identique et ajout de coup', () => {
+    const src = parsePgn(GAMES[0]!.pgn).mainLine;
+    // Longue partie synthetique (120 demi-coups), references stables par nœud.
+    const base = Array.from({ length: 120 }, (_, i) => ({ ...src[i % src.length]! }));
+    const extended = [...base, { ...base[base.length - 1]! }];
+    console.log(`BENCH table nodes=${base.length}`);
+
+    const mk = (nodes: typeof base) => (
+      <LanguageProvider>
+        <MoveHistoryTable
+          mainLine={nodes}
+          currentPly={nodes.length}
+          styleMode={'traditional' as never}
+          onSelectPly={noop}
+        />
+      </LanguageProvider>
+    );
+
+    const t = mkRoot();
+    t.render(mk(base));
+    measureRerenders('table-tick identique', t.render, () => mk(base), 100);
+    measureRerenders('table-ajout-1-coup', t.render, (i) => mk(i % 2 === 0 ? extended : base), 60);
+    t.unmount();
+  });
+});

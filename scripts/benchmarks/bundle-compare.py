@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Compare eager/lazy JS payloads of two Vite dist/ builds.
+
+Usage:
+    python3 bundle-compare.py <baseline-dist> <current-dist>
+
+"Eager" means downloaded at startup: the entry chunk plus every chunk it
+statically imports (transitively) and every modulepreload listed in
+dist/index.html. Everything else is lazy (loaded on demand). Sizes are raw
+bytes and gzip-9. Standard library only; see README.md in this folder.
+"""
+
+import gzip
+import os
+import re
+import sys
+
+
+def sizes(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    return len(data), len(gzip.compress(data, 9))
+
+
+def analyze(dist):
+    assets = os.path.join(dist, "assets")
+    files = {
+        name: os.path.join(assets, name)
+        for name in os.listdir(assets)
+        if name.endswith(".js")
+    }
+    with open(os.path.join(dist, "index.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    entry_match = re.search(r'<script[^>]+src="(/assets/[^"]+\.js)"', html)
+    if not entry_match:
+        raise SystemExit(f"no entry script found in {dist}/index.html")
+    entry = os.path.basename(entry_match.group(1))
+    preloads = [
+        os.path.basename(p)
+        for p in re.findall(
+            r'rel="modulepreload"[^>]*href="(/assets/[^"]+\.js)"', html
+        )
+    ]
+
+    # Transitive closure over static imports only: dynamic import() targets
+    # stay lazy unless also statically imported somewhere eager.
+    seen = set()
+    stack = [entry, *preloads]
+    while stack:
+        current = stack.pop()
+        if current in seen or current not in files:
+            continue
+        seen.add(current)
+        with open(files[current], encoding="utf-8", errors="ignore") as fh:
+            code = fh.read()
+        static_imports = re.findall(
+            r"(?:from|import)\s*[`\"']\./([^\"'`]+)[`\"']", code
+        )
+        stack.extend(s for s in static_imports if s not in seen)
+    lazy = set(files) - seen
+
+    def total(names):
+        raw = gz = 0
+        for name in names:
+            r, g = sizes(files[name])
+            raw += r
+            gz += g
+        return raw, gz
+
+    css_raw = css_gz = 0
+    for name in os.listdir(assets):
+        if name.endswith(".css"):
+            r, g = sizes(os.path.join(assets, name))
+            css_raw += r
+            css_gz += g
+
+    logo_raw = logo_gz = 0
+    logo = os.path.join(dist, "logo_circle.svg")
+    if os.path.exists(logo):
+        logo_raw, logo_gz = sizes(logo)
+
+    eager_raw, eager_gz = total(seen)
+    lazy_raw, lazy_gz = total(lazy)
+    return {
+        "eager_chunks": len(seen),
+        "eager_raw": eager_raw,
+        "eager_gzip": eager_gz,
+        "lazy_chunks": len(lazy),
+        "lazy_raw": lazy_raw,
+        "lazy_gzip": lazy_gz,
+        "css_raw": css_raw,
+        "css_gzip": css_gz,
+        "logo_raw": logo_raw,
+        "logo_gzip": logo_gz,
+    }
+
+
+def pct(before, after):
+    if before == 0:
+        return "n/a"
+    return f"{(after - before) / before * 100:+.1f}%"
+
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit(__doc__.strip().splitlines()[0] + "\n\n" + __doc__)
+    base = analyze(sys.argv[1])
+    cur = analyze(sys.argv[2])
+    rows = [
+        ("JS eager (startup), raw", base["eager_raw"], cur["eager_raw"]),
+        ("JS eager, gzip-9", base["eager_gzip"], cur["eager_gzip"]),
+        ("JS lazy (on demand), raw", base["lazy_raw"], cur["lazy_raw"]),
+        ("JS lazy, gzip-9", base["lazy_gzip"], cur["lazy_gzip"]),
+        ("CSS, raw", base["css_raw"], cur["css_raw"]),
+        ("logo_circle.svg, raw", base["logo_raw"], cur["logo_raw"]),
+    ]
+    print(f"{'metric':<28} {'baseline':>12} {'current':>12} {'delta':>8}")
+    for label, before, after in rows:
+        print(f"{label:<28} {before:>12,} {after:>12,} {pct(before, after):>8}")
+    print(
+        f"eager chunks: {base['eager_chunks']} -> {cur['eager_chunks']} ; "
+        f"lazy chunks: {base['lazy_chunks']} -> {cur['lazy_chunks']}"
+    )
+
+
+if __name__ == "__main__":
+    main()
