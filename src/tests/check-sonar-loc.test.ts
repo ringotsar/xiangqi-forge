@@ -24,6 +24,9 @@ import {
 
 const REPO_ROOT = join(import.meta.dir, '..', '..');
 
+/** Thresholds as the guard uses them in production. */
+const OPTS = { warnAt: WARN_AT_LOC, hardAt: HARD_AT_LOC, ceiling: SONAR_FREE_TIER_LOC };
+
 function matchersFor(...patterns: string[]) {
   return patterns.map(globToRegExp);
 }
@@ -95,15 +98,31 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
   });
 
   describe('the versioned .sonarcloud.properties', () => {
-    it('is the source of the exclusions, including the design-system CSS charter', () => {
-      const exclusions = splitSonarList(
+    const exclusions = () =>
+      splitSonarList(
         parseSonarProperties(readFileSync(join(REPO_ROOT, '.sonarcloud.properties'), 'utf8'))[
           'sonar.exclusions'
         ],
       );
-      expect(exclusions).toContain('apps/design-system/src/styles/**');
-      expect(exclusions).toContain('.github/**');
-      expect(exclusions).toContain('**/*.test.tsx');
+
+    it('declares exactly the expected source exclusions (single source of truth)', () => {
+      // An exact list: removing or renaming any pattern must be a deliberate change here too.
+      expect(exclusions()).toEqual([
+        '.github/**',
+        'docs/**',
+        'design-dist/**',
+        'e2e/**',
+        '**/i18n/locales/**',
+        'src/tests/**',
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        'public/engine/**',
+        'dist/**',
+        'node_modules/**',
+        'playwright-report/**',
+        'test-results/**',
+        'apps/design-system/src/styles/**',
+      ]);
     });
 
     it('is read by loadSonarExclusions from the repository root', () => {
@@ -187,6 +206,7 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
       mkdirSync(join(dir, 'src', 'tests'), { recursive: true });
       mkdirSync(join(dir, 'apps', 'design-system', 'src', 'styles'), { recursive: true });
       mkdirSync(join(dir, 'docs'), { recursive: true });
+      mkdirSync(join(dir, 'scripts'), { recursive: true });
       mkdirSync(join(dir, 'node_modules', 'pkg'), { recursive: true });
       writeFileSync(join(dir, 'src', 'a.ts'), 'const a = 1;\nconst b = 2;\n');
       writeFileSync(join(dir, 'src', 'a.test.ts'), 'const t = 1;\n');
@@ -196,49 +216,73 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
         'a{}\nb{}\nc{}\n',
       );
       writeFileSync(join(dir, 'docs', 'd.ts'), 'var d = 1;\n');
+      writeFileSync(join(dir, 'scripts', 'types.d.mts'), 'export {};\n');
       writeFileSync(join(dir, 'node_modules', 'pkg', 'e.js'), 'var e = 1;\n');
       writeFileSync(join(dir, 'README.md'), '# readme\n');
 
       expect(collectSonarLoc(dir)).toEqual([
         { rel: 'docs/d.ts', nloc: 1 },
+        { rel: 'scripts/types.d.mts', nloc: 1 },
         { rel: 'src/a.ts', nloc: 2 },
       ]);
     });
   });
 
   describe('buildLocSummaryMarkdown', () => {
-    const opts = { warnAt: WARN_AT_LOC, hardAt: HARD_AT_LOC, ceiling: SONAR_FREE_TIER_LOC };
-
     it('reports a comfortable margin below the warning threshold', () => {
-      const md = buildLocSummaryMarkdown(40_000, opts);
+      const md = buildLocSummaryMarkdown(40_000, OPTS);
       expect(md).toContain('40000');
       expect(md).toContain('✅');
     });
 
     it('warns when the margin shrinks below the warning threshold', () => {
-      expect(buildLocSummaryMarkdown(WARN_AT_LOC, opts)).toContain('🟡');
+      expect(buildLocSummaryMarkdown(WARN_AT_LOC, OPTS)).toContain('🟡');
     });
 
-    it('flags an imminent breach at the hard threshold', () => {
-      expect(buildLocSummaryMarkdown(HARD_AT_LOC, opts)).toContain('🔴');
+    it('announces an imminent overflow at 49 500 without claiming a refusal yet', () => {
+      const md = buildLocSummaryMarkdown(HARD_AT_LOC, OPTS);
+      expect(md).toContain('Dépassement imminent');
+      expect(md).not.toContain('Plafond dépassé');
+      expect(md).not.toContain('analyse Sonar refusée');
+    });
+
+    it('announces the refusal only above the ceiling', () => {
+      const md = buildLocSummaryMarkdown(SONAR_FREE_TIER_LOC + 1, OPTS);
+      expect(md).toContain('Plafond dépassé');
+      expect(md).toContain('refuse');
+    });
+
+    it('says the perimeter was not measured, never a comfortable margin', () => {
+      const md = buildLocSummaryMarkdown(null, { ...OPTS, error: 'ENOENT' });
+      expect(md).toContain('Périmètre non mesuré');
+      expect(md).toContain('ENOENT');
+      expect(md).not.toContain('Marge confortable');
     });
   });
 
   describe('buildLocAnnotation', () => {
-    const opts = { warnAt: WARN_AT_LOC, hardAt: HARD_AT_LOC, ceiling: SONAR_FREE_TIER_LOC };
-
     it('emits nothing below the warning threshold', () => {
-      expect(buildLocAnnotation(WARN_AT_LOC - 1, opts)).toBeNull();
+      expect(buildLocAnnotation(WARN_AT_LOC - 1, OPTS)).toBeNull();
     });
 
     it('emits a warning from the warning threshold up to the hard threshold', () => {
-      expect(buildLocAnnotation(WARN_AT_LOC, opts)).toStartWith('::warning title=');
-      expect(buildLocAnnotation(HARD_AT_LOC - 1, opts)).toStartWith('::warning title=');
+      expect(buildLocAnnotation(WARN_AT_LOC, OPTS)).toStartWith('::warning title=');
+      expect(buildLocAnnotation(HARD_AT_LOC - 1, OPTS)).toStartWith('::warning title=');
     });
 
-    it('emits an error from the hard threshold on', () => {
-      expect(buildLocAnnotation(HARD_AT_LOC, opts)).toStartWith('::error title=');
-      expect(buildLocAnnotation(51_384, opts)).toStartWith('::error title=');
+    it('emits an error from the hard threshold on, and says so when above the ceiling', () => {
+      const imminent = buildLocAnnotation(HARD_AT_LOC, OPTS) ?? '';
+      expect(imminent).toStartWith('::error title=');
+      expect(imminent).toContain('dépassement imminent');
+      const above = buildLocAnnotation(SONAR_FREE_TIER_LOC + 1, OPTS) ?? '';
+      expect(above).toStartWith('::error title=');
+      expect(above).toContain('sera refusée');
+    });
+
+    it('signals an unmeasured perimeter as a warning, not as a green result', () => {
+      const annotation = buildLocAnnotation(null, { ...OPTS, error: 'boom' }) ?? '';
+      expect(annotation).toStartWith('::warning title=');
+      expect(annotation).toContain('non mesuré');
     });
 
     it('escapes the message so a line break cannot corrupt the command', () => {
@@ -248,18 +292,30 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
   });
 
   describe('runSonarLocCheck', () => {
-    it('never throws and returns the measured total', () => {
-      const dir = mkdtempSync(join(tmpdir(), 'sonar-loc-'));
-      try {
-        writeFileSync(join(dir, 'a.ts'), 'const a = 1;\n');
-        expect(runSonarLocCheck(dir, undefined)).toBe(1);
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
+    let dir: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'sonar-loc-'));
     });
 
-    it('returns 0 instead of throwing for a missing root', () => {
-      expect(runSonarLocCheck('/nonexistent-sonar-loc-root', undefined)).toBe(0);
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('returns the measured total', () => {
+      writeFileSync(join(dir, 'a.ts'), 'const a = 1;\n');
+      expect(runSonarLocCheck(dir, undefined)).toBe(1);
+    });
+
+    it('writes the step summary when a summary path is given', () => {
+      writeFileSync(join(dir, 'a.ts'), 'const a = 1;\n');
+      const summary = join(dir, 'summary.md');
+      runSonarLocCheck(dir, summary);
+      expect(readFileSync(summary, 'utf8')).toContain('Périmètre SonarCloud');
+    });
+
+    it('returns null, instead of a green zero, when the measurement fails', () => {
+      expect(runSonarLocCheck('/nonexistent-sonar-loc-root', undefined)).toBeNull();
     });
   });
 });

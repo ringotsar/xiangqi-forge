@@ -97,6 +97,9 @@ Dependabot ne le remplace pas : GitHub ne dérive pas les dépendances d'un `bun
 | Workflow CI | aucun job `sonar` ; `unit-tests` sans étape « Upload Coverage for SonarCloud » |
 | Secret `SONAR_TOKEN` | supprimé du dépôt (plus aucun job ne le lit) |
 | Secret `SONAR_TOKEN` dans SonarCloud | révocable dans **My Account** > **Security** |
+| Première analyse de `main` après fusion | compte LOC proche de **46 700** (écart de l'ordre de 1 % toléré) ; au-delà, enquêter (JSON non compté, détection des tests) |
+| Écran *Analysis Scope* après fusion | affiche les valeurs de `.sonarcloud.properties` pour `sonar.exclusions` et `sonar.cpd.exclusions` |
+| Exclusions source et duplication saisies dans l'interface | **vides** : la valeur du fichier les remplace. La couverture reste saisie dans l'interface |
 
 ---
 

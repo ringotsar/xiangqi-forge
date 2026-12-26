@@ -7,9 +7,19 @@
  * truth; this script holds no copy of them. Sonar refuses the analysis when the ceiling is crossed,
  * so this guard reports the breach in review, before Sonar runs.
  *
- * The estimate counts non-blank, non-comment lines (NLOC) of every language Automatic Analysis
- * counts, across the whole repository minus the exclusions. It approximates Sonar's own count to
- * about 1 %. It never fails the run: the workflow step uses `continue-on-error`.
+ * The estimate counts non-blank, non-comment lines (NLOC) of the languages listed in
+ * {@link COUNTED_EXTENSIONS}, across the repository minus the exclusions. It is calibrated on the
+ * repository at the time of writing (about 0.3 % from Sonar's own count) and is not Sonar's
+ * algorithm.
+ *
+ * Assumptions to confirm on the first analysis of `main`:
+ * - JSON, YAML, TOML and Markdown are not counted. Sonar does not count them as code here, which is
+ *   the reading that matches the measured count; if it does not, the estimate will read low.
+ * - Test files are excluded by the patterns of `.sonarcloud.properties` only.
+ *
+ * A measurement failure is never reported as a green result: the step summary and the annotation
+ * say the perimeter was not measured. The script never fails the run (exit code 0): the workflow
+ * step also uses `continue-on-error`.
  *
  * @packageDocumentation
  */
@@ -34,6 +44,8 @@ const COUNTED_EXTENSIONS = new Set([
   '.tsx',
   '.js',
   '.mjs',
+  '.mts',
+  '.cts',
   '.cjs',
   '.jsx',
   '.css',
@@ -46,7 +58,10 @@ const COUNTED_EXTENSIONS = new Set([
   '.bash',
 ]);
 
-/** Directories never descended into. A pure speed-up: the exclusions decide correctness. */
+/**
+ * Directories never descended into, for speed: hidden directories and `node_modules`. Both are
+ * outside the analyzed perimeter in any case, even when `.sonarcloud.properties` does not list them.
+ */
 const PRUNED_DIRECTORIES = new Set(['node_modules', '.git']);
 
 /**
@@ -152,7 +167,14 @@ export function isExcludedFromSonar(relPath, matchers) {
   return matchers.some((matcher) => matcher.test(relPath));
 }
 
-/** Counts non-blank, non-comment lines (NLOC) in a source file. */
+/**
+ * Counts non-blank, non-comment lines (NLOC) in a source file.
+ *
+ * Known limits, all accepted for this repository:
+ * - a line holding code after a block comment closes (`*\/ code`) or code before one opens
+ *   (`code /* ... *\/`) is not counted;
+ * - `#` comments (Python, shell) and `<!-- -->` comments (HTML) are counted as code.
+ */
 export function countNloc(filePath) {
   let nloc = 0;
   let inBlockComment = false;
@@ -206,33 +228,48 @@ export function collectSonarLoc(root, matchers = loadSonarExclusions(root)) {
 /**
  * Builds the GitHub step-summary markdown for the guard.
  *
- * @param total - Estimated NLOC of the perimeter.
- * @param thresholds - Warning, hard-alert and ceiling values.
+ * @param total - Estimated NLOC of the perimeter, or `null` when it could not be measured.
+ * @param {{ warnAt: number, hardAt: number, ceiling: number, error?: string }} thresholds - Warning, hard-alert and ceiling values, and the measurement error if any.
  */
-export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling }) {
-  const remaining = ceiling - total;
-  const lines = [
-    '## 📏 Périmètre SonarCloud (estimation LOC)',
-    '',
-    '| Métrique | Valeur |',
-    '| :--- | :--- |',
-    `| **LOC estimées** | ${total} |`,
-    `| **Plafond plan gratuit** | ${ceiling} |`,
-    `| **Marge restante** | ${remaining} |`,
-    '',
-  ];
-  if (total >= hardAt) {
-    lines.push('### 🔴 Seuil critique : analyse Sonar refusée');
+export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling, error }) {
+  const lines = ['## 📏 Périmètre SonarCloud (estimation LOC)', ''];
+  if (total === null) {
     lines.push(
-      `Le périmètre atteint ${total} LOC, au-delà du plafond de ${ceiling}. SonarCloud **refusera** l'analyse (« *reach the maximum allowed lines limit* »). Ajoutez des exclusions dans \`${SONAR_PROPERTIES_FILE}\` avant la prochaine analyse de la branche principale.`,
-    );
-  } else if (total >= warnAt) {
-    lines.push('### 🟡 Alerte : marge réduite');
-    lines.push(
-      `Le périmètre approche le plafond (${total} / ${ceiling} LOC, marge ${remaining}). Augmentez les exclusions dans \`${SONAR_PROPERTIES_FILE}\` ou supprimez du code mort pour conserver une marge sûre.`,
+      '| Métrique | Valeur |',
+      '| :--- | :--- |',
+      '| **LOC estimées** | non mesurées |',
+      `| **Plafond plan gratuit** | ${ceiling} |`,
+      '',
+      '### ⚠️ Périmètre non mesuré',
+      `La mesure a échoué (${error ?? 'erreur inconnue'}). Le périmètre n'est pas contrôlé à cette exécution : consultez l'étape dans les logs.`,
     );
   } else {
-    lines.push('✅ Marge confortable sous le plafond du plan gratuit.');
+    lines.push(
+      '| Métrique | Valeur |',
+      '| :--- | :--- |',
+      `| **LOC estimées** | ${total} |`,
+      `| **Plafond plan gratuit** | ${ceiling} |`,
+      `| **Marge restante** | ${ceiling - total} |`,
+      '',
+    );
+    if (total >= ceiling) {
+      lines.push(
+        '### 🔴 Plafond dépassé : analyse Sonar refusée',
+        `Le périmètre atteint ${total} LOC, au-delà du plafond de ${ceiling}. SonarCloud refuse l'analyse (« *reach the maximum allowed lines limit* »). Ajoutez des exclusions dans \`${SONAR_PROPERTIES_FILE}\`.`,
+      );
+    } else if (total >= hardAt) {
+      lines.push(
+        '### 🔴 Dépassement imminent',
+        `Le périmètre atteint ${total} LOC, à ${ceiling - total} LOC du plafond de ${ceiling}. Au-delà de ${ceiling} LOC, SonarCloud refusera l'analyse. Ajoutez des exclusions dans \`${SONAR_PROPERTIES_FILE}\` dès maintenant.`,
+      );
+    } else if (total >= warnAt) {
+      lines.push(
+        '### 🟡 Alerte : marge réduite',
+        `Le périmètre approche le plafond (${total} / ${ceiling} LOC, marge ${ceiling - total}). Augmentez les exclusions dans \`${SONAR_PROPERTIES_FILE}\` ou supprimez du code mort pour conserver une marge sûre.`,
+      );
+    } else {
+      lines.push('✅ Marge confortable sous le plafond du plan gratuit.');
+    }
   }
   lines.push(
     '',
@@ -259,23 +296,35 @@ export function escapeWorkflowCommand(value, isProperty = false) {
 
 /**
  * Builds the GitHub annotation for the LOC estimate, or `null` below the warning threshold.
- * An annotation is shown on the workflow run and on the pull request checks; it never fails the job.
+ * An annotation appears on the workflow run and on the pull request checks; it never fails the job.
  *
- * @param total - Estimated NLOC of the perimeter.
- * @param thresholds - Warning, hard-alert and ceiling values.
+ * @param total - Estimated NLOC, or `null` when the perimeter could not be measured.
+ * @param {{ warnAt: number, hardAt: number, ceiling: number, error?: string }} thresholds - Warning, hard-alert and ceiling values, and the measurement error if any.
  * @returns A `::warning::` or `::error::` line, or `null`.
  */
-export function buildLocAnnotation(total, { warnAt, hardAt, ceiling }) {
+export function buildLocAnnotation(total, { warnAt, hardAt, ceiling, error }) {
   const title = escapeWorkflowCommand('Périmètre SonarCloud', true);
+  if (total === null) {
+    const message = escapeWorkflowCommand(
+      `Périmètre non mesuré (${error ?? 'erreur inconnue'}). Consultez l'étape dans les logs.`,
+    );
+    return `::warning title=${title}::${message}`;
+  }
+  if (total >= ceiling) {
+    const message = escapeWorkflowCommand(
+      `${total} LOC estimées, au-delà du plafond de ${ceiling}. L'analyse Sonar sera refusée. Ajoutez des exclusions dans ${SONAR_PROPERTIES_FILE}.`,
+    );
+    return `::error title=${title}::${message}`;
+  }
   if (total >= hardAt) {
     const message = escapeWorkflowCommand(
-      `${total} LOC estimées, au-delà du plafond de ${ceiling} du plan gratuit. L'analyse Sonar sera refusée. Ajoutez des exclusions dans ${SONAR_PROPERTIES_FILE}.`,
+      `${total} LOC estimées : dépassement imminent, ${ceiling - total} LOC avant le plafond de ${ceiling}.`,
     );
     return `::error title=${title}::${message}`;
   }
   if (total >= warnAt) {
     const message = escapeWorkflowCommand(
-      `${total} LOC estimées, sur ${ceiling} du plan gratuit (marge ${ceiling - total}). Surveillez le périmètre dans ${SONAR_PROPERTIES_FILE}.`,
+      `${total} LOC estimées sur ${ceiling} du plan gratuit (marge ${ceiling - total}). Surveillez le périmètre dans ${SONAR_PROPERTIES_FILE}.`,
     );
     return `::warning title=${title}::${message}`;
   }
@@ -283,46 +332,43 @@ export function buildLocAnnotation(total, { warnAt, hardAt, ceiling }) {
 }
 
 /**
- * Counts the Sonar perimeter LOC and reports it (console + step summary + annotation).
- * Never throws: a measurement failure must not break the pipeline.
+ * Counts the Sonar perimeter LOC and reports it (console, step summary, annotation).
+ * Never throws and never fails the run: a measurement failure is reported as such.
  *
  * @param root - Repository root to scan.
  * @param summaryPath - Destination from `process.env.GITHUB_STEP_SUMMARY` (optional).
- * @returns The estimated NLOC (0 when the measurement failed).
+ * @returns The estimated NLOC, or `null` when the measurement failed.
  */
 export function runSonarLocCheck(root = process.cwd(), summaryPath = process.env.GITHUB_STEP_SUMMARY) {
-  let total = 0;
+  let total = null;
+  let error;
   try {
     total = collectSonarLoc(root).reduce((sum, file) => sum + file.nloc, 0);
-  } catch (error) {
-    console.warn(
-      `[sonar-loc] Impossible de mesurer le périmètre : ${error instanceof Error ? error.message : String(error)}`,
-    );
+  } catch (caught) {
+    error = caught instanceof Error ? caught.message : String(caught);
+    console.warn(`[sonar-loc] Impossible de mesurer le périmètre : ${error}`);
   }
 
-  const level = total >= HARD_AT_LOC ? '🔴' : total >= WARN_AT_LOC ? '🟡' : '🟢';
-  const margin = SONAR_FREE_TIER_LOC - total;
-  console.log(
-    `${level} Sonar LOC estimate: ${total} / ${SONAR_FREE_TIER_LOC} (free-tier ceiling, margin ${margin})`,
-  );
-  const annotation = buildLocAnnotation(total, {
+  const thresholds = {
     warnAt: WARN_AT_LOC,
     hardAt: HARD_AT_LOC,
     ceiling: SONAR_FREE_TIER_LOC,
-  });
+    error,
+  };
+  if (total === null) {
+    console.log('⚠️ Sonar LOC estimate: non mesurée');
+  } else {
+    const level = total >= HARD_AT_LOC ? '🔴' : total >= WARN_AT_LOC ? '🟡' : '🟢';
+    console.log(
+      `${level} Sonar LOC estimate: ${total} / ${SONAR_FREE_TIER_LOC} (free-tier ceiling, margin ${SONAR_FREE_TIER_LOC - total})`,
+    );
+  }
+  const annotation = buildLocAnnotation(total, thresholds);
   if (annotation) console.log(annotation);
 
   if (summaryPath) {
     try {
-      appendFileSync(
-        summaryPath,
-        buildLocSummaryMarkdown(total, {
-          warnAt: WARN_AT_LOC,
-          hardAt: HARD_AT_LOC,
-          ceiling: SONAR_FREE_TIER_LOC,
-        }),
-        'utf8',
-      );
+      appendFileSync(summaryPath, buildLocSummaryMarkdown(total, thresholds), 'utf8');
     } catch {
       // The step summary is best-effort; the console line above already carries the result.
     }
