@@ -53,8 +53,8 @@ export const GovernanceSection: React.FC = () => (
           <tr>
             <td>Logo et favicons</td>
             <td>
-              <code>public/logo_circle.svg</code>, <code>public/logo_circle.png</code>,{' '}
-              <code>public/favicon.*</code>, <code>public/apple-touch-icon.png</code>
+              <code>public/logo_circle.svg</code>, <code>public/favicon.png</code>,{' '}
+              <code>public/apple-touch-icon.png</code>
             </td>
           </tr>
           <tr>

@@ -26,8 +26,6 @@ const OUT_DIR = path.join(REPO_ROOT, 'design-dist');
  */
 export const ALLOWED_BRAND_ASSETS: readonly string[] = [
   'logo_circle.svg',
-  'logo_circle.png',
-  'favicon.ico',
   'favicon.png',
   'apple-touch-icon.png',
   'images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',

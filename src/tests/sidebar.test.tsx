@@ -46,7 +46,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('象棋分析器');
       expect(html).toContain('w-64');
       expect(html).toContain('logo_circle.svg');
-      expect(html).toContain('src="/logo_circle.png?v=20261226"');
+      expect(html).toContain('src="/logo_circle.svg?v=20261226"');
       expect(html).not.toContain('Xiangqi Forge v1.0');
       expect(html).not.toContain('WASM NNUE');
       expect(html).toContain('Version dev');
@@ -102,7 +102,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
     it('should render compact mode buttons and action buttons', () => {
       const html = renderSidebar({ isCollapsed: true });
       expect(html).toContain('logo_circle.svg');
-      expect(html).toContain('src="/logo_circle.png?v=20261226"');
+      expect(html).toContain('src="/logo_circle.svg?v=20261226"');
       expect(html).toContain('data-testid="sidebar-mode-humanVsBot"');
       expect(html).toContain('data-testid="sidebar-mode-analysis"');
       expect(html).toContain('data-testid="btn-open-database"');

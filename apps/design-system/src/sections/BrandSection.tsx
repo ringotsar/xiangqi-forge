@@ -162,12 +162,6 @@ export const BrandSection: React.FC = () => (
           </tr>
           <tr>
             <td>
-              <code>public/logo_circle.png</code>
-            </td>
-            <td>Déclinaison raster haute définition</td>
-          </tr>
-          <tr>
-            <td>
               <code>public/apple-touch-icon.png</code>
             </td>
             <td>
@@ -176,10 +170,10 @@ export const BrandSection: React.FC = () => (
           </tr>
           <tr>
             <td>
-              <code>public/favicon.png</code> / <code>public/favicon.ico</code>
+              <code>public/favicon.png</code>
             </td>
             <td>
-              Icônes d&apos;onglet navigateur (<code>32×32 px</code> et multi-tailles)
+              Icône d&apos;onglet navigateur (<code>32×32 px</code>)
             </td>
           </tr>
         </tbody>
