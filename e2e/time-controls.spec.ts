@@ -14,16 +14,9 @@ import { XiangqiPage } from './pages/XiangqiPage';
  * The screens are fetched on demand, and React resolves a `lazy()` chunk through the
  * scheduler: with the clock paused before the navigation, that retry never runs and the app
  * stays on the loading stand-in (measured: no `data-screen` after five seconds, against a
- * setup screen up in 1.5 s with a running clock). Freezing here keeps the clock exact for
- * the match — the only thing these tests measure — and nothing later needs a new chunk: the
- * board and the shared windows are already resolved by then.
- *
- * The clock is running while the screens mount, so the freeze happens one second after
- * whatever the page's own clock reads: a fixed instant would already be in the past by the
- * time the setup screen is up, and `pauseAt` refuses to go backwards.
- *
- * @param page The page under test.
- * @param xiangqi The page object driving it.
+ * setup screen up in 1.5 s with a running clock). Pre-opening the board workspace in
+ * `beforeEach` (with the instant mocked engine worker outside `chromium-engine`) resolves
+ * `BoardWorkspace` before freezing here, so the match clock starts at an exact value.
  */
 async function openLocalSetupWithFrozenClock(page: Page, xiangqi: XiangqiPage): Promise<void> {
   await xiangqi.selectGameMode('humanVsHumanLocal');
@@ -36,7 +29,7 @@ test.describe('Cadences et défaite au temps', () => {
   test.beforeEach(async ({ page }) => {
     // Installed, not paused: a frozen clock stops the lazily loaded screens from mounting.
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('home-action-analysis').click();
     await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();
   });

@@ -537,4 +537,33 @@ describe('local analysis worker contract', () => {
     expect(service.getStatus()).toBe('uninitialized');
     expect(published).toEqual([]);
   });
+
+  it('releases the worker search slot when bestmove arrives while paused', async () => {
+    const bestMoves: string[] = [];
+    service.onBestMove((bestMove) => bestMoves.push(bestMove));
+    const hce = await startHceSearch();
+    published.length = 0;
+
+    service.pause();
+    hce.emit(info(25, 'h2e2'));
+    hce.emit('bestmove h2e2');
+
+    expect(published).toEqual([]);
+    expect(bestMoves).toEqual([]);
+
+    // Next evaluate must not deadlock waiting for the bestmove received during pause.
+    service.evaluate(FEN_B);
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(hce.searchedFens()).toEqual([FEN_A, FEN_B]);
+
+    hce.emit(info(40, 'h9g7'));
+    hce.emit('bestmove h9g7');
+    expect(published.at(-1)).toMatchObject({ fen: FEN_B, bestMove: 'h9g7', isSearching: false });
+    expect(bestMoves).toEqual(['h9g7']);
+
+    // The interrupted FEN_A search must not have been cached as completed.
+    service.evaluate(FEN_A);
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(hce.searchedFens()).toEqual([FEN_A, FEN_B, FEN_A]);
+  });
 });

@@ -6,8 +6,9 @@
 
 import { test, expect } from './support/fixtures';
 import {
-  ALL_E2E_LANGUAGES,
+  E2E_LANGUAGE_BATCHES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  setViewportAndWait,
   XiangqiPage,
 } from './pages/XiangqiPage';
 
@@ -18,58 +19,83 @@ test.describe('PGN Database & Import E2E', () => {
     xiangqi = new XiangqiPage(page);
   });
 
-  for (const width of [1280, 390]) {
-    test(`keeps database filters stable in every language at ${width}px`, async ({ page }) => {
-      test.setTimeout(90_000);
-      await page.setViewportSize({ width, height: 844 });
-      await xiangqi.gotoHome();
+  test.describe('Database filter layout stability', () => {
+    test.use({ reducedMotion: 'reduce' });
 
-      for (const language of ALL_E2E_LANGUAGES) {
-        await xiangqi.selectLanguage(language);
-        await xiangqi.homeMoreBtn.click();
-        await xiangqi.homeMoreDatabaseBtn.click();
+    for (const [batchIndex, languages] of E2E_LANGUAGE_BATCHES.entries()) {
+      test(`keeps database filters stable across widths (batch ${batchIndex + 1})`, async ({
+        page,
+      }) => {
+        test.setTimeout(90_000);
+        await xiangqi.gotoHome();
 
-        const filters = page.getByTestId('database-category-filters');
-        const buttons = filters.getByRole('button');
-        const geometry = () =>
-          filters.evaluate((container) => {
-            const origin = container.getBoundingClientRect();
-            return Array.from(container.querySelectorAll('button'), (button) => {
-              const rect = button.getBoundingClientRect();
-              return {
-                x: rect.x - origin.x + container.scrollLeft,
-                y: rect.y - origin.y,
-                width: rect.width,
-                height: rect.height,
-                textFits: button.scrollWidth <= button.clientWidth,
-              };
-            });
-          });
-        const initial = await geometry();
-        expect(initial).toHaveLength(5);
-        expect(initial.every((button) => button.textFits)).toBe(true);
-        await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
-        if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
-          for (const index of [1, 2, 3, 4, 3, 2, 1, 0]) {
-            await buttons.nth(index).focus();
-            await page.keyboard.press('Enter');
-            if (index === 1) {
-              await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(13);
-            }
-            if (index === 0) {
+        for (const language of languages) {
+          const reopenAtMobile = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+          const openDatabase = async () => {
+            await xiangqi.homeMoreBtn.click();
+            await xiangqi.homeMoreDatabaseBtn.click();
+          };
+          await setViewportAndWait(page, { width: 1280, height: 844 });
+          await xiangqi.selectLanguage(language);
+          await openDatabase();
+
+          for (const width of [1280, 390]) {
+            await test.step(`${language} at ${width}px`, async () => {
+              if (reopenAtMobile && width === 390) {
+                await xiangqi.pgnModalClose.click();
+                await expect(xiangqi.pgnModal).toBeHidden();
+                await setViewportAndWait(page, { width, height: 844 });
+                await openDatabase();
+              } else {
+                await setViewportAndWait(page, { width, height: 844 });
+              }
+              const filters = page.getByTestId('database-category-filters');
+              const buttons = filters.getByRole('button');
+              const geometry = () =>
+                filters.evaluate((container) => {
+                  const origin = container.getBoundingClientRect();
+                  return Array.from(container.querySelectorAll('button'), (button) => {
+                    const rect = button.getBoundingClientRect();
+                    return {
+                      x: rect.x - origin.x + container.scrollLeft,
+                      y: rect.y - origin.y,
+                      width: rect.width,
+                      height: rect.height,
+                      textFits: button.scrollWidth <= button.clientWidth,
+                    };
+                  });
+                });
+              const initial = await geometry();
+              expect(initial).toHaveLength(5);
+              expect(initial.every((button) => button.textFits)).toBe(true);
               await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
-            }
-            expect(await geometry(), `${language}, filter ${index}`).toEqual(initial);
+              if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+                for (const index of [1, 2, 3, 4, 3, 2, 1, 0]) {
+                  await buttons.nth(index).focus();
+                  await page.keyboard.press('Enter');
+                  if (index === 1) {
+                    await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(13);
+                  }
+                  if (index === 0) {
+                    await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
+                  }
+                  expect(await geometry(), `${language}, filter ${index}`).toEqual(initial);
+                }
+              }
+              expect(
+                await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+              ).toBe(true);
+            });
           }
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true,
-        );
-        await xiangqi.pgnModalClose.click();
-        await expect(xiangqi.pgnModal).toBeHidden();
-      }
-    });
 
+          await xiangqi.pgnModalClose.click();
+          await expect(xiangqi.pgnModal).toBeHidden();
+        }
+      });
+    }
+  });
+
+  for (const width of [1280, 390]) {
     test(`keeps move rows stable when selecting either side at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await xiangqi.gotoHome();

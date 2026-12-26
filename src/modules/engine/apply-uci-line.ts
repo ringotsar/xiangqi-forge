@@ -49,14 +49,12 @@ export function applyUciLine(host: UciLineHost, line: string, source: UciRespons
   }
 
   const fen = host.getFen();
-  if (!fen) return;
-
   const isSuperseded =
     (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') &&
     host.isSearchSuperseded(source);
 
   if (line.startsWith('info ')) {
-    if (isSuperseded) return;
+    if (!fen || isSuperseded) return;
     const evaluation = mergeUciInfo(
       line,
       fen,
@@ -66,11 +64,14 @@ export function applyUciLine(host: UciLineHost, line: string, source: UciRespons
     );
     if (evaluation) host.notifyEval(evaluation);
   } else if (line.startsWith('bestmove ')) {
+    // Release the worker search slot even while paused (`fen === null`) so
+    // the next `evaluate()` does not wait forever for an already-received answer.
     if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
       host.completeSearch(source);
     } else {
       host.finishSearch();
     }
+    if (!fen) return;
     const best = parseBestmoveLine(line);
     if (best) {
       host.notifyBestMove(best.bestMove, best.ponderMove);

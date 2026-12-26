@@ -980,13 +980,16 @@ déploiement passe par GitHub Actions.
 
 # Point 8 — Auto-héberger les polices et définir une CSP compatible
 
-**Statut : ⬜ Planifié**
+**Statut : 🔄 En cours (polices auto-hébergées faites ; reste la CSP)**
 
 ## Constat
 
-- `index.html` contacte Google Fonts pour Cinzel, Inter et Noto Serif SC, avec deux
-  `preconnect` externes : dépendance réseau et communication à un tiers dès l'ouverture.
-- `public/_headers` pose COOP/COEP, mais pas de Content-Security-Policy.
+- *(Fait en PR #323)* Les cinq familles de polices (`Cinzel`, `Inter`, `JetBrains Mono`,
+  `Noto Serif SC`, `Outfit`) sont auto-hébergées sous `public/fonts/` avec `OFL-1.1.txt` et
+  leurs en-têtes `Cache-Control` dans `public/_headers` ; `index.html` ne contacte plus
+  Google Fonts.
+- `public/_headers` pose COOP/COEP et les règles de cache des polices, mais pas encore de
+  Content-Security-Policy.
 - Une CSP limitée à `default-src 'self'` et `connect-src chessdb.cn` casserait des usages :
   Custom API configurable, workers/WASM, script inline d'initialisation du thème et styles
   dynamiques doivent être inventoriés avant de choisir les directives.
@@ -1000,11 +1003,12 @@ n'ajoute pas à lui seul de service worker ni de cache de l'application.
 
 ## Plan
 
-1. Inventorier les familles, graisses et caractères réellement utilisés ; ajouter les
-   paquets `@fontsource/*` correspondants ou des fichiers WOFF2 locaux avec leurs licences.
-   Justifier le poids des sous-ensembles chinois avant toute inclusion massive.
-2. Charger les polices depuis les styles locaux avec `font-display: swap` et des fallbacks ;
-   supprimer les liens Google Fonts et les `preconnect` d'`index.html`.
+1. *(Fait en PR #323)* Inventorier les familles, graisses et caractères réellement utilisés ;
+   versionner les fichiers WOFF2 locaux sous `public/fonts/` avec `OFL-1.1.txt` et
+   `assets-src/fonts/PROVENANCE.md` (15 fichiers WOFF2, ~380 Kio).
+2. *(Fait en PR #323)* Charger les polices depuis `/fonts/fonts.css` avec `font-display: swap`,
+   en-têtes `Cache-Control` dans `public/_headers`, et supprimer les liens Google Fonts et
+   les `preconnect` d'`index.html`.
 3. Inventorier les besoins CSP du build de production : scripts, styles, images, polices,
    workers, compilation WASM et connexions aux moteurs distants. Choisir explicitement
    comment autoriser les endpoints Custom API arbitraires sans promettre une allowlist

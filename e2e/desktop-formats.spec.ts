@@ -10,7 +10,7 @@
  */
 
 import { test, expect } from './support/fixtures';
-import { XiangqiPage } from './pages/XiangqiPage';
+import { setViewportAndWait, XiangqiPage } from './pages/XiangqiPage';
 
 const DESKTOP_FORMATS = [
   { name: '1280x600, écran peu haut', width: 1280, height: 600 },
@@ -24,38 +24,56 @@ const MODES = [
 ] as const;
 
 test.describe('Desktop formats (PREF-07)', () => {
-  for (const format of DESKTOP_FORMATS) {
-    for (const mode of MODES) {
-      test(`${mode.id} keeps board, clocks and inner scrolling on ${format.name}`, async ({
-        page,
-      }) => {
-        const xiangqi = new XiangqiPage(page);
-        await page.setViewportSize({ width: format.width, height: format.height });
-        await xiangqi.gotoHome();
+  for (const mode of MODES) {
+    test(`${mode.id} keeps board, clocks and inner scrolling across desktop formats`, async ({
+      page,
+    }) => {
+      const xiangqi = new XiangqiPage(page);
+      const setupFormats = [...DESKTOP_FORMATS].reverse();
+      const initialFormat = setupFormats[0];
+      if (!initialFormat) throw new Error('Missing target desktop format');
+      await page.setViewportSize({ width: initialFormat.width, height: initialFormat.height });
+      await xiangqi.gotoHome();
 
-        await xiangqi.openModeFromHome(mode.id);
-        await xiangqi.selectTimeControl('blitz');
-        await page.getByTestId(mode.startTestId).click();
+      await xiangqi.openModeFromHome(mode.id);
+      for (const format of setupFormats) {
+        await test.step(`setup ${format.name}`, async () => {
+          await setViewportAndWait(page, { width: format.width, height: format.height });
+          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+          // Desktop `humanVsBot` shows a read-only board preview; the live board area only mounts on start.
+          await expect(xiangqi.boardArea).toHaveCount(0);
+          await xiangqi.expectNoViewportScroll();
+        });
+      }
+      // Setup ends on 1280x600 so the live board mounts cold on the tightest desktop format.
+      await xiangqi.selectTimeControl('blitz');
+      await page.getByTestId(mode.startTestId).click();
+      await expect(xiangqi.boardSvg).toBeVisible();
 
-        await expect(xiangqi.boardSvg).toBeVisible();
-        await expect(page.getByTestId('clock-red')).toBeVisible();
-        await expect(page.getByTestId('clock-black')).toBeVisible();
+      for (const format of DESKTOP_FORMATS) {
+        await test.step(format.name, async () => {
+          await setViewportAndWait(page, { width: format.width, height: format.height });
 
-        // The page itself never scrolls: only the side column may.
-        await xiangqi.expectNoViewportScroll();
+          await expect(xiangqi.boardSvg).toBeVisible();
+          await expect(page.getByTestId('clock-red')).toBeVisible();
+          await expect(page.getByTestId('clock-black')).toBeVisible();
 
-        const sideColumn = page
-          .locator('section')
-          .filter({ has: page.getByTestId('move-history-table') });
-        if ((await sideColumn.count()) > 0) {
-          const overflow = await sideColumn.first().evaluate((element) => {
-            const style = getComputedStyle(element);
-            return { overflowY: style.overflowY, scrollHeight: element.scrollHeight };
-          });
-          expect(overflow.overflowY, 'the side column scrolls on its own').toBe('auto');
-        }
-      });
-    }
+          // The page itself never scrolls: only the side column may.
+          await xiangqi.expectNoViewportScroll();
+
+          const sideColumn = page
+            .locator('section')
+            .filter({ has: page.getByTestId('move-history-table') });
+          if ((await sideColumn.count()) > 0) {
+            const overflow = await sideColumn.first().evaluate((element) => {
+              const style = getComputedStyle(element);
+              return { overflowY: style.overflowY, scrollHeight: element.scrollHeight };
+            });
+            expect(overflow.overflowY, 'the side column scrolls on its own').toBe('auto');
+          }
+        });
+      }
+    });
   }
 
   test('a live match offers no replay control, an analysis board does', async ({ page }) => {

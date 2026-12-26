@@ -105,7 +105,8 @@ export const TypographySection: React.FC = () => (
     </div>
     <p>
       <code>Outfit</code>, <code>Inter</code>, <code>JetBrains Mono</code>, <code>Cinzel</code> et{' '}
-      <code>Noto Serif SC</code> sont demandées à Google Fonts par{' '}
+      <code>Noto Serif SC</code> sont servies localement depuis <code>/fonts/fonts.css</code>{' '}
+      (OFL-1.1, fiche dans <code>assets-src/fonts/PROVENANCE.md</code>), chargée par{' '}
       <a href={repoFileUrl('index.html')} target="_blank" rel="noreferrer">
         <code>index.html</code>
       </a>

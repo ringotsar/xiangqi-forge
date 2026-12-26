@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import { ALLOWED_BRAND_ASSETS } from '../../apps/design-system/vite.config';
+import { ALLOWED_BRAND_ASSETS, extractDesignHeaders } from '../../apps/design-system/vite.config';
 import { PARITY_REGISTRY } from '../../apps/design-system/src/content/parity-registry';
 import { REPO_LINK_TARGETS, repoFileUrl } from '../../apps/design-system/src/lib/repo-links';
 
@@ -104,6 +104,79 @@ describe('design system Vite build output', () => {
     expect(viteConfig).toContain('closeBundle()');
   });
 
+  it('keeps ALLOWED_BRAND_ASSETS and public/fonts/ in sync with every font URL and ?v= query', () => {
+    const fontsCss = readFileSync(resolve('public/fonts/fonts.css'), 'utf8');
+    const urlMatches = [...fontsCss.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/g)];
+    const referencedAssets = new Set<string>();
+    const woff2Versions = new Set<string>();
+
+    for (const match of urlMatches) {
+      const rawUrl = match[1] ?? '';
+      const [rawPath = '', rawQuery = ''] = rawUrl.split('?');
+      const assetPath = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
+      referencedAssets.add(assetPath);
+
+      const version = new URLSearchParams(rawQuery).get('v');
+      expect(version, `font URL ${rawUrl} must carry a ?v=... cache-busting query`).toMatch(
+        /^\d{8}$/,
+      );
+      if (version) {
+        woff2Versions.add(version);
+      }
+    }
+
+    const diskWoff2Assets = new Set(
+      readdirSync(resolve('public/fonts'))
+        .filter((file) => file.endsWith('.woff2'))
+        .map((file) => `fonts/${file}`),
+    );
+
+    expect(referencedAssets.size).toBe(15);
+    expect(diskWoff2Assets).toEqual(referencedAssets);
+    expect(ALLOWED_BRAND_ASSETS).toContain('fonts/fonts.css');
+    expect(ALLOWED_BRAND_ASSETS).toContain('fonts/OFL-1.1.txt');
+    for (const asset of referencedAssets) {
+      expect(
+        ALLOWED_BRAND_ASSETS,
+        `font asset ${asset} referenced in public/fonts/fonts.css is missing from ALLOWED_BRAND_ASSETS`,
+      ).toContain(asset);
+    }
+
+    const readFontsCssVersion = (htmlPath: string): string => {
+      const html = readFileSync(resolve(htmlPath), 'utf8');
+      const match = html.match(/href="\/fonts\/fonts\.css\?v=(\d{8})"/);
+      expect(match?.[1], `${htmlPath} must reference /fonts/fonts.css?v=YYYYMMDD`).toBeDefined();
+      return match?.[1] ?? '';
+    };
+
+    expect(woff2Versions.size).toBe(1);
+    const expectedVersion = [...woff2Versions][0] ?? '';
+    expect(readFontsCssVersion('index.html')).toBe(expectedVersion);
+    expect(readFontsCssVersion('apps/design-system/index.html')).toBe(expectedVersion);
+  });
+
+  it('extracts only /fonts/* header rules without COOP/COEP for design-dist/_headers', () => {
+    const publicHeaders = readFileSync(resolve('public/_headers'), 'utf8');
+    const designHeaders = extractDesignHeaders(publicHeaders);
+
+    expect(designHeaders).toContain('/fonts/*.woff2');
+    expect(designHeaders).toContain('max-age=31536000, immutable');
+    expect(designHeaders).toContain('/fonts/fonts.css');
+    expect(designHeaders).toContain('stale-while-revalidate=604800');
+    expect(designHeaders).not.toContain('Cross-Origin-Opener-Policy');
+    expect(designHeaders).not.toContain('Cross-Origin-Embedder-Policy');
+    expect(designHeaders).not.toMatch(/^\/\*$/m);
+    expect(() => extractDesignHeaders('/*\n  Cross-Origin-Opener-Policy: same-origin\n')).toThrow(
+      /No \/fonts\/ header rules/,
+    );
+    expect(() =>
+      extractDesignHeaders('/fonts/*.woff2\n  Cross-Origin-Opener-Policy: same-origin\n'),
+    ).toThrow(/COOP\/COEP/);
+    expect(() =>
+      extractDesignHeaders('/fonts/fonts.css\n  Cross-Origin-Embedder-Policy: require-corp\n'),
+    ).toThrow(/COOP\/COEP/);
+  });
+
   it('produces design-dist/ with brand assets only and excludes engine WASM files', () => {
     // Build into an isolated temporary folder so parallel docs-site.test.ts runs cannot race on design-dist/.
     const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-design-build-'));
@@ -129,6 +202,13 @@ describe('design system Vite build output', () => {
       for (const asset of ALLOWED_BRAND_ASSETS) {
         expect(emittedFiles, `Missing brand asset ${asset} in design-dist/`).toContain(asset);
       }
+
+      const headersPath = join(outDir, '_headers');
+      expect(existsSync(headersPath), 'Missing _headers in design-dist/').toBe(true);
+      const emittedHeaders = readFileSync(headersPath, 'utf8');
+      expect(emittedHeaders).toBe(extractDesignHeaders(readFileSync('public/_headers', 'utf8')));
+      expect(emittedHeaders).not.toContain('Cross-Origin-Opener-Policy');
+      expect(emittedHeaders).not.toContain('Cross-Origin-Embedder-Policy');
 
       expect(emittedFiles.filter((file) => file.startsWith('engine/'))).toEqual([]);
       expect(emittedFiles.filter((file) => file.endsWith('.wasm'))).toEqual([]);

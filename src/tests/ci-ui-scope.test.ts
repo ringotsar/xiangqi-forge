@@ -161,6 +161,13 @@ describe('per-leg E2E targeting', () => {
         runDesign: false,
       });
     }
+    expect(e2eTargetsForPath('public/fonts/fonts.css')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+      runDesign: true,
+    });
   });
 
   it('triggers chromium-engine for core engine edits without forcing mobile/ui', () => {
@@ -184,6 +191,7 @@ describe('per-leg E2E targeting', () => {
       '.github/ci/comment-only.ts',
       '.github/ci/resolve-executable.ts',
       'playwright.config.ts',
+      'public/_headers',
       '',
     ]) {
       expect(e2eTargetsForPath(path), path).toEqual({
@@ -200,7 +208,6 @@ describe('per-leg E2E targeting', () => {
       'e2e/pages/XiangqiPage.ts',
       'e2e/support/engine-traffic.ts',
       'public/engine/stockfish.wasm',
-      'public/_headers',
       'unknown-file.bin',
     ]) {
       expect(e2eTargetsForPath(path), path).toEqual({

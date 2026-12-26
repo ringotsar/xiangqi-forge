@@ -23,11 +23,101 @@ declare global {
 test.describe('Home screen (D11 / W-15)', () => {
   test('applies the interface and monospaced fonts across home, setup, and board', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const allowedOrigin = new URL(testInfo.project.use.baseURL ?? 'http://127.0.0.1:5173').origin;
+    const externalRequests: string[] = [];
+    const fontResponseErrors: string[] = [];
+    const loadedWoff2Urls: string[] = [];
+    let fontsCssLoaded = false;
+    page.on('request', (request) => {
+      const url = request.url();
+      let parsed: URL;
+      try {
+        parsed = new URL(url);
+      } catch {
+        return;
+      }
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        parsed.origin !== allowedOrigin
+      ) {
+        externalRequests.push(url);
+      }
+    });
+    page.on('requestfailed', (request) => {
+      const url = request.url();
+      let pathname: string;
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        return;
+      }
+      if (!pathname.startsWith('/fonts/')) return;
+      fontResponseErrors.push(
+        `request failed (${request.failure()?.errorText ?? 'unknown'}) for ${pathname}`,
+      );
+    });
+    page.on('response', (response) => {
+      const url = response.url();
+      let pathname: string;
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        return;
+      }
+      if (!pathname.startsWith('/fonts/')) return;
+      if (response.status() !== 200) {
+        fontResponseErrors.push(`${response.status()} ${pathname}`);
+        return;
+      }
+      if (pathname === '/fonts/fonts.css') {
+        const contentType = response.headers()['content-type'] ?? '';
+        if (!contentType.includes('text/css')) {
+          fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+        } else {
+          fontsCssLoaded = true;
+        }
+        return;
+      }
+      if (pathname.endsWith('.woff2')) {
+        const contentType = response.headers()['content-type'] ?? '';
+        if (!contentType.includes('font/woff2')) {
+          fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+        } else {
+          loadedWoff2Urls.push(pathname);
+        }
+      }
+    });
+
+    const expectFontLoaded = async (familyName: string) => {
+      const loadedFamilies = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return Array.from(document.fonts)
+          .filter((face) => face.status === 'loaded')
+          .map((face) => face.family.replace(/["']/g, ''));
+      });
+      expect(loadedFamilies, `${familyName} font face should be loaded`).toContain(familyName);
+    };
+
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    await page.evaluate(() => document.fonts.ready);
+    await expectFontLoaded('Outfit');
     await expect(xiangqi.homePlayBotBtn).toHaveCSS('font-family', /^"?Outfit"?,/);
+
+    // Verify Western piece fonts (Cinzel, Inter) through the real Appearance presets.
+    await xiangqi.homeMoreBtn.click();
+    await xiangqi.homeSettingsBtn.click();
+    await page.getByTestId('settings-appearance').click();
+    await expect(xiangqi.themeFooter).toBeVisible();
+    await xiangqi.themeCategory('western').click();
+    await page.getByTestId('theme-preset-western-tournament').click();
+    await expectFontLoaded('Cinzel');
+    await page.getByTestId('theme-preset-western-studio').click();
+    await expectFontLoaded('Inter');
+    await xiangqi.themeCategory('chinese').click();
+    await page.getByTestId('theme-preset-chinese-classic').click();
+    await page.keyboard.press('Escape');
+    await expect(xiangqi.themeDialog).toHaveCount(0);
 
     await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toHaveCSS('font-family', /^"?Outfit"?,/);
@@ -35,10 +125,32 @@ test.describe('Home screen (D11 / W-15)', () => {
       'font-family',
       /^"?JetBrains Mono"?,/,
     );
+    await expectFontLoaded('JetBrains Mono');
     await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
+    await expectFontLoaded('Noto Serif SC');
+
+    expect(fontsCssLoaded, '/fonts/fonts.css should load with text/css').toBe(true);
+    expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
+    expect(
+      loadedWoff2Urls.length,
+      'all 5 self-hosted families should fetch .woff2',
+    ).toBeGreaterThan(4);
+    for (const prefix of [
+      '/fonts/outfit-',
+      '/fonts/jetbrains-mono-',
+      '/fonts/noto-serif-sc-',
+      '/fonts/cinzel-',
+      '/fonts/inter-',
+    ]) {
+      expect(
+        loadedWoff2Urls.some((url) => url.startsWith(prefix)),
+        `expected a self-hosted .woff2 response for ${prefix}`,
+      ).toBe(true);
+    }
+    expect(externalRequests, 'no third-party cross-origin request should be made').toEqual([]);
   });
 
   test('boots on a zero-scroll Home screen and defers WASM worker creation until leaving Home', async ({
@@ -61,7 +173,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     await xiangqi.expectNoViewportScroll();
     await expect(xiangqi.boardSvg).toHaveCount(0);
 
-    // Give any stray post-mount timers a chance to fire — still zero workers on Home.
+    // Wait in real time so any stray async import/fetch + Worker spawn has time to fire.
     await page.waitForTimeout(300);
     const workersOnHome = await page.evaluate(() => window.__xfSpawnedWorkers ?? []);
     expect(workersOnHome, 'no engine worker should spawn on the Home screen').toEqual([]);
@@ -247,6 +359,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
+    await page.clock.install();
 
     const langTrigger = page.getByTestId('language-selector-trigger');
     await langTrigger.click();
@@ -264,8 +377,8 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.mouse.up();
     await expect(langPopover).toHaveCount(0);
 
-    // Wait for LanguageSelector's 500ms outside-click capture guard to clear before reopening.
-    await page.waitForTimeout(550);
+    // Advance LanguageSelector's 500ms outside-click capture guard before reopening.
+    await page.clock.fastForward(550);
     await langTrigger.click();
     await waitForDropdownSettled(langPopover);
     const playBox = await xiangqi.homePlayBotBtn.boundingBox();
@@ -373,7 +486,7 @@ test.describe('Home screen (D11 / W-15)', () => {
   test('applies the design-system button feedback on HomeScreen in light and dark mode', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     const primary = page.getByTestId('home-action-humanVsBot');
     const secondary = page.getByTestId('home-action-lab');
     const more = page.getByTestId('home-btn-more');

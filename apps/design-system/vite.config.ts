@@ -1,4 +1,12 @@
-import { copyFileSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -26,6 +34,23 @@ export const ALLOWED_BRAND_ASSETS: readonly string[] = [
   'images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp',
   'images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp',
   'images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp',
+  'fonts/fonts.css',
+  'fonts/OFL-1.1.txt',
+  'fonts/cinzel-latin-600.woff2',
+  'fonts/cinzel-latin-ext-600.woff2',
+  'fonts/inter-cyrillic-400.woff2',
+  'fonts/inter-cyrillic-ext-400.woff2',
+  'fonts/inter-latin-400.woff2',
+  'fonts/inter-latin-ext-400.woff2',
+  'fonts/inter-vietnamese-400.woff2',
+  'fonts/jetbrains-mono-cyrillic-400.woff2',
+  'fonts/jetbrains-mono-cyrillic-ext-400.woff2',
+  'fonts/jetbrains-mono-latin-400.woff2',
+  'fonts/jetbrains-mono-latin-ext-400.woff2',
+  'fonts/jetbrains-mono-vietnamese-400.woff2',
+  'fonts/noto-serif-sc-subset-600.woff2',
+  'fonts/outfit-latin-400.woff2',
+  'fonts/outfit-latin-ext-400.woff2',
 ];
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
@@ -33,6 +58,9 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.css': 'text/css; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 
 function serveAllowlistedAsset(
@@ -62,6 +90,53 @@ function serveAllowlistedAsset(
   });
 }
 
+/**
+ * Extracts only the `/fonts/*` route blocks from `public/_headers` so `design-dist/`
+ * inherits the exact two-tier font caching policy without copying `COOP`/`COEP`.
+ */
+export function extractDesignHeaders(publicHeadersContent: string): string {
+  const blocks: string[] = [];
+  let currentPath: string | null = null;
+  let currentLines: string[] = [];
+
+  const flush = (): void => {
+    if (currentPath && currentPath.startsWith('/fonts/') && currentLines.length > 1) {
+      blocks.push(currentLines.join('\n'));
+    }
+    currentPath = null;
+    currentLines = [];
+  };
+
+  for (const rawLine of publicHeadersContent.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flush();
+      continue;
+    }
+    if (trimmed.startsWith('#')) {
+      continue;
+    }
+    if (!/^\s/.test(rawLine)) {
+      flush();
+      currentPath = trimmed;
+      currentLines = [trimmed];
+    } else if (currentPath) {
+      currentLines.push(rawLine);
+    }
+  }
+  flush();
+
+  if (blocks.length === 0) {
+    throw new Error('No /fonts/ header rules found in public/_headers for design-dist');
+  }
+
+  const result = `${blocks.join('\n\n')}\n`;
+  if (/Cross-Origin-Opener-Policy|Cross-Origin-Embedder-Policy/i.test(result)) {
+    throw new Error('COOP/COEP headers must not be emitted into design-dist/_headers');
+  }
+  return result;
+}
+
 function brandAssetsPlugin(targetDir: string): Plugin {
   const allowedSet = new Set(ALLOWED_BRAND_ASSETS);
 
@@ -83,6 +158,14 @@ function brandAssetsPlugin(targetDir: string): Plugin {
         mkdirSync(path.dirname(targetPath), { recursive: true });
         copyFileSync(sourcePath, targetPath);
       }
+
+      const publicHeadersPath = path.join(PUBLIC_ROOT, '_headers');
+      if (!existsSync(publicHeadersPath)) {
+        throw new Error('Missing public/_headers needed to emit design-dist/_headers');
+      }
+      const designHeaders = extractDesignHeaders(readFileSync(publicHeadersPath, 'utf8'));
+      mkdirSync(targetDir, { recursive: true });
+      writeFileSync(path.join(targetDir, '_headers'), designHeaders, 'utf8');
     },
   };
 }

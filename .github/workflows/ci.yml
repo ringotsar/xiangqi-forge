@@ -794,7 +794,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-26.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.

@@ -10,6 +10,14 @@ import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 /** All eight supported application languages exercised by layout/overflow checks. */
 export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
 
+const LANGUAGE_BATCH_SIZE = Math.ceil(ALL_E2E_LANGUAGES.length / 2);
+
+/** Splits the supported languages into two balanced batches for parallel E2E workers. */
+export const E2E_LANGUAGE_BATCHES = [
+  ALL_E2E_LANGUAGES.slice(0, LANGUAGE_BATCH_SIZE),
+  ALL_E2E_LANGUAGES.slice(LANGUAGE_BATCH_SIZE),
+] as const;
+
 /**
  * Representative subset (long Latin strings + CJK glyphs) used for repeated keyboard-toggle
  * stability loops after layout overflow has been verified across all eight languages.
@@ -23,6 +31,25 @@ export async function waitForDropdownSettled(menu: Locator): Promise<void> {
     Promise.all(
       element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
     ),
+  );
+}
+
+/** Resizes the viewport and waits for resize/media-query state and layout frames to settle. */
+export async function setViewportAndWait(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  await page.setViewportSize(viewport);
+  await expect
+    .poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })), {
+      intervals: [50],
+    })
+    .toEqual(viewport);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
   );
 }
 
@@ -429,28 +456,6 @@ export class XiangqiPage {
     return (await this.boardArea.getAttribute('data-fen')) ?? '';
   }
 
-  /**
-   * Walks the loaded game from its first to its last position and returns the FEN
-   * of each one, indexed by ply. Leaves the board on the starting position.
-   */
-  async collectPositionFens(): Promise<string[]> {
-    if (await this.btnPrevMove.isEnabled()) {
-      await this.btnFirstMove.click();
-    }
-    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
-    const fens = [await this.displayedFen()];
-
-    while (await this.btnNextMove.isEnabled()) {
-      await this.btnNextMove.click();
-      await expect(this.boardArea).toHaveAttribute('data-ply', String(fens.length));
-      fens.push(await this.displayedFen());
-    }
-
-    await this.btnFirstMove.click();
-    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
-    return fens;
-  }
-
   /** Selects an analysis engine in the engine settings dialog and applies it. */
   async switchEngine(mode: 'fairy-stockfish-hce' | 'fairy-stockfish-nnue') {
     await this.btnOpenEngineSettings.click();
@@ -500,6 +505,12 @@ export class XiangqiPage {
   /** Opens the custom cadence combobox on the setup screen and selects an option by value. */
   async selectTimeControl(value: string): Promise<void> {
     await this.page.locator('#time-control').click();
+    await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
+  }
+
+  /** Opens the solo response-pace combobox on the setup screen and selects a delay in ms. */
+  async selectSoloResponsePace(value: '0' | '1000' | '2000' | '5000'): Promise<void> {
+    await this.page.getByTestId('solo-response-pace').click();
     await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
   }
 }

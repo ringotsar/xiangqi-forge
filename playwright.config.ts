@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
+const usePreviewServer = isCI || process.env.E2E_PREVIEW === '1';
 const e2eTarget = process.env.E2E_TARGET ?? '';
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const uiSpecsPatterns = (process.env.E2E_UI_SPECS ?? '')
@@ -44,26 +45,26 @@ const needAppServer =
   selectedProjects.some((project) => project !== 'chromium-design');
 
 const appWebServer = {
-  // In CI, serve the production bundle instead of the dev server: every
-  // page load is faster (no on-the-fly transform) and the suite validates
-  // exactly what players receive. Requires `bun run build` (or
-  // `bun run build:vite`) before `bun run test:e2e` in CI.
-  command: isCI
+  // In CI (or locally with E2E_PREVIEW=1), serve the production bundle instead
+  // of the dev server: every page load is faster (no on-the-fly transform) and
+  // the suite validates exactly what players receive. Requires `bun run build`
+  // (or `bun run build:vite`) before running Playwright in preview mode.
+  command: usePreviewServer
     ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
-    : 'npx vite --host 127.0.0.1 --port 5173',
+    : 'bun run dev -- --host 127.0.0.1 --port 5173 --strictPort',
   url: 'http://127.0.0.1:5173',
-  reuseExistingServer: !isCI,
+  reuseExistingServer: !usePreviewServer,
   timeout: 30_000,
   stdout: 'pipe' as const,
   stderr: 'pipe' as const,
 };
 
 const designWebServer = {
-  command: isCI
+  command: usePreviewServer
     ? 'bun run design:preview -- --host 127.0.0.1 --port 5174 --strictPort'
     : 'bun run design:dev -- --host 127.0.0.1 --port 5174 --strictPort',
   url: 'http://127.0.0.1:5174',
-  reuseExistingServer: !isCI,
+  reuseExistingServer: !usePreviewServer,
   timeout: 30_000,
   stdout: 'pipe' as const,
   stderr: 'pipe' as const,
@@ -165,7 +166,7 @@ export default defineConfig({
       name: 'mobile-safari',
       testMatch: /mobile-layout\.spec\.ts/,
       // WebKit (CI on macOS 26) runs the @webkit smoke subset (layout, SVG, unforced touch,
-      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 49-test suite.
+      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 34-test suite.
       grep: /@webkit/,
       use: { ...devices['iPhone 14'] },
     },

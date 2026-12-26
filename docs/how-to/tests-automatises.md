@@ -13,7 +13,8 @@ la couverture LCOV. Les commandes de contrôle obligatoires restent dans `AGENTS
 `agents-line-limit.test.ts` vérifie la limite et les fins de ligne acceptées.
 
 `bun run test:e2e` lance les tests navigateur avec son propre serveur sur `127.0.0.1:5173` :
-`vite preview` après construction en CI, `vite dev` en local. Pour limiter l'exécution :
+`vite preview` après construction en CI (ou en local avec `E2E_PREVIEW=1` après `bun run build:vite`
+/ `bun run design:build`), `bun run dev` par défaut en local. Pour limiter l'exécution :
 
 | Commande `bun run` | Portée |
 |---|---|
@@ -72,6 +73,13 @@ l'original. Partout ailleurs dans `e2e/`, `bun run lint` refuse un `test` import
 Un appel lancé sans `await` peut être coupé par cette fermeture : le test échoue alors sans
 capture, souvent avec `Target page, context or browser has been closed`. `bun run lint` refuse
 ces oublis dans tout `e2e/` (règle `no-floating-promises`).
+
+Hors du projet `chromium-engine`, `e2e/support/fixtures.ts` intercepte également
+`/engine/engine-worker.js*` pour servir le worker UCI simulé instantané de
+`e2e/support/mock-engine-worker.ts`, ce qui évite de lancer le moteur WebAssembly pendant les
+tests purement interface et mobiles. `chromium-engine` reste à 100 % sur le vrai moteur WASM ;
+un test d'un autre projet peut demander le vrai moteur explicitement via
+`test.use({ useRealEngine: true })`.
 
 Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
 `data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
