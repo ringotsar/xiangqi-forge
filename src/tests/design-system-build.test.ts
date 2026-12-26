@@ -169,6 +169,12 @@ describe('design system Vite build output', () => {
     expect(() => extractDesignHeaders('/*\n  Cross-Origin-Opener-Policy: same-origin\n')).toThrow(
       /No \/fonts\/ header rules/,
     );
+    expect(() =>
+      extractDesignHeaders('/fonts/*.woff2\n  Cross-Origin-Opener-Policy: same-origin\n'),
+    ).toThrow(/COOP\/COEP/);
+    expect(() =>
+      extractDesignHeaders('/fonts/fonts.css\n  Cross-Origin-Embedder-Policy: require-corp\n'),
+    ).toThrow(/COOP\/COEP/);
   });
 
   it('produces design-dist/ with brand assets only and excludes engine WASM files', () => {

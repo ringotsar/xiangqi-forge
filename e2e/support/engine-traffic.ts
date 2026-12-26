@@ -294,10 +294,9 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
  * be traced back to an analysis of the right position. Only the analysis instance
  * counts: a value that only the opponent's instance reported is an error.
  *
- * @param fens Position of each ply of the game, as returned by
- * `XiangqiPage.collectPositionFens`.
+ * @param fens Position of each ply of the game, indexed by ply.
  */
-export function attributionErrors(capture: AnalysisCapture, fens: string[]): string[] {
+export function attributionErrors(capture: AnalysisCapture, fens: readonly string[]): string[] {
   const searches = reconstructSearches(capture.traffic);
   const errors: string[] = [];
   const reported = (fen: string | undefined): string => {

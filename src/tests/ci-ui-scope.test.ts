@@ -161,6 +161,13 @@ describe('per-leg E2E targeting', () => {
         runDesign: false,
       });
     }
+    expect(e2eTargetsForPath('public/fonts/fonts.css')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+      runDesign: true,
+    });
   });
 
   it('triggers chromium-engine for core engine edits without forcing mobile/ui', () => {

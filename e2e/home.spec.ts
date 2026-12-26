@@ -28,6 +28,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     const externalRequests: string[] = [];
     const fontResponseErrors: string[] = [];
     const loadedWoff2Urls: string[] = [];
+    let fontsCssLoaded = false;
     page.on('request', (request) => {
       const url = request.url();
       let parsed: URL;
@@ -73,6 +74,8 @@ test.describe('Home screen (D11 / W-15)', () => {
         const contentType = response.headers()['content-type'] ?? '';
         if (!contentType.includes('text/css')) {
           fontResponseErrors.push(`unexpected content-type "${contentType}" for ${pathname}`);
+        } else {
+          fontsCssLoaded = true;
         }
         return;
       }
@@ -129,8 +132,24 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
     await expectFontLoaded('Noto Serif SC');
 
+    expect(fontsCssLoaded, '/fonts/fonts.css should load with text/css').toBe(true);
     expect(fontResponseErrors, 'all self-hosted /fonts/ responses should succeed').toEqual([]);
-    expect(loadedWoff2Urls.length, 'at least one .woff2 font file should load').toBeGreaterThan(0);
+    expect(
+      loadedWoff2Urls.length,
+      'all 5 self-hosted families should fetch .woff2',
+    ).toBeGreaterThan(4);
+    for (const prefix of [
+      '/fonts/outfit-',
+      '/fonts/jetbrains-mono-',
+      '/fonts/noto-serif-sc-',
+      '/fonts/cinzel-',
+      '/fonts/inter-',
+    ]) {
+      expect(
+        loadedWoff2Urls.some((url) => url.startsWith(prefix)),
+        `expected a self-hosted .woff2 response for ${prefix}`,
+      ).toBe(true);
+    }
     expect(externalRequests, 'no third-party cross-origin request should be made').toEqual([]);
   });
 

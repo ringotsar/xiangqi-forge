@@ -596,7 +596,10 @@ test.describe('Engine analysis with the real engine', () => {
     // The analysis searched the same position meanwhile, on its own worker.
     const analysis = searchesOf(searches, fenAfterFirstMove)[0];
     expect(analysis, 'analysis of the position the bot is thinking about').toBeDefined();
-    expect(analysis?.startedAtMs).toBeLessThan(moveSearch.endedAtMs ?? 0);
+    if (!analysis) {
+      throw new Error('Expected an analysis search on the position the bot is thinking about');
+    }
+    expect(analysis.startedAtMs).toBeLessThan(moveSearch.endedAtMs ?? 0);
 
     // The engine's own handicap option is never used: the move is chosen by the
     // application, so the analysis is never left with a reduced strength.

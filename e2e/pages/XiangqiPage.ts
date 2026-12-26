@@ -456,28 +456,6 @@ export class XiangqiPage {
     return (await this.boardArea.getAttribute('data-fen')) ?? '';
   }
 
-  /**
-   * Walks the loaded game from its first to its last position and returns the FEN
-   * of each one, indexed by ply. Leaves the board on the starting position.
-   */
-  async collectPositionFens(): Promise<string[]> {
-    if (await this.btnPrevMove.isEnabled()) {
-      await this.btnFirstMove.click();
-    }
-    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
-    const fens = [await this.displayedFen()];
-
-    while (await this.btnNextMove.isEnabled()) {
-      await this.btnNextMove.click();
-      await expect(this.boardArea).toHaveAttribute('data-ply', String(fens.length));
-      fens.push(await this.displayedFen());
-    }
-
-    await this.btnFirstMove.click();
-    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
-    return fens;
-  }
-
   /** Selects an analysis engine in the engine settings dialog and applies it. */
   async switchEngine(mode: 'fairy-stockfish-hce' | 'fairy-stockfish-nnue') {
     await this.btnOpenEngineSettings.click();

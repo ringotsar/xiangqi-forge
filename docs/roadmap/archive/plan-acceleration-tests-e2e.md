@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025`, `18cc3f6`, `51b8f87` et post-revue #3).
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025`, `18cc3f6`, `51b8f87`, `fb86596`, `9a4003e` et post-revue #4).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -37,7 +37,7 @@ Mesurée localement sur le commit `b648c3d` (post-PR `#321`), en mode **`CI=1`**
 
 ## Mesures finales (après Lots 1–6) et comparaison
 
-Mesurées localement sur le commit `c0e1fec` *(avant les renforcements post-revue `0493025` : attente réelle `300 ms` sur l'accueil, contrôles `document.fonts`, réouverture mobile à `390 px` pour `de`/`zh-CN`, vérification `setup-screen` multi-formats dans `PREF-07`)*, dans les mêmes conditions (`CI=1`, `vite preview` sur `dist/` et `design-dist/`, polices servies localement, `0` échec et `0` test instable sur les 2 passes) :
+Mesurées localement sur le commit `c0e1fec` *(avant les renforcements post-revue `0493025` : attente réelle `300 ms` sur l'accueil, contrôles `document.fonts`, réouverture mobile à `390 px` pour `de`/`zh-CN`, vérification `setup-screen` multi-formats dans `PREF-07` — et avant `fb86596`, qui porte `chromium-design` à **22 tests** avec le test de polices locales)*, dans les mêmes conditions (`CI=1`, `vite preview` sur `dist/` et `design-dist/`, polices servies localement, `0` échec et `0` test instable sur les 2 passes) :
 
 | Projet | Tests (avant → après) | Médiane avant (3 passes) | Passe 1 après | Passe 2 après | Médiane après (2 passes) | Écart | Gain |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -156,7 +156,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 **Fichiers touchés.**
 * Nouveau module `e2e/support/mock-engine-worker.ts` et extension de [`e2e/support/fixtures.ts`](../../../e2e/support/fixtures.ts) (introduit par PR `#321`) interceptant `/engine/engine-worker.js*` pour fournir un mini-worker UCI instantané (en conservant la fermeture de page des tests réussis).
 * Application aux specs `chromium-ui`, `mobile-chrome` et `mobile-safari` ; les tests vérifiant la création différée des workers ([`e2e/home.spec.ts`](../../../e2e/home.spec.ts) et [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts)) continuent d'observer la vraie construction `window.Worker` (`0` sur Accueil/Préparation, `> 0` en Analyse), et l'option `useRealEngine: true` reste disponible pour forcer le vrai WASM hors `chromium-engine`.
-* [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) (lignes 36–43) : retirer le passage par `home-action-analysis` du `beforeEach` pour les 4 tests qui démarrent directement en `humanVsHumanLocal`.
+* [`e2e/time-controls.spec.ts`](../../../e2e/time-controls.spec.ts) : conserver le `beforeEach` pour précharger instantanément `BoardWorkspace` avant le gel de `page.clock` (évite le blocage `React.lazy()`) et ajouter `{ waitUntil: 'domcontentloaded' }`.
 * [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) : documenter la fixture et sa liste d'exceptions.
 
 **Garde-fou.** Le projet `chromium-engine` n'utilise **jamais** cette fixture et exécute 100 % du vrai moteur WASM (analyse et adversaire).
@@ -173,7 +173,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 
 ### Lot 3 — Servir localement les polices de caractères et unifier `waitUntil: 'domcontentloaded'` (ex-piste 2)
 
-**Raison de livraison.** [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) chargent cinq familles Google Fonts (`Cinzel`, `Inter`, `JetBrains Mono`, `Noto Serif SC`, `Outfit`) depuis le réseau externe. Chaque test Playwright démarrant avec un cache HTTP vide, chaque changement de langue dans `XiangqiPage.selectLanguage()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 213–223) attend `document.fonts.ready` sur Internet. En outre, plusieurs appels `page.goto('/')` n'utilisaient pas `{ waitUntil: 'domcontentloaded' }` : [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 452 après diff), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912 après diff) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74).
+**Raison de livraison.** [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) chargent cinq familles Google Fonts (`Cinzel`, `Inter`, `JetBrains Mono`, `Noto Serif SC`, `Outfit`) depuis le réseau externe. Chaque test Playwright démarrant avec un cache HTTP vide, chaque changement de langue dans `XiangqiPage.selectLanguage()` ([`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), lignes 213–223) attend `document.fonts.ready` sur Internet. En outre, plusieurs appels `page.goto('/')` n'utilisaient pas `{ waitUntil: 'domcontentloaded' }` : [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 489 après diff), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912 après diff) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74).
 
 **Ce qui change pour toi.** Zéro latence réseau et zéro dépendance externe sur Google Fonts pendant les tests comme en production (ce qui traite aussi l'item `LEG-04` de [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md)), tout en conservant les métriques typographiques exactes pour les contrôles de débordement.
 
@@ -185,7 +185,7 @@ Top 15 de la baseline (médiane sur les 3 passes, avant Lots 1–6) :
 * [`index.html`](../../../index.html) (lignes 49–54) et [`apps/design-system/index.html`](../../../apps/design-system/index.html) (lignes 34–39) : retirer les `<link>` vers `fonts.googleapis.com` et `fonts.gstatic.com` et brancher les feuilles `@font-face` locales.
 * Fichiers de polices locaux (découpés par plages Unicode pour maîtriser le poids de `Noto Serif SC`) et fiche `PROVENANCE.md` (licence OFL-1.1, origine, version, empreinte SHA-256).
 * [`docs/reference/provenance.md`](../../reference/provenance.md) (`AGENTS.md` §5.11) et [`docs/how-to/pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md) (`LEG-04` et `CONT-03`).
-* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 452), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74) : aligner `page.goto` sur `{ waitUntil: 'domcontentloaded' }`.
+* [`e2e/home.spec.ts`](../../../e2e/home.spec.ts) (ligne 489), [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (ligne 1912) et [`e2e/mobile-visual.spec.ts`](../../../e2e/mobile-visual.spec.ts) (ligne 74) : aligner `page.goto` sur `{ waitUntil: 'domcontentloaded' }`.
 
 **Garde-fous.**
 * Mesurer l'impact exact sur la taille de `dist/` et de l'artefact `xiangqi-forge-dist` (~21 Mo sur disque, ~11,5 Mo compressés selon [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) §4).
