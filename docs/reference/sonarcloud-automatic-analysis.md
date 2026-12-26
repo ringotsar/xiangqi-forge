@@ -38,6 +38,8 @@ Si le projet propose un bouton **Force Automatic Analysis** sur sa page d'accuei
 
 L'analyse automatique détecte seule les langages, les sources et les tests d'un projet TypeScript/React (convention `*.test.ts(x)`, `*.spec.ts`). **Il n'y a donc rien à saisir pour `sonar.sources` ni pour `sonar.tests`.** Seules les exclusions sont à reporter.
 
+⚠️ **Le CSS est un langage supporté et est compté dans les LOC.** Automatic Analysis lit tout le dépôt (voir §1) : le CSS applicatif *et* la charte statique de design-system entrent donc dans le décompte. C'est précisément ce qui a fait dépasser le plafond de 50 000 LOC (voir l'exclusion `apps/design-system/src/styles/**` ci-dessous).
+
 Chemin : **Administration** > **General Settings** > **Analysis scope**, sur le projet.
 
 ### 3.1 Fichiers exclus de l'analyse (`sonar.exclusions`)
@@ -57,7 +59,8 @@ public/engine/**,
 dist/**,
 node_modules/**,
 playwright-report/**,
-test-results/**
+test-results/**,
+apps/design-system/src/styles/**
 ```
 
 Pourquoi chaque entrée qui n'est pas évidente :
@@ -65,7 +68,8 @@ Pourquoi chaque entrée qui n'est pas évidente :
 * **`public/engine/**`** : code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
 * **`.github/**`** : plomberie de workflow et classifieurs de CI, déjà contrôlés par actionlint, ESLint et leurs tests. L'analyse automatique les a fait entrer dans le périmètre, et la règle Sonar sur la variable `PATH` y signale chaque `execFileSync('git', …)` — une alerte structurellement insoluble sans figer `PATH`, ce qui casserait le script sous Windows. Exclus le 20 novembre 2026 pour cette raison.
 * **`docs/**` et `design-dist/**`** : documentation et artefact compilé du design system (désormais généré depuis `apps/design-system/` après le retrait de l'ancien HTML statique ; `design-dist/**` reste exclu), afin de ne pas comptabiliser le bundle généré dans le plafond de **50 000 lignes** du plan gratuit SonarQube Cloud.
-* **`e2e/**` et `**/i18n/locales/**`** : suites Playwright E2E (~6 000 lignes) et dictionnaires de traduction (~7 100 lignes), exclus des sources pour garder une marge confortable sous le plafond de **50 000 lignes** tout en concentrant l'analyse sur le code applicatif (`src/`, `packages/*/src/` et `apps/design-system/src/`).
+* **`e2e/**` et `**/i18n/locales/**`** : suites Playwright E2E (~6 000 lignes) et dictionnaires de traduction (~7 100 lignes), exclus des sources pour réduire le volume sous le plafond de **50 000 lignes** en concentrant l'analyse sur le code applicatif (`src/`, `packages/*/src/` et `apps/design-system/src/`). Ces exclusions seules ne suffisent **pas** : le CSS compté par Automatic Analysis les annule (voir ci-dessous), et sans l'exclusion CSS le projet atteint **~51 400 LOC et dépasse le plafond**, ce qui fait refuser l'analyse.
+* **`apps/design-system/src/styles/**` (CSS/SCSS)** : la charte de design-system (`charter-*.css`, ~5 200 lignes NLOC) est du CSS statique de référence, pas de la logique applicative. Automatic Analysis lit **tout le dépôt** et comptabilise le CSS comme du code (langage supporté) — c'est ce qui a fait dépasser les 50 000 LOC. Exclure ce répertoire ramène à **~46 200 LOC** (marge ~3 800). Si la marge paraît encore trop faible face à la croissance du dépôt, basculer sur `**/*.css,**/*.scss,**/*.less` (tout le CSS, y compris `src/index.css` et `packages/ui/src/styles.css`) donne **~45 900 LOC** (marge ~4 100) au prix de renoncer à l'analyse CSS.
 * **`scripts/**` reste analysé, volontairement.** `generate-coverage-summary.mjs` calcule les taux publiés et est couvert par des tests. Les alertes y sont traitées au cas par cas.
 * Les tests (`src/tests/**`, `e2e/**`, `*.test.ts`, `*.test.tsx`, `*.spec.ts`) sont exclus des **sources** mais restés visibles comme **tests** (selon la détection automatique décrite au §3) : Sonar les utilise pour les règles de qualité de test, sans les compter dans le code de production.
 
@@ -146,7 +150,11 @@ Automatic Analysis accepte un fichier `.sonarcloud.properties` **à la racine de
 
 Clés réellement supportées par ce fichier : `sonar.sources`, `sonar.exclusions`, `sonar.inclusions`, `sonar.tests`, `sonar.test.exclusions`, `sonar.test.inclusions`, `sonar.sourceEncoding`, `sonar.cpd.exclusions`.
 
-**`sonar.coverage.exclusions` n'en fait pas partie** : l'exclusion de couverture du §3.3 ne peut être saisie que dans l'interface. C'est la raison pour laquelle ce dépôt n'a pas adopté `.sonarcloud.properties` : la moitié de la configuration serait versionnée et l'autre non, dans deux endroits qu'on croirait synchronisés.
+**`sonar.coverage.exclusions` n'en fait pas partie** : l'exclusion de couverture du §3.3 reste saisie dans l'interface (`**/*`).
+
+**Décision (adoptée) :** ce dépôt versionne désormais **les exclusions de périmètre LOC** dans `.sonarcloud.properties` (`sonar.exclusions`, `sonar.cpd.exclusions`), car c'est précisément la partie qui a fait dépasser le plafond de 50 000 lignes sans qu'aucune revue ne la voie. La couverture reste dans l'interface : c'est le seul « hybride » accepté, et il est borné à une valeur triviale (`**/*`) peu sujette à dérive. La garde `scripts/ci/check-sonar-loc.mjs` recopie ces exclusions dans son code : **si vous modifiez `sonar.exclusions`, mettez à jour la liste `EXCLUDED_*` du script et son test** (`src/tests/check-sonar-loc.test.ts`), sans quoi son estimation dérive.
+
+Garde non bloquante : le job `checks` de `.github/workflows/ci.yml` lance `scripts/ci/check-sonar-loc.mjs` avec `continue-on-error`. Elle n'empêche jamais une fusion ; elle affiche en « Step Summary » une alerte jaune à 47 000 LOC et rouge à 49 500 LOC. L'estimation (NLOC, hors vides et commentaires) suit la référence à environ 1 % près, mais ne remplace pas le décompte réel de SonarCloud.
 
 ---
 
