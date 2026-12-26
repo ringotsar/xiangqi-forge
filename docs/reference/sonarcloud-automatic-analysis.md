@@ -18,7 +18,7 @@ Conséquences à connaître avant de commencer :
 | Automatic Analysis et analyse CI sont **exclusives** | Un scan `sonar-scanner` en CI échoue tant que l'analyse automatique est active. Ne pas rajouter de job `sonar`. |
 | Seules la branche par défaut et les PR sont analysées | Les branches de travail (`arena/*`) ne sont pas analysées isolément ; c'est la PR qui l'est. |
 | La couverture **n'est pas supportée** | Aucun rapport LCOV ne peut être importé, ni maintenant ni plus tard. Voir §3. |
-| Le **périmètre s'élargit** | L'ancien `sonar-project.properties` limitait l'analyse à `src` et `packages/core/src`. L'analyse automatique ne lit aucune liste : elle analyse **tout le dépôt**, y compris `.github/**` et `scripts/**`. Tout ce qui ne doit pas être analysé relève donc des exclusions du §3.1. |
+| Le **périmètre s'élargit** | L'ancien `sonar-project.properties` limitait l'analyse à `src` et `packages/core/src`. L'analyse automatique n'a pas de liste de sources : elle analyse **tout le dépôt**, y compris `.github/**` et `scripts/**`, sauf ce que `.sonarcloud.properties` exclut. Tout ce qui ne doit pas être analysé relève donc de `sonar.exclusions` dans `.sonarcloud.properties` (voir §3). |
 
 ---
 
@@ -36,58 +36,14 @@ Si le projet propose un bouton **Force Automatic Analysis** sur sa page d'accuei
 
 ## 3. Reporter la portée : quelles valeurs, où
 
-L'analyse automatique détecte seule les langages, les sources et les tests d'un projet TypeScript/React (convention `*.test.ts(x)`, `*.spec.ts`). **Il n'y a donc rien à saisir pour `sonar.sources` ni pour `sonar.tests`.** Seules les exclusions sont à reporter.
+L'analyse automatique détecte seule les langages, les sources et les tests. **Il n'y a donc rien à saisir pour `sonar.sources` ni pour `sonar.tests`.**
 
-⚠️ **Le CSS est un langage supporté et est compté dans les LOC.** Automatic Analysis lit tout le dépôt (voir §1) : le CSS applicatif *et* la charte statique de design-system entrent donc dans le décompte. C'est précisément ce qui a fait dépasser le plafond de 50 000 LOC (voir l'exclusion `apps/design-system/src/styles/**` ci-dessous).
+Les exclusions de périmètre et de duplication ne se saisissent **pas** dans l'interface. Elles sont dans **`.sonarcloud.properties`**, à la racine du dépôt, avec le motif de chaque entrée en commentaire. Ce fichier est la seule source de vérité, et son comportement de priorité par rapport à l'interface y est documenté.
 
-Chemin : **Administration** > **General Settings** > **Analysis scope**, sur le projet.
+- Périmètre (`sonar.exclusions`) : voir `.sonarcloud.properties`.
+- Duplication (`sonar.cpd.exclusions`) : voir `.sonarcloud.properties`.
 
-### 3.1 Fichiers exclus de l'analyse (`sonar.exclusions`)
-
-Section **Files** > **Source File Exclusions** :
-
-```text
-.github/**,
-docs/**,
-design-dist/**,
-e2e/**,
-**/i18n/locales/**,
-src/tests/**,
-**/*.test.ts,
-**/*.test.tsx,
-public/engine/**,
-dist/**,
-node_modules/**,
-playwright-report/**,
-test-results/**,
-apps/design-system/src/styles/**
-```
-
-Pourquoi chaque entrée qui n'est pas évidente :
-
-* **`public/engine/**`** : code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
-* **`.github/**`** : plomberie de workflow et classifieurs de CI, déjà contrôlés par actionlint, ESLint et leurs tests. L'analyse automatique les a fait entrer dans le périmètre, et la règle Sonar sur la variable `PATH` y signale chaque `execFileSync('git', …)` — une alerte structurellement insoluble sans figer `PATH`, ce qui casserait le script sous Windows. Exclus le 20 novembre 2026 pour cette raison.
-* **`docs/**` et `design-dist/**`** : documentation et artefact compilé du design system (désormais généré depuis `apps/design-system/` après le retrait de l'ancien HTML statique ; `design-dist/**` reste exclu), afin de ne pas comptabiliser le bundle généré dans le plafond de **50 000 lignes** du plan gratuit SonarQube Cloud.
-* **`e2e/**` et `**/i18n/locales/**`** : suites Playwright E2E (~6 000 lignes) et dictionnaires de traduction (~7 100 lignes), exclus des sources pour réduire le volume sous le plafond de **50 000 lignes** en concentrant l'analyse sur le code applicatif (`src/`, `packages/*/src/` et `apps/design-system/src/`). Ces exclusions seules ne suffisent **pas** : le CSS compté par Automatic Analysis les annule (voir ci-dessous), et sans l'exclusion CSS le projet atteint **~51 400 LOC et dépasse le plafond**, ce qui fait refuser l'analyse.
-* **`apps/design-system/src/styles/**` (CSS/SCSS)** : la charte de design-system (`charter-*.css`, ~5 200 lignes NLOC) est du CSS statique de référence, pas de la logique applicative. Automatic Analysis lit **tout le dépôt** et comptabilise le CSS comme du code (langage supporté) — c'est ce qui a fait dépasser les 50 000 LOC. Exclure ce répertoire ramène à **~46 200 LOC** (marge ~3 800). Si la marge paraît encore trop faible face à la croissance du dépôt, basculer sur `**/*.css,**/*.scss,**/*.less` (tout le CSS, y compris `src/index.css` et `packages/ui/src/styles.css`) donne **~45 900 LOC** (marge ~4 100) au prix de renoncer à l'analyse CSS.
-* **`scripts/**` reste analysé, volontairement.** `generate-coverage-summary.mjs` calcule les taux publiés et est couvert par des tests. Les alertes y sont traitées au cas par cas.
-* Les tests (`src/tests/**`, `e2e/**`, `*.test.ts`, `*.test.tsx`, `*.spec.ts`) sont exclus des **sources** mais restés visibles comme **tests** (selon la détection automatique décrite au §3) : Sonar les utilise pour les règles de qualité de test, sans les compter dans le code de production.
-
-### 3.2 Exclusions de duplication (`sonar.cpd.exclusions`)
-
-Section **Duplication** > **Duplication Exclusions** :
-
-```text
-**/i18n/locales/**,
-**/i18n/translations.ts
-```
-
-Les dictionnaires de traduction sont structurellement répétitifs : sans cette exclusion, la duplication mesurée est un artefact de la traduction, pas un défaut de conception.
-
-Deux remarques sur ces deux motifs :
-
-* Ils visent, dans ce dépôt, `packages/core/src/i18n/locales/**` (8 fichiers, ~7 100 lignes) et `packages/core/src/i18n/translations.ts`. Le préfixe `**/` est volontaire : il survit à un déplacement du paquet.
-* Les deux motifs `src/modules/i18n/...` qui figuraient dans l'ancien fichier `sonar-project.properties` ont été retirés : **ces chemins n'ont jamais existé** (`git log -- src/modules/i18n/locales` est vide). `src/modules/i18n/` ne contient que du code — un ré-export, le contexte React (220 lignes) et les drapeaux (244 lignes) — où la duplication est un vrai signal, pas un artefact.
+Seule la couverture reste à saisir dans l'interface (§3.3), car Sonar ne la lit pas dans ce fichier.
 
 ### 3.3 Exclusions de couverture (`sonar.coverage.exclusions`) — la décision à prendre
 
@@ -144,17 +100,11 @@ Dependabot ne le remplace pas : GitHub ne dérive pas les dépendances d'un `bun
 
 ---
 
-## 7. Alternative versionnée : `.sonarcloud.properties`
+## 7. Configuration versionnée : `.sonarcloud.properties`
 
-Automatic Analysis accepte un fichier `.sonarcloud.properties` **à la racine de la branche par défaut**, distinct de `sonar-project.properties`. Quand les deux existent, le fichier `.sonarcloud.properties` l'emporte sur les valeurs saisies dans l'interface, pour les propriétés qu'il déclare.
+Le périmètre est versionné dans `.sonarcloud.properties` (racine de `main`). Le fichier porte lui-même ses commentaires et le comportement de priorité par rapport à l'interface. La couverture (`sonar.coverage.exclusions`) n'est pas une clé de ce fichier et reste dans l'interface (§3.3).
 
-Clés réellement supportées par ce fichier : `sonar.sources`, `sonar.exclusions`, `sonar.inclusions`, `sonar.tests`, `sonar.test.exclusions`, `sonar.test.inclusions`, `sonar.sourceEncoding`, `sonar.cpd.exclusions`.
-
-**`sonar.coverage.exclusions` n'en fait pas partie** : l'exclusion de couverture du §3.3 reste saisie dans l'interface (`**/*`).
-
-**Décision (adoptée) :** ce dépôt versionne désormais **les exclusions de périmètre LOC** dans `.sonarcloud.properties` (`sonar.exclusions`, `sonar.cpd.exclusions`), car c'est précisément la partie qui a fait dépasser le plafond de 50 000 lignes sans qu'aucune revue ne la voie. La couverture reste dans l'interface : c'est le seul « hybride » accepté, et il est borné à une valeur triviale (`**/*`) peu sujette à dérive. La garde `scripts/ci/check-sonar-loc.mjs` recopie ces exclusions dans son code : **si vous modifiez `sonar.exclusions`, mettez à jour la liste `EXCLUDED_*` du script et son test** (`src/tests/check-sonar-loc.test.ts`), sans quoi son estimation dérive.
-
-Garde non bloquante : le job `checks` de `.github/workflows/ci.yml` lance `scripts/ci/check-sonar-loc.mjs` avec `continue-on-error`. Elle n'empêche jamais une fusion ; elle affiche en « Step Summary » une alerte jaune à 47 000 LOC et rouge à 49 500 LOC. L'estimation (NLOC, hors vides et commentaires) suit la référence à environ 1 % près, mais ne remplace pas le décompte réel de SonarCloud.
+La garde `scripts/ci/check-sonar-loc.mjs` lit ce fichier directement pour estimer les LOC en CI.
 
 ---
 
@@ -168,15 +118,14 @@ Garde non bloquante : le job `checks` de `.github/workflows/ci.yml` lance `scrip
 
 ## 9. Si vous revenez un jour à une analyse CI
 
-Automatic Analysis et le scanner en CI sont exclusifs, et la suppression de `sonar-project.properties` ne rend pas le retour impossible : il suffit de recréer le fichier à la racine avec les valeurs ci-dessous, puis de désactiver l'analyse automatique (**Administration > Analysis Method**).
+Automatic Analysis et le scanner en CI sont exclusifs, et la suppression de `sonar-project.properties` ne rend pas le retour impossible : il suffit de recréer le fichier à la racine avec les valeurs ci-dessous, en reprenant les exclusions de `.sonarcloud.properties`, puis de désactiver l'analyse automatique (**Administration > Analysis Method**).
 
 ```properties
 sonar.projectKey=ringotsar_xiangqi-forge
 sonar.organization=ringotsar
 sonar.sources=src,packages/core/src
 sonar.tests=src/tests,e2e
-sonar.exclusions=src/tests/**,**/*.test.ts,**/*.test.tsx,public/engine/**,dist/**,node_modules/**,playwright-report/**,test-results/**
-sonar.cpd.exclusions=**/i18n/locales/**,**/i18n/translations.ts
+# sonar.exclusions et sonar.cpd.exclusions : copier telles quelles depuis .sonarcloud.properties (source unique)
 sonar.javascript.lcov.reportPaths=coverage/lcov.info
 ```
 

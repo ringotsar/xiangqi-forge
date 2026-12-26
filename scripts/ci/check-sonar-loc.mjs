@@ -1,25 +1,19 @@
 #!/usr/bin/env bun
 /**
- * Non-blocking guard that estimates the SonarCloud LOC count for the analyzed
- * perimeter and warns when it approaches the 50 000-line free-tier ceiling.
+ * Non-blocking guard that estimates the SonarCloud LOC count for the analyzed perimeter and warns
+ * when it approaches the 50 000-line free-tier ceiling.
  *
- * Why this exists: the project once blew past the free-tier LOC limit because the
- * SonarCloud UI counted the design-system charter CSS while the documented
- * exclusions ignored it. SonarCloud then *refused* the analysis
- * ("reach the maximum allowed lines limit"). This script catches the breach
- * early, in review, before Sonar ever runs.
+ * The exclusions are read from `.sonarcloud.properties` (`sonar.exclusions`), the single source of
+ * truth; this script holds no copy of them. Sonar refuses the analysis when the ceiling is crossed,
+ * so this guard reports the breach in review, before Sonar runs.
  *
- * How it stays honest: it mirrors the exclusions declared in
- * `.sonarcloud.properties` (`sonar.exclusions`) and reports a NLOC figure that
- * approximates Sonar's own count within a few hundred lines. It never fails the
- * CI run — the workflow step uses `continue-on-error` — it only warns.
+ * The estimate counts non-blank, non-comment lines (NLOC) of every language Automatic Analysis
+ * counts, across the whole repository minus the exclusions. It approximates Sonar's own count to
+ * about 1 %. It never fails the run: the workflow step uses `continue-on-error`.
  *
- * @remarks
- * The estimate deliberately excludes blank lines and comments (as Sonar's LOC
- * metric does) and counts every supported language Automatic Analysis would
- * scan across the whole repository.
+ * @packageDocumentation
  */
-import { readdirSync, readFileSync, statSync, appendFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, appendFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /** Free-tier hard ceiling for private projects on SonarQube Cloud. */
@@ -31,31 +25,8 @@ export const WARN_AT_LOC = 47_000;
 /** Red, imminent-breach alert: the next real lines will likely be refused. */
 export const HARD_AT_LOC = 49_500;
 
-/**
- * Mirrors `.sonarcloud.properties` → `sonar.exclusions`.
- * Directory segments excluded wholesale (they cannot hold analyzed code).
- */
-const EXCLUDED_DIR_SEGMENTS = new Set([
-  'node_modules',
-  'dist',
-  '.github',
-  'docs',
-  'design-dist',
-  'e2e',
-  'playwright-report',
-  'test-results',
-]);
-
-/** Path substrings excluded by Sonar glob patterns. */
-const EXCLUDED_PATH_SUBSTRINGS = [
-  '/i18n/locales/',
-  '/src/tests/',
-  '/public/engine/',
-  '/apps/design-system/src/styles/',
-];
-
-/** Filename suffixes excluded as test code. */
-const EXCLUDED_FILE_SUFFIXES = ['.test.ts', '.test.tsx', '.spec.ts'];
+/** Name of the versioned Sonar configuration read at the repository root. */
+export const SONAR_PROPERTIES_FILE = '.sonarcloud.properties';
 
 /** Languages Automatic Analysis counts toward LOC, by file extension. */
 const COUNTED_EXTENSIONS = new Set([
@@ -75,22 +46,109 @@ const COUNTED_EXTENSIONS = new Set([
   '.bash',
 ]);
 
-/** Whether a repository-relative path falls outside the Sonar analysis scope. */
-export function isExcludedFromSonar(relPath) {
-  if (relPath.split('/').some((segment) => EXCLUDED_DIR_SEGMENTS.has(segment))) {
-    return true;
+/** Directories never descended into. A pure speed-up: the exclusions decide correctness. */
+const PRUNED_DIRECTORIES = new Set(['node_modules', '.git']);
+
+/**
+ * Parses a Java-style `.properties` text: `#` comments, `key=value`, and `\` line continuations.
+ *
+ * @param text - Raw file content.
+ * @returns A map from key to its unfolded value.
+ */
+export function parseSonarProperties(text) {
+  const logical = [];
+  let pending = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (pending === null && (line === '' || line.startsWith('#'))) continue;
+    if (line.endsWith('\\')) {
+      pending = (pending ?? '') + line.slice(0, -1);
+      continue;
+    }
+    logical.push((pending ?? '') + line);
+    pending = null;
   }
-  // Pad with a leading slash so patterns like `/src/tests/` also match a path
-  // that *starts* with `src/tests/` (Sonar's `**/`-style globs are anchored the
-  // same way; a bare substring test would miss the first segment).
-  const padded = `/${relPath}`;
-  if (EXCLUDED_PATH_SUBSTRINGS.some((needle) => padded.includes(needle))) {
-    return true;
+  if (pending !== null) logical.push(pending);
+
+  const properties = {};
+  for (const entry of logical) {
+    const separator = entry.indexOf('=');
+    if (separator === -1) continue;
+    properties[entry.slice(0, separator).trim()] = entry.slice(separator + 1).trim();
   }
-  if (EXCLUDED_FILE_SUFFIXES.some((suffix) => relPath.endsWith(suffix))) {
-    return true;
+  return properties;
+}
+
+/**
+ * Splits a comma-separated Sonar list value into its non-empty patterns.
+ *
+ * @param value - Raw value, e.g. `docs/**, **\/*.test.ts`.
+ * @returns The trimmed patterns.
+ */
+export function splitSonarList(value) {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+/**
+ * Converts a Sonar path-matching pattern into an anchored regular expression.
+ * `**` matches any number of segments (`**\/` also matches none), `*` matches within one segment,
+ * `?` matches one character. Every other character is literal.
+ *
+ * @param pattern - Sonar pattern relative to the repository root.
+ * @returns A regular expression matching the whole relative path.
+ */
+export function globToRegExp(pattern) {
+  let source = '';
+  let index = 0;
+  while (index < pattern.length) {
+    if (pattern.startsWith('**/', index)) {
+      source += '(?:.*/)?';
+      index += 3;
+    } else if (pattern.startsWith('**', index)) {
+      source += '.*';
+      index += 2;
+    } else if (pattern[index] === '*') {
+      source += '[^/]*';
+      index += 1;
+    } else if (pattern[index] === '?') {
+      source += '[^/]';
+      index += 1;
+    } else {
+      source += pattern[index].replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      index += 1;
+    }
   }
-  return false;
+  return new RegExp(`^${source}$`);
+}
+
+/**
+ * Reads `sonar.exclusions` from `.sonarcloud.properties` under `root`.
+ * A missing file yields no exclusions, so the estimate errs high rather than low.
+ *
+ * @param root - Repository root.
+ * @returns Compiled matchers, one per exclusion pattern.
+ */
+export function loadSonarExclusions(root) {
+  const file = join(root, SONAR_PROPERTIES_FILE);
+  if (!existsSync(file)) {
+    console.warn(`[sonar-loc] ${SONAR_PROPERTIES_FILE} introuvable : aucune exclusion appliquée.`);
+    return [];
+  }
+  const properties = parseSonarProperties(readFileSync(file, 'utf8'));
+  return splitSonarList(properties['sonar.exclusions']).map(globToRegExp);
+}
+
+/**
+ * Whether a repository-relative path falls outside the Sonar analysis scope.
+ *
+ * @param relPath - Path relative to the repository root, with `/` separators.
+ * @param matchers - Compiled exclusion matchers from {@link loadSonarExclusions}.
+ */
+export function isExcludedFromSonar(relPath, matchers) {
+  return matchers.some((matcher) => matcher.test(relPath));
 }
 
 /** Counts non-blank, non-comment lines (NLOC) in a source file. */
@@ -115,31 +173,41 @@ export function countNloc(filePath) {
   return nloc;
 }
 
-/** Recursively collects the NLOC of every analyzed file under `root`. */
-export function collectSonarLoc(root) {
+/**
+ * Recursively collects the NLOC of every analyzed file under `root`.
+ *
+ * @param root - Repository root to scan.
+ * @param matchers - Exclusion matchers; defaults to those of `.sonarcloud.properties`.
+ * @returns One entry per analyzed file: its relative path and NLOC.
+ */
+export function collectSonarLoc(root, matchers = loadSonarExclusions(root)) {
   const files = [];
   const visit = (dir) => {
     for (const entry of readdirSync(dir)) {
-      if (entry === '.git' || entry.startsWith('.')) continue;
+      if (entry.startsWith('.') || PRUNED_DIRECTORIES.has(entry)) continue;
       const abs = join(dir, entry);
-      const stat = statSync(abs);
-      if (stat.isDirectory()) {
-        if (EXCLUDED_DIR_SEGMENTS.has(entry)) continue;
+      if (statSync(abs).isDirectory()) {
         visit(abs);
         continue;
       }
       const dot = entry.lastIndexOf('.');
       if (dot === -1 || !COUNTED_EXTENSIONS.has(entry.slice(dot))) continue;
       const rel = relative(root, abs).split('\\').join('/');
-      if (isExcludedFromSonar(rel)) continue;
+      if (isExcludedFromSonar(rel, matchers)) continue;
       files.push({ rel, nloc: countNloc(abs) });
     }
   };
   visit(root);
-  return files;
+  // `readdirSync` order is filesystem-defined: sort so the report is reproducible.
+  return files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
 }
 
-/** Builds the GitHub step-summary markdown for the guard. */
+/**
+ * Builds the GitHub step-summary markdown for the guard.
+ *
+ * @param total - Estimated NLOC of the perimeter.
+ * @param thresholds - Warning, hard-alert and ceiling values.
+ */
 export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling }) {
   const remaining = ceiling - total;
   const lines = [
@@ -153,19 +221,23 @@ export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling }) {
     '',
   ];
   if (total >= hardAt) {
-    lines.push('### 🔴 Seuil critique — analyse Sonar refusée');
+    lines.push('### 🔴 Seuil critique : analyse Sonar refusée');
     lines.push(
-      `Le périmètre atteint ${total} LOC, au-delà du plafond de ${ceiling}. SonarCloud **refusera** l'analyse (« *reach the maximum allowed lines limit* »). Ajoutez des exclusions dans \`.sonarcloud.properties\` avant la prochaine analyse de la branche principale.`,
+      `Le périmètre atteint ${total} LOC, au-delà du plafond de ${ceiling}. SonarCloud **refusera** l'analyse (« *reach the maximum allowed lines limit* »). Ajoutez des exclusions dans \`${SONAR_PROPERTIES_FILE}\` avant la prochaine analyse de la branche principale.`,
     );
   } else if (total >= warnAt) {
-    lines.push('### 🟡 Alerte — marge réduite');
+    lines.push('### 🟡 Alerte : marge réduite');
     lines.push(
-      `Le périmètre approche le plafond (${total} / ${ceiling} LOC, marge ${remaining}). Augmentez les exclusions ou supprimez du code mort pour conserver une marge sûre sous ${ceiling}.`,
+      `Le périmètre approche le plafond (${total} / ${ceiling} LOC, marge ${remaining}). Augmentez les exclusions dans \`${SONAR_PROPERTIES_FILE}\` ou supprimez du code mort pour conserver une marge sûre.`,
     );
   } else {
     lines.push('✅ Marge confortable sous le plafond du plan gratuit.');
   }
-  lines.push('', '*Estimation NLOC locale (hors vides/commentaires), miroir de `.sonarcloud.properties`.*', '');
+  lines.push(
+    '',
+    `*Estimation NLOC locale (hors lignes vides et commentaires), fondée sur \`${SONAR_PROPERTIES_FILE}\`.*`,
+    '',
+  );
   return lines.join('\n');
 }
 
@@ -175,19 +247,23 @@ export function buildLocSummaryMarkdown(total, { warnAt, hardAt, ceiling }) {
  *
  * @param root - Repository root to scan.
  * @param summaryPath - Destination from `process.env.GITHUB_STEP_SUMMARY` (optional).
- * @returns The estimated NLOC.
+ * @returns The estimated NLOC (0 when the measurement failed).
  */
 export function runSonarLocCheck(root = process.cwd(), summaryPath = process.env.GITHUB_STEP_SUMMARY) {
   let total = 0;
   try {
     total = collectSonarLoc(root).reduce((sum, file) => sum + file.nloc, 0);
   } catch (error) {
-    console.warn(`[sonar-loc] Impossible de mesurer le périmètre : ${error instanceof Error ? error.message : String(error)}`);
+    console.warn(
+      `[sonar-loc] Impossible de mesurer le périmètre : ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 
   const level = total >= HARD_AT_LOC ? '🔴' : total >= WARN_AT_LOC ? '🟡' : '🟢';
   const margin = SONAR_FREE_TIER_LOC - total;
-  console.log(`${level} Sonar LOC estimate: ${total} / ${SONAR_FREE_TIER_LOC} (free-tier ceiling, margin ${margin})`);
+  console.log(
+    `${level} Sonar LOC estimate: ${total} / ${SONAR_FREE_TIER_LOC} (free-tier ceiling, margin ${margin})`,
+  );
 
   if (summaryPath) {
     try {
@@ -201,7 +277,7 @@ export function runSonarLocCheck(root = process.cwd(), summaryPath = process.env
         'utf8',
       );
     } catch {
-      // Step summary is best-effort; the console line above already carried the result.
+      // The step summary is best-effort; the console line above already carries the result.
     }
   }
   return total;

@@ -2,13 +2,17 @@
  * Unit tests for scripts/ci/check-sonar-loc.mjs.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   SONAR_FREE_TIER_LOC,
   WARN_AT_LOC,
   HARD_AT_LOC,
+  parseSonarProperties,
+  splitSonarList,
+  globToRegExp,
+  loadSonarExclusions,
   isExcludedFromSonar,
   countNloc,
   collectSonarLoc,
@@ -16,49 +20,119 @@ import {
   runSonarLocCheck,
 } from '../../scripts/ci/check-sonar-loc.mjs';
 
+const REPO_ROOT = join(import.meta.dir, '..', '..');
+
+function matchersFor(...patterns: string[]) {
+  return patterns.map(globToRegExp);
+}
+
 describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
+  describe('parseSonarProperties', () => {
+    it('ignores comments and blank lines and unfolds backslash continuations', () => {
+      const text = [
+        '# a comment',
+        '',
+        'sonar.exclusions=\\',
+        '  docs/**,\\',
+        '  **/*.test.ts',
+        '# trailing comment',
+        'sonar.cpd.exclusions=**/i18n/locales/**',
+      ].join('\n');
+      const properties = parseSonarProperties(text);
+      expect(properties['sonar.exclusions']).toBe('docs/**,**/*.test.ts');
+      expect(properties['sonar.cpd.exclusions']).toBe('**/i18n/locales/**');
+    });
+
+    it('does not treat a # inside a value as a comment start', () => {
+      expect(parseSonarProperties('sonar.exclusions=a#b/**')['sonar.exclusions']).toBe('a#b/**');
+    });
+  });
+
+  describe('splitSonarList', () => {
+    it('splits on commas and drops empty entries', () => {
+      expect(splitSonarList(' docs/** , ,**/*.md ')).toEqual(['docs/**', '**/*.md']);
+      expect(splitSonarList(undefined)).toEqual([]);
+    });
+  });
+
+  describe('globToRegExp', () => {
+    it('matches a directory tree with **', () => {
+      const re = globToRegExp('src/tests/**');
+      expect(re.test('src/tests/a.ts')).toBe(true);
+      expect(re.test('src/tests/deep/a.ts')).toBe(true);
+      expect(re.test('src/testsuite/a.ts')).toBe(false);
+    });
+
+    it('matches any depth with **/ including the root level', () => {
+      const re = globToRegExp('**/*.test.ts');
+      expect(re.test('a.test.ts')).toBe(true);
+      expect(re.test('src/a.test.ts')).toBe(true);
+      expect(re.test('src/a.test.tsx')).toBe(false);
+    });
+
+    it('keeps * inside one segment and treats dots literally', () => {
+      const re = globToRegExp('src/*.ts');
+      expect(re.test('src/a.ts')).toBe(true);
+      expect(re.test('src/x/a.ts')).toBe(false);
+      expect(globToRegExp('.github/**').test('.github/workflows/ci.yml')).toBe(true);
+      expect(globToRegExp('.github/**').test('xgithub/a.yml')).toBe(false);
+    });
+
+    it('anchors patterns to the repository root', () => {
+      expect(globToRegExp('dist/**').test('packages/dist/a.js')).toBe(false);
+    });
+  });
+
   describe('isExcludedFromSonar', () => {
-    it('excludes the directories declared in .sonarcloud.properties', () => {
-      for (const path of [
-        '.github/workflows/ci.yml',
-        'docs/reference/x.md',
-        'design-dist/index.html',
-        'e2e/app.spec.ts',
-        'node_modules/pkg/index.js',
-        'dist/index.html',
-        'playwright-report/index.html',
-        'test-results/x.xml',
-      ]) {
-        expect(isExcludedFromSonar(path)).toBe(true);
-      }
+    it('applies the exclusion patterns it is given', () => {
+      const matchers = matchersFor('docs/**', '**/*.test.ts');
+      expect(isExcludedFromSonar('docs/x.md', matchers)).toBe(true);
+      expect(isExcludedFromSonar('src/a.test.ts', matchers)).toBe(true);
+      expect(isExcludedFromSonar('src/App.tsx', matchers)).toBe(false);
+    });
+  });
+
+  describe('the versioned .sonarcloud.properties', () => {
+    it('is the source of the exclusions, including the design-system CSS charter', () => {
+      const exclusions = splitSonarList(
+        parseSonarProperties(readFileSync(join(REPO_ROOT, '.sonarcloud.properties'), 'utf8'))[
+          'sonar.exclusions'
+        ],
+      );
+      expect(exclusions).toContain('apps/design-system/src/styles/**');
+      expect(exclusions).toContain('.github/**');
+      expect(exclusions).toContain('**/*.test.tsx');
     });
 
-    it('excludes path patterns anchored at the repository root', () => {
-      // These are the paths a bare substring test would miss: the pattern's
-      // leading slash has nothing to match against at the start of the path.
-      expect(isExcludedFromSonar('src/tests/foo.test.ts')).toBe(true);
-      expect(isExcludedFromSonar('public/engine/engine.js')).toBe(true);
-      expect(isExcludedFromSonar('apps/design-system/src/styles/charter.css')).toBe(true);
-      expect(isExcludedFromSonar('packages/core/src/i18n/locales/fr.json')).toBe(true);
+    it('is read by loadSonarExclusions from the repository root', () => {
+      const matchers = loadSonarExclusions(REPO_ROOT);
+      expect(
+        isExcludedFromSonar('apps/design-system/src/styles/charter-layout.css', matchers),
+      ).toBe(true);
+      expect(isExcludedFromSonar('src/index.css', matchers)).toBe(false);
+    });
+  });
+
+  describe('loadSonarExclusions', () => {
+    let dir: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'sonar-loc-'));
     });
 
-    it('excludes test files by suffix', () => {
-      expect(isExcludedFromSonar('src/foo.test.ts')).toBe(true);
-      expect(isExcludedFromSonar('src/foo.test.tsx')).toBe(true);
-      expect(isExcludedFromSonar('src/foo.spec.ts')).toBe(true);
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
     });
 
-    it('keeps analyzed code in scope', () => {
-      for (const path of [
-        'src/App.tsx',
-        'packages/core/src/engine.ts',
-        'apps/design-system/src/App.tsx',
-        'scripts/ci/check-sonar-loc.mjs',
-        'src/index.css',
-        'packages/ui/src/styles.css',
-      ]) {
-        expect(isExcludedFromSonar(path)).toBe(false);
-      }
+    it('returns no matcher when the file is missing', () => {
+      expect(loadSonarExclusions(dir)).toEqual([]);
+    });
+
+    it('reads sonar.exclusions from the file, not from any hard-coded list', () => {
+      writeFileSync(join(dir, '.sonarcloud.properties'), 'sonar.exclusions=custom/**\n');
+      const matchers = loadSonarExclusions(dir);
+      expect(isExcludedFromSonar('custom/a.ts', matchers)).toBe(true);
+      expect(isExcludedFromSonar('docs/a.md', matchers)).toBe(false);
     });
   });
 
@@ -97,6 +171,10 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
 
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), 'sonar-loc-'));
+      writeFileSync(
+        join(dir, '.sonarcloud.properties'),
+        'sonar.exclusions=\\\n  src/tests/**,\\\n  **/*.test.ts,\\\n  apps/design-system/src/styles/**\n',
+      );
     });
 
     afterEach(() => {
@@ -106,7 +184,7 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
     it('counts only analyzed files and skips excluded trees', () => {
       mkdirSync(join(dir, 'src', 'tests'), { recursive: true });
       mkdirSync(join(dir, 'apps', 'design-system', 'src', 'styles'), { recursive: true });
-      mkdirSync(join(dir, 'public', 'engine'), { recursive: true });
+      mkdirSync(join(dir, 'docs'), { recursive: true });
       mkdirSync(join(dir, 'node_modules', 'pkg'), { recursive: true });
       writeFileSync(join(dir, 'src', 'a.ts'), 'const a = 1;\nconst b = 2;\n');
       writeFileSync(join(dir, 'src', 'a.test.ts'), 'const t = 1;\n');
@@ -115,12 +193,14 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
         join(dir, 'apps', 'design-system', 'src', 'styles', 'c.css'),
         'a{}\nb{}\nc{}\n',
       );
-      writeFileSync(join(dir, 'public', 'engine', 'd.js'), 'var d = 1;\n');
+      writeFileSync(join(dir, 'docs', 'd.ts'), 'var d = 1;\n');
       writeFileSync(join(dir, 'node_modules', 'pkg', 'e.js'), 'var e = 1;\n');
       writeFileSync(join(dir, 'README.md'), '# readme\n');
 
-      const files = collectSonarLoc(dir);
-      expect(files).toEqual([{ rel: 'src/a.ts', nloc: 2 }]);
+      expect(collectSonarLoc(dir)).toEqual([
+        { rel: 'docs/d.ts', nloc: 1 },
+        { rel: 'src/a.ts', nloc: 2 },
+      ]);
     });
   });
 
@@ -134,13 +214,11 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
     });
 
     it('warns when the margin shrinks below the warning threshold', () => {
-      const md = buildLocSummaryMarkdown(WARN_AT_LOC, opts);
-      expect(md).toContain('🟡');
+      expect(buildLocSummaryMarkdown(WARN_AT_LOC, opts)).toContain('🟡');
     });
 
     it('flags an imminent breach at the hard threshold', () => {
-      const md = buildLocSummaryMarkdown(HARD_AT_LOC, opts);
-      expect(md).toContain('🔴');
+      expect(buildLocSummaryMarkdown(HARD_AT_LOC, opts)).toContain('🔴');
     });
   });
 
