@@ -1,6 +1,6 @@
 # Plan d'accélération des tests E2E (couverture fonctionnelle inchangée)
 
-**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025`, `18cc3f6`, `51b8f87`, `fb86596`, `9a4003e` et post-revue #4).
+**Date** : 2026-12-22 · **Branche** : `optimize_e2e_tests_speed` · **État** : Clôturé le 2026-12-22 — 6/6 lots livrés (commits `5898918`, `98deb9d`, `437c012`, `5f99cbc`, `7a2876f`, `c0e1fec`, suivis des correctifs de revue `f581ae9`, `0493025`, `18cc3f6`, `51b8f87`, `fb86596`, `9a4003e`, `652317a` et correctif moteur `90fb3fe`).
 
 **Propriétaires durables (`docs/README.md` §2)** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (pipeline CI, caches, contrôles requis et leviers écartés), [`docs/how-to/tests-automatises.md`](../../how-to/tests-automatises.md) (conventions et précautions des tests automatisés) et [`docs/reference/provenance.md`](../../reference/provenance.md) (provenance des ressources embarquées).
 
@@ -47,23 +47,25 @@ Mesurées localement sur le commit `c0e1fec` *(avant les renforcements post-revu
 | `chromium-design` | 21 → 21 | 34,2 s | 33,4 s | 32,8 s | **33,1 s** | −1,1 s | **−3,2 %** |
 | **Total (séquentiel)** | **157 → 131** | **320,7 s** | **208,0 s** | **209,1 s** | **208,6 s** | **−112,1 s** | **−35,0 %** |
 
-La baisse du nombre de tests (`157 → 131`) reflète exclusivement le regroupement via `test.step` des grilles de formats, des 6 langues non-`@webkit` d'onglets mobiles et des séquences `ply 0–2` / interruption de `engine-analysis.spec.ts` : **aucune assertion fonctionnelle ni aucun marquage `@webkit` (16 tests `mobile-safari` après regroupement `PREF-07`) n'a été retiré**. `chromium-engine` n'est plus le goulot d'étranglement (66,6 s face à 79,5 s pour `chromium-ui`), ce qui conforte [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md).
+La baisse du nombre de tests (`157 → 131`) reflète exclusivement le regroupement via `test.step` des grilles de formats, des 6 langues non-`@webkit` d'onglets mobiles et des séquences `ply 0–2` / interruption de `engine-analysis.spec.ts` : **aucune assertion fonctionnelle ni aucun marquage `@webkit` (16 tests `mobile-safari` après regroupement `PREF-07`) n'a été retiré**. *(Compromis assumé sur le montage à froid `PREF-07` : toutes les assertions de mise en page sont conservées sur chaque format, mais seul le format le plus serré — `1280×600` en bureau dans `e2e/desktop-formats.spec.ts`, `320×568` en mobile dans `e2e/mobile-layout.spec.ts` — monte désormais le plateau à froid ; les formats suivants comme `844×390`, `1440×900` ou `1920×1080` vérifient un redimensionnement post-montage.)* `chromium-engine` n'est plus le goulot d'étranglement (66,6 s face à 79,5 s pour `chromium-ui`), ce qui conforte [`ADR-031`](../../decisions/ADR-031-no-e2e-engine-ci-sharding.md).
 
-### Validation CI complète (`51829275886`, commit `0493025`) et comparaison avant/après
+### Validation CI complète (médiane sur 3 runs verts sans reprise, jusqu'à `51977010346` / `90fb3fe`)
 
-Comparaison entre le dernier passage CI complet de la base (`a3427ce`, PR #321, run `51129346057`, 2026-12-22) et celui de la PR #323 (`0493025`, run `51829275886`, 2026-12-25) — **1 passage complet par branche** (pas une médiane multi-passes), même périmètre de 9 tâches toutes vertes :
+Comparaison entre le dernier passage CI complet de la base (`a3427ce`, PR #321, run `51129346057`, 2026-12-22) et les **3 passages CI complets verts sans reprise** de la PR #323 (`51829275886` sur `0493025`, `51926998043` sur `9a4003e` et `51977010346` sur `90fb3fe`), même périmètre de 9 tâches actives toutes vertes :
 
-| Tâche CI | Avant — PR #321 (`51129346057`) | Après — PR #323 (`51829275886`) | Écart | Gain |
-| :--- | ---: | ---: | ---: | ---: |
-| `E2E Tests (ui)` | 3 min 23 s (203 s) | **2 min 00 s** (120 s) | −1 min 23 s | **−40,9 %** |
-| `E2E Tests (engine)` | 2 min 53 s (173 s) | **1 min 42 s** (102 s) | −1 min 11 s | **−41,0 %** |
-| `E2E Mobile Tests (mobile-chrome)` | 1 min 27 s (87 s) | **1 min 16 s** (76 s) | −11 s | **−12,6 %** |
-| `E2E Mobile Tests (mobile-safari)` | 1 min 32 s (92 s) | **1 min 20 s** (80 s) | −12 s | **−13,0 %** |
-| `E2E Tests (design-system)` | 1 min 11 s (71 s) | **1 min 01 s** (61 s) | −10 s | **−14,1 %** |
-| **Somme des 5 tâches E2E** | **10 min 26 s** (626 s) | **7 min 19 s** (439 s) | **−3 min 07 s** | **−29,9 %** |
-| **Délai total CI (chemin critique)** | **4 min 08 s** (248 s) | **2 min 50 s** (170 s) | **−1 min 18 s** | **−31,5 %** |
+| Tâche CI | Avant — PR #321 (`51129346057`) | `51829275886` (`0493025`) | `51926998043` (`9a4003e`) | `51977010346` (`90fb3fe`) | Médiane (3 runs propres) | Gain médian |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `E2E Tests (ui)` | 203 s (3 min 23 s) | **120 s** | 124 s | 134 s | **124 s (2 min 04 s)** | **−38,9 %** (−79 s) |
+| `E2E Tests (engine)` | 173 s (2 min 53 s) | **102 s** | 113 s | 110 s | **110 s (1 min 50 s)** | **−36,4 %** (−63 s) |
+| `E2E Mobile Tests (mobile-chrome)` | 87 s (1 min 27 s) | 76 s | **72 s** | 87 s | **76 s (1 min 16 s)** | **−12,6 %** (−11 s) |
+| `E2E Mobile Tests (mobile-safari)` | 92 s (1 min 32 s) | 80 s | **70 s** | 77 s | **77 s (1 min 17 s)** | **−16,3 %** (−15 s) |
+| `E2E Tests (design-system)` | 71 s (1 min 11 s) | 61 s | 79 s | **56 s** | **61 s (1 min 01 s)** | **−14,1 %** (−10 s) |
+| **Somme des 5 tâches E2E** | **626 s (10 min 26 s)** | **439 s** | **458 s** | **464 s** | **458 s (7 min 38 s)** | **−26,8 %** (−2 min 48 s) |
+| **Délai total CI (chemin critique)** | **248 s (4 min 08 s)** | **170 s** | **180 s** | **176 s** | **176 s (2 min 56 s)** | **−29,0 %** (−1 min 12 s) |
 
-Autres tâches du run `51829275886` : `Fast Checks` **43 s**, `Production Build` **24 s**, `Design System Build` **30 s**, `Unit & Integration Tests (bun test)` **49 s**. Dans `E2E Tests (engine)`, les 9 tests réussissent en `1,0 m` d'exécution Playwright (`ply 0–2` en `11,7 s`, marge large sous `45 s`) — `e2e-engine` est désormais 18 s plus rapide que `e2e-ui`. `mobile-safari` (WebKit) est validé.
+*Détail Playwright pur du run final `51977010346` (`90fb3fe`, **0 test instable** sur les 5 suites) :* `ui` **67 passed en 1,5 m**, `engine` **9 passed en 1,1 m** (étape **`69 s`**, contre `133 s` et `4 flaky` sur `51946303651`), `mobile-chrome` **34 passed en 26,1 s**, `mobile-safari` **16 passed en 33,0 s**, `design-system` **22 passed en 21,9 s**. *Autres tâches : `Design System Build` **28 s**, `Fast Checks` **35 s**, `Production Build` **32 s**, `Unit & Integration Tests (bun test)` **46 s**.*
+
+*(Traçabilité — le run intermédiaire `51946303651` sur `652317a`, avant le correctif moteur `90fb3fe`, avait relevé `ui` 112 s, `engine` 167 s avec `4 flaky, 5 passed`, `mobile-chrome` 67 s, `mobile-safari` 71 s, `design-system` 71 s et un chemin critique de 220 s. L'analyse de ces 4 reprises a permis d'identifier et de corriger l'interblocage d'`applyUciLine` sur `engineService.pause()`.)*
 
 Top 15 des tests les plus lents après optimisation (médiane sur les 2 passes) :
 
