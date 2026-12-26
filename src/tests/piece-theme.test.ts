@@ -56,7 +56,8 @@ describe('Piece Theme & Icons', () => {
 
     it('should render distinct non-null SVG elements for all 7 piece types', () => {
       for (const type of pieceTypes) {
-        const icon = PieceIcon({
+        // `PieceIcon` is memoized, so it is rendered as a component rather than called.
+        const icon = React.createElement(PieceIcon, {
           type,
           color: '#dc2626',
           highlightColor: '#ffffff',

@@ -48,8 +48,15 @@ function getScissorCutPoints(r: number, seedStr: string): string {
   return points.join(' ');
 }
 
-/** Draws a piece at the SVG origin, without board interaction or animation. */
-export const PieceArtwork: React.FC<PieceArtworkProps> = ({
+/**
+ * Draws a piece at the SVG origin, without board interaction or animation.
+ *
+ * @remarks
+ * Memoized for the same reason as `PieceView`: the artwork (gradients,
+ * filters, scissor-cut polygons) is the expensive subtree a board re-render
+ * would otherwise rebuild for every piece on every clock tick.
+ */
+export const PieceArtwork = React.memo(function PieceArtwork({
   piece,
   radius,
   styleMode: propStyleMode,
@@ -57,7 +64,7 @@ export const PieceArtwork: React.FC<PieceArtworkProps> = ({
   isSelected,
   isMoving = false,
   isSuspended = false,
-}) => {
+}: PieceArtworkProps) {
   const isRed = piece.color === 'red';
   const effectiveStyleMode: PieceStyleMode =
     pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
@@ -260,4 +267,4 @@ export const PieceArtwork: React.FC<PieceArtworkProps> = ({
       )}
     </>
   );
-};
+});

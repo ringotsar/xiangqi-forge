@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { memo } from 'react';
 import type { BoardTheme } from './types';
 import { ChildDrawingDoodles, ChildDrawingRiver, getHandDrawnLinePath } from './board-drawing';
 import {
@@ -25,8 +26,21 @@ interface BoardGridProps {
   posToCoords: PosToCoords;
 }
 
-/** Provides the inert board layers below highlights and pieces. */
-export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: BoardGridProps) {
+/**
+ * Provides the inert board layers below highlights and pieces.
+ *
+ * @remarks
+ * Memoized: theme and geometry props are referentially stable, so the grid
+ * (lines, river, palaces, markers) is drawn once per board configuration
+ * instead of on every clock tick or drag frame.
+ */
+export const BoardGrid = memo(function BoardGrid({
+  boardTheme,
+  width,
+  height,
+  marginX,
+  posToCoords,
+}: BoardGridProps) {
   // Nine Palaces diagonals
   const redPalaceLines = palaceDiagonalLines(posToCoords, 'red');
   const blackPalaceLines = palaceDiagonalLines(posToCoords, 'black');
@@ -289,4 +303,4 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
       ))}
     </>
   );
-}
+});

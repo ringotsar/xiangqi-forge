@@ -11,3 +11,4 @@ export * from '@xiangqi-forge/core/game-database';
 export * from './memorable-games-data';
 export * from './game-database';
 export * from './sample-games';
+export * from './dan-ti-pao-game';

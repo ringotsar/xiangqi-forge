@@ -14,14 +14,14 @@ import { ChildDrawingPieceIcon } from './ChildDrawingPieceIcon';
 export type { PieceIconProps } from './piece-icon-props';
 export { ChildDrawingPieceIcon } from './ChildDrawingPieceIcon';
 
-/** Renders a piece with the selected icon style and accessible label. */
-export const PieceIcon: React.FC<PieceIconProps> = ({
+/** Renders a piece with the selected icon style and accessible label. Memoized with `PieceArtwork`. */
+export const PieceIcon = React.memo(function PieceIcon({
   type,
   color,
   highlightColor = '#fffdfa',
   iconSet = 'chess',
   pieceColor,
-}) => {
+}: PieceIconProps) {
   if (iconSet === 'child-drawing') {
     return (
       <ChildDrawingPieceIcon
@@ -210,4 +210,4 @@ export const PieceIcon: React.FC<PieceIconProps> = ({
     default:
       return null;
   }
-};
+});

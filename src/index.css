@@ -1,6 +1,18 @@
 @import 'tailwindcss';
 @import '@xiangqi-forge/ui/styles.css';
 @source '../packages/core/src';
+/*
+ * Automatic source detection also scans the test suites, the Playwright specs,
+ * the docs and the design-system app: their class strings (assertions, code
+ * samples, a second app with its own stylesheet) generated utilities the
+ * shipped app never renders. Excluding them keeps every runtime source —
+ * `src/`, `packages/` and `index.html` — in the scan.
+ */
+@source not "../src/tests";
+@source not "../e2e";
+@source not "../docs";
+@source not "../scripts";
+@source not "../apps";
 
 :root {
   --app-header-height: 3.5rem;

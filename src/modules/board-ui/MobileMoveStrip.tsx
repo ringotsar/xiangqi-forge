@@ -7,6 +7,41 @@ import type { PieceStyleMode } from './types';
 const CHIP =
   'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-[current=step]:bg-red-700 aria-[current=step]:text-white';
 
+/**
+ * One move chip of the strip.
+ *
+ * @remarks
+ * Memoized like the desktop history rows: the strip lists every ply, but a
+ * render driven by the clock tick or an engine update changes only the
+ * current chip's `aria-current` highlight.
+ */
+const MoveChip = React.memo(function MoveChip({
+  node,
+  isCurrent,
+  styleMode,
+  onSelectPly,
+}: {
+  readonly node: PgnMoveNode;
+  readonly isCurrent: boolean;
+  readonly styleMode: PieceStyleMode;
+  readonly onSelectPly: (ply: number) => void;
+}): React.ReactElement {
+  const { formatNumber } = useI18n();
+  const { ply, moveNumber, turn, move, rawMove } = node;
+  return (
+    <button
+      type="button"
+      className={CHIP}
+      aria-current={isCurrent ? 'step' : undefined}
+      onClick={() => onSelectPly(ply)}
+    >
+      {formatNumber(moveNumber)}
+      {turn === 'red' ? '. ' : '… '}
+      {(styleMode === 'traditional' ? move.chinese : move.wxf) || rawMove}
+    </button>
+  );
+});
+
 function hasRoomForMoveStrip(): boolean {
   const viewport = globalThis.window;
   return !!viewport && viewport.innerHeight >= 740 && viewport.innerHeight >= viewport.innerWidth;
@@ -24,7 +59,7 @@ export function MobileMoveStrip({
   readonly styleMode: PieceStyleMode;
   readonly onSelectPly: (ply: number) => void;
 }): React.ReactElement | null {
-  const { t, formatNumber } = useI18n();
+  const { t } = useI18n();
   const [hasRoom, setHasRoom] = useState(hasRoomForMoveStrip);
   useEffect(() => {
     const sync = () => setHasRoom(hasRoomForMoveStrip());
@@ -68,18 +103,14 @@ export function MobileMoveStrip({
         >
           {t('moveHistory.startPos')}
         </button>
-        {mainLine.map(({ id, ply, moveNumber, turn, move, rawMove }) => (
-          <button
-            key={id}
-            type="button"
-            className={CHIP}
-            aria-current={currentPly === ply ? 'step' : undefined}
-            onClick={() => onSelectPly(ply)}
-          >
-            {formatNumber(moveNumber)}
-            {turn === 'red' ? '. ' : '… '}
-            {(styleMode === 'traditional' ? move.chinese : move.wxf) || rawMove}
-          </button>
+        {mainLine.map((node) => (
+          <MoveChip
+            key={node.id}
+            node={node}
+            isCurrent={currentPly === node.ply}
+            styleMode={styleMode}
+            onSelectPly={onSelectPly}
+          />
         ))}
       </div>
       {currentPly !== lastPly && (

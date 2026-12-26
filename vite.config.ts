@@ -128,6 +128,21 @@ export default defineConfig(({ command }) => {
       sourcemap: false,
       rolldownOptions: {
         output: {
+          /*
+           * Stable vendor chunks: React, React DOM and Zod change only with a
+           * dependency upgrade, so returning visitors keep them cached across
+           * application deploys instead of re-downloading the entry chunk.
+           * First-visit bytes are unchanged (the entry imports them eagerly).
+           */
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/,
+              },
+              { name: 'vendor-zod', test: /node_modules[/\\]zod[/\\]/ },
+            ],
+          },
           comments: {
             legal: false,
           },

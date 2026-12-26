@@ -491,7 +491,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                   opacity={isBeingDragged ? 0.32 : 1}
                   horseMovement={horseMovement}
                   cannonMovement={cannonMovement}
-                  {...handlersFor(col, row, piece)}
+                  {...handlersFor(col, row)}
                 />
               );
             });
