@@ -171,6 +171,6 @@ test, partie contre un bot, essai des touches `M`, `?`, flèches, et lecture de 
 
 **Références dépôt**
 
-- [`src/modules/audio/useSoundShortcut.ts`](../../src/modules/audio/useSoundShortcut.ts), [`src/modules/keyboard/shortcuts.ts`](../../src/modules/keyboard/shortcuts.ts), [`src/modules/preferences/sound-settings.ts`](../../src/modules/preferences/sound-settings.ts)
+- `src/modules/audio/useSoundShortcut.ts` (supprimé depuis par le commit `6aeabec` avec le raccourci `M`), [`src/modules/keyboard/shortcuts.ts`](../../src/modules/keyboard/shortcuts.ts), [`src/modules/preferences/sound-settings.ts`](../../src/modules/preferences/sound-settings.ts)
 - [`docs/reference/board-commands.md`](../reference/board-commands.md) §3–4 (gardes des raccourcis, liaison `M`)
 - [`docs/explanation/revue-post-partie-moteur.md`](./revue-post-partie-moteur.md) (relevé concurrentiel précédent, même périmètre de plateformes)
