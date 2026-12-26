@@ -251,9 +251,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {/* Brand identity block */}
           <div className="home-hero flex flex-col items-center text-center gap-2.5">
             <picture className="shrink-0 flex items-center justify-center">
-              <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+              <source type="image/svg+xml" srcSet="/logo_circle.svg?v=20261226" />
               <img
-                src="/logo_circle.png"
+                src="/logo_circle.png?v=20261226"
                 alt="Xiangqi Forge"
                 className="home-logo w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] object-contain rounded-full shadow-[0_8px_24px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.55)] ring-1 ring-border-warm dark:ring-white/10"
               />

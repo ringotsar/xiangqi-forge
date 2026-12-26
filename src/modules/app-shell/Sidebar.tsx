@@ -122,9 +122,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             {/* App Icon */}
             <picture className="shrink-0 flex items-center justify-center">
-              <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+              <source type="image/svg+xml" srcSet="/logo_circle.svg?v=20261226" />
               <img
-                src="/logo_circle.png"
+                src="/logo_circle.png?v=20261226"
                 alt="Xiangqi Forge Logo"
                 className="w-9 h-9 object-contain shadow-md shadow-slate-900/10 dark:shadow-black/40 rounded-full shrink-0"
               />

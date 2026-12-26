@@ -59,9 +59,9 @@ export function MobileAppHeader({
               </button>
               <div className="flex items-center gap-1.5 min-w-0">
                 <picture className="shrink-0 flex items-center justify-center">
-                  <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+                  <source type="image/svg+xml" srcSet="/logo_circle.svg?v=20261226" />
                   <img
-                    src="/logo_circle.png"
+                    src="/logo_circle.png?v=20261226"
                     alt="Xiangqi Forge Logo"
                     className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
                   />
