@@ -83,6 +83,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/design-scope.ts
 
+      # Non-blocking SonarCloud LOC guard: estimates the analyzed perimeter against the
+      # 50 000-line free-tier ceiling and reports it in the step summary. `continue-on-error`
+      # keeps it advisory: Sonar itself refuses the analysis when the ceiling is crossed,
+      # but a warning here must never block a merge.
+      - name: SonarCloud LOC guard (non-blocking)
+        continue-on-error: true
+        run: bun scripts/ci/check-sonar-loc.mjs
+
       # A documentation-only change is inert for the build, but not unguarded:
       # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
       # broken link or a stale version is precisely what such a change produces. This step keeps
