@@ -63,7 +63,7 @@ run_bench() {
 }
 
 echo "=== baseline: $BASE_REF (worktree $WT) ==="
-git -C "$ROOT" worktree add --detach "$WT" "$BASE_REF" >/dev/null
+git -C "$ROOT" worktree add --detach "$WT" "$(git -C "$ROOT" rev-parse --verify "${BASE_REF}^{commit}")" >/dev/null
 build_tree "$WT"
 
 echo "=== current tree ==="

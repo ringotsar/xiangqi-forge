@@ -164,28 +164,40 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
 };
 
+function isWithin(root, target) {
+  const rel = path.relative(root, target);
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
 function serveDist(distDir) {
+  const root = fs.realpathSync(distDir);
   return new Promise((resolvePromise, rejectPromise) => {
     const server = http.createServer((req, res) => {
       try {
         const urlPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-        let filePath = path.join(distDir, urlPath);
-        if (!filePath.startsWith(distDir)) {
+        const candidate = path.resolve(root, `.${urlPath}`);
+        if (!isWithin(root, candidate)) {
           res.writeHead(403).end();
           return;
         }
+        let filePath = candidate;
         if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
           if (path.extname(urlPath)) {
             res.writeHead(404).end('not found');
             return;
           }
-          filePath = path.join(distDir, 'index.html');
+          filePath = path.join(root, 'index.html');
+        }
+        const realPath = fs.realpathSync(filePath);
+        if (!isWithin(root, realPath)) {
+          res.writeHead(403).end();
+          return;
         }
         res.writeHead(200, {
-          'Content-Type': MIME[path.extname(filePath)] ?? 'application/octet-stream',
+          'Content-Type': MIME[path.extname(realPath)] ?? 'application/octet-stream',
           'Cache-Control': 'no-cache',
         });
-        fs.createReadStream(filePath).pipe(res);
+        fs.createReadStream(realPath).pipe(res);
       } catch (err) {
         res.writeHead(500).end(String(err));
       }

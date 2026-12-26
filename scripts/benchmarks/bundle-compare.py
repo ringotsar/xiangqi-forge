@@ -121,8 +121,11 @@ def pct(before, after):
 def main():
     if len(sys.argv) != 3:
         raise SystemExit(__doc__.strip().splitlines()[0] + "\n\n" + __doc__)
-    base = analyze(sys.argv[1])
-    cur = analyze(sys.argv[2])
+    try:
+        base = analyze(sys.argv[1])
+        cur = analyze(sys.argv[2])
+    except (OSError, ValueError) as err:
+        raise SystemExit(str(err)) from None
     rows = [
         ("JS eager (startup), raw", base["eager_raw"], cur["eager_raw"]),
         ("JS eager, gzip-9", base["eager_gzip"], cur["eager_gzip"]),
