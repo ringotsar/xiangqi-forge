@@ -304,7 +304,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (flèches, `Espace`) |
 | [`board-contrast-algorithm.md`](./reference/board-contrast-algorithm.md) | Algorithme de calcul du contraste des calques de l'échiquier : composition alpha, luminance sRGB WCAG 2.1, prise en compte du contour de lisibilité, cas Multi-PV, seuils et limites |
 | [`session-wiring.md`](./reference/session-wiring.md) | Câblage des sessions dans `App.tsx` : l'ordre de déclaration comme dépendance et la paire mutuellement dépendante câblée par des références remplies dans un effet |
-| [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
+| [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, couverture dans l'interface, vérifications et renvoi vers `.sonarcloud.properties` (source du périmètre) |
 
 ### Explication (`explanation/`)
 
