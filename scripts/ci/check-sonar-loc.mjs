@@ -53,7 +53,7 @@ const PRUNED_DIRECTORIES = new Set(['node_modules', '.git']);
  * Parses a Java-style `.properties` text: `#` comments, `key=value`, and `\` line continuations.
  *
  * @param text - Raw file content.
- * @returns A map from key to its unfolded value.
+ * @returns {Record<string, string>} A map from key to its unfolded value.
  */
 export function parseSonarProperties(text) {
   const logical = [];
@@ -70,6 +70,7 @@ export function parseSonarProperties(text) {
   }
   if (pending !== null) logical.push(pending);
 
+  /** @type {Record<string, string>} */
   const properties = {};
   for (const entry of logical) {
     const separator = entry.indexOf('=');
