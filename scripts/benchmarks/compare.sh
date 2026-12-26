@@ -34,7 +34,7 @@ build_tree() {
   local dir="$1"
   local log
   log="$(mktemp)"
-  if ! (cd "$dir" && bun install >/dev/null 2>&1 && bunx vite build >"$log" 2>&1); then
+  if ! (cd "$dir" && bun install --ignore-scripts >/dev/null 2>&1 && bunx vite build >"$log" 2>&1); then
     echo "build failed in $dir:" >&2
     tail -30 "$log" >&2
     rm -f "$log"

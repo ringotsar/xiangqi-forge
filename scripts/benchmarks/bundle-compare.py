@@ -22,14 +22,31 @@ def sizes(path):
     return len(data), len(gzip.compress(data, 9))
 
 
+def within(base, *parts):
+    """Resolve base/parts and require the result to stay inside base.
+
+    The dist paths come from the command line; canonicalizing them and
+    rejecting anything that escapes the chosen dist directory (via '..'
+    segments or symlinks) keeps reads confined to that directory.
+    """
+    root = os.path.realpath(base)
+    target = os.path.realpath(os.path.join(root, *parts))
+    if os.path.commonpath([root, target]) != root:
+        raise ValueError(f"path escapes dist directory: {target}")
+    return target
+
+
 def analyze(dist):
-    assets = os.path.join(dist, "assets")
+    root = os.path.realpath(dist)
+    if not os.path.isdir(root):
+        raise SystemExit(f"dist directory not found: {dist}")
+    assets = within(root, "assets")
     files = {
-        name: os.path.join(assets, name)
+        name: within(root, "assets", name)
         for name in os.listdir(assets)
         if name.endswith(".js")
     }
-    with open(os.path.join(dist, "index.html"), encoding="utf-8") as fh:
+    with open(within(root, "index.html"), encoding="utf-8") as fh:
         html = fh.read()
     entry_match = re.search(r'<script[^>]+src="(/assets/[^"]+\.js)"', html)
     if not entry_match:
@@ -70,12 +87,12 @@ def analyze(dist):
     css_raw = css_gz = 0
     for name in os.listdir(assets):
         if name.endswith(".css"):
-            r, g = sizes(os.path.join(assets, name))
+            r, g = sizes(within(root, "assets", name))
             css_raw += r
             css_gz += g
 
     logo_raw = logo_gz = 0
-    logo = os.path.join(dist, "logo_circle.svg")
+    logo = within(root, "logo_circle.svg")
     if os.path.exists(logo):
         logo_raw, logo_gz = sizes(logo)
 
