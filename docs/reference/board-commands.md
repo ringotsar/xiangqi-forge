@@ -56,7 +56,6 @@ n'affiche donc pas d'`undo` définitivement désactivé, le panneau propose une 
 | `isTextEntryTarget` | `input`, `textarea`, `select`, `contentEditable` |
 | `hasOpenDialog` | la présence d'un `[role="dialog"]` |
 | `isShortcutUnavailable` | l'un des deux précédents, ou un événement qu'un autre écouteur a déjà traité |
-| `isPlainKey` | `Ctrl` / `Meta` / `Alt` tenus ; insensible à la casse |
 
 Un raccourci qui se déclenche pendant que l'utilisateur tape, ou derrière une fenêtre, est un défaut.
 
@@ -64,11 +63,8 @@ Un raccourci qui se déclenche pendant que l'utilisateur tape, ou derrière une 
 
 | Touche | Effet | Portée |
 |---|---|---|
-| `M` | coupe / rétablit le son via `useSoundShortcut` | monté une fois dans la coque, donc valable sur tous les écrans (affordance desktop ; la feuille `⋯` mobile garde son interrupteur) |
-| `F` | retourne le plateau | là où le retournement est autorisé |
+| `Flèche gauche` | recule d'un demi-coup | tous les modes |
+| `Flèche droite` | avance d'un demi-coup | tous les modes |
+| `Flèche haut` | revient à la position de départ | tous les modes |
+| `Flèche bas` | va au dernier demi-coup | tous les modes |
 | `Espace` | démarre une relecture | là où la lecture automatique est autorisée |
-
-Le raccourci de silence pilote `audioService.toggleEnabled()`, la même préférence persistée que la
-barre d'outils et l'interrupteur des paramètres : les trois restent donc synchronisés.
-
-Couvert par `sound-shortcut.test.tsx` et `app-wiring.test.tsx` (montés dans la vraie application).

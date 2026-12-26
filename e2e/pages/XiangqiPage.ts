@@ -16,6 +16,16 @@ export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW'
  */
 export const REPRESENTATIVE_KEYBOARD_LANGUAGES: ReadonlySet<string> = new Set(['de', 'zh-CN']);
 
+/** Waits until an animated dropdown or bottom sheet is open and has stopped moving. */
+export async function waitForDropdownSettled(menu: Locator): Promise<void> {
+  await expect(menu).toHaveAttribute('data-open', 'true');
+  await menu.evaluate((element) =>
+    Promise.all(
+      element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 export class XiangqiPage {
   readonly page: Page;
   readonly homeScreen: Locator;
@@ -194,7 +204,11 @@ export class XiangqiPage {
   /** Switches the interface language without reloading and waits for dictionary + fonts. */
   async selectLanguage(language: string, scope: Page | Locator = this.page) {
     await scope.getByTestId('language-selector-trigger').click();
-    await this.page.getByTestId(`language-option-${language}`).click();
+    const option = this.page.getByTestId(`language-option-${language}`);
+    // Below 640 px the list slides up from the bottom, and on WebKit a click can start mid-slide:
+    // the press hits this option, the release hits its neighbour, and nothing gets selected.
+    await waitForDropdownSettled(option.locator('..').locator('..'));
+    await option.click();
     await expect(this.page.locator('html')).toHaveAttribute('lang', language);
     await this.page.evaluate(() => document.fonts.ready);
   }

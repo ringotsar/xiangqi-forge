@@ -4,8 +4,18 @@
  * @packageDocumentation
  */
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import type { Locator } from '@playwright/test';
+
+// Close the page of a passing test so Playwright takes no screenshot it would discard.
+// Copied from `support/fixtures.ts` on purpose: a change under `e2e/support/` does not run the
+// design system CI job (`.github/ci/design-scope.ts`). Change both together.
+const test = base.extend({
+  page: async ({ page }, use, testInfo) => {
+    await use(page);
+    if (testInfo.status === testInfo.expectedStatus) await page.close();
+  },
+});
 
 const charterUrl = '/';
 

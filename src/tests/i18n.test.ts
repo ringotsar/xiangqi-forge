@@ -438,7 +438,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(zhTW.header.engineSettings).toBe('引擎設定');
       expect(zhTW.playerRow.redCamp).toBe('紅方');
       expect(zhTW.playerRow.blackCamp).toBe('黑方');
-      expect(zhTW.gameControls.flipBoard).toBe('旋轉棋盤 (F)');
+      expect(zhTW.gameControls.flipBoard).toBe('旋轉棋盤');
       expect(zhTW.evaluation.equal).toBe('均勢');
       expect(zhTW.evaluation.redAdvantage).toBe('紅優');
       expect(zhTW.pgnModal.samples.danTiPaoTitle).toBe('單提炮 對 中炮');
@@ -454,7 +454,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(zhCN.header.engineSettings).toBe('引擎设置');
       expect(zhCN.playerRow.redCamp).toBe('红方');
       expect(zhCN.playerRow.blackCamp).toBe('黑方');
-      expect(zhCN.gameControls.flipBoard).toBe('翻转棋盘 (F)');
+      expect(zhCN.gameControls.flipBoard).toBe('翻转棋盘');
       expect(zhCN.evaluation.equal).toBe('均势');
       expect(zhCN.evaluation.redAdvantage).toBe('红优');
       expect(zhCN.pgnModal.samples.danTiPaoTitle).toBe('单提炮 对 中炮');
@@ -470,7 +470,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(vi.header.engineSettings).toBe('Cài đặt động cơ');
       expect(vi.playerRow.redCamp).toBe('Bên Đỏ');
       expect(vi.playerRow.blackCamp).toBe('Bên Đen');
-      expect(vi.gameControls.flipBoard).toBe('Xoay bàn cờ (F)');
+      expect(vi.gameControls.flipBoard).toBe('Xoay bàn cờ');
       expect(vi.evaluation.equal).toBe('Cân bằng');
       expect(vi.evaluation.redAdvantage).toBe('Đỏ ưu thế');
       expect(vi.pgnModal.samples.danTiPaoTitle).toBe('Đơn Đề Pháo đối Trung Pháo');
@@ -486,7 +486,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(es.header.engineSettings).toBe('Ajustes del motor');
       expect(es.playerRow.redCamp).toBe('Bando Rojo');
       expect(es.playerRow.blackCamp).toBe('Bando Negro');
-      expect(es.gameControls.flipBoard).toBe('Girar tablero (F)');
+      expect(es.gameControls.flipBoard).toBe('Girar tablero');
       expect(es.evaluation.equal).toBe('Igualdad');
       expect(es.evaluation.redAdvantage).toBe('Ventaja Roja');
       expect(es.pgnModal.samples.danTiPaoTitle).toBe('Dan Ti Pao contra Zhong Pao');
@@ -502,7 +502,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(ru.header.engineSettings).toBe('Настройки движка');
       expect(ru.playerRow.redCamp).toBe('Красные');
       expect(ru.playerRow.blackCamp).toBe('Чёрные');
-      expect(ru.gameControls.flipBoard).toBe('Перевернуть доску (F)');
+      expect(ru.gameControls.flipBoard).toBe('Перевернуть доску');
       expect(ru.evaluation.equal).toBe('Равенство');
       expect(ru.evaluation.redAdvantage).toBe('Перевес Красных');
       expect(ru.pgnModal.samples.danTiPaoTitle).toBe('Дань Ти Пао против Чжун Пао');

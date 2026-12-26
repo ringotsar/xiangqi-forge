@@ -92,10 +92,14 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: isCI,
-  // One retry, not two: a second retry turns a genuinely flaky test into a
-  // green run, and the CI log is then the only place the failure still exists.
-  // A test that needs a retry should be fixed, not retried into silence.
-  retries: isCI ? 1 : 0,
+  // One retry, locally as in CI: it records the trace and the video of a failure.
+  // Not two: a second retry turns a genuinely flaky test into a green run, and the
+  // log is then the only place the failure still exists. A test that needs a retry
+  // should be fixed, not retried into silence.
+  retries: 1,
+  // A test that passes only on retry is reported as flaky: CI stays green, a
+  // local run fails.
+  failOnFlakyTests: !isCI,
   ...(isCI ? { workers: 2 } : {}),
   reporter: [
     ['list'],
@@ -123,15 +127,14 @@ export default defineConfig({
     // locale. This also exercises the detection end to end on every run.
     locale: 'fr-FR',
     trace: 'on-first-retry',
-    // Successful screenshots are discarded in CI (only playwright-report/ is
-    // uploaded as an artifact), so capture them only on failure to save the
-    // per-test disk I/O.
-    screenshot: isCI ? 'only-on-failure' : 'on',
-    // Video stays enabled in CI (decision of 21 Nov 2026: it is the only record of gesture, scroll
-    // and rhythm), but only on retry (`on-first-retry`, aligned with `trace`): green runs never
-    // encode video, and a broken test stores one failure video instead of two. Locally (`retries: 0`),
-    // `retain-on-failure` keeps recording the first failure. See docs/reference/ci-cd-architecture.md §4.
-    video: isCI ? 'on-first-retry' : 'retain-on-failure',
+    // Failures only. Passing tests also skip the capture Playwright would take and
+    // discard: see e2e/support/fixtures.ts.
+    screenshot: 'only-on-failure',
+    // Video stays enabled (decision of 21 Nov 2026: it is the only record of gesture, scroll and
+    // rhythm), but only on retry (`on-first-retry`, aligned with `trace`): passing tests never
+    // encode video, and a broken test stores one failure video instead of two.
+    // See docs/reference/ci-cd-architecture.md §4.
+    video: 'on-first-retry',
   },
   projects: [
     {

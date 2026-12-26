@@ -10,7 +10,8 @@
  * @packageDocumentation
  */
 
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { type Page, type Locator } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 interface VisualTestCase {
   readonly name: string;

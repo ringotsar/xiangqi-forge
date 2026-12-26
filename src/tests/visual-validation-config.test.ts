@@ -12,19 +12,22 @@ describe('visual validation configuration', () => {
     expect(config.updateSnapshots).toBe('none');
   });
 
-  it('records Playwright video only on first retry in CI while retaining failures locally', async () => {
+  it('captures only failures, locally as in CI, and fails a local run on a flaky test', async () => {
     try {
       vi.resetModules();
       vi.stubEnv('CI', '');
       const localConfig = (await import('../../playwright.config')).default;
-      expect(localConfig.retries).toBe(0);
-      expect(localConfig.use?.video).toBe('retain-on-failure');
-
       vi.resetModules();
       vi.stubEnv('CI', 'true');
       const ciConfig = (await import('../../playwright.config')).default;
-      expect(ciConfig.retries).toBe(1);
-      expect(ciConfig.use?.video).toBe('on-first-retry');
+
+      for (const loaded of [localConfig, ciConfig]) {
+        expect(loaded.retries).toBe(1);
+        expect(loaded.use?.screenshot).toBe('only-on-failure');
+        expect(loaded.use?.video).toBe('on-first-retry');
+      }
+      expect(localConfig.failOnFlakyTests).toBe(true);
+      expect(ciConfig.failOnFlakyTests).toBe(false);
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();

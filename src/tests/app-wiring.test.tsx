@@ -127,31 +127,31 @@ describe('App session wiring', () => {
     expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
   });
 
-  it('mutes and unmutes from the keyboard, on the screen the user is on', async () => {
+  it('steps through the game with the arrows, but not behind an open window', async () => {
     act(() => {
       root.render(<App />);
     });
-    expect(document.querySelector('[data-testid="home-screen"]')).not.toBeNull();
+    await click('[data-testid="home-action-analysis"]');
+    const ply = () =>
+      document.querySelector('[data-testid="board-area"]')?.getAttribute('data-ply');
+    const press = (key: string) =>
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
 
-    const initial = audioService.getSettings().enabled;
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    expect(audioService.getSettings().enabled).toBe(!initial);
+    press('ArrowUp');
+    press('ArrowRight');
+    expect(ply()).toBe('1');
 
-    // A dialog owns the keyboard: the shortcut must not fire behind it.
-    const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    document.body.append(dialog);
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    dialog.remove();
-    expect(audioService.getSettings().enabled).toBe(!initial);
+    // A real app window owns the keyboard: the board must not move behind it.
+    await click('[data-testid="btn-open-import"]');
+    expect(document.querySelector('[data-testid="pgn-modal"]')).not.toBeNull();
+    press('ArrowRight');
+    expect(ply()).toBe('1');
 
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
-    });
-    expect(audioService.getSettings().enabled).toBe(initial);
+    press('Escape');
+    expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
+    press('ArrowRight');
+    expect(ply()).toBe('2');
   });
 });

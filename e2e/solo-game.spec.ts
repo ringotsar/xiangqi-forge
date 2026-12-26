@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 import { XiangqiPage } from './pages/XiangqiPage';
 
 test.describe('Human vs bot E2E', () => {
@@ -91,18 +91,6 @@ test.describe('Human vs bot E2E', () => {
     await expect(xiangqi.gameOverModal).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
     await expect(xiangqi.soloResignBtn).toBeEnabled();
-  });
-
-  test('mutes and unmutes from the keyboard on the board', async ({ page }) => {
-    await xiangqi.selectGameMode('humanVsBot');
-    await xiangqi.soloStartBtn.click();
-
-    const sound = page.getByTestId('btn-toggle-sound');
-    const muted = (await sound.getAttribute('data-sound-enabled')) !== 'true';
-    await page.keyboard.press('m');
-    await expect(sound).toHaveAttribute('data-sound-enabled', muted ? 'true' : 'false');
-    await page.keyboard.press('m');
-    await expect(sound).toHaveAttribute('data-sound-enabled', muted ? 'false' : 'true');
   });
 
   test('should play human move and trigger bot response in human-vs-bot', async ({ page }) => {

@@ -40,7 +40,6 @@ import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
 import { HomeScreen } from './modules/app-shell/HomeScreen';
 import type { PlayerSideChoice } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
-import { useSoundShortcut, useXiangqiAudio } from './modules/audio';
 import { isUnlimitedTimeControl } from '@xiangqi-forge/core/time-control';
 import {
   isSoloMode,
@@ -99,10 +98,6 @@ const XiangqiForgeAppContent: React.FC = () => {
     openPopover,
     isPopoverOpen: isAppearanceOpen,
   } = useBoardPieceTheme();
-  // `M` mutes and unmutes from any screen; the sound service is the single source
-  // of truth, so every toggle button reflects it.
-  const { toggleSound } = useXiangqiAudio();
-  useSoundShortcut({ onToggle: toggleSound });
 
   // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
   const [isAtHome, setIsAtHome] = useState<boolean>(true);
