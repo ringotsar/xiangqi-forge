@@ -160,10 +160,12 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   en lecteur d'écran). La pastille verte de trait (8 → 10 px, `animate-pulse` conservé) est portée
   par l'avatar du camp qui joue.
 - **Plateau.** Géométrie B tranchée (D1) : marge **36 unités** — corrigée le 2026-12-27 : la
-  pièce fait un rayon *extérieur* de 27 unités (`PieceArtwork`, anneau `radius + 3`), pas 24 ; la
-  marge 28 envisagée ne laisserait qu'1 unité entre l'anneau et le bord du SVG. À marge 36, cadre
-  unique inset 6 : jeu anneau/cadre = 36 − 6 − 27 = 3 unités (assumé, la pièce se dessine au-dessus
-  du cadre ; `PMB-01` le valide par capture, repli marge 40 si le rendu est jugé collé). **Toutes
+  le disque de pièce fait rayon 24 (+ stroke ≈ 25 au total ; le `radius + 3` de
+  `PieceArtwork.tsx` n'est que le halo de sélection pointillé, pièce sélectionnée seule) ; la
+  marge 28 envisagée mettrait le disque sur le cadre (28 − 6 − 25 = −3). À marge 36, cadre
+  unique inset 6 : jeu disque/cadre = 36 − 6 − 25 = 5 unités, halo de sélection à ~1,5 unité du
+  cadre (assumé ; `PMB-01` compare marges 36 et 40 sur captures prototypées avant `PMB-03`,
+  repli marge 40 si le rendu est jugé collé). **Toutes
   les coordonnées hors SVG** en HTML positionné en % — fichiers haut/bas *et* rangs gauche/droite,
   numéros **tous conservés**, exigence utilisateur confirmée le 2026-12-27. Cette géométrie
   s'applique à toutes les surfaces partageant `XiangqiBoard` (bureau, autres modes, thème dessin
@@ -290,8 +292,14 @@ complète de validation et la clôture.
 - [ ] Code — relevé « avant » par exécution : hauteurs CSS réelles des compartiments, part
   largeur/hauteur du calibrage (`useBoardStageFit` : qui lie, à 390×844 ?), cellule mesurée,
   aux formats 390×844, 360×740, 320×568, 844×390 ; consigné en annexe A de ce document.
+- [ ] Prototype jetable (non livré) — captures comparées marge 36 vs 40 (changement temporaire
+  de constante, reverti) et plateau bureau à ces marges : jeu disque/cadre et halo de sélection
+  relus sur capture réelle ; amendement **écrit** du critère cellule ≥ 38 px en annexe A si les
+  gouttières/paddings mesurés le rendent infaisable. Garde-fou géométrie globale : si le plateau
+  bureau ressort dégradé, la variante mobile-only (écartée en en-tête) est **rouverte avec
+  l'utilisateur avant `PMB-03`**, jamais improvisée en cours de lot.
 - [ ] Décisions — **D1** géométrie : **tranchée le 2026-12-27, variante B** (marge **36** —
-  corrigée : rayon extérieur de pièce 27 + cadre inset 6, jeu 3 unités ; **toutes** les
+  corrigée : disque 24 (+ stroke ≈ 25 ; `radius + 3` = halo de sélection seul) + cadre inset 6, jeu 5 unités ; **toutes** les
   coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs gauche/droite,
   numéros tous conservés, exigence utilisateur du 2026-12-27 ; grille ~86 %) ; reste à mesurer
   dans ce lot l'espace libre et les paddings latéraux (stage + zone principale) pour y placer
@@ -341,12 +349,14 @@ complète de validation et la clôture.
 
 - [ ] Code (B retenue, marge corrigée le 2026-12-27) — `use-board-geometry.ts` :
   `DEFAULT_MARGIN` 68 → **36** (viewBox 520×576, grille ~86 %) ; justification pendant au code :
-  rayon **extérieur** de pièce 27 (`PieceArtwork.tsx`, anneau `radius + 3`) + cadre unique
-  inset 6 (`BoardGrid.tsx`, le double cadre actuel 12/18 devient un trait unique) → jeu
-  anneau/cadre de 3 unités ; la marge 28 d'une version antérieure ne laissait qu'1 unité et est
-  abandonnée. **Toutes les coordonnées hors SVG** rendues en HTML autour du plateau dans
+  disque de pièce rayon 24, ≈ 25 avec le stroke (`PieceArtwork.tsx` ; le `radius + 3` y est le
+  halo de sélection pointillé seul) + cadre unique inset 6 (`BoardGrid.tsx`, le double cadre
+  actuel 12/18 devient un trait unique) → jeu disque/cadre de 5 unités (halo de sélection à
+  ~1,5 du cadre) ; la marge 28 d'une version antérieure donnait un jeu négatif et est abandonnée. **Toutes les coordonnées hors SVG** rendues en HTML autour du plateau dans
   `XiangqiBoard.tsx` : fichiers 1–9 au-dessus et au-dessous, rangs 10–1 à gauche et à droite,
-  positions en % du viewBox — aucun numéro supprimé (exigence utilisateur du 2026-12-27).
+  positions en % du viewBox — aucun numéro supprimé (exigence utilisateur du 2026-12-27) ;
+  surcouche HTML `aria-hidden` (coordonnées décoratives pour le lecteur d'écran, alignement
+  vérifié au resize et plateau retourné).
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de
@@ -354,7 +364,7 @@ complète de validation et la clôture.
   x≈24 et x≈520+ aux coordonnées absolues de l'ancienne marge 68 — sont **déplacés à l'intérieur
   du plateau** : positions dérivées de la grille (centres de cases), dessinés dans la couche
   grille sous les pièces, taille plafonnée pour tenir dans le jour entre pièces (±12 unités ;
-  centre de case à ~39,6 unités des intersections, rayon extérieur pièce 27) ; le décor de
+  centre de case à ~39,6 unités des intersections, disque pièce ~25 de rayon) ; le décor de
   rivière existant reste en place ; plus aucune coordonnée doodle absolue héritée du 584×640).
 - [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable) — mêmes
   constantes, coordonnées conservées dans le SVG resserrées ; le bureau suit la même géométrie
@@ -362,8 +372,8 @@ complète de validation et la clôture.
   variante par surface). Thème dessin d'enfant (décision du 2026-12-27, annexe C décision 5) :
   les doodles de marge (soleils, nuages, étoiles, cœurs de `board-drawing.tsx`) **déménagent à
   l'intérieur du plateau** — centres de cases de la grille, dessinés sous les pièces, rayon
-  ≤ ~12 unités (le centre d'une case est à ~40 unités des intersections voisines, la pièce fait
-  27 : le dessin tient dans le jour entre quatre pièces sans jamais toucher une face).
+  ≤ ~12 unités (le centre d'une case est à ~40 unités des intersections voisines, le disque
+  fait ~25 de rayon : le dessin tient dans le jour entre quatre pièces sans toucher une face).
 - [ ] Code (gouttières et paddings) — le critère cellule ≥ 38 px à 390 px exige ~353 px de SVG
   + ~36 px de gouttières de rangs : `PMB-03` réduit au besoin les paddings latéraux mobiles du
   stage (`p-2` → `px-1`/`px-0` sous `lg` dans `BoardWorkspace.tsx`) pour loger les gouttières,
@@ -379,8 +389,8 @@ complète de validation et la clôture.
   plateau entier visible aux formats de `PMB-01`, cellule ≥ 38 px CSS à 390 px (ou critère
   amendé par `PMB-01`), thème dessin d'enfant et bureau en capture.
 - [ ] Validation — baselines visuelles régénérées **dans ce lot** (mobile + bureau + thème
-  enfant, surfaces touchées par la géométrie globale) ; contrôle visuel du jeu anneau/cadre
-  (3 unités) sur capture réelle.
+  enfant, surfaces touchées par la géométrie globale) ; contrôle visuel du jeu disque/cadre
+  (5 unités, halo de sélection inclus) sur capture réelle.
 
 ### PMB-04 — Bande d'historique permanente
 
@@ -869,7 +879,8 @@ dans les cases.** Contexte : avec la marge 36 (D1), les doodles actuels — sole
 cachés derrière les pièces de bord (la pièce de la première intersection couvre de 9 à 63 unités
 depuis le bord). Ils sont donc relocalisés aux **centres des cases** de la grille, dessinés sous
 les pièces : un centre de case est à ~39,6 unités des intersections voisines et une pièce fait
-27 unités de rayon extérieur, donc un dessin de rayon ≤ ~12 unités tient dans le jour entre quatre
+le disque fait ~25 unités de rayon extérieur (24 + stroke ; le `radius + 3` de `PieceArtwork`
+n'est que le halo de sélection), donc un dessin de rayon ≤ ~12 unités tient dans le jour entre quatre
 pièces sans toucher aucune face, et se révèle quand les pièces bougent. Le décor de rivière
 (vagues, poissons, lettrage) reste en place. Les positions sont dérivées de la grille (marge +
 indices de case), sans coordonnée absolue héritée de l'ancien viewBox.
