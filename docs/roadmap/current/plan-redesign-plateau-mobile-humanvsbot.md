@@ -490,52 +490,42 @@ qui décorent cette bande, seront à l'étroit.
 **Réponse B — les chiffres passent à l'extérieur du plateau, sur le fond de la page.**
 Concrètement, à l'écran : le plateau en bois commence presque au bord du jeu (les pièces de la
 première ligne sont presque sur le cadre), et les chiffres sont écrits sur le fond crème autour
-du plateau, comme chez Xiangqi One. Mais ces chiffres ont besoin de place : une bande d'environ
-35 pixels de large à gauche et à droite pour les nombres à deux chiffres (10, 9, 8…), et une
-petite ligne en haut et en bas pour les 1 à 9. Cette place est prise sur la largeur du plateau :
-le plateau rétrécit d'autant. Résultat estimé : des cases d'environ 95 pixels — plus grandes
-qu'aujourd'hui (87), mais plus petites qu'avec la réponse A (environ 100), malgré un espace vide
-interne encore plus réduit. Autre prix : les chiffres extérieurs doivent rester alignés au pixel
-près avec les lignes quand la taille de l'écran change, et ils ne bougent pas pendant la courte
-animation qui retourne le plateau.
+du plateau, comme chez Xiangqi One. Ces chiffres n'ont pas besoin de rétrécir le plateau : ils
+s'écrivent dans l'espace vide qui existe déjà autour du plateau — les marges entre le plateau et
+les bords de l'écran, les paddings de la carte qui l'entoure. Sur les captures du 27/12, le
+plateau ne touche pas les bords de l'écran : il y a de la place libre tout autour. Le plateau
+garde donc la même largeur qu'en A, avec un espace vide interne encore plus réduit (il ne reste
+que le dégagement des pièces du bord) : les écarts entre intersections sont **au moins aussi
+grands qu'en A**. Le vrai prix de B est ailleurs : il faut vérifier qu'il y a assez de place libre
+autour du plateau pour écrire les chiffres (le « 10 » à gauche, le « 9 » à droite) sans les
+entasser, et les chiffres extérieurs doivent rester alignés au pixel près avec les lignes quand
+la taille de l'écran change.
 
-```
-Aujourd'hui, en coupe horizontale (bord gauche du plateau) :
-| bord du bois | espace vide : 105 px | première ligne de jeu |
-Réponse A :
-| bord du bois | espace vide : ~60 px | première ligne de jeu (cases plus grandes) |
-Réponse B :
-(fond crème) | 10 | bord du bois | petit espace vide | première ligne de jeu |
-```
+**Précision corrigée le 2026-12-27 (une première version de cette annexe affirmait à tort que
+B rétrécit le plateau).** D'abord le vocabulaire : au xiangqi, les pièces se posent sur les
+*intersections* (les croisements des lignes), pas dans des cases. Ce que ce texte appelle
+« taille des cases » est la distance entre deux intersections voisines — l'*écart entre
+intersections*. Ensuite, la géométrie correcte, à largeur d'écran totale identique : en A, les
+chiffres sont *dans* le plateau, donc la marge interne doit contenir à la fois les chiffres, le
+cadre et le dégagement des pièces ; en B, les chiffres sont *dehors*, donc la marge interne n'a
+plus qu'à laisser le dégagement des pièces, et les chiffres occupent l'espace libre qui existe
+déjà autour du plateau (marges et paddings, visibles sur les captures : le plateau ne touche pas
+les bords de l'écran). B ne peut donc pas être plus contraignant que A : B utilise un espace
+(dehors) que A laisse vide, tout en libérant l'espace dedans. À titre d'illustration, dans une
+maquette HTML/SVG dessinée par le calcul à largeur de plateau identique (900 unités dans les
+trois cas), les écarts entre intersections mesurent ~86 unités aujourd'hui, ~97 en A et ~99 en B.
+La seule condition de B : vérifier au lot `PMB-01` qu'il y a assez d'espace libre réel autour du
+plateau pour les chiffres extérieurs ; si cet espace manque, le plateau devrait rétrécir pour
+leur faire place — c'est une mesure à faire, pas une conséquence automatique. Dans les deux
+options, tous les chiffres sont conservés.
 
-**Précision qui lève l'ambiguïté (ajoutée le 2026-12-27 avec les deux mockups ci-dessous).**
-D'abord le vocabulaire : au xiangqi, les pièces se posent sur les *intersections* (les croisements
-des lignes), pas dans des cases. Ce que ce texte appelle « taille des cases » est la distance
-entre deux intersections voisines — appelons-la l'*écart entre intersections*. Ensuite, la réponse
-à la question « qu'est-ce qui est supprimé dans B pour que ses intersections soient plus larges
-que dans A ? » : **rien n'est supprimé, et B ne donne pas des écarts plus larges que A — c'est
-l'inverse.** Le piège vient des pourcentages : en B, la grille représente une plus grande part
-*de son propre plateau* (88 % contre 87 %), mais le plateau de B est plus étroit à l'écran,
-parce que les chiffres extérieurs prennent de la place à gauche et à droite. En valeurs absolues,
-sur une largeur totale disponible d'environ 900 pixels (chiffres compris) : aujourd'hui, vide
-interne de ~105 px de chaque côté → grille de ~690 px → écart ~86 px ; option A, vide interne
-~60 px, chiffres dedans → grille ~780 px → écart ~97 px ; option B, plateau rétréci à ~840 px
-pour les chiffres du dehors, vide interne ~52 px → grille ~736 px → écart ~92 px. B gagne donc
-sur aujourd'hui (le vide interne diminue beaucoup : 105 → ~52 px), mais perd contre A (les
-gouttières extérieures rétrécissent le plateau). Dans les deux options, tous les chiffres sont
-conservés : en A ils tiennent dans la marge interne de ~60 px ; en B ils occupent les gouttières
-extérieures.
-
-![Option A — chiffres dans le bois, plateau large](./mockup-option-a-chiffres-dans-le-bois.jpg)
-
-![Option B — chiffres hors du plateau, plateau rentré](./mockup-option-b-chiffres-hors-plateau.jpg)
-
-**Mon avis : la réponse A.** Elle donne les plus grands écarts entre intersections, elle garde les chiffres à leur
-place actuelle (votre exigence), et elle ne change rien autour du plateau. La réponse B donne un
-plateau visuellement « plein » comme la maquette, mais les cases sont en réalité plus petites,
-parce que les chiffres extérieurs prennent la place qu'ils libèrent à l'intérieur. B ne deviendrait
-intéressante que si les mesures du premier lot montrent qu'il existe déjà de la place libre autour
-du plateau pour y mettre les chiffres sans le rétrécir.
+**Mon avis révisé : trancher sur la mesure de `PMB-01`.** Si l'espace libre autour du plateau
+suffit à y écrire les chiffres (a priori oui sur les captures : le plateau ne touche pas les
+bords de l'écran), **B est préférable** : écarts entre intersections au moins aussi grands qu'en
+A, plateau presque plein aux bords comme la maquette, chiffres sur le fond clair. Si cet espace
+manque, **A** reste la solution simple et sûre : chiffres conservés dans le bois, écarts déjà
+largement augmentés (+~11 unités de 86 dans l'illustration ci-dessus). Dans les deux cas, aucun
+numéro n'est supprimé.
 
 ### Décision 2 — Quand le téléphone est tourné, la rangée des coups doit-elle rester sous le plateau ?
 
