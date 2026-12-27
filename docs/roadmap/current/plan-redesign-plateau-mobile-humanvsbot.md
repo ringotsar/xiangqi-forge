@@ -222,7 +222,9 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   court) ou B (marge 28, **toutes** les coordonnées hors SVG en HTML positionné en % — fichiers
   haut/bas et rangs gauche/droite, numéros tous conservés, exigence utilisateur du 2026-12-27 ;
   chantier complet, grille 89–90 % comme la maquette) ; critère : la contrainte liante relevée
-  ci-dessus.
+  ci-dessus. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
+  avantages et inconvénients, enjeux, recommandation provisoire) ; l'arbitrage de l'utilisateur
+  est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
   **D2** bande en paysage : permanente aussi (colonne rail ?) ou portrait seul (écart assumé).
   **D3** hauteur des puces de la bande : 36 px (compromis lisibilité/hauteur) ou 44 px (cible
   tactile pleine, gain hauteur réduit d'autant). **D4** Quitter : confirmation seulement en
@@ -445,3 +447,190 @@ alors le « avant » du chantier.
 | Boutons : Annuler · Pause · Quitter · Nulle · Abandon · Paramètres | `PMB-06`, `PMB-07` |
 | Quitter enregistre l'état courant | `PMB-07` (infrastructure existante) |
 | Supprimer le bouton paramètres en haut à droite | `PMB-07` |
+
+## Annexe C — Fiches de décision D1 à D4 (arbitrage requis)
+
+*Fiches rédigées le 2026-12-27 à la demande de l'utilisateur : pour chaque décision, contexte,
+explications, options avec avantages et inconvénients, enjeux et recommandation provisoire. Les
+chiffres de cellule supposent un viewport de 390 px de large et un plateau limité par la largeur
+utile (~358 px après paddings du stage), hors variante déjà mesurée en `PMB-01` ; les écarts
+relatifs entre options restent valables si la hauteur lie, l'arbitrage final de D1 se fait sur le
+relevé de `PMB-01`.*
+
+### D1 — Géométrie du plateau : marge 36 (A) ou 28–32 avec coordonnées hors SVG (B)
+
+**Contexte.** La marge actuelle (`DEFAULT_MARGIN = 68` dans `use-board-geometry.ts`, pour une
+cellule de 56 unités) met la première ligne à 1,21 cellule du bord : mesurée sur capture, la
+grille n'occupe que 77 % × 79 % du plateau et la cellule fait ~31,6 px CSS à 390 px de large,
+contre 108 px physiques (~39 px CSS) chez Xiangqi One. Les coordonnées actuelles vivent *dans*
+le SVG (`BoardCoordinates.tsx`, fichiers haut/bas et rangs gauche/droite), ce qui impose cette
+marge ; l'utilisateur exige que tous les numéros soient conservés (2026-12-27).
+
+**Explications.** Le rayon extérieur d'une pièce n'est pas 24 mais 27 unités (cercle décoratif
+`radius + 3` de `PieceArtwork.tsx`) : toute marge inférieure à ~30 unités fait toucher le bord
+du SVG (coupé par `overflow-hidden`) et chevaucher le cadre du plateau aux cases de bord.
+Deux leviers distincts : réduire la marge *interne* au SVG (les pièces y gagnent directement),
+et sortir les coordonnées du SVG (elles ne coûtent plus de marge interne, mais prennent de la
+place *autour* du plateau : gouttières latérales pour les rangs, lignes haut/bas pour les
+fichiers — cette place est prise sur la largeur/hauteur utile du stage).
+
+**Option A — marge 36, coordonnées conservées dans le SVG** (viewBox 520×576, grille 86 % × 88 %,
+marge 0,64 cellule ; cadre inset 12/18 → 6/11, chiffres resserrés à « 21 »/« 19 » unités).
+- Avantages : cellule ~38,5 px CSS à 390 px (+22 %) ; numéros inchangés dans leur rendu et leur
+  logique (retournement, thèmes) ; aucun changement de layout autour du plateau ; le bureau
+  bénéficie du même gain avec une seule géométrie ; chantier court (constantes + positions).
+- Inconvénients : la grille reste à 86–88 % du plateau (l'esthétique « pleine page » de la
+  maquette n'est pas atteinte) ; le cadre bois perd de son épaisseur visuelle ; les doodles du
+  thème « dessin d'enfant » (marges de `board-drawing.tsx`) se resserrent.
+
+**Option B — marge 32, toutes les coordonnées hors SVG en HTML positionné en %** (viewBox 512×568,
+grille 88 % × 89 %, marge 0,57 cellule ; fichiers 1–9 au-dessus/dessous, rangs 10–1 à gauche/droite).
+La marge 28 de la première version du plan est écartée : 1 unité d'air seulement autour du
+cercle extérieur des pièces de bord.
+- Avantages : grille à 88–89 % du plateau, la plus proche de Xiangqi One et de la maquette ;
+  les numéros restent lisibles sur le fond de page (hors bois) ; marge interne minimale possible
+  sans clipping (5 unités autour du cercle extérieur).
+- Inconvénients : cellule ~35 px CSS à 390 px, soit **~3 px de moins que A** — les gouttières
+  latérales (~36 px) et les lignes de fichiers (~32 px de hauteur, coûteuses si la hauteur lie)
+  se paient sur le plateau ; alignement HTML/SVG au pixel près à maintenir (sous-pixel, thèmes,
+  retournement) ; pendant l'animation de retournement du plateau, les chiffres HTML ne suivent
+  pas le mouvement ; une géométrie différente mobile/bureau devient tentante, donc deux couples
+  de constantes dans le calibrage.
+
+**Enjeux.** C'est le poste principal du gain de cellule du chantier : se tromper de variante
+coûte jusqu'à ~8 % de cellule (D1 tranche entre le gain maximal et l'alignement visuel sur
+Xiangqi One). Risques annexes : clipping des pièces de bord si la marge passe sous ~30 unités ;
+cohérence bureau/mobile si deux géométries coexistent ; les tests qui figent 584×640
+(`board-coordinates.test.ts`, constantes de `useBoardStageFit`) doivent être mis à jour sans
+relâchement.
+
+**Recommandation provisoire : A d'abord** (lot `PMB-03` variante A, marge éventuellement 36–40
+ajustable au vu des captures), **B seulement si le relevé de `PMB-01` prouve qu'il reste de la
+largeur libre inutilisable** (gouttières déjà présentes) telle que la cellule B mesurée égale
+celle de A. Dans les deux cas, aucun numéro n'est supprimé.
+
+### D2 — Bande de coups permanente : portrait seul ou aussi en paysage
+
+**Contexte.** En paysage (844×390), l'écran est déjà au plus tendu : plateau limité par la
+hauteur (~306 px utiles, cellule ~27 px CSS), jauge d'évaluation masquée par la CSS existante,
+rail droit de 196–216 px portant l'éval compacte et la barre d'actions en grille 2 colonnes. La
+bande actuelle n'y est jamais montée (le rail affiche un bouton « Coups » ouvrant le tiroir).
+
+**Explications.** Une bande horizontale a besoin de largeur pour être utile : ses puces font
+44 px de large minimum et chacune porte un coup entier. En colonne de 196 px, deux puces
+visibles et un défilement permanent : la bande devient un contrôle opaque. La seule place
+raisonnable en paysage est sous le plateau, dans la colonne de gauche — mais chaque pixel de
+hauteur y est pris au plateau, déjà limité par la hauteur.
+
+**Option 1 — portrait seul, écart assumé en paysage** (le rail paysage conserve un bouton
+« Coups » ouvrant le tiroir, à côté des six actions dans la grille 2 colonnes).
+- Avantages : zéro coût pour le plateau en paysage (cellule ~27 px préservée) ; l'historique
+  reste accessible en paysage par le tiroir existant ; aucun nouveau layout à valider.
+- Inconvénients : la promesse « bande permanente » n'est vraie qu'en portrait — un écart à
+  consigner honnêtement dans le plan et l'aide ; deux surfaces d'historique à maintenir
+  (bande + bouton), déjà le cas aujourd'hui.
+
+**Option 2 — permanente aussi, sous le plateau à gauche.**
+- Avantages : geste identique dans les deux orientations ; l'historique est visible sans ouvrir
+  de tiroir, y compris en paysage.
+- Inconvénients : ~36 px de hauteur pris au plateau (−14 % de cellule en paysage, ~23 px CSS,
+  sous le plancher de lisibilité visé) ; éval compacte et actions déjà serrées dans le rail ;
+  nouveau layout paysage à valider sur tous les formats courts (320×568 paysage, etc.).
+
+**Option 3 — permanente dans le rail, entre l'éval et les actions.**
+- Avantages : plateau paysage intact.
+- Inconvénients : bande de 196 px illisible et peu manipulable (deux puces, défilement
+  horizontal dans une colonne étroite, conflit possible avec le scroll vertical du rail) ;
+  bénéfice quasi nul sur le bouton « Coups » existant.
+
+**Enjeux.** Faible en valeur absolue (le paysage est secondaire sur téléphone), mais c'est un
+piège classique : « permanent partout » dégrade le seul format où chaque pixel compte déjà.
+L'enjeu réel est la cohérence du geste d'historique entre orientations.
+
+**Recommandation provisoire : option 1** (portrait seul ; en paysage, le bouton « Coups » du
+rail ouvre le même tiroir). Réévaluable si une refonte paysage dédiée est un jour ouverte.
+
+### D3 — Hauteur des puces de la bande : 36 px ou 44 px
+
+**Contexte.** Les puces actuelles font 44 px de haut (`h-11`), la cible tactile pleine que le
+CSS du projet impose aux boutons sous pointeur grossier (`min-height: 44px` dans `src/index.css`).
+La bande devenant permanente, chaque pixel de hauteur de puce est un pixel retranché au plateau
+si la hauteur lie. Le budget du §2 suppose 36 px.
+
+**Explications.** Une puce de bande n'est pas une action destructive : elle *consulte* une
+position, un tap à côté se corrige en un autre tap (et le bouton « retour au direct » ramène au
+coup courant). Sa largeur excède toujours 44 px (texte du coup), seul l'axe vertical est réduit.
+Le gain mesuré est faible : passer de 44 à 36 px rend 8 px de hauteur, soit ~0,8 px de cellule
+CSS (~2 %) quand la hauteur lie. Le coût est une dérogation à la règle maison des 44 px, à
+inscrire dans la fiche de la forme `compact` du design system.
+
+**Option 1 — 36 px, dérogation documentée pour la navigation d'historique.**
+- Avantages : 8 px de hauteur rendus au plateau (l'objectif explicite du chantier) ; 36 px reste
+  au-dessus du minimum WCAG 2.5.8 AA (24 px) et les cibles font plus de 44 px de large ;
+  conséquence d'un tap manqué bénigne (consultation seule).
+- Inconvénients : dérogation à la règle des 44 px du projet, à porter dans la charte
+  (forme `compact` hauteur réduite, réservée à la navigation non destructive) ; sans exception
+  CSS dédiée, la règle `pointer: coarse` réimpose 44 px (spécificité supérieure à `h-9`) —
+  il faut une classe d'exception explicite et testée ; audit d'accessibilité à passer en `PMB-08`.
+
+**Option 2 — 44 px, plein respect de la cible tactile.**
+- Avantages : aucune dérogation ; geste homogène avec les autres boutons ; la forme `compact`
+  du design system garde `min-h-11` partout.
+- Inconvénients : 8 px de hauteur constants pris au plateau dans tous les formats portrait —
+  à 320×568, la cellule tombe de ~25,3 à ~24,5 px CSS, au-dessus du plancher de 24 mais sans
+  marge ; le gain net du budget §2 fond d'autant.
+
+**Enjeux.** Accessibilité et cohérence du design system contre l'objectif « maximum de place ».
+Le risque utilisateur d'une puce de 36 px est faible (consultation seule), mais une dérogation
+non documentée devient un précédent silencieux dans le code.
+
+**Recommandation provisoire : option 1 (36 px)**, avec exception écrite dans la fiche de la
+forme `compact` (« navigation d'historique uniquement, largeur ≥ 44 px, conséquence non
+destructive ») et validation d'accessibilité au lot `PMB-08`. Si cet audit est défavorable,
+repli à 44 px sans autre changement (le budget §2 perd alors ~8 px, absorbés par les gains de
+`PMB-02`).
+
+### D4 — Quitter : confirmation avant sauvegarde, ou départ direct
+
+**Contexte.** Quitter réutilise la suspension existante : `captureSoloMatch` +
+`saveSuspendedSoloMatch` écrivent un **unique** emplacement (`xiangqi-forge_suspended_solo_v1`).
+Aujourd'hui, cette sauvegarde se déclenche en passant par le changement de mode, avec la modale
+`InterruptGameModal` (textes « suspendre » / « remplacer la partie suspendue » / échec). Le
+nouveau bouton Quitter crée un chemin direct : il faut décider quand il demande confirmation.
+
+**Explications.** L'intention de l'utilisateur qui tape « Quitter » n'est pas ambiguë : partir
+(en conservant la partie) est exactement ce que le bouton promet. La confirmation ne protège
+donc pas contre une erreur de l'utilisateur courant, mais contre la **perte de la partie
+précédemment suspendue** dans l'unique emplacement : si une partie A est suspendue et que
+l'utilisateur, dans une partie B, tape Quitter, A est écrasée sans recours. Cas distinct :
+l'échec de sauvegarde (stockage plein ou bloqué) — `suspendCurrentSolo` renvoie `false` et
+positionne `soloSaveFailed` ; dans tous les cas, Quitter ne doit pas naviguer sur un échec.
+
+**Option 1 — jamais de confirmation** (sauvegarde directe, remplacement silencieux).
+- Avantages : un tap, le geste le plus rapide ; aucun texte nouveau.
+- Inconvénients : écrasement irréversible et silencieux d'une partie suspendue précédente —
+  perte de données sans avertissement, le seul scénario de perte du chantier.
+
+**Option 2 — confirmation seulement si une partie suspendue existe déjà** (réutilise les textes
+et la modale existantes de remplacement).
+- Avantages : protège l'unique scénario de perte ; parcours nominal en un tap (le cas courant :
+  aucun instantané en attente, ou l'instantané vient d'être repris et donc libéré) ; aucun texte
+  nouveau à traduire.
+- Inconvénients : une modale occasionnelle de plus dans le parcours, à câbler au-delà du chemin
+  « changement de mode » actuel (`willSuspendSolo` ne couvre que `pendingModeChange === 'home'`
+  via le contrôleur de mode).
+
+**Option 3 — confirmation toujours.**
+- Avantages : symétrie parfaite, aucun cas à distinguer.
+- Inconvénients : deux taps à chaque départ, y compris quand il n'y a rien à perdre —
+  l'habitude qui s'installe fait cliquer la confirmation sans la lire, ce qui annule sa valeur
+  protectrice ; friction sur le geste que le bouton existe précisément pour rendre rapide.
+
+**Enjeux.** Perte de données (option 1) contre fatigue de confirmation (option 3). Dans les
+trois options : en cas d'échec de sauvegarde, alerte et maintien sur le plateau ; le bot en
+réflexion est annulé avant capture pour un instantané cohérent ; la reprise depuis l'accueil
+(existante) repart en partie jouée, y compris si Quitter a été tapé pendant une pause
+(`PMB-06`, temps capturé à la pause).
+
+**Recommandation provisoire : option 2.** Un tap quand il n'y a rien à perdre, la modale
+existante quand une partie suspendue serait écrasée.
