@@ -508,7 +508,29 @@ Réponse B :
 (fond crème) | 10 | bord du bois | petit espace vide | première ligne de jeu |
 ```
 
-**Mon avis : la réponse A.** Elle donne les plus grandes cases, elle garde les chiffres à leur
+**Précision qui lève l'ambiguïté (ajoutée le 2026-12-27 avec les deux mockups ci-dessous).**
+D'abord le vocabulaire : au xiangqi, les pièces se posent sur les *intersections* (les croisements
+des lignes), pas dans des cases. Ce que ce texte appelle « taille des cases » est la distance
+entre deux intersections voisines — appelons-la l'*écart entre intersections*. Ensuite, la réponse
+à la question « qu'est-ce qui est supprimé dans B pour que ses intersections soient plus larges
+que dans A ? » : **rien n'est supprimé, et B ne donne pas des écarts plus larges que A — c'est
+l'inverse.** Le piège vient des pourcentages : en B, la grille représente une plus grande part
+*de son propre plateau* (88 % contre 87 %), mais le plateau de B est plus étroit à l'écran,
+parce que les chiffres extérieurs prennent de la place à gauche et à droite. En valeurs absolues,
+sur une largeur totale disponible d'environ 900 pixels (chiffres compris) : aujourd'hui, vide
+interne de ~105 px de chaque côté → grille de ~690 px → écart ~86 px ; option A, vide interne
+~60 px, chiffres dedans → grille ~780 px → écart ~97 px ; option B, plateau rétréci à ~840 px
+pour les chiffres du dehors, vide interne ~52 px → grille ~736 px → écart ~92 px. B gagne donc
+sur aujourd'hui (le vide interne diminue beaucoup : 105 → ~52 px), mais perd contre A (les
+gouttières extérieures rétrécissent le plateau). Dans les deux options, tous les chiffres sont
+conservés : en A ils tiennent dans la marge interne de ~60 px ; en B ils occupent les gouttières
+extérieures.
+
+![Option A — chiffres dans le bois, plateau large](./mockup-option-a-chiffres-dans-le-bois.jpg)
+
+![Option B — chiffres hors du plateau, plateau rentré](./mockup-option-b-chiffres-hors-plateau.jpg)
+
+**Mon avis : la réponse A.** Elle donne les plus grands écarts entre intersections, elle garde les chiffres à leur
 place actuelle (votre exigence), et elle ne change rien autour du plateau. La réponse B donne un
 plateau visuellement « plein » comme la maquette, mais les cases sont en réalité plus petites,
 parce que les chiffres extérieurs prennent la place qu'ils libèrent à l'intérieur. B ne deviendrait
