@@ -63,6 +63,38 @@ l'écran `board` mobile `humanVsBot`.
 dans le compartiment, jamais le clipping) ; la pause ne change pas le statut de partie
 (`MatchStatus` reste `playing`) ; Quitter ne navigue jamais sans une sauvegarde confirmée.
 
+**Contrainte transverse — design system d'abord (ajoutée le 2026-12-27, à la demande de
+l'utilisateur).** Toute surface touchée par ce chantier est construite avec les primitives React
+de `@xiangqi-forge/ui` (`Button`, `IconButton`, `Badge`, `ModalShell`, `Tooltip` selon le cas)
+et les jetons sémantiques de `packages/design` publiés en classes Tailwind par
+`packages/ui/src/styles.css` (déjà importé par `src/index.css`) : `bg-surface-card`,
+`border-border-warm`, `text-text-primary`/`text-text-secondary`, `bg-brand-cinnabar-*`,
+`bg-surface-badge-warm`, `outline-focus-ring`… Aucun `slate-*`, `red-50`, `amber-*` ou hexadécimal
+arbitraire nouveau dans les fichiers touchés. Exceptions assumées et bornées : les remplissages
+SVG du plateau et des pièces (catalogue de thèmes `board-ui`, pas des jetons d'interface) et la
+pastille verte de trait (pastille de statut, pas un composant). Si une primitive ne couvre pas le
+besoin (bouton « danger » étiqueté, forme compacte de barre), on **étend la primitive dans
+`packages/ui` et sa fiche dans `apps/design-system/` dans le même lot** — jamais de style ad hoc
+recopié dans l'app. État relevé le 2026-12-27 : `Button` est déjà jetonisé (variantes
+`primary`/`secondary`/`discreet`) ; `IconButton` et `Badge` ont encore des classes `slate`/`amber`
+codées en dur dans leurs variantes — le lot `PMB-05` les tokenise. `HomeScreen` et `SetupScreen`,
+déjà jetonisés, sont les modèles à suivre ; l'écran `board` mobile est le retardataire.
+Correspondance cible surface → primitive/jetons :
+
+| Surface | Primitive / jetons |
+|---|---|
+| Boutons de la barre (libellés) | `Button` (`secondary`/`discreet`, nouveau `danger` pour Abandon, nouvelle forme `compact`) |
+| Boutons icône seule (< 360 px) | `IconButton` (`aria-label` obligatoire, cible 44 px garantie) |
+| Badge d'écart matériel, pastille d'avatar | `Badge` ; avatar sur `surface.badge.warm` / `border.badge.warm` |
+| Puces de la bande de coups | `Button` forme `compact`, variante `primary` quand `aria-current` |
+| Surcouche « Partie en pause » | `ModalShell` (patron jetonisé des tiroirs de `HomeScreen`), `Button primary` Reprendre |
+| Cartes compartiments, en-tête, `board-stage` | jetons `surface.card` / `surface.sheet` / `border.warm` / `text.*`, focus par `FOCUS_OUTLINE_CLASS` |
+
+Critère vérifiable par lot : recherche `slate-`/`red-50`/`amber-`/`emerald-`/`#[0-9a-f]{6}` dans
+les fichiers touchés = zéro occurrence nouvelle (les occurrences préexistantes hors surfaces
+touchées relèvent de `PMB-05`), `design-tokens.test.ts` et les tests des primitives au vert,
+fiche de charte mise à jour dans le même changement dès qu'une primitive change.
+
 **Budget de hauteur cible (portrait, CSS px)** — valeurs de départ issues des classes actuelles,
 à remesurer en `PMB-01` avant travaux :
 
@@ -165,8 +197,10 @@ justification dans le même lot.
 
 **Vue d'ensemble des dépendances :** `PMB-01` (mesures + décisions D1–D4) → `PMB-02`
 (compartiments) → `PMB-04` (bande permanente, compensée par `PMB-02`) ; `PMB-03` (géométrie) est
-indépendant de `PMB-02` mais après le choix D1 ; `PMB-05` (charte) avant `PMB-07` (barre) pour
-ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
+indépendant de `PMB-02` mais après le choix D1 ; `PMB-05` (design system : primitives étendues et
+tokenisées) avant `PMB-07` (barre) pour ne styler qu'une fois — mais la contrainte jetons du §2
+s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jetonisées ; `PMB-06`
+(pause) avant `PMB-07` ; `PMB-08` clôt tout.
 
 | Lot | Intitulé | Dépend de |
 |---|---|---|
@@ -174,7 +208,7 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 | `PMB-02` | Compartiments avatar deux lignes : textes supprimés, avatar +, jetons − | `PMB-01` |
 | `PMB-03` | Géométrie : marge 68 → 36 (A) ou 28 + coordonnées hors SVG (B) | `PMB-01` (D1) |
 | `PMB-04` | Bande d'historique permanente | `PMB-02` |
-| `PMB-05` | Alignement charte graphique des surfaces de l'écran | `PMB-02` |
+| `PMB-05` | Design system : primitives étendues/tokenisées, surfaces `board` restantes migrées | `PMB-01` (consommé dès `PMB-02`) |
 | `PMB-06` | Pause en partie contre l'ordinateur | `PMB-01` |
 | `PMB-07` | Barre du bas à six boutons, Quitter, suppression du réglages d'en-tête | `PMB-04`, `PMB-05`, `PMB-06` |
 | `PMB-08` | Validation complète, baselines, documentation, clôture | `PMB-02` → `PMB-07` |
@@ -207,7 +241,10 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
   camps, modèle *Xiangqi One* : avatar en disque de ~56 px à gauche, **même taille pour le bot et
   pour l'humain**, couvrant les deux lignes (le `basis-full` mobile disparaît) ; à droite, ligne 1
   = nom (+ Elo, drapeau), ligne 2 = horloge si présente puis pièces capturées ; pastille verte
-  de trait 8 → 10 px portée par l'avatar du camp qui joue.
+  de trait 8 → 10 px portée par l'avatar du camp qui joue. Surfaces livrées **déjà jetonisées**
+  (contrainte §2) : carte en `surface.card`/`border.border-warm`, avatar sur
+  `surface.badge.warm`/`border.badge.warm`, badge d'écart en primitive `Badge`, textes en
+  `text-text-primary`/`text-text-secondary`, aucun `slate`/`red-50` nouveau.
 - [ ] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
   compteur 15 → 12 px, espacements resserrés ; le repli à la ligne reste autorisé (jamais de
   masquage) et `useBoardStageFit` absorbe la hauteur par sa mesure existante.
@@ -240,8 +277,10 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 ### PMB-04 — Bande d'historique permanente
 
 - [ ] Code — `MobileMoveStrip.tsx` : suppression du garde-fou `hasRoomForMoveStrip` (hauteur
-  ≥ 740) et du retour `null` à 0 coup ; puces à la hauteur D3 ; bouton liste en tête ouvrant le
-  tiroir « Coups » (nouvelle prop, câblée dans `BoardWorkspace.tsx` via `setMobileSheetTab('moves')`).
+  ≥ 740) et du retour `null` à 0 coup ; puces en primitive `Button` forme `compact` à la hauteur
+  D3 (variante `primary` quand `aria-current`, patron jetonisé du §2 — le `bg-red-700` actuel
+  disparaît) ; bouton liste en tête (`IconButton`) ouvrant le tiroir « Coups » (nouvelle prop,
+  câblée dans `BoardWorkspace.tsx` via `setMobileSheetTab('moves')`).
 - [ ] Code — `BoardWorkspace.tsx` : la bande est montée en permanence en portrait (le calcul de
   hauteur du `board-stage` l'absorbe : elle vit dans le flux flex, hors du stage) ; en paysage
   selon D2. Ne pas dupliquer le bouton « Coups » : il disparaît de la barre au lot `PMB-07`.
@@ -251,20 +290,30 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 - [ ] Validation — geste : défilement horizontal de la bande vs glisser-déposer des pièces
   (zones distinctes, aucun conflit attendu) sur appareil réel au lot `PMB-08`.
 
-### PMB-05 — Alignement charte graphique des surfaces de l'écran
+### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées
 
-- [ ] Code — surfaces `board` mobile (`MobileAppHeader`, compartiments, `board-stage`, bande,
-  barre) : `slate-*`/`red-50` → jetons chauds (`surface.card`, `border.warm`, `text.primary`,
-  `text.secondary`, `brand.cinnabar`, `focus.ring`) en clair comme en sombre ; le camp rouge se
-  distingue par une bordure `brand.cinnabar` atténuée plutôt que par un fond rouge ; l'anneau de
-  tour `amber` disparaît au profit de la pastille verte seule (un signal, un sens).
-- [ ] Code — `packages/ui` : variante `danger` ajoutée à `Button` (`ButtonVariant`) pour le
-  bouton Abandon, fiche de la charte mise à jour dans `apps/design-system/` dans le même lot ;
-  la barre et la bande consomment les primitives quand la forme s'y prête (sinon jetons seuls).
-- [ ] Tests — `design-tokens.test.ts` actualisé si la variante `danger` touche le catalogue ;
-  captures clair/sombre relues au lot `PMB-08` (contraste des pastilles et du badge d'écart).
-- [ ] Validation — relecture charte : aucun `slate` résiduel sur les surfaces touchées
-  (recherche dans le diff), parité clair/sombre photographiée.
+- [ ] Code — `packages/ui` d'abord : tokeniser les variantes encore codées en dur d'`IconButton`
+  (`slate`/`red`/`amber`) et de `Badge` sur les jetons (`surface.card`, `border.warm`,
+  `text.*`, tentes `brand.cinnabar` pour le danger avec modificateurs d'opacité aux sites
+  d'appel) ; ajouter à `Button` la variante `danger` (bouton Abandon) et la forme `compact`
+  (`min-h-11`, colonne icône+libellé resserrée, pour la barre du bas et les puces de la bande) ;
+  tout nouveau jeton sémantique éventuel entre par `packages/design` (données + deux apparences)
+  puis `packages/ui/src/styles.css`, jamais par un hexadécimal local.
+- [ ] Code — migrer les surfaces `board` mobile restantes (`MobileAppHeader`, conteneur
+  `board-stage` de `BoardWorkspace.tsx`, classes de base de `MobileBoardActionBar`, puce courante
+  `bg-red-700` de `MobileMoveStrip`, anneau `amber` de tour des compartiments) sur les jetons et
+  primitives ; le camp rouge se distingue par une bordure `brand.cinnabar` atténuée plutôt que par
+  un fond rouge ; l'anneau de tour disparaît au profit de la pastille verte seule (un signal, un
+  sens) ; parité clair/sombre partout, sur le patron de `HomeScreen`/`SetupScreen`.
+- [ ] Code — fiches de la charte dans `apps/design-system/` mises à jour dans le même lot pour
+  chaque primitive touchée (`comp-bouton` pour `danger`/`compact`, `comp-badge`, bouton icône),
+  captures de la charte relues.
+- [ ] Tests — `design-tokens.test.ts`, `button.test.tsx` et suites des primitives
+  (`icon-button`/`badge` le cas échéant), spec `design-system.spec.ts` ; audit par recherche :
+  zéro `slate-`/`red-50`/`amber-`/`emerald-`/hex arbitraire dans les fichiers des surfaces
+  `board` mobile touchées (exceptions : remplissages SVG des thèmes, pastille de trait).
+- [ ] Validation — captures clair/sombre de chaque surface migrée relues (contraste des pastilles,
+  du badge d'écart et des puces), planche de la charte comparée au rendu réel de l'app.
 
 ### PMB-06 — Pause en partie contre l'ordinateur
 
@@ -276,8 +325,10 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
   le patron de `useSimulationPauseState`) : pause = capture d'horloge + `cancelPendingBot` +
   garde « partie en pause » dans le planificateur et dans la réception des coups ; reprise =
   restauration d'horloge + réarmement du bot si son tour.
-- [ ] Code — surcouche pause dans `BoardWorkspace.tsx` : titre, Reprendre (focus déplacé dessus
-  à l'ouverture), Quitter ; plateau inerte (`pointer-events-none` + garde contrôleur).
+- [ ] Code — surcouche pause en primitive `ModalShell` dans `BoardWorkspace.tsx` (panneau en
+  jetons `surface.sheet`/`border.border-warm`, patron des tiroirs jetonisés de `HomeScreen`) :
+  titre, Reprendre en `Button primary` (focus déplacé dessus à l'ouverture), Quitter en `Button
+  secondary` ; plateau inerte (`pointer-events-none` + garde contrôleur).
 - [ ] Tests — unitaires : horloge gelée pendant la pause (temps restant identique après
   reprise), coup du bot résolu tardivement pendant la pause jamais appliqué, reprise rejoue le
   coup du bot ; E2E `solo-game`/`mobile-layout` : pause pendant la réflexion du bot, puis reprise.
@@ -287,10 +338,13 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 ### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés
 
 - [ ] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
-  boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres ; branche
-  terminée adaptée (Rejouer · Revue · Réglages · Paramètres) ; libellés masqués sous 360 px
-  (`aria-label` conservés) ; les modes `analysis`/`botVsBot`/`lab`/`humanVsHumanLocal` gardent
-  leurs barres actuelles, avec Paramètres ajouté où l'en-tête le perdait (parties locales/lab).
+  boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
+  primitives du lot `PMB-05` (`Button` forme `compact` ; variantes `secondary`/`discreet`,
+  `danger` pour Abandon, `primary` pour Rejouer en partie terminée) ; branche terminée adaptée
+  (Rejouer · Revue · Réglages · Paramètres) ; sous 360 px, bascule en `IconButton` icône seule
+  (`aria-label` obligatoire porté par la primitive) ; les modes
+  `analysis`/`botVsBot`/`lab`/`humanVsHumanLocal` gardent leurs barres actuelles, avec Paramètres
+  ajouté où l'en-tête le perdait (parties locales/lab).
 - [ ] Code — Quitter : prop câblée `BoardWorkspace` → `App` vers la suspension existante
   (`useSoloSuspense`) ; annulation du bot en attente avant capture ; remplacement confirmé le cas
   échéant (D4) ; échec de sauvegarde = alerte et maintien sur le plateau.
@@ -379,7 +433,8 @@ alors le « avant » du chantier.
 | Demande d'origine | Lot(s) |
 |---|---|
 | Optimiser la taille du plateau (analyse Xiangqi One) | `PMB-01` (D1), `PMB-02`, `PMB-03`, `PMB-04` |
-| Aligner le design sur la charte graphique | `PMB-05` |
+| Aligner le design sur la charte graphique | `PMB-05`, contrainte transverse §2 appliquée dès `PMB-02` |
+| Respecter le design system : primitives React et jetons Tailwind au maximum (contrainte ajoutée le 2026-12-27) | §2 (correspondance surface → primitive/jetons), `PMB-05` (extension/tokenisation des primitives), vérifié à chaque lot par l'audit de recherche du §2 |
 | Supprimer « Au trait » (redondant avec la pastille verte) | `PMB-02` |
 | Agrandir la pastille de l'icône joueur (« avatar sur deux lignes », modèle *Xiangqi One*, avatars des deux camps de même taille) | `PMB-02` (disque ~56 px commun, trait 8 → 10 px) |
 | Garder les numéros de ligne et le logo | `PMB-03` (variante B : tous les numéros hors SVG, aucun supprimé) ; logo inchangé en en-tête (§4) |
