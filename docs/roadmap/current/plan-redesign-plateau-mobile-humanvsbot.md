@@ -224,9 +224,9 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
   seul). Le dialogue affiche : nom du bot, votre camp (rouge/noir, porté par l'instantané) et le
-  nombre de coups déjà joués. **Pas de date** : l'instantané v1 n'a pas d'horodatage ; `PMB-07`
-  peut stocker un `savedAt` à côté de l'instantané dans le nouvel emplacement pour l'afficher,
-  sans changer le schéma v1. L'accueil adapte sa reprise : une entrée par partie sauvegardée (au
+  nombre de coups déjà joués, et la date de sauvegarde : l'instantané v1 n'a pas d'horodatage,
+  mais le nouvel emplacement par persona stocke un `savedAt` à côté de l'instantané (métadonnée
+  du slot, pas du schéma v1) et le dialogue l'affiche en date courte localisée. L'accueil adapte sa reprise : une entrée par partie sauvegardée (au
   plus une par persona), chacune reprenant la partie de son bot.
   **Sauvegarde pendant la pause (corrigé le 2026-12-27, revue)** : l'horloge gelée sait répondre
   à `capture` (temps soldé au gel), et `captureSoloMatch` lit cet état gelé en priorité ;
@@ -295,9 +295,9 @@ complète de validation et la clôture.
   coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs gauche/droite,
   numéros tous conservés, exigence utilisateur du 2026-12-27 ; grille ~86 %) ; reste à mesurer
   dans ce lot l'espace libre et les paddings latéraux (stage + zone principale) pour y placer
-  les chiffres extérieurs et tenir le critère cellule si possible. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
-  avantages et inconvénients, enjeux, recommandation provisoire) ; l'arbitrage de l'utilisateur
-  est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
+  les chiffres extérieurs et tenir le critère cellule si possible. **Chaque décision est détaillée en annexe C** ; D1–D4 sont tranchées (2026-12-27), ainsi que
+  la décision 5 (thème enfant, ci-dessous) — il ne reste à l'utilisateur aucun arbitrage bloquant
+  avant `PMB-03`.
   **D2** bande en paysage : **tranchée le 2026-12-27 — portrait seul** (pas d'historique
   horizontal en paysage ; bouton « Coups » et panneau actuels conservés en paysage).
   **D3** hauteur des puces de la bande : **tranchée le 2026-12-27 — 44 px pleines** (« A » au
@@ -349,13 +349,21 @@ complète de validation et la clôture.
   positions en % du viewBox — aucun numéro supprimé (exigence utilisateur du 2026-12-27).
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
-  fichiers et rangs), variante **dessin d'enfant** (doodles de marge — soleils à x=32/width−32
-  dans `board-drawing.tsx` : repositionnés dans la marge 36 ou masqués s'ils chevauchent une
-  pièce de bord, capture du thème au lot pour trancher).
+  fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de
+  marge de `board-drawing.tsx` — soleils à x=32/width−32, nuages à y=16, étoiles/cœurs
+  x≈24 et x≈520+ aux coordonnées absolues de l'ancienne marge 68 — sont **déplacés à l'intérieur
+  du plateau** : positions dérivées de la grille (centres de cases), dessinés dans la couche
+  grille sous les pièces, taille plafonnée pour tenir dans le jour entre pièces (±12 unités ;
+  centre de case à ~39,6 unités des intersections, rayon extérieur pièce 27) ; le décor de
+  rivière existant reste en place ; plus aucune coordonnée doodle absolue héritée du 584×640).
 - [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable) — mêmes
   constantes, coordonnées conservées dans le SVG resserrées ; le bureau suit la même géométrie
   que le mobile dans les deux cas (**une seule géométrie globale**, décision d'en-tête — pas de
-  variante par surface).
+  variante par surface). Thème dessin d'enfant (décision du 2026-12-27, annexe C décision 5) :
+  les doodles de marge (soleils, nuages, étoiles, cœurs de `board-drawing.tsx`) **déménagent à
+  l'intérieur du plateau** — centres de cases de la grille, dessinés sous les pièces, rayon
+  ≤ ~12 unités (le centre d'une case est à ~40 unités des intersections voisines, la pièce fait
+  27 : le dessin tient dans le jour entre quatre pièces sans jamais toucher une face).
 - [ ] Code (gouttières et paddings) — le critère cellule ≥ 38 px à 390 px exige ~353 px de SVG
   + ~36 px de gouttières de rangs : `PMB-03` réduit au besoin les paddings latéraux mobiles du
   stage (`p-2` → `px-1`/`px-0` sous `lg` dans `BoardWorkspace.tsx`) pour loger les gouttières,
@@ -489,8 +497,9 @@ complète de validation et la clôture.
   d'une partie solo (`SoloGameLobby`/`App`) : si une sauvegarde du bot choisi existe, proposer
   *continuer la partie sauvegardée* / *nouvelle partie contre ce bot* (effacement du slot de ce
   bot au choix « nouvelle partie ») ; dialogue : nom du bot, camp de l'utilisateur, nombre de
-  coups (date seulement si un `savedAt` est stocké à côté de l'instantané dans le nouvel
-  emplacement) ; accueil : entrées « Reprendre » par partie sauvegardée. Textes i18n du choix aux
+  coups et date de sauvegarde — `savedAt` est stocké comme métadonnée du nouvel emplacement
+  (à côté de l'instantané, schéma v1 inchangé) à chaque sauvegarde ; accueil : entrées
+  « Reprendre » par partie sauvegardée. Textes i18n du choix aux
   8 dictionnaires.
 - [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
@@ -574,7 +583,7 @@ persistance d'une partie en pause ; sauvegarde des parties en difficulté `custo
 est désactivé, §4) ; nouveau tiroir « Coups » (la bande permanente + le tiroir existant
 suffisent) ; thèmes de plateau et jeu de pièces (la maquette montre des glyphes traditionnels
 par commodité de génération, le jeu d'icônes actuel reste la norme ; le thème dessin d'enfant
-est seulement adapté à la marge).
+garde pièces et grille, ses doodles de marge déménageant à l'intérieur du plateau, décision 5).
 
 ## Annexe A — Méthode et mesures des captures (2026-12-27)
 
@@ -852,7 +861,23 @@ possible a été choisi explicitement au démarrage. Les réponses 1 à 3 ci-des
 Note de périmètre : l'instantané actuel (`SoloSnapshotV1`) ne couvre que les quatre personas
 prédéfinis — le persona « custom » reste sans reprise, comme aujourd'hui.
 
-*État des arbitrages au 2026-12-27 : **les quatre décisions sont tranchées** — D1 option B
+### Décision 5 — Thème « dessin d'enfant » : où vont les dessins de la marge ?
+
+**Décision prise le 2026-12-27 par l'utilisateur : déplacer ces dessins à l'intérieur du plateau,
+dans les cases.** Contexte : avec la marge 36 (D1), les doodles actuels — soleils, nuages,
+étoiles, cœurs aux coordonnées absolues de l'ancienne marge 68 dans `board-drawing.tsx` — seraient
+cachés derrière les pièces de bord (la pièce de la première intersection couvre de 9 à 63 unités
+depuis le bord). Ils sont donc relocalisés aux **centres des cases** de la grille, dessinés sous
+les pièces : un centre de case est à ~39,6 unités des intersections voisines et une pièce fait
+27 unités de rayon extérieur, donc un dessin de rayon ≤ ~12 unités tient dans le jour entre quatre
+pièces sans toucher aucune face, et se révèle quand les pièces bougent. Le décor de rivière
+(vagues, poissons, lettrage) reste en place. Les positions sont dérivées de la grille (marge +
+indices de case), sans coordonnée absolue héritée de l'ancien viewBox.
+
+*État des arbitrages au 2026-12-27 : **les cinq décisions sont tranchées** — D1 option B
 (chiffres hors plateau), D2 bande permanente en portrait seul, D3 puces pleines de 44, D4 une
-sauvegarde par bot persona avec choix au démarrage. Le premier lot du chantier (`PMB-01`)
-referra les mesures sur captures réelles.*
+sauvegarde par bot persona avec choix au démarrage, D5 doodles d'enfant déplacés dans les cases.
+Il ne reste aucune décision produit en attente : seuls des relevés techniques de `PMB-01`
+(faisabilité du critère cellule/paddings, rendu du jeu cadre-pièce à marge 36, plancher 320×568)
+peuvent amender des chiffres du plan. Le premier lot du chantier (`PMB-01`) referra les mesures
+sur captures réelles.*
