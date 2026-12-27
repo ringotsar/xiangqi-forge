@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import React from 'react';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 import { HexSwatch } from '../components/HexSwatch';
 import { repoFileUrl } from '../lib/repo-links';
 
@@ -181,7 +182,7 @@ export const BrandSection: React.FC = () => (
     </div>
     <p>
       Pour la maquette, utiliser le{' '}
-      <a href="/images/logo_circle.svg?v=20261226" target="_blank" rel="noreferrer">
+      <a href={LOGO_SVG_URL} target="_blank" rel="noreferrer">
         médaillon vectoriel
       </a>
       . Le nom dessiné est actuellement intégré au composant cité ci-dessus : aucun fichier
@@ -214,8 +215,7 @@ export const BrandSection: React.FC = () => (
       <div className="preview preview-inner split">
         <div className="frame">
           <div className="exclusion">
-            {/* `?v=` mirrors LOGO_SVG_URL (src/modules/app-shell/brand-assets.ts) — bump together. */}
-            <img src="/images/logo_circle.svg?v=20261226" alt="Médaillon du cavalier" />
+            <img src={LOGO_SVG_URL} alt="Médaillon du cavalier" />
           </div>
         </div>
         <div>

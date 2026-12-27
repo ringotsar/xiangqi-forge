@@ -12,7 +12,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 ## 1. Principes de découpage
 
 - **Le domaine pur va dans `packages/core` et les jetons visuels purs dans `packages/design`.** Pas de DOM, React, Node, Worker ni stockage dans `packages/core/src/**` ni `packages/design/src/**`.
-- **`packages/ui` (`@xiangqi-forge/ui`) est une feuille web React partagée.** Elle importe uniquement `react`, `react-dom` et `@xiangqi-forge/design`, fournit les primitives UI communes et la feuille `packages/ui/src/styles.css` (jetons Tailwind v4 et classes `.ui-*`), et n'importe aucun module de `src/`.
+- **`packages/ui` (`@xiangqi-forge/ui`) est une feuille web React partagée.** Elle importe uniquement `react`, `react-dom` et `@xiangqi-forge/design`, fournit les primitives UI communes, la constante `LOGO_SVG_URL` (`brand-assets.ts`) et la feuille `packages/ui/src/styles.css` (jetons Tailwind v4 et classes `.ui-*`), et n'importe aucun module de `src/`.
 - **`apps/design-system/` est l'application compilée de la charte graphique.** Elle consomme exclusivement `@xiangqi-forge/core/*`, `@xiangqi-forge/design` et `@xiangqi-forge/ui` (jamais `src/`), héberge les prototypes cibles non encore refondus dans `apps/design-system/src/targets/`, et exclut `public/engine/` via une liste blanche d'actifs de marque dans `apps/design-system/vite.config.ts`.
 - **La couche web va dans `src/modules`.** UI React, hooks navigateur, workers, `localStorage`,
   audio, intégration DOM.
@@ -190,7 +190,7 @@ après la session de jeu et le contrôleur de mode.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
-| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `brand-assets.ts`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |

@@ -37,10 +37,10 @@ import {
   Button,
   FOCUS_OUTLINE_CLASS,
   IconButton,
+  LOGO_SVG_URL,
   ModalShell,
   SegmentedControl,
 } from '@xiangqi-forge/ui';
-import { LOGO_SVG_URL } from './brand-assets';
 
 const HOME_THEME_ICONS: Record<ThemeMode, LucideIcon> = {
   system: Laptop,

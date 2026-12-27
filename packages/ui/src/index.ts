@@ -37,6 +37,7 @@ export {
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
+export { LOGO_SVG_URL } from './brand-assets';
 export {
   ADAPTIVE_DRAWER_MAX_OPTIONS,
   ADAPTIVE_DRAWER_MIN_OPTIONS,

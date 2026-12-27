@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'bun:test';
 import ReactDOMServer from 'react-dom/server';
 import { Sidebar } from '../modules/app-shell/Sidebar';
-import { LOGO_SVG_URL } from '../modules/app-shell/brand-assets';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 import { LanguageProvider } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 

@@ -13,7 +13,7 @@ import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { formatCommitTimestamp } from '../board-ui/format-commit-timestamp';
 import { buildModeDefinitions } from '../board-ui/sidebar-modes';
-import { LOGO_SVG_URL } from './brand-assets';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {

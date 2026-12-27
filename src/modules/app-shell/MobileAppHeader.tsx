@@ -10,7 +10,7 @@
 import { Menu, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GAME_MODES, type GameMode } from '../game-mode';
-import { LOGO_SVG_URL } from './brand-assets';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 
 /** Props of {@link MobileAppHeader}. */
 export interface MobileAppHeaderProps {

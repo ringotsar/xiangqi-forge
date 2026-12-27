@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import React, { useState } from 'react';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 import { BookOpen, Bot, Users } from 'lucide-react';
 
 type ComparisonTab = 'spacing' | 'action' | 'background';
@@ -152,8 +153,7 @@ export const ComparisonsLab: React.FC = () => {
               </div>
               <div className="phone-content">
                 <div className="brand">
-                  {/* `?v=` mirrors LOGO_SVG_URL (see App.tsx) — bump together. */}
-                  <img src="/images/logo_circle.svg?v=20261226" alt="" /> XIANGQI FORGE
+                  <img src={LOGO_SVG_URL} alt="" /> XIANGQI FORGE
                 </div>
                 <h3 className="page-title" style={{ marginTop: 'var(--group-gap)' }}>
                   Choisir une activité
