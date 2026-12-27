@@ -448,200 +448,189 @@ alors le « avant » du chantier.
 | Quitter enregistre l'état courant | `PMB-07` (infrastructure existante) |
 | Supprimer le bouton paramètres en haut à droite | `PMB-07` |
 
-## Annexe C — Fiches de décision D1 à D4 (arbitrage requis, version contextuelle du 2026-12-27)
+## Annexe C — Les quatre décisions à prendre, expliquées simplement (version du 2026-12-27)
 
-*Ces fiches remplacent la première version, trop technique. Chaque décision est présentée avec
-son contexte (ce que vous voyez sur vos captures du 27/12), l'explication du mécanisme en cause,
-les options avec leurs avantages et inconvénients concrets, les enjeux, et une recommandation
-provisoire. Les tailles sont données en pixels de vos captures (téléphone 1080 px de large) :
-une case du plateau mesure aujourd'hui ~87 px de côté (~6 mm sur l'écran), contre ~108 px
-(~7,5 mm) chez Xiangqi One. Tous les arbitrages portent sur le même gâteau : la surface de
-l'écran pendant une partie contre l'ordinateur, en portrait sauf mention contraire. Les gains et
-pertes se compensent ou s'additionnent entre décisions — le budget total est au §2.*
+*Version réécrite à la demande de l'utilisateur : chaque décision commence par la question exacte,
+posée en une phrase, puis décrit la situation actuelle, les réponses possibles telles qu'elles
+apparaîtraient à l'écran, et le prix de chaque réponse. « Un arbitrage » veut dire ici : un choix
+entre deux solutions où chacune fait perdre quelque chose de différent — le texte dit à chaque
+fois ce qui est gagné et ce qui est perdu. Les tailles sont données en pixels de vos captures du
+27/12 (votre téléphone affiche 1080 pixels en largeur quand il est debout) : une case du plateau
+mesure aujourd'hui ~87 pixels de côté, soit ~6 mm sur l'écran. Toutes les décisions concernent
+l'écran de jeu contre l'ordinateur.*
 
-*Rappel de l'écran actuel, de haut en bas (votre capture de 20 h 30) : barre du haut avec le logo ;
-carte « Novice Li » sur **deux lignes** (le nom, puis en dessous les pièces capturées et la
-mention « Pièces : 1 ») ; le plateau en bois ; carte « Joueur Humain » **également sur deux
-lignes** (nom avec le badge « AU TRAIT » à droite, puis les pièces capturées) ; barre de boutons
-Annuler / Nulle / Abandon / Coups. La bande de coups horizontale qui existe dans le code n'apparaît
-même pas sur cette capture (masquée sous une certaine hauteur d'écran). Le plateau n'occupe que
-~43 % de la hauteur de l'écran alors qu'il est l'objet principal de l'écran.*
+*De haut en bas, votre écran actuel montre : une barre avec le logo ; une carte « Novice Li » sur
+deux lignes (le nom, puis les pièces prises en dessous) ; le plateau en bois ; votre carte
+« Joueur Humain » sur deux lignes (le nom avec « AU TRAIT », puis les pièces prises) ; une barre
+de boutons. Le plateau n'occupe qu'environ 43 % de la hauteur de l'écran, alors que c'est
+l'élément principal. L'objectif du chantier, donné par l'utilisateur : rendre le plateau le plus
+grand possible, en gardant le logo, tous les chiffres autour du plateau, et l'historique des
+coups toujours visible.*
 
-### D1 — Rapprocher les chiffres du bord du plateau, ou les sortir du plateau ?
+### Décision 1 — Où doivent être les chiffres autour du plateau ?
 
-**Contexte.** Entre le bord du plateau en bois et la première ligne de jeu, il y a un espace vide
-aussi large qu'une case entière. Cet espace sert à deux choses : le cadre décoratif en bois, et
-les chiffres (1 à 9 en haut/bas pour les colonnes, 10 à 1 à gauche/droite pour les lignes) posés
-sur le bois. C'est cet espace qui empêche les cases d'être plus grandes : sur votre capture,
-l'espace bord→première ligne vaut 105 px, soit 1,21 case. Chez Xiangqi One, les chiffres sont
-posés sur le fond de la page, *autour* du plateau, et l'espace interne ne vaut qu'une demi-case.
-Vous avez exigé que les numéros soient conservés : les deux options ci-dessous les conservent.
+**La question, en une phrase : les chiffres (1 à 9 en haut et en bas, 10 à 1 à gauche et à droite)
+doivent-ils rester écrits sur le bois, ou passer à l'extérieur du plateau, sur le fond de la page ?**
 
-**Explications.** Supprimer de l'espace vide *dans* le plateau agrandit mécaniquement les cases,
-à largeur de plateau égale. Sortir les chiffres *du* plateau permet de réduire encore cet espace
-interne, mais les chiffres doivent bien aller quelque part : il faut leur réserver des bandes
-autour du plateau (à gauche/droite pour les rangs, en haut/bas pour les fichiers), et ces bandes
-sont prises sur la place du plateau lui-même. Il y a donc un arbitrage entre « espace perdu
-dedans » et « espace perdu dehors ». Limite physique vérifiée dans le code : le tour extérieur
-d'une pièce dépasse son cercle visible de quelques unités ; avec seulement une demi-case de
-marge interne, une pièce en coin toucherait presque le bord du plateau et mordrait sur le cadre.
-L'option « dehors » vise donc une marge interne d'environ 0,57 case, pas 0,5.
+**La situation actuelle.** Sur votre capture, les chiffres sont écrits sur le bois, entre le bord
+du plateau et la première ligne de jeu. Cet espace vaut 105 pixels, soit un peu plus que la
+largeur d'une case (87 pixels). La largeur du plateau est fixe : elle prend presque tout l'écran.
+À l'intérieur du plateau, cette largeur sert à trois choses : l'espace vide à gauche, les cases
+entre les lignes de jeu, et l'espace vide à droite. Plus l'espace vide est grand, plus les cases
+sont petites. Aujourd'hui, les cases font ~87 pixels ; chez Xiangqi One, elles font ~108 pixels.
 
-**Option A — garder les chiffres dans le bois, réduire l'espace vide** (marge interne ramenée de
-1,21 à ~0,64 case ; le cadre et les chiffres se resserrent, rien ne change autour du plateau).
-- Avantages : les cases passent de ~87 à ~106 px sur votre téléphone (+22 %), presque autant que
-  chez Xiangqi One (108 px) ; l'écran ne change pas de structure — mêmes chiffres aux mêmes
-  endroits, simplement plus proches du bord ; le bureau profite du même gain ; chantier court.
-- Inconvénients : le plateau garde une couronne de bois vide de ~0,64 case — l'effet « plateau
-  qui remplit tout l'écran » de la maquette n'est pas atteint ; le cadre décoratif devient fin ;
-  les petits dessins du thème « dessin d'enfant » dans les marges sont à l'étroit.
+**Réponse A — les chiffres restent sur le bois, mais on réduit l'espace vide.**
+Concrètement, à l'écran : les chiffres restent exactement où ils sont, simplement plus proches
+du bord du bois. L'espace entre le bord et la première ligne passe d'environ 105 à environ
+60 pixels. Les cases grandissent : de l'ordre de 100 pixels au lieu de 87.
+Le prix de cette réponse : il reste une bande de bois vide autour du jeu, visible sur la
+maquette comme un cadre plus fin que l'actuel. Les petits dessins du thème « dessin d'enfant »,
+qui décorent cette bande, seront à l'étroit.
 
-**Option B — sortir tous les chiffres du plateau, sur le fond de page** (comme Xiangqi One ;
-marge interne ~0,57 case ; bandes réservées autour du plateau pour les chiffres).
-- Avantages : le plateau lui-même est presque plein aux bords (88–89 % de sa surface est de la
-  grille, comme la maquette) ; les chiffres se lisent sur le fond clair, hors du bois.
-- Inconvénients : les bandes autour du plateau prennent ~36 px de large de chaque côté et ~32 px
-  de haut, ce qui ramène le gain à des cases de ~96 px — **environ 10 px de moins que l'option A**
-  sur votre téléphone ; les chiffres doivent rester alignés au pixel près avec les lignes quand
-  la taille de l'écran change ; pendant l'animation qui retourne le plateau, les chiffres
-  « hors plateau » ne suivent pas le mouvement.
+**Réponse B — les chiffres passent à l'extérieur du plateau, sur le fond de la page.**
+Concrètement, à l'écran : le plateau en bois commence presque au bord du jeu (les pièces de la
+première ligne sont presque sur le cadre), et les chiffres sont écrits sur le fond crème autour
+du plateau, comme chez Xiangqi One. Mais ces chiffres ont besoin de place : une bande d'environ
+35 pixels de large à gauche et à droite pour les nombres à deux chiffres (10, 9, 8…), et une
+petite ligne en haut et en bas pour les 1 à 9. Cette place est prise sur la largeur du plateau :
+le plateau rétrécit d'autant. Résultat estimé : des cases d'environ 95 pixels — plus grandes
+qu'aujourd'hui (87), mais plus petites qu'avec la réponse A (environ 100), malgré un espace vide
+interne encore plus réduit. Autre prix : les chiffres extérieurs doivent rester alignés au pixel
+près avec les lignes quand la taille de l'écran change, et ils ne bougent pas pendant la courte
+animation qui retourne le plateau.
 
-**Enjeux.** C'est la décision qui rapporte le plus de taille de plateau du chantier : ~19 px de
-case entre aujourd'hui et A, ~9 px entre aujourd'hui et B. Choisir B pour son apparence coûte
-donc des cases réellement plus petites ; choisir A garde l'identité visuelle actuelle du plateau
-(chiffres sur le bois) avec presque le même gain que Xiangqi One.
+```
+Aujourd'hui, en coupe horizontale (bord gauche du plateau) :
+| bord du bois | espace vide : 105 px | première ligne de jeu |
+Réponse A :
+| bord du bois | espace vide : ~60 px | première ligne de jeu (cases plus grandes) |
+Réponse B :
+(fond crème) | 10 | bord du bois | petit espace vide | première ligne de jeu |
+```
 
-**Recommandation provisoire : A**, sauf si les mesures du lot `PMB-01` montrent qu'il existe déjà
-de la place libre autour du plateau (bandes inutilisées) suffisante pour y loger les chiffres
-sans réduire le plateau. Autrement dit : B seulement si elle ne coûte rien.
+**Mon avis : la réponse A.** Elle donne les plus grandes cases, elle garde les chiffres à leur
+place actuelle (votre exigence), et elle ne change rien autour du plateau. La réponse B donne un
+plateau visuellement « plein » comme la maquette, mais les cases sont en réalité plus petites,
+parce que les chiffres extérieurs prennent la place qu'ils libèrent à l'intérieur. B ne deviendrait
+intéressante que si les mesures du premier lot montrent qu'il existe déjà de la place libre autour
+du plateau pour y mettre les chiffres sans le rétrécir.
 
-### D2 — La bande des coups doit-elle aussi rester affichée quand le téléphone est tourné (paysage) ?
+### Décision 2 — Quand le téléphone est tourné, la rangée des coups doit-elle rester sous le plateau ?
 
-**Contexte.** La bande des coups est la rangée horizontale défilante du type « 1. C2=5 · 1… H8+7 ·
-2. H2+3… » qui défile sous le plateau dans la maquette. Ce chantier la rend permanente en portrait
-(aujourd'hui elle disparaît sur les écrans de moins de ~740 px de haut — c'est votre cas sur la
-capture). En paysage — téléphone tourné, écran de 390 px de haut seulement — la disposition
-actuelle est différente : plateau à gauche, et à droite une colonne étroite (~200 px) avec les
-boutons. Le plateau y est déjà petit : les cases font ~74 px, contre ~87 px en portrait.
+**La question, en une phrase : téléphone tourné à l'horizontale (ce qu'on appelle le mode
+paysage), la rangée défilante des coups déjà joués doit-elle rester affichée en permanence sous
+le plateau ?**
 
-**Explications.** En paysage, la hauteur totale fait 390 px. La bande prend ~36 px de haut
-si on la glisse sous le plateau : c'est ~10 % de la hauteur disponible, directement prélevé sur
-le plateau (les cases tomberaient à ~64 px, nettement plus petites). La mettre dans la colonne
-de droite ne fonctionne pas mieux : large de ~200 px, elle ne montrerait que deux coups à la
-fois, illisibles et difficiles à faire défiler au doigt. Aujourd'hui, en paysage, on atteint
-l'historique par un bouton « Coups » qui ouvre la liste complète en plein écran (tiroir).
+**La situation actuelle.** Téléphone debout (mode portrait, comme vos captures), la rangée des
+coups est la bande horizontale de la maquette : « 1. C2=5 · 1… H8+7 · 2. H2+3… », défilante au
+doigt, qui permet de revoir n'importe quel coup en le touchant. Dans le chantier, elle devient
+permanente en portrait. Téléphone tourné (mode paysage), l'écran ne fait que 390 unités de haut
+(contre 844 debout) : le plateau est à gauche et prend presque toute la hauteur, les boutons sont
+dans une colonne étroite à droite, et l'historique des coups s'ouvre avec un bouton « Coups » qui
+affiche la liste complète. Les cases du plateau en paysage mesurent déjà seulement ~74 pixels,
+moins qu'en portrait (~87).
 
-**Option 1 — bande permanente en portrait seulement** ; en paysage, le bouton « Coups » du rail
-de droite continue d'ouvrir la liste complète.
-- Avantages : en paysage, le plateau garde sa taille maximale ; l'historique reste joignable en
-  un geste (le bouton, au lieu de la bande) ; rien à reconstruire pour le paysage.
-- Inconvénients : le geste pour revoir un coup n'est pas le même selon l'orientation (bande en
-  portrait, bouton en paysage) ; la promesse « toujours visible » n'est vraie qu'en portrait —
-  il faudra l'assumer dans le document et l'aide.
+**Réponse 1 — la rangée reste affichée seulement téléphone debout.** En paysage, rien ne change :
+le bouton « Coups » de la colonne de droite continue d'ouvrir la liste complète des coups.
+Le prix : le geste pour revoir un coup n'est pas le même selon l'orientation — la rangée en
+portrait, un bouton en paysage. Et la promesse « la rangée est toujours là » ne serait vraie
+qu'en portrait.
 
-**Option 2 — bande permanente aussi en paysage, sous le plateau.**
-- Avantages : même geste partout ; on voit le dernier coup sans ouvrir quoi que ce soit, comme
-  en portrait.
-- Inconvénients : les cases du plateau paysage passent de ~74 à ~64 px pendant toute la partie —
-  c'est le format où l'on a le moins de marge pour se permettre cette perte ; nouvelle
-  disposition à valider sur tous les écrans courts.
+**Réponse 2 — la rangée reste affichée aussi téléphone tourné, sous le plateau.**
+Concrètement : on glisse la rangée entre le plateau et le bord bas de l'écran. La rangée prend
+environ 36 pixels de haut sur les 390 disponibles : presque un dixième de l'écran. Le plateau
+rétrécit d'autant : les cases passent d'environ 74 à environ 64 pixels, pendant toute la partie.
+Le gain : le dernier coup reste visible en paysage, et le geste est le même dans les deux
+orientations.
 
-**Option 3 — bande permanente dans la colonne de droite.**
-- Avantages : le plateau paysage ne perd rien.
-- Inconvénients : bande de ~200 px de large = deux coups visibles, défilement horizontal
-  maladroit dans une colonne étroite ; en pratique moins utile que le bouton « Coups » actuel.
+**Réponse 3 — la rangée reste affichée aussi téléphone tourné, mais dans la colonne de droite.**
+Concrètement : la rangée serait large d'environ 200 pixels (la colonne des boutons). On ne verrait
+que deux coups à la fois, et il faudrait faire défiler cette courte rangée au doigt dans une
+colonne étroite. Le plateau ne perdrait rien, mais la rangée serait en pratique moins utile que
+le bouton « Coups » actuel.
 
-**Enjeux.** Le paysage est secondaire sur téléphone (la plupart des parties contre l'ordinateur
-se jouent en portrait) ; l'enjeu est de ne pas dégrader le seul format où chaque pixel de hauteur
-compte déjà double.
+**Mon avis : la réponse 1** (rangée permanente en portrait, bouton « Coups » en paysage). Le
+paysage est le format où chaque pixel de hauteur compte le plus, parce que l'écran y est bas :
+y perdre encore ~10 % de plateau pour y afficher deux coups à la fois n'en vaut pas le prix.
 
-**Recommandation provisoire : option 1** (portrait seul). Si une refonte complète du mode
-paysage est un jour ouverte, la question se reposera avec un layout pensé pour elle.
+### Décision 3 — Dans la bande des coups, les boutons de chaque coup doivent-ils être épais ou fins ?
 
-### D3 — Les petits boutons de la bande des coups : fins (36 px) ou pleins (44 px) ?
+**La question, en une phrase : chaque bouton de coup dans la bande défilante doit-il garder sa
+hauteur actuelle (44, la hauteur d'un doigt), ou devenir plus fin (36) pour rendre de la place
+au plateau ?**
 
-**Contexte.** Dans la bande défilante, chaque coup est un petit bouton rectangulaire (« 1. C2=5 »).
-Ces boutons font aujourd'hui 44 px de haut, la taille que le projet impose partout aux éléments
-tactiles : c'est à peu près la taille d'un bout de doigt, donc la taille où l'on tape juste sans
-avoir à viser. Si la bande devient permanente, sa hauteur (~44 px) est prélevée en permanence
-sur la place du plateau.
+**La situation actuelle.** Chaque coup de la bande est un petit bouton rectangulaire, par exemple
+« 2. H2+3 ». Ces boutons font 44 unités de haut : c'est la taille que le projet impose partout
+aux éléments tactiles, parce qu'un bout de doigt couvre environ cette surface — on tape juste
+sans avoir à viser. Les boutons sont séparés par un petit espace de quelques unités. Si la bande
+devient permanente, sa hauteur est prélevée en permanence sur la place du plateau.
 
-**Explications.** Passer les puces à 36 px rend 8 px de haut sur les ~844 px de l'écran, soit
-de l'ordre de 2 px de côté de case quand la hauteur est le facteur limitant : un gain réel mais
-modeste (~2 %). En échange, on tape sur des cibles plus fines, séparées par ~4 px : la pulpe du
-doigt couvre ~40 px, donc des taps sur le coup voisin deviendront fréquents. Mais attention à la
-nature de l'erreur : taper le mauvais coup dans la bande ne joue rien, cela *affiche* une autre
-position — on revient au direct par un tap sur le dernier coup ou le bouton de retour prévu à cet
-effet. Ce n'est pas une action destructive, contrairement à, par exemple, le bouton Abandon.
+**Réponse 1 — des boutons fins (36).** Concrètement : la bande devient environ 8 unités moins
+haute, et le plateau gagne ces 8 unités : les cases grandissent d'environ 2 % (de l'ordre de
+2 pixels sur votre téléphone — un gain réel mais petit). Le prix : un doigt couvre ~40 unités
+de large ; avec des boutons de 36 de haut séparés par quelques unités, on tapera souvent sur le
+coup voisin — par exemple on affiche le coup 13 au lieu du coup 14. Ce n'est pas grave : afficher
+un autre coup ne joue rien, on revient au coup courant en touchant le dernier bouton de la bande.
+Il y a aussi une règle du projet (« tout bouton fait au moins 44 ») à laquelle il faudrait faire
+une exception écrite, limitée à cette bande, pour que la réduction tienne en pratique.
 
-**Option 1 — puces de 36 px, dérogation assumée et écrite pour la bande d'historique.**
-- Avantages : 8 px de hauteur rendus au plateau dans tous les formats portrait ; les puces
-  restent larges (plus de 44 px de large, souvent 80 px et plus) et hautes de 36 px, au-dessus du
-  minimum d'accessibilité courant (24 px) ; l'erreur de tap est bénigne et rattrapable.
-- Inconvénients : dérogation à la règle des 44 px du projet — elle doit être écrite dans la fiche
-  du design system (« navigation dans l'historique uniquement ») pour ne pas devenir un précédent
-  silencieux ; techniquement, la règle CSS actuelle des 44 px doit être explicitement
-  neutralisée pour ces puces, sinon elles resteront à 44 px ; un contrôle d'accessibilité souris/
-  tactile devra le valider.
+**Réponse 2 — des boutons pleins (44).** Concrètement : rien ne change pour les boutons, et le
+plateau fait environ 2 % de cases en moins que dans la réponse 1. Sur un petit téléphone debout
+(568 unités de haut), les cases descendraient à environ 24–25 pixels — juste au-dessus du minimum
+pour rester lisibles, sans marge. Le gain : on tape chaque coup du premier coup, et aucune règle
+du projet n'est enfreinte.
 
-**Option 2 — puces de 44 px, aucune dérogation.**
-- Avantages : tap confortable et juste, homogène avec tous les autres boutons de l'écran ;
-  aucune exception à documenter ni à défendre.
-- Inconvénients : la bande coûte 8 px de plus en permanence ; sur un petit écran de 568 px de
-  haut, les cases tombent à ~24–25 px de côté — juste au-dessus du plancher de lisibilité, sans
-  marge de sécurité.
+**Mon avis : des boutons fins (36)**, parce que vous avez demandé la place maximum pour le plateau
+et que l'erreur possible (afficher le coup voisin) est sans conséquence et se corrige en un
+toucher. Mais je signale honnêtement que le gain est petit (~2 % de case) : si, à l'usage, les
+boutons fins gênent, repasser à 44 ne coûte qu'un réglage — cette décision est réversible.
 
-**Enjeux.** C'est l'arbitrage entre l'objectif affiché du chantier (« gagner le maximum de
-place ») et une règle d'ergonomie du projet. Le gain (~2 % de case) est petit en valeur absolue ;
-le risque d'une dérogation mal documentée (copiée ensuite sur d'autres boutons) est le vrai enjeu.
+### Décision 4 — Le bouton « Quitter » doit-il demander « êtes-vous sûr ? » avant d'enregistrer la partie ?
 
-**Recommandation provisoire : option1 (36 px)**, mais uniquement avec la dérogation écrite dans
-la fiche du design system et une validation sur appareil réel en fin de chantier ; si les taps
-manqués gênent à l'usage, repasser à 44 px ne coûte qu'une ligne de style — décision réversible.
+**La question, en une phrase : quand vous touchez le nouveau bouton « Quitter », l'application
+doit-elle enregistrer la partie et partir aussitôt, ou d'abord vous demander confirmation ?**
 
-### D4 — Le bouton « Quitter » doit-il demander confirmation avant d'enregistrer ?
+**La situation actuelle.** Le bouton « Quitter » n'existe pas encore. Aujourd'hui, on quitte une
+partie contre l'ordinateur en passant par le menu des modes, ce qui déclenche un écran de
+confirmation (« votre partie sera sauvegardée, vous pourrez la reprendre »). Le chantier ajoute
+un bouton « Quitter » dans la barre du bas : il doit faire la même chose — ranger une copie de la
+partie en cours (la position des pièces, les coups déjà joués, le temps restant) dans la mémoire
+du téléphone, pour la retrouver plus tard sur l'écran d'accueil grâce au bouton « Reprendre ».
+Point crucial : il n'existe qu'**un seul endroit de rangement**. Si une partie y est déjà rangée,
+y ranger la partie en cours écrase la précédente définitivement.
 
-**Contexte.** Le nouveau bouton Quitter doit enregistrer la partie en cours pour la retrouver
-plus tard sur l'écran d'accueil (« Reprendre »), exactement comme le fait aujourd'hui le passage
-par le menu des modes. Il n'existe qu'**un seul emplacement** de sauvegarde : si une partie A y
-est déjà rangée, enregistrer la partie B l'écrase définitivement — A est perdue. Exemple concret :
-lundi, vous quittez une partie contre Novice Li, elle est rangée. Mardi, vous commencez une
-nouvelle partie, vous tapez Quitter en vous attendant à la ranger à son tour : sans confirmation,
-la partie de lundi disparaît.
+**Un exemple concret, en trois jours.** Lundi : vous jouez une partie, vous touchez « Quitter »,
+la partie est rangée. Mardi : vous commencez une nouvelle partie. Le soir, vous touchez
+« Quitter » pour la ranger à son tour. Question : que devient la partie de lundi ? Tout dépend
+de votre réponse ci-dessous.
 
-**Explications.** Quand on tape « Quitter », l'intention n'est jamais ambiguë : on veut partir,
-et partir *sans perdre la partie en cours*. Une confirmation systématique ne protège donc pas
-contre une mauvaise manipulation au moment du départ — elle protège contre l'écrasement de
-l'ancien rangement. Le cas courant est sans risque : la plupart du temps, l'emplacement est vide
-(la partie précédente a été reprise, ou il n'y en a jamais eu) et enregistrer ne perd rien.
-Autre cas, distinct : la sauvegarde peut échouer (stockage plein ou bloqué) — dans toutes les
-options, Quitter doit alors afficher une alerte et rester sur l'écran de jeu plutôt que de
-partir en perdant la partie.
+**Réponse 1 — jamais de confirmation.** Concrètement : un toucher sur « Quitter », la partie en
+cours est rangée (écrasant celle de lundi, si elle existe) et l'écran d'accueil s'affiche.
+Le prix : dans l'exemple, la partie de lundi est perdue définitivement, sans aucun avertissement.
+C'est le seul scénario de perte de données de tout le chantier.
 
-**Option 1 — jamais de confirmation** : Quitter enregistre et part, point.
-- Avantages : un seul geste, le plus rapide ; aucun écran supplémentaire.
-- Inconvénients : écrasement silencieux et définitif d'une partie précédemment rangée, sans
-  aucun avertissement — le seul scenario de perte de données de tout le chantier.
+**Réponse 2 — confirmation seulement si une partie déjà rangée serait écrasée.** Concrètement :
+dans le cas courant (l'endroit de rangement est vide — partie précédente déjà reprise, ou jamais
+rangée), un toucher sur « Quitter » range et part, comme la réponse 1. Dans l'exemple du mardi
+(l'endroit est occupé par la partie de lundi), un écran demande : « Une partie déjà sauvegardée
+sera remplacée. Continuer ? » avec deux boutons. Le prix : cet écran occasionnel à câbler —
+ses textes existent déjà, puisqu'ils servent aujourd'hui pour le changement de mode.
 
-**Option 2 — confirmation seulement quand une partie déjà rangée serait écrasée** (en réutilisant
-la modale et les textes qui existent déjà pour le changement de mode).
-- Avantages : le cas courant reste en un geste ; le seul cas de perte est protégé par un message
-  clair (« la partie rangée sera remplacée ») ; aucun texte nouveau à écrire ou traduire.
-- Inconvénients : une boîte de dialogue occasionnelle de plus à câbler pour ce bouton précis.
+**Réponse 3 — confirmation à chaque départ.** Concrètement : chaque toucher sur « Quitter » ouvre
+l'écran « êtes-vous sûr ? », même quand le rangement ne risque rien. Le prix : deux gestes à
+chaque sortie de partie, et l'habitude de valider sans lire — au bout de quelques parties, la
+confirmation ne protège plus rien tout en continuant de gêner.
 
-**Option 3 — confirmation à chaque départ.**
-- Avantages : aucun cas particulier à distinguer, comportement simple à décrire.
-- Inconvénients : deux gestes à chaque sortie, y compris rangement sans risque ; l'expérience
-  montre qu'on finit par valider sans lire — la confirmation perd alors sa valeur protectrice
-  tout en gardant sa friction.
+**Précision valable pour les trois réponses.** Si le rangement échoue (mémoire du téléphone
+pleine ou bloquée), « Quitter » ne doit pas partir : un message d'erreur s'affiche et la partie
+reste à l'écran. Le bouton sert à partir sans perdre la partie ; partir en la perdant serait le
+contraire de sa prom purpose.
 
-**Enjeux.** Perte définitive d'une partie rangée (option 1) contre agacement et validation
-automatique (option 3). En toile de fond : l'échec de sauvegarde doit toujours bloquer le départ
-avec une alerte, quelle que soit l'option.
+**Mon avis : la réponse 2.** Un seul geste dans le cas courant (rien à perdre), et une
+confirmation précisément dans le seul cas où quelque chose peut être perdu — l'écrasement de
+l'ancien rangement, comme dans l'exemple du lundi et du mardi ci-dessus.
 
-**Recommandation provisoire : option 2.** Un geste quand il n'y a rien à perdre, une confirmation
-ciblée quand une partie rangée serait écrasée.
-
-*Ces recommandations restent provisoires : l'arbitrage final appartient à l'utilisateur, et le
-lot `PMB-01` (mesures « avant » sur appareil) peut les confirmer ou les infirmer, en particulier
-pour D1 (place réellement libre autour du plateau) et D3 (confort réel des puces de 36 px).*
+*Ces avis sont provisoires : ce sont vos arbitrages qui tranchent. Le premier lot du chantier
+(`PMB-01`) refera les mesures sur captures réelles et pourra confirmer ou infirmer, en particulier
+pour la décision 1 (la place réellement libre autour du plateau) et la décision 3 (le confort réel
+des boutons fins sur votre téléphone).*
