@@ -288,6 +288,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameModeController.matchStatus,
     bannerVisible ? 1 : 0,
     aids.evaluationBar ? 1 : 0,
+    showCoordinates ? 1 : 0,
     gameReviewSession.isGameReviewBannerVisible ? 1 : 0,
   ].join(':');
   useBoardStageFit(boardStageRef, gameModeKey);

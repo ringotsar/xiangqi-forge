@@ -50,34 +50,24 @@ export const BoardGrid = memo(function BoardGrid({
       {/* Board Background */}
       <rect x="0" y="0" width={width} height={height} fill="url(#boardWoodGradient)" rx="12" />
 
-      {/* Outer Frame (Traditional wood boards only) */}
+      {/* Outer Frame (Traditional wood boards only) : single inset-6 rule since
+          PMB-03 (margin 36) — piece disc ~25 with stroke leaves 5 units of
+          clearance, the selection halo (radius + 3) stays ~1.5 units inside. */}
       {!boardTheme.isChildDrawing && (
-        <>
-          <rect
-            x="12"
-            y="12"
-            width={width - 24}
-            height={height - 24}
-            fill="none"
-            stroke={boardTheme.boardBorder}
-            strokeWidth="3.5"
-            rx="8"
-          />
-          <rect
-            x="18"
-            y="18"
-            width={width - 36}
-            height={height - 36}
-            fill="none"
-            stroke={boardTheme.borderTrim || boardTheme.boardBorder}
-            strokeWidth="1"
-            rx="6"
-          />
-        </>
+        <rect
+          x="6"
+          y="6"
+          width={width - 12}
+          height={height - 12}
+          fill="none"
+          stroke={boardTheme.boardBorder}
+          strokeWidth="3.5"
+          rx="6"
+        />
       )}
 
-      {/* Child Drawing Board Margin Doodles */}
-      {boardTheme.isChildDrawing && <ChildDrawingDoodles width={width} marginX={marginX} />}
+      {/* Child Drawing cell doodles (PMB-03/D5) */}
+      {boardTheme.isChildDrawing && <ChildDrawingDoodles posToCoords={posToCoords} />}
 
       {/* Horizontal Traverse Lines (10 lines) */}
       {Array.from({ length: 10 }).map((_, r) => {

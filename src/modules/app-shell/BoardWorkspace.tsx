@@ -162,7 +162,7 @@ export function BoardWorkspace({
       {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <main
-          className={`flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
+          className={`flex-1 max-w-7xl w-full mx-auto px-0 py-2 sm:px-0 sm:py-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
             isLandscapeMobile ? 'flex flex-row' : 'flex flex-col lg:grid lg:grid-cols-12'
           }`}
         >
@@ -211,7 +211,7 @@ export function BoardWorkspace({
               data-fen={gameSession.currentGame.getFen()}
               data-ply={gameSession.currentPly}
               ref={boardStageRef}
-              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-3 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
+              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 px-0 py-2 sm:px-0 sm:py-3 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
             >
               {/* Dynamic Vertical Eval Bar */}
               {aids.evaluationBar && (

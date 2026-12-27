@@ -58,15 +58,15 @@ describe('computeAndApplyBoardStageFit', () => {
     const maxW = Number.parseFloat(stage.style.getPropertyValue('--board-svg-max-w') || '0');
     expect(maxW).toBeGreaterThan(0);
     expect(maxW).toBeLessThanOrEqual(844);
-    // Height bound: (390 - 44 - 44 - gap) * 0.9125 is well below 844.
+    // Height bound: (390 - 44 - 44 - gap) * (520/576) is well below 844.
     expect(maxW).toBeLessThan(700);
   });
 
-  it('never exceeds the intrinsic 584px board width', () => {
+  it('never exceeds the intrinsic 520px board width (PMB-03)', () => {
     const stage = buildStage(2000, 2000, 0, 0);
     computeAndApplyBoardStageFit(stage);
     const maxW = Number.parseFloat(stage.style.getPropertyValue('--board-svg-max-w') || '0');
-    expect(maxW).toBeLessThanOrEqual(584);
+    expect(maxW).toBeLessThanOrEqual(520);
     expect(maxW).toBeGreaterThan(0);
   });
 

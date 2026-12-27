@@ -209,7 +209,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   return (
     <div
       data-testid="xiangqi-board-container"
-      className="flex flex-col gap-2 w-full max-w-[584px] mx-auto select-none"
+      className="flex flex-col gap-2 w-full max-w-[560px] mx-auto select-none"
     >
       {/* Top Peripheral Compartment (Haut) */}
       {showCapturedPieces && (
@@ -230,19 +230,30 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         />
       )}
 
-      {/* Xiangqi Board SVG with Aspect-Ratio */}
-      <div className="relative w-full select-none" style={{ aspectRatio: `${width} / ${height}` }}>
+      {/* Xiangqi Board SVG with Aspect-Ratio, wrapped by the HTML coordinate
+          gutters (PMB-03/D1=B): files above/below and ranks left/right. */}
+      <BoardCoordinates
+        width={width}
+        height={height}
+        marginX={marginX}
+        cellSize={cellSize}
+        isFlipped={isFlipped}
+        boardTheme={boardTheme}
+        posToCoords={posToCoords}
+        enabled={showCoordinates}
+      >
         <svg
           ref={svgRef}
           data-testid="xiangqi-board-svg"
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden touch-none select-none"
+          className="block h-auto w-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden touch-none select-none"
           onPointerMove={handleBoardPointerMove}
           onPointerUp={handleBoardPointerUp}
           onPointerCancel={handleBoardPointerCancel}
           onContextMenu={(e) => e.preventDefault()}
           style={
             {
+              aspectRatio: `${width} / ${height}`,
               '--flip-duration': `${PERSPECTIVE_FLIP_DURATION_MS}ms`,
             } as React.CSSProperties
           }
@@ -501,19 +512,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             });
           })()}
 
-          {/* Coordinates Layer (Rendered on top of pieces layer so pieces NEVER cover numbers) */}
-          {showCoordinates && (
-            <BoardCoordinates
-              width={width}
-              height={height}
-              marginX={marginX}
-              cellSize={cellSize}
-              isFlipped={isFlipped}
-              boardTheme={boardTheme}
-              posToCoords={posToCoords}
-            />
-          )}
-
           <BoardDragPreviews
             dragState={dragState}
             previewModel={previewModel}
@@ -523,7 +521,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             pieceTheme={pieceTheme}
           />
         </svg>
-      </div>
+      </BoardCoordinates>
 
       {/* Bottom Peripheral Compartment (Bas) */}
       {showCapturedPieces && (

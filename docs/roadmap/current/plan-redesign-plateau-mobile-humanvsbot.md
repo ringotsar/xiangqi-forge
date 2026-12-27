@@ -378,9 +378,9 @@ complète de validation et la clôture.
   réel (pas seulement en capture) — **hors sandbox** : à relever au premier passage navigateur
   (la liste des captures est en `flex-wrap`, jamais tronquée ; l'horloge est en tête de ligne 2).
 
-### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale)
+### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale) — **fait au 2026-12-27** (suite complète 2015 pass / 0 fail, baselines de parité de markup régénérées ; validation visuelle navigateur reportée hors sandbox)
 
-- [ ] Code (B retenue, marge corrigée le 2026-12-27) — `use-board-geometry.ts` :
+- [x] Code (B retenue, marge corrigée le 2026-12-27) — `use-board-geometry.ts` :
   `DEFAULT_MARGIN` 68 → **36** (viewBox 520×576, grille ~86 %) ; justification pendant au code :
   disque de pièce rayon 24, ≈ 25 avec le stroke (`PieceArtwork.tsx` ; le `radius + 3` y est le
   halo de sélection pointillé seul) + cadre unique inset 6 (`BoardGrid.tsx`, le double cadre
@@ -390,6 +390,11 @@ complète de validation et la clôture.
   positions en % du viewBox — aucun numéro supprimé (exigence utilisateur du 2026-12-27) ;
   surcouche HTML `aria-hidden` (coordonnées décoratives pour le lecteur d'écran, alignement
   vérifié au resize et plateau retourné).
+  **Exécution (2026-12-27)** : `BoardCoordinates` rend une grille HTML 3×3 (gouttières en
+  % du bord SVG voisin, `data-testid` historiques conservés en haut/gauche, suffixes
+  `-bottom`/`-right` pour les copies) ; cadre unique inset 6 ; doodles enfant recentrés
+  dans les mailles (2 soleils, 2 nuages, 6 étoiles, 5 cœurs, rayon ≤ ~12, hors rivière et
+  palais), décor de rivière inchangé.
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de
@@ -399,7 +404,8 @@ complète de validation et la clôture.
   grille sous les pièces, taille plafonnée pour tenir dans le jour entre pièces (±12 unités ;
   centre de case à ~39,6 unités des intersections, disque pièce ~25 de rayon) ; le décor de
   rivière existant reste en place ; plus aucune coordonnée doodle absolue héritée du 584×640).
-- [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable) — mêmes
+- [x] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable) — mêmes
+  **Non applicable** : `PMB-01` a confirmé l'espace libre (critère cellule amendé tenu analytiquement), la variante B est livrée ; le repli A n'a pas été implémenté.
   constantes, coordonnées conservées dans le SVG resserrées ; le bureau suit la même géométrie
   que le mobile dans les deux cas (**une seule géométrie globale**, décision d'en-tête — pas de
   variante par surface). Thème dessin d'enfant (décision du 2026-12-27, annexe C décision 5) :
@@ -407,23 +413,38 @@ complète de validation et la clôture.
   l'intérieur du plateau** — centres de cases de la grille, dessinés sous les pièces, rayon
   ≤ ~12 unités (le centre d'une case est à ~40 unités des intersections voisines, le disque
   fait ~25 de rayon : le dessin tient dans le jour entre quatre pièces sans toucher une face).
-- [ ] Code (gouttières et paddings) — le critère cellule ≥ 38 px à 390 px exige ~353 px de SVG
+- [x] Code (gouttières et paddings) — le critère cellule ≥ 38 px à 390 px exige ~353 px de SVG
   + ~36 px de gouttières de rangs : `PMB-03` réduit au besoin les paddings latéraux mobiles du
   stage (`p-2` → `px-1`/`px-0` sous `lg` dans `BoardWorkspace.tsx`) pour loger les gouttières,
   selon le relevé de `PMB-01` ; la hauteur des gouttières fichiers (haut/bas) est comptée dans
   le budget paysage avec D2.
-- [ ] Code (constantes à l'unisson — quatre endroits vérifiés) : `use-board-geometry.ts`
+  **Exécution (2026-12-27)** : paddings latéraux mobiles supprimés sous `lg` (`px-0` sur le
+  `main` et le stage de `BoardWorkspace.tsx`, frame pleine largeur = 388 px à 390 px,
+  hypothèse du relevé `PMB-01`) ; gouttières de rangs 16 px (20 px ≥ 640 px), de fichiers
+  16 px (18 px ≥ 640 px) — le fit du stage **mesure** les gouttières rendues et les déduit
+  de l'espace disponible (`useBoardViewport.ts`), aucun chiffre en double.
+- [x] Code (constantes à l'unisson — quatre endroits vérifiés) : `use-board-geometry.ts`
   (marge/cellule), `BOARD_VIEWBOX_WIDTH/HEIGHT` de `useBoardViewport.ts`,
   `max-w-[584px]` de `XiangqiBoard.tsx`, et `src/index.css` (`.board-stage` 584 px l.384
   **et** fallback `var(--board-svg-max-w, 584px)` l.407).
+  **Exécution (2026-12-27)** : marge 36 (viewBox 520×576), plafond SVG du fit 520, et les
+  constantes de **largeur totale** valent 560 (= 520 + 2×20 gouttières max) : `max-w` du
+  conteneur, `.board-frame` et fallback `--board-svg-max-w`. La variable porte désormais
+  la largeur du bloc complet (SVG + gouttières de rangs), le fit y ajoutant les gouttières
+  mesurées ; `--board-svg-h` inclut de même les gouttières fichiers.
 - [ ] Tests — `board-coordinates.test.ts` : valeurs 584×640 remplacées par 520×576 *avec la
+  **Exécution (2026-12-27)** : suites géométrie/coordonnées/dessins/drag/parité vertes
+  (suite complète 2015 pass / 0 fail) ; baselines SHA-256 de `board-markup-parity`
+  régénérées pour le nouveau markup ; E2E cellule ≥ 38 px et captures thème enfant/bureau
+  **hors sandbox** (pas de navigateur) — à faire au premier passage navigateur.
   justification du gain en commentaire de test* ; conversions aller-retour à marge nouvelle ;
   coordonnées HTML alignées lignes (dont plateau retourné), `data-testid` préservés ; E2E :
   plateau entier visible aux formats de `PMB-01`, cellule ≥ 38 px CSS à 390 px (ou critère
   amendé par `PMB-01`), thème dessin d'enfant et bureau en capture.
 - [ ] Validation — baselines visuelles régénérées **dans ce lot** (mobile + bureau + thème
   enfant, surfaces touchées par la géométrie globale) ; contrôle visuel du jeu disque/cadre
-  (5 unités, halo de sélection inclus) sur capture réelle.
+  (5 unités, halo de sélection inclus) sur capture réelle — **hors sandbox** : à relever au
+  premier passage navigateur (les baselines unitaires de markup sont, elles, régénérées).
 
 ### PMB-04 — Bande d'historique permanente
 

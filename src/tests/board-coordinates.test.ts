@@ -55,7 +55,11 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
   });
 
   describe('Board Side Margins & Geometry', () => {
-    it('should apply generous side margins (marginX = 68) giving 584px width for breathing room', () => {
+    // PMB-03 (decision D1 = B): the picture margin shrinks 68 -> 36 and every
+    // coordinate number moves OUT of the SVG into HTML gutters. The grid
+    // fraction grows 448/584 (76.7%) -> 448/520 (86.2%): at the same rendered
+    // width a cell gains +12.3% linear size (~34px -> ~38px on a 390px phone).
+    it('should apply the tight PMB-03 margins (marginX = 36) giving a 520px width', () => {
       const game = new XiangqiGame();
       const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
@@ -64,20 +68,20 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         }),
       );
 
-      // SVG viewBox should reflect the updated width 584 and height 640
-      expect(html).toContain('viewBox="0 0 584 640"');
-      // Aspect ratio wrapper should match 584 / 640
-      expect(html).toContain('aspect-ratio:584 / 640');
+      // SVG viewBox should reflect the updated width 520 and height 576
+      expect(html).toContain('viewBox="0 0 520 576"');
+      // Aspect ratio should match 520 / 576
+      expect(html).toContain('aspect-ratio:520 / 576');
 
-      // Clickable intersection at col 0, row 0 must start at x = marginX (68)
-      // row 0 in red view is bottom: 68 + 9 * 56 = 572
-      expect(html).toContain('data-testid="intersection-0-0" cx="68" cy="572"');
+      // Clickable intersection at col 0, row 0 must start at x = marginX (36)
+      // row 0 in red view is bottom: 36 + 9 * 56 = 540
+      expect(html).toContain('data-testid="intersection-0-0" cx="36" cy="540"');
 
-      // Clickable intersection at col 8, row 0 must be at x = 68 + 8 * 56 = 516 (584 - 68)
-      expect(html).toContain('data-testid="intersection-8-0" cx="516" cy="572"');
+      // Clickable intersection at col 8, row 0 must be at x = 36 + 8 * 56 = 484 (520 - 36)
+      expect(html).toContain('data-testid="intersection-8-0" cx="484" cy="540"');
 
-      // Check outer board border rect is rendered with width 584 - 24 = 560, height 640 - 24 = 616
-      expect(html).toContain('width="560" height="616"');
+      // Single inset-6 outer frame (PMB-03): width 520 - 12 = 508, height 576 - 12 = 564
+      expect(html).toContain('width="508" height="564"');
     });
 
     it('should allow custom side margins via marginX prop', () => {
@@ -93,7 +97,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         }),
       );
 
-      expect(html).toContain(`viewBox="0 0 ${expectedWidth} 640"`);
+      expect(html).toContain(`viewBox="0 0 ${expectedWidth} 576"`);
       expect(html).toContain(`data-testid="intersection-0-0" cx="${customMarginX}"`);
     });
   });
@@ -108,8 +112,12 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         }),
       );
 
-      // Container group exists
+      // HTML gutter wrapper exists, and the labels are NOT inside the SVG any more
       expect(html).toContain('data-testid="board-coordinates"');
+      expect(html).toContain('data-testid="board-coord-files-top"');
+      expect(html).toContain('data-testid="board-coord-files-bottom"');
+      expect(html).toContain('data-testid="board-coord-ranks-left"');
+      expect(html).toContain('data-testid="board-coord-ranks-right"');
 
       // All 9 column indices must be present
       for (let c = 0; c < 9; c++) {
@@ -121,7 +129,11 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         expect(html).toContain(`data-testid="coord-row-${r}"`);
       }
 
-      // Check row numbers 1 to 10 are rendered in text
+      // Bottom/right copies keep their own testids (no number is dropped)
+      expect(html).toContain('data-testid="coord-col-bottom-0"');
+      expect(html).toContain('data-testid="coord-row-right-9"');
+
+      // Check row numbers 1 to 10 are rendered as HTML text
       expect(html).toContain('>1<');
       expect(html).toContain('>5<');
       expect(html).toContain('>10<');
@@ -166,18 +178,18 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         expect(blackHtml).toContain(`data-testid="coord-row-${r}"`);
       }
 
-      // In Red view, row 0 (rank 1) is at y = 572 + 4 = 576
-      expect(redHtml).toContain('y="576" text-anchor="middle" font-size="12" font-weight="600">1<');
-      // In Black view, row 0 (rank 1) is at y = 68 + 4 = 72 (top)
-      expect(blackHtml).toContain(
-        'y="72" text-anchor="middle" font-size="12" font-weight="600">1<',
-      );
+      // HTML gutters: rank 1 (row 0) sits at 540/576 = 93.75% in Red view
+      // (bottom) and 36/576 = 6.25% in Black view (top).
+      expect(redHtml).toContain('top:93.75%');
+      expect(blackHtml).toContain('top:6.25%');
 
-      // Verify column coordinates sit well outside pieces in top margin (y=35) and bottom margin (y=611)
-      expect(redHtml).toContain('y="35"');
-      expect(redHtml).toContain('y="611"');
-      expect(blackHtml).toContain('y="35"');
-      expect(blackHtml).toContain('y="611"');
+      // File 1 (screen column 0) sits at 36/520 = 6.923...% from the left in
+      // both views; the gutter positions are percentages of the SVG edges.
+      expect(redHtml).toContain('left:6.923076923076923%');
+      expect(blackHtml).toContain('left:6.923076923076923%');
+
+      // Gutters are decorative for assistive tech.
+      expect(redHtml).toContain('aria-hidden="true"');
     });
   });
 

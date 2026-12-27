@@ -170,9 +170,13 @@ export const ChildDrawingRiver: FC<{
   );
 };
 
-/** Renders the same smiling sun geometry in either top corner. */
-const ChildDrawingSun: FC<{ x: number; rayKeyPrefix: string }> = ({ x, rayKeyPrefix }) => (
-  <g transform={`translate(${x}, 22)`}>
+/** Renders the same smiling sun geometry at a cell centre, scaled to fit the gap between four pieces. */
+const ChildDrawingSun: FC<{ cx: number; cy: number; rayKeyPrefix: string }> = ({
+  cx,
+  cy,
+  rayKeyPrefix,
+}) => (
+  <g transform={`translate(${cx}, ${cy}) scale(0.8)`}>
     {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
       const rad = (angle * Math.PI) / 180;
       return (
@@ -202,21 +206,63 @@ const ChildDrawingSun: FC<{ x: number; rayKeyPrefix: string }> = ({ x, rayKeyPre
   </g>
 );
 
+/** Centred five-pointed star (outer radius 6) drawn around a cell centre. */
+const STAR_PATH =
+  'M 0 -6 L 1.5 -2.1 L 5.7 -1.9 L 2.5 0.8 L 3.5 4.9 L 0 2.6 L-3.5 4.9 L-2.5 0.8 L-5.7 -1.9 L-1.5 -2.1 Z';
+
+/** Centred little heart (about 11x13) drawn around a cell centre. */
+const HEART_PATH =
+  'M 0 5 C-1 2 -5.5 -1 -5.5 -3.8 C-5.5 -6.8 -1.8 -7.6 0 -5.2 C1.8 -7.6 5.5 -6.8 5.5 -3.8 C5.5 -1 1 2 0 5 Z';
+
+/** A cell is addressed by the board coordinates of its lower-left intersection. */
+type CellRef = readonly [col: number, row: number];
+
+const STAR_CELLS: { cell: CellRef; fill: string; stroke: string }[] = [
+  { cell: [0, 7], fill: '#10b981', stroke: '#047857' },
+  { cell: [0, 6], fill: '#fbbf24', stroke: '#f59e0b' },
+  { cell: [0, 3], fill: '#fbbf24', stroke: '#f59e0b' },
+  { cell: [0, 1], fill: '#f97316', stroke: '#ea580c' },
+  { cell: [7, 3], fill: '#fbbf24', stroke: '#f59e0b' },
+  { cell: [7, 1], fill: '#10b981', stroke: '#047857' },
+];
+
+const HEART_CELLS: { cell: CellRef; fill: string; stroke: string }[] = [
+  { cell: [0, 5], fill: '#fb7185', stroke: '#e11d48' },
+  { cell: [0, 2], fill: '#34d399', stroke: '#059669' },
+  { cell: [7, 6], fill: '#e11d48', stroke: '#be123c' },
+  { cell: [7, 5], fill: '#f97316', stroke: '#ea580c' },
+  { cell: [7, 2], fill: '#60a5fa', stroke: '#2563eb' },
+];
+
 /**
- * Hand-drawn margin decorations: happy suns, fluffy clouds, stars, and hearts.
+ * Hand-drawn decorations centred inside board cells (PMB-03, decision D5):
+ * happy suns, fluffy clouds, stars and hearts that used to sit in the wide
+ * picture margins now live in the gaps between four intersections, drawn in
+ * the grid layer under the pieces. Every motif stays within ~12 SVG units of
+ * its cell centre (a centre is ~39.6 units from each neighbouring
+ * intersection, a piece disc reaches ~25), so nothing touches a piece face.
+ * Cells avoid the river band (row 4) and the palaces. Coordinates derive from
+ * `posToCoords` only — no absolute pixel of the former 584x640 picture.
  */
-export const ChildDrawingDoodles: FC<{ width: number; marginX: number }> = ({ width }) => {
-  const rightOffset = width - 540;
+export const ChildDrawingDoodles: FC<{
+  posToCoords: (col: number, row: number) => { x: number; y: number };
+}> = ({ posToCoords }) => {
+  const cellCentre = ([col, row]: CellRef) => {
+    const a = posToCoords(col, row);
+    const b = posToCoords(col + 1, row + 1);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
+  const sunTopLeft = cellCentre([0, 8]);
+  const sunTopRight = cellCentre([7, 8]);
+  const cloudLeft = cellCentre([2, 8]);
+  const cloudRight = cellCentre([5, 8]);
+
   return (
     <g className="select-none pointer-events-none" filter="url(#handDrawnFilter)">
-      {/* Top-Left Happy Sun */}
-      <ChildDrawingSun x={32} rayKeyPrefix="sun_ray" />
-
-      {/* Top-Right Happy Sun */}
-      <ChildDrawingSun x={width - 32} rayKeyPrefix="sun2_ray" />
-
-      {/* Top Margin Clouds */}
-      <g transform={`translate(${Math.round(width * 0.33)}, 16)`}>
+      {/* Top corner suns and top-row clouds */}
+      <ChildDrawingSun cx={sunTopLeft.x} cy={sunTopLeft.y} rayKeyPrefix="sun_ray" />
+      <ChildDrawingSun cx={sunTopRight.x} cy={sunTopRight.y} rayKeyPrefix="sun2_ray" />
+      <g transform={`translate(${cloudLeft.x}, ${cloudLeft.y}) scale(0.85)`}>
         <path
           d="M -9 2 C -11 -2 -8 -5 -5 -4 C -3 -7 3 -7 5 -4 C 9 -5 11 -2 9 2 C 12 5 9 7 6 6 L -6 6 C -10 7 -12 5 -9 2 Z"
           fill="#e0f2fe"
@@ -225,7 +271,7 @@ export const ChildDrawingDoodles: FC<{ width: number; marginX: number }> = ({ wi
           strokeLinejoin="round"
         />
       </g>
-      <g transform={`translate(${Math.round(width * 0.67)}, 16)`}>
+      <g transform={`translate(${cloudRight.x}, ${cloudRight.y}) scale(0.85)`}>
         <path
           d="M -9 2 C -11 -2 -8 -5 -5 -4 C -3 -7 3 -7 5 -4 C 9 -5 11 -2 9 2 C 12 5 9 7 6 6 L -6 6 C -10 7 -12 5 -9 2 Z"
           fill="#e0f2fe"
@@ -235,79 +281,33 @@ export const ChildDrawingDoodles: FC<{ width: number; marginX: number }> = ({ wi
         />
       </g>
 
-      {/* Colorful Five-Pointed Left Margin Stars */}
-      <path
-        d="M 24 95 L 25.5 98.5 L 29.5 99 L 26.5 101.8 L 27.5 105.8 L 24 103.5 L 20.5 105.8 L 21.5 101.8 L 18.5 99 L 22.5 98.5 Z"
-        fill="#10b981"
-        stroke="#047857"
-        strokeWidth="1"
-      />
-      <path
-        d="M 26 135 L 27.5 138.5 L 31.5 139 L 28.5 141.8 L 29.5 145.8 L 26 143.5 L 22.5 145.8 L 23.5 141.8 L 20.5 139 L 24.5 138.5 Z"
-        fill="#fbbf24"
-        stroke="#f59e0b"
-        strokeWidth="1"
-      />
-      <path
-        d="M 22 415 L 23.5 418.5 L 27.5 419 L 24.5 421.8 L 25.5 425.8 L 22 423.5 L 18.5 425.8 L 19.5 421.8 L 16.5 419 L 20.5 418.5 Z"
-        fill="#fbbf24"
-        stroke="#f59e0b"
-        strokeWidth="1"
-      />
-      <path
-        d="M 25 555 L 26.5 558.5 L 30.5 559 L 27.5 561.8 L 28.5 565.8 L 25 563.5 L 21.5 565.8 L 22.5 561.8 L 19.5 559 L 23.5 558.5 Z"
-        fill="#f97316"
-        stroke="#ea580c"
-        strokeWidth="1"
-      />
-
-      {/* Little Hearts in Left Margin */}
-      <path
-        d="M 24 245 C 24 242 20 240 18 243 C 16 240 12 242 12 245 C 12 250 18 254 18 254 C 18 254 24 250 24 245 Z"
-        fill="#fb7185"
-        stroke="#e11d48"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M 22 485 C 22 482 18 480 16 483 C 14 480 10 482 10 485 C 10 490 16 494 16 494 C 16 494 22 490 22 485 Z"
-        fill="#34d399"
-        stroke="#059669"
-        strokeWidth="1.1"
-      />
-
-      {/* Right Margin Stars & Hearts - dynamically translated with rightOffset */}
-      <g transform={`translate(${rightOffset}, 0)`}>
-        <path
-          d="M 520 220 C 520 217 516 215 514 218 C 512 215 508 217 508 220 C 508 225 514 229 514 229 C 514 229 520 225 520 220 Z"
-          fill="#e11d48"
-          stroke="#be123c"
-          strokeWidth="1.1"
-        />
-        <path
-          d="M 522 255 C 522 252 518 250 516 253 C 514 250 510 252 510 255 C 510 260 516 264 516 264 C 516 264 522 260 522 255 Z"
-          fill="#f97316"
-          stroke="#ea580c"
-          strokeWidth="1.1"
-        />
-        <path
-          d="M 522 415 L 523.5 418.5 L 527.5 419 L 524.5 421.8 L 525.5 425.8 L 522 423.5 L 518.5 425.8 L 519.5 421.8 L 516.5 419 L 520.5 418.5 Z"
-          fill="#fbbf24"
-          stroke="#f59e0b"
-          strokeWidth="1"
-        />
-        <path
-          d="M 522 465 C 522 462 518 460 516 463 C 514 460 510 462 510 465 C 510 470 516 474 516 474 C 516 474 522 470 522 465 Z"
-          fill="#60a5fa"
-          stroke="#2563eb"
-          strokeWidth="1.1"
-        />
-        <path
-          d="M 522 520 L 523.5 523.5 L 527.5 524 L 524.5 526.8 L 525.5 530.8 L 522 528.5 L 518.5 530.8 L 519.5 526.8 L 516.5 524 L 520.5 523.5 Z"
-          fill="#10b981"
-          stroke="#047857"
-          strokeWidth="1"
-        />
-      </g>
+      {/* Stars and hearts down the first and last columns of cells */}
+      {STAR_CELLS.map(({ cell, fill, stroke }) => {
+        const c = cellCentre(cell);
+        return (
+          <path
+            key={`star_${cell[0]}_${cell[1]}`}
+            d={STAR_PATH}
+            transform={`translate(${c.x}, ${c.y})`}
+            fill={fill}
+            stroke={stroke}
+            strokeWidth="1"
+          />
+        );
+      })}
+      {HEART_CELLS.map(({ cell, fill, stroke }) => {
+        const c = cellCentre(cell);
+        return (
+          <path
+            key={`heart_${cell[0]}_${cell[1]}`}
+            d={HEART_PATH}
+            transform={`translate(${c.x}, ${c.y})`}
+            fill={fill}
+            stroke={stroke}
+            strokeWidth="1.1"
+          />
+        );
+      })}
     </g>
   );
 };
