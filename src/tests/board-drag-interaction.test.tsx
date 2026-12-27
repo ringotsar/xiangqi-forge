@@ -517,6 +517,31 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(onSquareClick.mock.calls).toEqual([[FROM], [TO]]);
     expect(onPieceDrop).not.toHaveBeenCalled();
   });
+
+  it('extends the piece hover/hit circle to match the r=28 intersection target, excluding suspended previews', () => {
+    const { svg, cannon, capture, onPieceDrop } = mount({ legalDestinations: [TO] });
+    const intersection = get<SVGCircleElement>(
+      `[data-testid="intersection-${FROM.col}-${FROM.row}"]`,
+    );
+    const hitCircle = cannon.querySelector<SVGCircleElement>(':scope > circle[fill="transparent"]');
+
+    expect(hitCircle).not.toBeNull();
+    expect(hitCircle?.getAttribute('r')).toBe(intersection.getAttribute('r'));
+    expect(hitCircle?.getAttribute('r')).toBe('28');
+    expect(hitCircle?.getAttribute('pointer-events')).toBe('all');
+
+    // Dragging directly from the transparent r=28 hit circle picks up the piece cleanly.
+    if (!hitCircle) throw new Error('expected transparent hit circle on piece');
+    pointer(hitCircle, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+
+    const suspended = get<SVGGElement>('[data-testid="suspended-drag-piece"]');
+    expect(suspended.querySelector('circle[fill="transparent"]')).toBeNull();
+
+    pointer(svg, 'pointerup', destination);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+  });
 });
 
 // The per-square handler map is the load-bearing piece of the board memoization: rebuilding it

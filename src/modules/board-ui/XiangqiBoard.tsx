@@ -481,6 +481,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                   x={x}
                   y={y}
                   radius={pieceRadius}
+                  hitRadius={cellSize / 2}
                   styleMode={effectiveStyleMode}
                   pieceTheme={pieceTheme}
                   isSelected={isSelected}

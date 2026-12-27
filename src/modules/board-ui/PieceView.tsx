@@ -18,6 +18,7 @@ interface PieceViewProps {
   x: number;
   y: number;
   radius: number;
+  hitRadius?: number | undefined;
   styleMode?: PieceStyleMode | undefined;
   pieceTheme?: PieceTheme | undefined;
   isSelected?: boolean | undefined;
@@ -73,6 +74,7 @@ export const PieceView = React.memo(function PieceView({
   x,
   y,
   radius,
+  hitRadius,
   styleMode: propStyleMode,
   pieceTheme,
   isSelected,
@@ -274,6 +276,9 @@ export const PieceView = React.memo(function PieceView({
       } ${isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'}`}
       style={dynamicStyles}
     >
+      {!isCaptured && !isSuspended && hitRadius !== undefined && hitRadius > radius && (
+        <circle cx={0} cy={0} r={hitRadius} fill="transparent" pointerEvents="all" />
+      )}
       <PieceArtwork
         piece={piece}
         radius={radius}
