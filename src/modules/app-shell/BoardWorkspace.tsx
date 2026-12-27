@@ -441,6 +441,10 @@ export function BoardWorkspace({
                     currentPly={gameSession.currentPly}
                     styleMode={styleMode}
                     onSelectPly={gameSession.goToPly}
+                    onOpenMoveList={() => {
+                      setMobileSheetTab('moves');
+                      setMobileSheetOpen(true);
+                    }}
                   />
                   {mobileActionBar}
                 </>

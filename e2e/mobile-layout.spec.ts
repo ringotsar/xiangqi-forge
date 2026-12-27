@@ -664,12 +664,19 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
 
-    const strip = page.getByTestId('mobile-move-strip');
-    if ((await strip.count()) === 0) {
-      // Short screens and short games hide the strip in favour of the moves sheet.
-      test.skip(true, 'no room for the portrait move strip at this size');
-      return;
+    // PMB-04: the portrait strip is permanent, even at zero moves and on
+    // short screens. Play a few moves so the track can actually overflow.
+    for (const [fromCol, fromRow, toCol, toRow] of [
+      [1, 2, 4, 2],
+      [1, 9, 4, 9],
+      [1, 0, 2, 2],
+      [8, 9, 7, 7],
+      [4, 2, 4, 5],
+      [4, 9, 4, 6],
+    ] as const) {
+      await xiangqi.playMove(fromCol, fromRow, toCol, toRow);
     }
+    const strip = page.getByTestId('mobile-move-strip');
     const track = page.getByTestId('mobile-move-strip-track');
     await expect(strip).toBeVisible();
 
@@ -769,7 +776,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     }
   });
 
-  test('portrait move strip navigates history and falls back to the drawer on short screens', async ({
+  test('portrait move strip navigates history, stays on short screens, hides in landscape', async ({
     page,
   }) => {
     await page.setViewportSize(PORTRAIT_VIEWPORT);
@@ -778,21 +785,28 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     const strip = page.getByTestId('mobile-move-strip');
     await expect(strip).toBeVisible();
     await expect(strip.locator('[aria-current="step"]')).toHaveCount(1);
-    await strip.getByRole('button').first().click();
+    await page.getByTestId('mobile-move-strip-start').click();
     await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '0');
     await page.getByTestId('mobile-move-strip-last').click();
     await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '1');
     await xiangqi.expectNoViewportScroll();
     await expectNoHorizontalOverflow(page);
 
-    for (const viewport of [{ width: 320, height: 568 }, LANDSCAPE_VIEWPORT]) {
-      await page.setViewportSize(viewport);
-      await expect(strip).toBeHidden();
-      await page.getByTestId('btn-mobile-sheet-moves').click();
-      await expect(page.getByTestId('move-history-table')).toBeVisible();
-      await page.getByTestId('btn-close-mobile-sheet').click();
-      await xiangqi.expectNoViewportScroll();
-    }
+    // PMB-04: permanent on short portrait screens too...
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(strip).toBeVisible();
+    await page.getByTestId('mobile-move-strip-list').click();
+    await expect(page.getByTestId('move-history-table')).toBeVisible();
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await xiangqi.expectNoViewportScroll();
+
+    // ...but never mounted in landscape (D2): navigation falls back to the sheet.
+    await page.setViewportSize(LANDSCAPE_VIEWPORT);
+    await expect(strip).toBeHidden();
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    await expect(page.getByTestId('move-history-table')).toBeVisible();
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await xiangqi.expectNoViewportScroll();
   });
 
   test(

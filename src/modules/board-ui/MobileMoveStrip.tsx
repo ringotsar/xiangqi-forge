@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLast } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ChevronLast, List } from 'lucide-react';
+import { Button, IconButton } from '@xiangqi-forge/ui';
 import type { PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import { useI18n } from '../i18n';
 import type { PieceStyleMode } from './types';
 
-const CHIP =
-  'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-[current=step]:bg-red-700 aria-[current=step]:text-white';
+const CHIP_CLASS = 'shrink-0 whitespace-nowrap';
+const LAST_BUTTON_CLASS =
+  'grid h-11 min-w-11 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring';
 
 /**
  * One move chip of the strip.
@@ -13,7 +15,8 @@ const CHIP =
  * @remarks
  * Memoized like the desktop history rows: the strip lists every ply, but a
  * render driven by the clock tick or an engine update changes only the
- * current chip's `aria-current` highlight.
+ * current chip's `aria-current` highlight. Chips are full-height (44px) `Button`
+ * primitives (PMB-04/D3): `primary` on the current ply, `secondary` otherwise.
  */
 const MoveChip = React.memo(function MoveChip({
   node,
@@ -28,45 +31,47 @@ const MoveChip = React.memo(function MoveChip({
 }): React.ReactElement {
   const { formatNumber } = useI18n();
   const { ply, moveNumber, turn, move, rawMove } = node;
+  const moveLabel = (styleMode === 'traditional' ? move.chinese : move.wxf) || rawMove;
   return (
-    <button
-      type="button"
-      className={CHIP}
+    <Button
+      className={CHIP_CLASS}
+      variant={isCurrent ? 'primary' : 'secondary'}
       aria-current={isCurrent ? 'step' : undefined}
       onClick={() => onSelectPly(ply)}
     >
-      {formatNumber(moveNumber)}
-      {turn === 'red' ? '. ' : '… '}
-      {(styleMode === 'traditional' ? move.chinese : move.wxf) || rawMove}
-    </button>
+      <span>
+        {formatNumber(moveNumber)}
+        {turn === 'red' ? '. ' : '… '}
+        {moveLabel}
+      </span>
+    </Button>
   );
 });
 
-function hasRoomForMoveStrip(): boolean {
-  const viewport = globalThis.window;
-  return !!viewport && viewport.innerHeight >= 740 && viewport.innerHeight >= viewport.innerWidth;
-}
-
-/** One-line history with a separate jump to the head when viewing an earlier position. */
+/**
+ * One-line history with a separate jump to the head when viewing an earlier position.
+ *
+ * @remarks
+ * Permanent in portrait since PMB-04: no viewport-height gate and no empty
+ * state — the strip always reserves its 44px row (start-position chip at zero
+ * moves) and the surrounding flex column shrinks the board stage instead.
+ * Only the inner track scrolls; the page and board never move. The leading
+ * list button (when `onOpenMoveList` is wired) opens the full moves sheet.
+ */
 export function MobileMoveStrip({
   mainLine,
   currentPly,
   styleMode,
   onSelectPly,
+  onOpenMoveList,
 }: {
   readonly mainLine: readonly PgnMoveNode[];
   readonly currentPly: number;
   readonly styleMode: PieceStyleMode;
   readonly onSelectPly: (ply: number) => void;
-}): React.ReactElement | null {
+  readonly onOpenMoveList?: (() => void) | undefined;
+}): React.ReactElement {
   const { t } = useI18n();
-  const [hasRoom, setHasRoom] = useState(hasRoomForMoveStrip);
-  useEffect(() => {
-    const sync = () => setHasRoom(hasRoomForMoveStrip());
-    window.addEventListener('resize', sync);
-    sync();
-    return () => window.removeEventListener('resize', sync);
-  }, []);
   const strip = useRef<HTMLDivElement>(null);
   const lastPly = mainLine.at(-1)?.ply ?? 0;
   const hasMoves = lastPly > 0;
@@ -80,9 +85,7 @@ export function MobileMoveStrip({
     // Scroll only the strip; scrollIntoView can also move the board or the document.
     if (chip.left < bounds.left) row.scrollLeft += chip.left - bounds.left;
     if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
-  }, [currentPly, hasMoves, hasRoom]);
-
-  if (!hasMoves || !hasRoom) return null;
+  }, [currentPly, hasMoves]);
 
   return (
     <nav
@@ -90,19 +93,31 @@ export function MobileMoveStrip({
       aria-label={t('ui.board.movesTab')}
       className="flex min-w-0 shrink-0 items-center gap-1 rounded-xl bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
     >
+      {onOpenMoveList && (
+        <IconButton
+          variant="neutral"
+          aria-label={t('ui.board.movesTab')}
+          onClick={onOpenMoveList}
+          data-testid="mobile-move-strip-list"
+          className="shrink-0"
+        >
+          <List className="size-4" aria-hidden="true" />
+        </IconButton>
+      )}
       <div
         ref={strip}
         data-testid="mobile-move-strip-track"
         className="min-w-0 flex-1 flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
-        <button
-          type="button"
-          className={CHIP}
+        <Button
+          className={CHIP_CLASS}
+          data-testid="mobile-move-strip-start"
+          variant={currentPly === 0 ? 'primary' : 'secondary'}
           aria-current={currentPly === 0 ? 'step' : undefined}
           onClick={() => onSelectPly(0)}
         >
-          {t('moveHistory.startPos')}
-        </button>
+          <span>{t('moveHistory.startPos')}</span>
+        </Button>
         {mainLine.map((node) => (
           <MoveChip
             key={node.id}
@@ -116,7 +131,7 @@ export function MobileMoveStrip({
       {currentPly !== lastPly && (
         <button
           type="button"
-          className={`${CHIP} grid place-items-center`}
+          className={LAST_BUTTON_CLASS}
           aria-label={t('gameControls.lastMove')}
           onClick={() => onSelectPly(lastPly)}
           data-testid="mobile-move-strip-last"

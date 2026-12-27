@@ -446,23 +446,40 @@ complète de validation et la clôture.
   (5 unités, halo de sélection inclus) sur capture réelle — **hors sandbox** : à relever au
   premier passage navigateur (les baselines unitaires de markup sont, elles, régénérées).
 
-### PMB-04 — Bande d'historique permanente
+### PMB-04 — Bande d'historique permanente — **fait au 2026-12-27** (suite complète 2020 pass / 0 fail, e2e mis à jour mais non exécuté hors sandbox)
 
-- [ ] Code — `MobileMoveStrip.tsx` : suppression du garde-fou `hasRoomForMoveStrip` (hauteur
+- [x] Code — `MobileMoveStrip.tsx` : suppression du garde-fou `hasRoomForMoveStrip` (hauteur
   ≥ 740) et du retour `null` à 0 coup ; puces en primitive `Button` à hauteur pleine 44 (D3 tranchée ; variante `primary` quand
   `aria-current`, patron jetonisé du §2 — le `bg-red-700` actuel
   disparaît) ; bouton liste en tête (`IconButton`) ouvrant le tiroir « Coups » (nouvelle prop,
   câblée dans `BoardWorkspace.tsx` via `setMobileSheetTab('moves')`).
-- [ ] Code — `BoardWorkspace.tsx` : la bande est montée en permanence en portrait (le calcul de
+  **Exécution (2026-12-27)** : puces en `Button` pleine hauteur 44 (`primary` quand
+  `aria-current`, sinon `secondary`, contenu en un seul `<span>`) ; bouton liste
+  `IconButton` (`List`, `mobile-move-strip-list`) rendu quand `onOpenMoveList` est câblé ;
+  puce de départ `mobile-move-strip-start` ; bouton « dernier coup » conservé en bouton
+  plein 44 px ; à zéro coup la bande reste montée (hauteur réservée par la puce de départ).
+- [x] Code — `BoardWorkspace.tsx` : la bande est montée en permanence en portrait (le calcul de
   hauteur du `board-stage` l'absorbe : elle vit dans le flux flex, hors du stage). En paysage
   (D2 tranchée le 2026-12-27) : aucun historique horizontal monté ; le bouton « Coups » de la
   colonne de droite et son panneau restent tels quels. En portrait, ne pas dupliquer le bouton
   « Coups » de la barre bas : il disparaît de la barre au lot `PMB-07` (la bande porte l'accès
   à la liste complète).
-- [ ] Tests — `mobile-move-strip.test.tsx` : rendu à 320×568 et à hauteur < 740, rendu à 0 coup
+  **Exécution (2026-12-27)** : la bande était déjà montée dans la branche portrait seule du
+  flux flex (hors stage, absorbée par le fit) — seul le câblage `onOpenMoveList`
+  (`setMobileSheetTab('moves')` + ouverture) a été ajouté ; paysage inchangé (D2). Le bouton
+  « Coups » de la barre du bas subsiste jusqu'à `PMB-07` : duplication transitoire assumée
+  entre les deux lots, conformément au retrait prévu en `PMB-07`.
+- [x] Tests — `mobile-move-strip.test.tsx` : rendu à 320×568 et à hauteur < 740, rendu à 0 coup
   avec hauteur réservée, défilement interne seul, bouton liste → tiroir ; test de rendu inchangé
   des `MoveChip` mémoire conservé.
+  **Exécution (2026-12-27)** : 5 tests ajoutés (320×568 et hauteur < 740, zéro coup avec
+  hauteur réservée, primitive `Button` primary/secondaire sans `bg-red-700`, bouton liste
+  → tiroir, défilement interne seul) et test de mémoïzation conservé ; specs e2e
+  `mobile-layout` mises à jour (strip permanente, puce de départ ciblée, paysage masqué)
+  mais **non exécutées** faute de navigateur dans le sandbox.
 - [ ] Validation — geste : défilement horizontal de la bande vs glisser-déposer des pièces
+  — **hors sandbox** : à relever au premier passage navigateur (les zones sont distinctes
+  par construction : la bande vit hors du SVG du plateau).
   (zones distinctes, aucun conflit attendu) ; baselines visuelles des surfaces touchées mises
   à jour dans ce lot.
 
