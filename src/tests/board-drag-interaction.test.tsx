@@ -10,6 +10,8 @@ import type { ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { PieceView } from '../modules/board-ui/PieceView';
+import { useBoardDrag } from '../modules/board-ui/useBoardDrag';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../modules/audio';
 
@@ -513,5 +515,122 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     pointer(svg, 'pointerup', destination);
     expect(onSquareClick.mock.calls).toEqual([[FROM], [TO]]);
     expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+});
+
+// The per-square handler map is the load-bearing piece of the board memoization: rebuilding it
+// on every render would hand every `PieceView` fresh handler identities and defeat the memo on
+// each clock tick and drag frame, with no functional test failing. Lock the identity contract.
+const PROBE_CELL = 56;
+const probePosToCoords = (col: number, row: number) => ({
+  x: 68 + col * PROBE_CELL,
+  y: 68 + (9 - row) * PROBE_CELL,
+});
+const probeCoordsToPos = (x: number, y: number) => ({
+  col: Math.round((x - 68) / PROBE_CELL),
+  row: 9 - Math.round((y - 68) / PROBE_CELL),
+});
+
+function HandlerProbe({
+  board,
+  onSquareClick,
+  onPieceDrop,
+  captured,
+}: {
+  board: ComponentProps<typeof XiangqiBoard>['board'];
+  onSquareClick: BoardOptions['onSquareClick'];
+  onPieceDrop: BoardOptions['onPieceDrop'];
+  captured: unknown[];
+}) {
+  const { handlersFor } = useBoardDrag({
+    board,
+    activeTurn: 'red',
+    legalDestinations: undefined,
+    onSquareClick,
+    onPieceDrop,
+    width: 584,
+    height: 640,
+    cellSize: PROBE_CELL,
+    posToCoords: probePosToCoords,
+    coordsToPos: probeCoordsToPos,
+  });
+  captured.push(handlersFor(TO.col, TO.row));
+  return null;
+}
+
+describe('useBoardDrag handler stability', () => {
+  it('keeps per-square handlers identical while drag inputs are stable, and rebuilds them when the board changes', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    const onSquareClick = vi.fn();
+    const onPieceDrop = vi.fn();
+    const captured: unknown[] = [];
+    const renderProbe = (nextBoard: typeof board) =>
+      act(() => {
+        root.render(
+          <HandlerProbe
+            board={nextBoard}
+            onSquareClick={onSquareClick}
+            onPieceDrop={onPieceDrop}
+            captured={captured}
+          />,
+        );
+      });
+
+    renderProbe(board);
+    renderProbe(board);
+    expect(captured).toHaveLength(2);
+    expect(captured[1]).toBe(captured[0]);
+
+    const movedBoard = board.map((row) => [...row]);
+    movedBoard[FROM.row]![FROM.col] = null;
+    movedBoard[TO.row]![TO.col] = cannon;
+    renderProbe(movedBoard);
+    expect(captured).toHaveLength(3);
+    expect(captured[2]).not.toBe(captured[0]);
+  });
+});
+
+// Same contract one level down: `PieceView` is memoized so a clock tick re-rendering the board
+// must not re-render unchanged pieces. A bailout is only observable from outside through a
+// probe: mutating the piece object in place (never done by app code, which replaces boards)
+// stays invisible while the shallow comparison holds, then shows up as soon as a prop changes.
+describe('PieceView memoization', () => {
+  it('skips re-rendering a piece whose props are unchanged, and re-renders when one changes', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    const onClick = () => {};
+    const onPointerDown = () => {};
+    const pieceType = () =>
+      host.querySelector(`[data-piece-id="${cannon.id}"]`)?.getAttribute('data-piece-type');
+    const renderPiece = (x: number) =>
+      act(() => {
+        root.render(
+          <svg viewBox="0 0 584 640">
+            <PieceView
+              piece={cannon}
+              x={x}
+              y={460}
+              radius={24}
+              onClick={onClick}
+              onPointerDown={onPointerDown}
+            />
+          </svg>,
+        );
+      });
+
+    renderPiece(124);
+    expect(pieceType()).toBe('c');
+
+    const originalType = cannon.type;
+    cannon.type = 'r';
+    renderPiece(124);
+    expect(pieceType()).toBe('c');
+
+    renderPiece(180);
+    expect(pieceType()).toBe('r');
+    cannon.type = originalType;
   });
 });

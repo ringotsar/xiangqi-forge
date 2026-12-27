@@ -615,7 +615,7 @@ describe('Module architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps the game catalogue out of the entry chunk through the default-game import (lot E)', () => {
+  it('keeps the game catalogue out of the entry chunk: deep import for the session, lazy-only barrel importers (lot E)', () => {
     // Same shape as the i18n dictionaries above: the barrel is the trap. `game-database/index.ts`
     // instantiates `GameDatabase` on the whole curated catalogue, so importing it from the session
     // hook — created by `App.tsx`, hence eager — puts every game in the entry chunk. The deep
@@ -634,6 +634,28 @@ describe('Module architecture boundaries', () => {
       'utf-8',
     );
     expect(extractImportSpecifiers(barrel)).toContain('./memorable-games-data');
+
+    // Guarding the session file alone was not enough: any other eager importer of the barrel
+    // would drag the catalogue back into the entry chunk, silently. The only runtime importers
+    // of the barrel allowed anywhere under src/ are the two import-modal views, reachable
+    // exclusively through the lazy `AppSharedModals` chunk. A new entry here must prove it stays
+    // out of the eager graph; type-only imports never reach the bundle and stay free.
+    const ALLOWED_BARREL_IMPORTERS = [
+      'src/modules/app-shell/PgnDatabaseBrowser.tsx',
+      'src/modules/board-ui/PgnImportTab.tsx',
+    ];
+    const srcDir = path.resolve(cwd, 'src');
+    const catalogueDir = `${path.resolve(srcDir, 'modules/game-database')}${path.sep}`;
+    const barrelImporters = getSourceFiles(srcDir)
+      .filter((file) => !/\.test\.tsx?$/.test(file) && !file.startsWith(catalogueDir))
+      .filter((file) =>
+        collectRelativeImports(file).some(
+          (entry) => !entry.typeOnly && entry.specifier.endsWith('/game-database'),
+        ),
+      )
+      .map((file) => path.relative(cwd, file).split(path.sep).join('/'))
+      .sort();
+    expect(barrelImporters).toEqual([...ALLOWED_BARREL_IMPORTERS].sort());
   });
 
   it('n’écrit aucune référence pendant le rendu (lot E)', () => {
