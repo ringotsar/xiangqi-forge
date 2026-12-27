@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+import { memo } from 'react';
 import type { BoardTheme } from './types';
 
 interface BoardCoordinatesProps {
@@ -15,8 +16,8 @@ interface BoardCoordinatesProps {
   posToCoords: (col: number, row: number) => { x: number; y: number };
 }
 
-/** Keeps row/column labels and E2E coordinate selectors in one SVG layer. */
-export function BoardCoordinates({
+/** Keeps row/column labels and E2E coordinate selectors in one SVG layer. Memoized like `BoardGrid`. */
+export const BoardCoordinates = memo(function BoardCoordinates({
   width,
   height,
   marginX,
@@ -122,4 +123,4 @@ export function BoardCoordinates({
       })}
     </g>
   );
-}
+});

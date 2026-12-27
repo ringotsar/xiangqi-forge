@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { LanguageProvider } from '../modules/i18n';
-import { gameDatabase, SAMPLE_GAMES } from '../modules/game-database';
+import { gameDatabase, SAMPLE_GAMES, DAN_TI_PAO_GAME } from '../modules/game-database';
 import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { PgnImportModal } from '../modules/app-shell/PgnImportModal';
 
@@ -141,6 +141,8 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
     // [0] must be Dan Ti Pao
     expect(SAMPLE_GAMES[0]!.title).toBe('Dan Ti Pao contre Zhong Pao');
     expect(SAMPLE_GAMES[0]!.pgn).toContain('Zhong Pao');
+    // Comparing `id` proves Dan Ti Pao remains the first entry of DEFAULT_FEATURED_IDS.
+    expect(DAN_TI_PAO_GAME.id).toBe(SAMPLE_GAMES[0]!.id);
     // [2] must be Tsume puzzle
     expect(SAMPLE_GAMES[2]!.title).toBe('Mat canonique (Tsume)');
     expect(SAMPLE_GAMES[2]!.pgn).toContain('C5+7#');

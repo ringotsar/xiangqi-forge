@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import type { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { findKing } from '@xiangqi-forge/core/xiangqi-core';
@@ -40,8 +40,15 @@ interface BoardHighlightsProps {
   overlayTokens?: BoardOverlayTokens;
 }
 
-/** Keeps highlight DOM and test ids stable across themes and perspective changes. */
-export function BoardHighlights({
+/**
+ * Keeps highlight DOM and test ids stable across themes and perspective changes.
+ *
+ * @remarks
+ * Memoized: board, last move, PV move and destinations are referentially
+ * stable between clock ticks and drag frames, so overlays are not rebuilt
+ * while only the clock display or the dragged piece changes.
+ */
+export const BoardHighlights = memo(function BoardHighlights({
   board,
   lastMove,
   pvMove,
@@ -289,4 +296,4 @@ export function BoardHighlights({
       )}
     </>
   );
-}
+});

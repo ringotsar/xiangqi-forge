@@ -47,7 +47,7 @@ export const DESIGN_REQUIRED_HEADERS: Readonly<Record<string, string>> = Object.
 
 /** Static brand asset required for the design system app (`public/engine/` is excluded). */
 export const DESIGN_ENGINE_FILES: readonly EngineFile[] = Object.freeze([
-  { path: '/logo_circle.svg', minBytes: 64 },
+  { path: '/images/logo_circle.svg', minBytes: 64 },
 ]);
 
 /** Deployment verification profile selecting expected headers and engine artifacts. */

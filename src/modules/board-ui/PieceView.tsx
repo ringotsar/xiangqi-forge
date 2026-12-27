@@ -18,6 +18,7 @@ interface PieceViewProps {
   x: number;
   y: number;
   radius: number;
+  hitRadius?: number | undefined;
   styleMode?: PieceStyleMode | undefined;
   pieceTheme?: PieceTheme | undefined;
   isSelected?: boolean | undefined;
@@ -59,12 +60,21 @@ interface PieceViewCustomStyles extends React.CSSProperties {
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
-/** Renders a board piece using the active visual theme and interaction state. */
-export const PieceView: React.FC<PieceViewProps> = ({
+/**
+ * Renders a board piece using the active visual theme and interaction state.
+ *
+ * @remarks
+ * Memoized: the 100 ms clock tick and every drag `pointermove` re-render the
+ * board, but a piece's props here (geometry, theme, stable drag handlers)
+ * only change for the moved, selected or dragged piece — the other pieces
+ * keep their already-drawn SVG instead of rebuilding it at display rate.
+ */
+export const PieceView = React.memo(function PieceView({
   piece,
   x,
   y,
   radius,
+  hitRadius,
   styleMode: propStyleMode,
   pieceTheme,
   isSelected,
@@ -78,7 +88,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
   cannonMovement,
   onClick,
   onPointerDown,
-}) => {
+}: PieceViewProps) {
   const isHorseLMove = Boolean(
     piece.type === 'h' &&
     horseMovement &&
@@ -102,8 +112,6 @@ export const PieceView: React.FC<PieceViewProps> = ({
   const groupRef = React.useRef<SVGGElement | null>(null);
   const animRafIdRef = React.useRef<number | null>(null);
   const lastAnimatedSigRef = React.useRef<string | null>(null);
-  const cannonMovementRef = React.useRef<CannonMovementWaypoints | undefined>(cannonMovement);
-  cannonMovementRef.current = cannonMovement;
 
   const cannonMoveSig =
     isCannonJump && cannonMovement
@@ -121,7 +129,9 @@ export const PieceView: React.FC<PieceViewProps> = ({
       return;
     }
 
-    const movement = cannonMovementRef.current;
+    // Read the movement once, when the flight starts: the effect only re-runs on a
+    // new move signature, and the animation keeps its own copies for the whole flight.
+    const movement = cannonMovement;
     if (!movement) return;
 
     const el = groupRef.current;
@@ -266,6 +276,9 @@ export const PieceView: React.FC<PieceViewProps> = ({
       } ${isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'}`}
       style={dynamicStyles}
     >
+      {!isCaptured && !isSuspended && hitRadius !== undefined && hitRadius > radius && (
+        <circle cx={0} cy={0} r={hitRadius} fill="transparent" pointerEvents="all" />
+      )}
       <PieceArtwork
         piece={piece}
         radius={radius}
@@ -277,4 +290,4 @@ export const PieceView: React.FC<PieceViewProps> = ({
       />
     </g>
   );
-};
+});

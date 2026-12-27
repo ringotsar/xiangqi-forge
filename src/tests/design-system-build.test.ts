@@ -13,6 +13,7 @@ import { describe, expect, it } from 'bun:test';
 import { ALLOWED_BRAND_ASSETS, extractDesignHeaders } from '../../apps/design-system/vite.config';
 import { PARITY_REGISTRY } from '../../apps/design-system/src/content/parity-registry';
 import { REPO_LINK_TARGETS, repoFileUrl } from '../../apps/design-system/src/lib/repo-links';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 
 function collectFiles(root: string): string[] {
   if (!existsSync(root)) return [];
@@ -153,6 +154,56 @@ describe('design system Vite build output', () => {
     const expectedVersion = [...woff2Versions][0] ?? '';
     expect(readFontsCssVersion('index.html')).toBe(expectedVersion);
     expect(readFontsCssVersion('apps/design-system/index.html')).toBe(expectedVersion);
+  });
+
+  it('keeps the logo cache-busting ?v= version in sync across HTML and forbids hardcoded TS/TSX literals', () => {
+    const logoMatch = LOGO_SVG_URL.match(/^\/images\/logo_circle\.svg\?v=(\d{8})$/);
+    expect(
+      logoMatch?.[1],
+      'LOGO_SVG_URL must match /images/logo_circle.svg?v=YYYYMMDD',
+    ).toBeDefined();
+
+    const cwd = process.cwd();
+    const expectedVersion = logoMatch?.[1] ?? '';
+    for (const htmlPath of ['index.html', 'apps/design-system/index.html']) {
+      const html = readFileSync(resolve(cwd, htmlPath), 'utf8');
+      const logoMatches = [
+        ...html.matchAll(/["'](\/(?:images\/)?logo_circle\.svg[^"']*)["']/g),
+      ].map((m) => m[1] ?? '');
+      expect(logoMatches, `${htmlPath} must reference LOGO_SVG_URL exactly once`).toEqual([
+        LOGO_SVG_URL,
+      ]);
+      expect(html, `${htmlPath} must version /favicon.png with ?v=${expectedVersion}`).toContain(
+        `href="/favicon.png?v=${expectedVersion}"`,
+      );
+      expect(
+        html,
+        `${htmlPath} must version /apple-touch-icon.png with ?v=${expectedVersion}`,
+      ).toContain(`href="/apple-touch-icon.png?v=${expectedVersion}"`);
+    }
+
+    const runtimeTsFiles = [
+      ...collectFiles(resolve(cwd, 'src')).filter((file) => {
+        const rel = file.slice(cwd.length + 1).replace(/\\/g, '/');
+        return (rel.endsWith('.ts') || rel.endsWith('.tsx')) && !rel.startsWith('src/tests/');
+      }),
+      ...collectFiles(resolve(cwd, 'apps/design-system/src')).filter(
+        (file) => file.endsWith('.ts') || file.endsWith('.tsx'),
+      ),
+    ];
+
+    const urlRe = /["'](\/(?:images\/)?logo_circle\.svg[^"']*)["']/g;
+    const hardcoded: string[] = [];
+    for (const absPath of runtimeTsFiles) {
+      const relPath = absPath.slice(cwd.length + 1).replace(/\\/g, '/');
+      const content = readFileSync(absPath, 'utf8');
+      for (const match of content.matchAll(urlRe)) {
+        hardcoded.push(`${relPath}: ${match[1] ?? ''}`);
+      }
+    }
+    expect(hardcoded, 'Import LOGO_SVG_URL from @xiangqi-forge/ui instead of hardcoding').toEqual(
+      [],
+    );
   });
 
   it('extracts only /fonts/* header rules without COOP/COEP for design-dist/_headers', () => {

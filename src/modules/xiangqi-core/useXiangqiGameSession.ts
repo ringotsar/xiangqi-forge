@@ -13,6 +13,7 @@ import {
   useCallback,
   useRef,
   useEffect,
+  useLayoutEffect,
   type Dispatch,
   type SetStateAction,
 } from 'react';
@@ -23,7 +24,13 @@ import {
   type Piece,
 } from '@xiangqi-forge/core/xiangqi-core';
 import { parsePgn, type ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
-import { SAMPLE_GAMES } from '../game-database';
+/*
+ * Direct module import, not the `game-database` barrel: the barrel builds the
+ * sample list from the whole built-in catalog, which must stay out of the
+ * entry chunk until the lazy database browser asks for it. The record below
+ * is the same featured game that heads `SAMPLE_GAMES` (asserted in tests).
+ */
+import { DAN_TI_PAO_GAME } from '../game-database/dan-ti-pao-game';
 import { audioService } from '../audio';
 
 /** Initial content and playback defaults for {@link useXiangqiGameSession}. */
@@ -96,7 +103,7 @@ function getMoveSignature(from: Position, to: Position): string {
  * the move line has been calculated. Forward single-ply navigation also plays move audio.
  */
 export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): XiangqiGameSession {
-  const defaultPgnString = options?.initialPgnString ?? SAMPLE_GAMES[0]?.pgn ?? '';
+  const defaultPgnString = options?.initialPgnString ?? DAN_TI_PAO_GAME.pgn;
   const initialPlaybackSpeed = options?.defaultPlaybackSpeed ?? 1200;
   const initialPly = options?.initialPly ?? 0;
 
@@ -254,20 +261,22 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
     return () => clearInterval(interval);
   }, [isPlaying, totalPlies, playbackSpeed]);
 
+  const totalPliesRef = useRef(totalPlies);
+  useLayoutEffect(() => {
+    totalPliesRef.current = totalPlies;
+  }, [totalPlies]);
+
   // Navigation handlers
-  const goToPly = useCallback(
-    (ply: number) => {
-      setIsPlaying(false);
-      setSelectedSquare(null);
-      setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
-    },
-    [totalPlies],
-  );
+  const goToPly = useCallback((ply: number) => {
+    setIsPlaying(false);
+    setSelectedSquare(null);
+    setCurrentPly(Math.max(0, Math.min(totalPliesRef.current, ply)));
+  }, []);
 
   const goToFirst = useCallback(() => goToPly(0), [goToPly]);
   const goToPrev = useCallback(() => goToPly(currentPly - 1), [goToPly, currentPly]);
   const goToNext = useCallback(() => goToPly(currentPly + 1), [goToPly, currentPly]);
-  const goToLast = useCallback(() => goToPly(totalPlies), [goToPly, totalPlies]);
+  const goToLast = useCallback(() => goToPly(totalPliesRef.current), [goToPly]);
   const togglePlay = useCallback(() => setIsPlaying((p) => !p), []);
 
   const annotateMove = useCallback((ply: number, glyph: string | null) => {

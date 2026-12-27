@@ -174,7 +174,7 @@ describe('design-scope path classification', () => {
     'packages/ui/src/styles.css',
     'packages/design/src/contrast.ts',
     'packages/core/src/xiangqi-core/rules.ts',
-    'public/logo_circle.svg',
+    'public/images/logo_circle.svg',
     'public/_headers',
     'public/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',
     'package.json',
@@ -219,7 +219,7 @@ describe('design-scope path classification', () => {
     expect(isDesignOnlyPath('packages/ui/src/Button.tsx')).toBe(false);
     expect(isDesignOnlyPath('packages/design/src/contrast.ts')).toBe(false);
     expect(isDesignOnlyPath('packages/core/src/xiangqi-core/rules.ts')).toBe(false);
-    expect(isDesignOnlyPath('public/logo_circle.svg')).toBe(false);
+    expect(isDesignOnlyPath('public/images/logo_circle.svg')).toBe(false);
     expect(isDesignOnlyPath('public/_headers')).toBe(false);
   });
 

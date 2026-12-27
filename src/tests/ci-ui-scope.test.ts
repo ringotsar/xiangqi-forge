@@ -343,7 +343,7 @@ describe('per-leg E2E targeting', () => {
       ['.github/workflows/ci.yml'],
       ['.github/actions/apt-archive-cache/action.yml'],
       ['.github/ci/ui-scope.ts'],
-      ['public/logo_circle.svg'],
+      ['public/images/logo_circle.svg'],
       ['playwright.config.ts'],
       ['package.json'],
       ['bun.lock'],

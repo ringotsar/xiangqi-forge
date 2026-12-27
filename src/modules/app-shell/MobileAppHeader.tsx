@@ -10,6 +10,7 @@
 import { Menu, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GAME_MODES, type GameMode } from '../game-mode';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 
 /** Props of {@link MobileAppHeader}. */
 export interface MobileAppHeaderProps {
@@ -58,14 +59,11 @@ export function MobileAppHeader({
                 <Menu className="w-4 h-4" aria-hidden="true" />
               </button>
               <div className="flex items-center gap-1.5 min-w-0">
-                <picture className="shrink-0 flex items-center justify-center">
-                  <source type="image/svg+xml" srcSet="/logo_circle.svg" />
-                  <img
-                    src="/logo_circle.png"
-                    alt="Xiangqi Forge Logo"
-                    className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
-                  />
-                </picture>
+                <img
+                  src={LOGO_SVG_URL}
+                  alt="Xiangqi Forge Logo"
+                  className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
+                />
                 <div className="flex flex-col min-w-0">
                   <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight truncate">
                     Xiangqi Forge

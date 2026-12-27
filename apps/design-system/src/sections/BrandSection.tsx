@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import React from 'react';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 import { HexSwatch } from '../components/HexSwatch';
 import { repoFileUrl } from '../lib/repo-links';
 
@@ -156,15 +157,9 @@ export const BrandSection: React.FC = () => (
         <tbody>
           <tr>
             <td>
-              <code>public/logo_circle.svg</code>
+              <code>public/images/logo_circle.svg</code>
             </td>
             <td>Source vectorielle principale du médaillon</td>
-          </tr>
-          <tr>
-            <td>
-              <code>public/logo_circle.png</code>
-            </td>
-            <td>Déclinaison raster haute définition</td>
           </tr>
           <tr>
             <td>
@@ -176,10 +171,10 @@ export const BrandSection: React.FC = () => (
           </tr>
           <tr>
             <td>
-              <code>public/favicon.png</code> / <code>public/favicon.ico</code>
+              <code>public/favicon.png</code>
             </td>
             <td>
-              Icônes d&apos;onglet navigateur (<code>32×32 px</code> et multi-tailles)
+              Icône d&apos;onglet navigateur (<code>32×32 px</code>)
             </td>
           </tr>
         </tbody>
@@ -187,7 +182,7 @@ export const BrandSection: React.FC = () => (
     </div>
     <p>
       Pour la maquette, utiliser le{' '}
-      <a href="/logo_circle.svg" target="_blank" rel="noreferrer">
+      <a href={LOGO_SVG_URL} target="_blank" rel="noreferrer">
         médaillon vectoriel
       </a>
       . Le nom dessiné est actuellement intégré au composant cité ci-dessus : aucun fichier
@@ -220,7 +215,7 @@ export const BrandSection: React.FC = () => (
       <div className="preview preview-inner split">
         <div className="frame">
           <div className="exclusion">
-            <img src="/logo_circle.svg" alt="Médaillon du cavalier" />
+            <img src={LOGO_SVG_URL} alt="Médaillon du cavalier" />
           </div>
         </div>
         <div>

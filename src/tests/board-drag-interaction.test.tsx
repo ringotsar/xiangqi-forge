@@ -6,10 +6,12 @@
  * @packageDocumentation
  */
 import { act, useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, PointerEvent as ReactPointerEvent } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { PieceView } from '../modules/board-ui/PieceView';
+import { useBoardDrag } from '../modules/board-ui/useBoardDrag';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../modules/audio';
 
@@ -331,6 +333,50 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
   });
 
+  it('drags the piece of the current board after a move, not the one its handlers captured', () => {
+    // `useBoardDrag` keeps stable per-square handlers that read the latest piece from
+    // `boardRef` on `pointerdown`. After a move, dragging from the destination square must
+    // pick up the moved piece instead of seeing the old empty square.
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    const { svg, capture, onSquareClick, onPieceDrop } = mount({ board }); // TO is empty here.
+
+    const movedBoard = board.map((row) => [...row]);
+    const fromRow = movedBoard[FROM.row];
+    const toRow = movedBoard[TO.row];
+    if (!fromRow || !toRow) throw new Error('expected board rows');
+    fromRow[FROM.col] = null;
+    toRow[TO.col] = cannon;
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoard}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const moved = get<SVGGElement>(`[data-piece-id="${cannon.id}"]`);
+    pointer(moved, 'pointerdown', destination);
+    pointer(svg, 'pointermove', { x: 348, y: 460 }); // One file to the right: column 5.
+    expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+    expect(
+      get<SVGCircleElement>('[data-testid="drag-origin-indicator"] circle').getAttribute('cx'),
+    ).toBe('292');
+    expect(
+      get('[data-testid="suspended-drag-piece"]').querySelector(`[data-piece-id="${cannon.id}"]`),
+    ).not.toBeNull();
+    expect(moved.style.opacity).toBe('0.32');
+
+    pointer(svg, 'pointerup', { x: 348, y: 460 });
+    // The drag preselected its origin square (TO, where the cannon now stands) and dropped there.
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(TO);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(TO, { col: 5, row: 2 });
+  });
+
   it('animates cannon jump with parabolic trajectory and proportional scale strictly on capture', () => {
     const board = new XiangqiGame().getBoard();
     const cannon = board[2]?.[1];
@@ -470,5 +516,226 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     pointer(svg, 'pointerup', destination);
     expect(onSquareClick.mock.calls).toEqual([[FROM], [TO]]);
     expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('extends the piece hover/hit circle to match the r=28 intersection target, excluding suspended previews', () => {
+    const { svg, cannon, capture, onPieceDrop } = mount({ legalDestinations: [TO] });
+    const intersection = get<SVGCircleElement>(
+      `[data-testid="intersection-${FROM.col}-${FROM.row}"]`,
+    );
+    const hitCircle = cannon.querySelector<SVGCircleElement>(':scope > circle[fill="transparent"]');
+
+    expect(hitCircle).not.toBeNull();
+    expect(hitCircle?.getAttribute('r')).toBe(intersection.getAttribute('r'));
+    expect(hitCircle?.getAttribute('r')).toBe('28');
+    expect(hitCircle?.getAttribute('pointer-events')).toBe('all');
+
+    // Dragging directly from the transparent r=28 hit circle picks up the piece cleanly.
+    if (!hitCircle) throw new Error('expected transparent hit circle on piece');
+    pointer(hitCircle, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+
+    const suspended = get<SVGGElement>('[data-testid="suspended-drag-piece"]');
+    expect(suspended.querySelector('circle[fill="transparent"]')).toBeNull();
+
+    pointer(svg, 'pointerup', destination);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+
+    // Captured pieces must also omit the transparent hit circle.
+    const board = new XiangqiGame().getBoard();
+    const capturedPiece = board[FROM.row]?.[FROM.col];
+    if (!capturedPiece) throw new Error('red cannon missing');
+    act(() => {
+      root.render(
+        <svg viewBox="0 0 584 640">
+          <PieceView piece={capturedPiece} x={124} y={460} radius={24} hitRadius={28} isCaptured />
+        </svg>,
+      );
+    });
+    const capturedNode = get<SVGGElement>(`[data-piece-id="${capturedPiece.id}"]`);
+    expect(capturedNode.querySelector('circle[fill="transparent"]')).toBeNull();
+  });
+});
+
+// The per-square handler map is the load-bearing piece of the board memoization: rebuilding it
+// on every render would hand every `PieceView` fresh handler identities and defeat the memo on
+// each clock tick and drag frame, with no functional test failing. Lock the identity contract.
+const PROBE_CELL = 56;
+const probePosToCoords = (col: number, row: number) => ({
+  x: 68 + col * PROBE_CELL,
+  y: 68 + (9 - row) * PROBE_CELL,
+});
+const probeCoordsToPos = (x: number, y: number) => ({
+  col: Math.round((x - 68) / PROBE_CELL),
+  row: 9 - Math.round((y - 68) / PROBE_CELL),
+});
+
+function HandlerProbe({
+  board,
+  onSquareClick,
+  onPieceDrop,
+  captured,
+  latestDrag,
+}: {
+  board: ComponentProps<typeof XiangqiBoard>['board'];
+  onSquareClick: BoardOptions['onSquareClick'];
+  onPieceDrop: BoardOptions['onPieceDrop'];
+  captured: { onClick: () => void; onPointerDown: (e: ReactPointerEvent<SVGElement>) => void }[];
+  latestDrag: {
+    dragState: ReturnType<typeof useBoardDrag>['dragState'];
+    handleBoardPointerMove: ReturnType<typeof useBoardDrag>['handleBoardPointerMove'];
+    handleBoardPointerUp: ReturnType<typeof useBoardDrag>['handleBoardPointerUp'];
+  };
+}) {
+  const { handlersFor, dragState, handleBoardPointerMove, handleBoardPointerUp } = useBoardDrag({
+    board,
+    activeTurn: 'red',
+    legalDestinations: undefined,
+    onSquareClick,
+    onPieceDrop,
+    width: 584,
+    height: 640,
+    cellSize: PROBE_CELL,
+    posToCoords: probePosToCoords,
+    coordsToPos: probeCoordsToPos,
+  });
+  captured.push(handlersFor(TO.col, TO.row));
+  latestDrag.dragState = dragState;
+  latestDrag.handleBoardPointerMove = handleBoardPointerMove;
+  latestDrag.handleBoardPointerUp = handleBoardPointerUp;
+  return null;
+}
+
+describe('useBoardDrag handler stability', () => {
+  it('keeps per-square handlers identical across board changes and reads the latest piece on pointerdown', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    const onSquareClick = vi.fn();
+    const onPieceDrop = vi.fn();
+    const captured: {
+      onClick: () => void;
+      onPointerDown: (e: ReactPointerEvent<SVGElement>) => void;
+    }[] = [];
+    const latestDrag: {
+      dragState: ReturnType<typeof useBoardDrag>['dragState'];
+      handleBoardPointerMove: ReturnType<typeof useBoardDrag>['handleBoardPointerMove'];
+      handleBoardPointerUp: ReturnType<typeof useBoardDrag>['handleBoardPointerUp'];
+    } = {
+      dragState: null,
+      handleBoardPointerMove: () => {},
+      handleBoardPointerUp: () => {},
+    };
+    const renderProbe = (nextBoard: typeof board) =>
+      act(() => {
+        root.render(
+          <HandlerProbe
+            board={nextBoard}
+            onSquareClick={onSquareClick}
+            onPieceDrop={onPieceDrop}
+            captured={captured}
+            latestDrag={latestDrag}
+          />,
+        );
+      });
+
+    const dragToCheckPiece = (handler: (e: ReactPointerEvent<SVGElement>) => void) => {
+      act(() => {
+        handler({
+          pointerId: 1,
+          pointerType: 'mouse',
+          button: 0,
+          clientX: 0,
+          clientY: 0,
+        } as ReactPointerEvent<SVGElement>);
+      });
+      act(() => {
+        latestDrag.handleBoardPointerMove({
+          pointerId: 1,
+          pointerType: 'mouse',
+          clientX: 20,
+          clientY: 0,
+        } as ReactPointerEvent<SVGSVGElement>);
+      });
+      const dragged = latestDrag.dragState?.piece ?? null;
+      act(() => {
+        latestDrag.handleBoardPointerUp({
+          pointerId: 1,
+          pointerType: 'mouse',
+          clientX: 20,
+          clientY: 0,
+        } as ReactPointerEvent<SVGSVGElement>);
+      });
+      return dragged;
+    };
+
+    renderProbe(board);
+    renderProbe(board);
+    expect(captured).toHaveLength(2);
+    const firstHandler = captured[0];
+    if (!firstHandler) throw new Error('expected captured square handler');
+    expect(captured[1]).toBe(firstHandler);
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBeNull();
+
+    // New board snapshot: handler identity stays the same, yet reads the moved piece.
+    const movedBoard = board.map((row) => [...row]);
+    const fromRow = movedBoard[FROM.row];
+    const toRow = movedBoard[TO.row];
+    if (!fromRow || !toRow) throw new Error('expected board rows');
+    fromRow[FROM.col] = null;
+    toRow[TO.col] = cannon;
+    renderProbe(movedBoard);
+    expect(captured[captured.length - 1]).toBe(firstHandler);
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBe(cannon);
+
+    // In-place mutation of the same board array: still reads the fresh piece.
+    const otherCannon = movedBoard[FROM.row]?.[7];
+    if (!otherCannon) throw new Error('second red cannon missing');
+    toRow[TO.col] = otherCannon;
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBe(otherCannon);
+  });
+});
+
+// Same contract one level down: `PieceView` is memoized so a clock tick re-rendering the board
+// must not re-render unchanged pieces. A bailout is only observable from outside through a
+// probe: mutating the piece object in place (never done by app code, which replaces boards)
+// stays invisible while the shallow comparison holds, then shows up as soon as a prop changes.
+describe('PieceView memoization', () => {
+  it('skips re-rendering a piece whose props are unchanged, and re-renders when one changes', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    const onClick = () => {};
+    const onPointerDown = () => {};
+    const pieceType = () =>
+      host.querySelector(`[data-piece-id="${cannon.id}"]`)?.getAttribute('data-piece-type');
+    const renderPiece = (x: number) =>
+      act(() => {
+        root.render(
+          <svg viewBox="0 0 584 640">
+            <PieceView
+              piece={cannon}
+              x={x}
+              y={460}
+              radius={24}
+              onClick={onClick}
+              onPointerDown={onPointerDown}
+            />
+          </svg>,
+        );
+      });
+
+    renderPiece(124);
+    expect(pieceType()).toBe('c');
+
+    const originalType = cannon.type;
+    cannon.type = 'r';
+    renderPiece(124);
+    expect(pieceType()).toBe('c');
+
+    renderPiece(180);
+    expect(pieceType()).toBe('r');
+    cannon.type = originalType;
   });
 });

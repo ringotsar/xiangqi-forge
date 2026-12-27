@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../audio';
@@ -47,6 +47,18 @@ interface Coordinates {
   y: number;
 }
 
+/** Pointer handlers of one board square or piece, stable while drag inputs are. */
+interface SquareHandlers {
+  onClick: () => void;
+  onPointerDown: (e: ReactPointerEvent<SVGElement>) => void;
+}
+
+/** Shared no-op handlers for squares outside the board (defensive fallback). */
+const EMPTY_SQUARE_HANDLERS: SquareHandlers = {
+  onClick: () => undefined,
+  onPointerDown: () => undefined,
+};
+
 interface UseBoardDragOptions {
   board: (Piece | null)[][];
   activeTurn: PieceColor | undefined;
@@ -79,6 +91,12 @@ export function useBoardDrag({
 
   // Delayed native clicks must not repeat a tap or drop handled on pointer-up.
   const suppressClickRef = useRef(false);
+  // Mirror the latest board after commit so stable square handlers read fresh pieces
+  // on pointerdown even if a caller mutates the board array in place.
+  const boardRef = useRef(board);
+  useLayoutEffect(() => {
+    boardRef.current = board;
+  }, [board]);
 
   const getSvgCoordinates = useCallback(
     (clientX: number, clientY: number): Coordinates => {
@@ -118,39 +136,40 @@ export function useBoardDrag({
     onSquareClick?.({ col, row });
   };
 
-  const handleSquareClick = (col: number, row: number) => {
-    audioService.ensureAudioContext();
-    if (suppressClickRef.current) return;
-    onSquareClick?.({ col, row });
-  };
+  const handleSquareClick = useCallback(
+    (col: number, row: number) => {
+      audioService.ensureAudioContext();
+      if (suppressClickRef.current) return;
+      onSquareClick?.({ col, row });
+    },
+    [onSquareClick],
+  );
 
-  const handlePointerDownSquare = (
-    col: number,
-    row: number,
-    piece: Piece | null,
-    e: ReactPointerEvent<SVGElement>,
-  ) => {
-    audioService.ensureAudioContext();
-    // Only primary pointer button (left mouse click: 0) or touch/pen.
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    // A second finger must not steal the gesture owned by the first one.
-    if (interactionRef.current) return;
+  const handlePointerDownSquare = useCallback(
+    (col: number, row: number, piece: Piece | null, e: ReactPointerEvent<SVGElement>) => {
+      audioService.ensureAudioContext();
+      // Only primary pointer button (left mouse click: 0) or touch/pen.
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // A second finger must not steal the gesture owned by the first one.
+      if (interactionRef.current) return;
 
-    const pt = getSvgCoordinates(e.clientX, e.clientY);
-    const isDraggablePiece = piece !== null && (!activeTurn || piece.color === activeTurn);
+      const pt = getSvgCoordinates(e.clientX, e.clientY);
+      const isDraggablePiece = piece !== null && (!activeTurn || piece.color === activeTurn);
 
-    interactionRef.current = {
-      pointerId: e.pointerId,
-      pointerType: e.pointerType,
-      from: { col, row },
-      piece: isDraggablePiece ? piece : null,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      currentSvgX: pt.x,
-      currentSvgY: pt.y,
-      isDragging: false,
-    };
-  };
+      interactionRef.current = {
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        from: { col, row },
+        piece: isDraggablePiece ? piece : null,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        currentSvgX: pt.x,
+        currentSvgY: pt.y,
+        isDragging: false,
+      };
+    },
+    [getSvgCoordinates, activeTurn],
+  );
 
   const handleBoardPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     const interaction = interactionRef.current;
@@ -266,6 +285,30 @@ export function useBoardDrag({
     }
   };
 
+  /*
+   * Stable per-square handlers that capture only `(col, row)`: pointermove fires
+   * at display rate and each `setDragState` re-renders the board, so freshly
+   * allocated closures on the 90 click targets and 32 pieces would defeat the
+   * `React.memo` layers below them. Reading the piece from `boardRef` (updated
+   * in `useLayoutEffect`, never during render) keeps handlers stable across moves
+   * and avoids stale pieces even if a caller mutates `board` in place.
+   */
+  const handlersBySquare = useMemo(() => {
+    const bySquare = new Map<string, SquareHandlers>();
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 9; col++) {
+        bySquare.set(`${col},${row}`, {
+          onClick: () => handleSquareClick(col, row),
+          onPointerDown: (e: ReactPointerEvent<SVGElement>) => {
+            const piece = boardRef.current[row]?.[col] ?? null;
+            handlePointerDownSquare(col, row, piece, e);
+          },
+        });
+      }
+    }
+    return bySquare;
+  }, [handleSquareClick, handlePointerDownSquare]);
+
   // These are view data only; board-ui keeps the SVG layers and their test ids.
   const previewModel: DragPreviewModel | null = dragState?.magneticTarget
     ? (() => {
@@ -284,11 +327,8 @@ export function useBoardDrag({
       })()
     : null;
 
-  const handlersFor = (col: number, row: number, piece: Piece | null = null) => ({
-    onClick: () => handleSquareClick(col, row),
-    onPointerDown: (e: ReactPointerEvent<SVGElement>) =>
-      handlePointerDownSquare(col, row, piece, e),
-  });
+  const handlersFor = (col: number, row: number): SquareHandlers =>
+    handlersBySquare.get(`${col},${row}`) ?? EMPTY_SQUARE_HANDLERS;
 
   return {
     svgRef,

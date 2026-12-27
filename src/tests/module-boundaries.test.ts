@@ -369,7 +369,11 @@ describe('Module architecture boundaries', () => {
     const packageFiles = getSourceFiles(path.resolve(cwd, 'packages')).map((filePath) =>
       path.relative(cwd, filePath).replace(/\\/g, '/'),
     );
-    expect(packageFiles.filter((file) => file.includes('memorable-games-data'))).toEqual([]);
+    expect(
+      packageFiles.filter(
+        (file) => file.includes('memorable-games-data') || file.includes('dan-ti-pao-game'),
+      ),
+    ).toEqual([]);
   });
 
   it('keeps the preference layer free of React and of feature UI modules', () => {
@@ -613,6 +617,117 @@ describe('Module architecture boundaries', () => {
       .map((file) => path.relative(cwd, file));
 
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps the game catalogue out of the entry chunk: deep import for the session, lazy-only barrel importers (PR #327)', () => {
+    // Same shape as the i18n dictionaries above: the barrel is the trap. `game-database/index.ts`
+    // instantiates `GameDatabase` on the whole curated catalogue, so importing it from the session
+    // hook — created by `App.tsx`, hence eager — puts every game in the entry chunk. The deep
+    // import is deliberate, justified in docs/reference/module-responsibilities.md §3.4, and this
+    // test stops a future "back to the barrel" cleanup from undoing it silently.
+    const session = fs.readFileSync(
+      path.resolve(cwd, 'src/modules/xiangqi-core/useXiangqiGameSession.ts'),
+      'utf-8',
+    );
+    const sessionSpecifiers = extractImportSpecifiers(session);
+    expect(sessionSpecifiers).toContain('../game-database/dan-ti-pao-game');
+    expect(sessionSpecifiers).not.toContain('../game-database');
+    expect(sessionSpecifiers).not.toContain('../game-database/index');
+
+    // The exception is only meaningful while the barrel still pulls the catalogue in.
+    const barrel = fs.readFileSync(
+      path.resolve(cwd, 'src/modules/game-database/index.ts'),
+      'utf-8',
+    );
+    expect(extractImportSpecifiers(barrel)).toContain('./memorable-games-data');
+
+    // Guarding the session file alone was not enough: any other eager importer of the barrel
+    // would drag the catalogue back into the entry chunk, silently. The only runtime importers
+    // of the barrel allowed anywhere under src/ are the two import-modal views, reachable
+    // exclusively through the lazy `AppSharedModals` chunk. A new entry here must prove it stays
+    // out of the eager graph; type-only imports never reach the bundle and stay free.
+    const normalizeRel = (file: string) => path.relative(cwd, file).split(path.sep).join('/');
+    const srcDir = path.resolve(cwd, 'src');
+    const prodFiles = getSourceFiles(srcDir).filter((file) => !/\.test\.tsx?$/.test(file));
+    const importsByFile = new Map<string, RelativeImport[]>();
+    for (const file of prodFiles) {
+      importsByFile.set(file, collectRelativeImports(file));
+    }
+    const runtimeImportersOf = (
+      targetRel: string,
+      options?: { excludedDir?: string; excludedFile?: string },
+    ): string[] => {
+      const targetAbs = path.resolve(cwd, targetRel);
+      const excludedAbs = options?.excludedDir
+        ? `${path.resolve(cwd, options.excludedDir)}${path.sep}`
+        : null;
+      const excludedFileAbs = options?.excludedFile
+        ? path.resolve(cwd, options.excludedFile)
+        : null;
+      return prodFiles
+        .filter(
+          (file) => (!excludedAbs || !file.startsWith(excludedAbs)) && file !== excludedFileAbs,
+        )
+        .filter((file) =>
+          (importsByFile.get(file) ?? []).some(
+            (entry) => !entry.typeOnly && resolveModuleFile(file, entry.specifier) === targetAbs,
+          ),
+        )
+        .map(normalizeRel)
+        .sort();
+    };
+
+    // Resolving the specifier catches both `'../game-database'` and `'../game-database/index'`.
+    expect(
+      runtimeImportersOf('src/modules/game-database/index.ts', {
+        excludedDir: 'src/modules/game-database',
+      }),
+    ).toEqual([
+      'src/modules/app-shell/PgnDatabaseBrowser.tsx',
+      'src/modules/board-ui/PgnImportTab.tsx',
+    ]);
+
+    // Guard against direct imports bypassing the barrel and pulling the catalogue into the entry.
+    for (const catalogFile of [
+      'src/modules/game-database/memorable-games-data.ts',
+      'src/modules/game-database/game-database.ts',
+      'src/modules/game-database/sample-games.ts',
+    ]) {
+      expect(
+        runtimeImportersOf(catalogFile, { excludedDir: 'src/modules/game-database' }),
+        `Direct runtime imports of ${catalogFile} bypass the lazy catalogue guard`,
+      ).toEqual([]);
+    }
+
+    // Also prove the two views stay reachable exclusively via the lazy `AppSharedModals` chunk.
+    expect(runtimeImportersOf('src/modules/app-shell/PgnDatabaseBrowser.tsx')).toEqual([
+      'src/modules/app-shell/PgnImportModal.tsx',
+    ]);
+    expect(runtimeImportersOf('src/modules/board-ui/PgnImportTab.tsx')).toEqual([
+      'src/modules/app-shell/PgnImportModal.tsx',
+    ]);
+    expect(runtimeImportersOf('src/modules/app-shell/PgnImportModal.tsx')).toEqual([
+      'src/modules/app-shell/AppSharedModals.tsx',
+    ]);
+    // The `app-shell` barrel re-exports `AppSharedModals`; ensure nothing (including siblings
+    // inside `app-shell`) imports that barrel at runtime.
+    expect(runtimeImportersOf('src/modules/app-shell/AppSharedModals.tsx')).toEqual([
+      'src/App.tsx',
+      'src/modules/app-shell/index.ts',
+    ]);
+    expect(
+      runtimeImportersOf('src/modules/app-shell/index.ts', {
+        excludedFile: 'src/modules/app-shell/index.ts',
+      }),
+    ).toEqual([]);
+
+    const appSource = fs.readFileSync(path.resolve(cwd, 'src/App.tsx'), 'utf-8');
+    expect(appSource).toMatch(
+      /lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/modules\/app-shell\/AppSharedModals['"]\)/,
+    );
+    expect(appSource).not.toMatch(
+      /^\s*import\s+(?!type\b)[^;]*['"]\.\/modules\/app-shell\/AppSharedModals['"]/m,
+    );
   });
 
   it('n’écrit aucune référence pendant le rendu (lot E)', () => {

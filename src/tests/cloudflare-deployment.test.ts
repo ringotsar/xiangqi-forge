@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import config from '../../wrangler.json';
 import designConfig from '../../wrangler.design.json';
@@ -40,5 +44,55 @@ describe('Cloudflare deployment configuration', () => {
     expect(designConfig.env.alpha.routes).toEqual([
       { pattern: 'design.alpha.xiangqiforge.com', custom_domain: true },
     ]);
+  });
+
+  it('emits content-hashed filenames for every JS and CSS asset under /assets/ (safe for 1y immutable)', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-app-build-'));
+    try {
+      execFileSync(process.execPath, ['x', 'vite', 'build', '--outDir', outDir], {
+        cwd: process.cwd(),
+        stdio: 'pipe',
+      });
+
+      const assetsDir = join(outDir, 'assets');
+      expect(existsSync(assetsDir)).toBe(true);
+
+      const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+      expect(viteConfig).not.toMatch(/\b(?:entryFileNames|chunkFileNames|assetFileNames)\s*:/);
+
+      const assets = readdirSync(assetsDir);
+      expect(assets.some((file) => /^vendor-react-[0-9a-zA-Z_-]{8}\.js$/.test(file))).toBe(true);
+      expect(assets.some((file) => /^vendor-zod-[0-9a-zA-Z_-]{8}\.js$/.test(file))).toBe(true);
+      expect(assets).not.toContain('vendor-react.js');
+      expect(assets).not.toContain('vendor-zod.js');
+
+      const unhashed = assets.filter((file) => !/-[0-9a-zA-Z_-]{8}\.[^.]+$/.test(file));
+      expect(unhashed).toEqual([]);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it('keeps public/_headers coherent with COOP/COEP, immutable hashed routes, and existing brand files', () => {
+    const publicDir = join(process.cwd(), 'public');
+    const headers = readFileSync(join(publicDir, '_headers'), 'utf8');
+
+    expect(headers).toContain('Cross-Origin-Opener-Policy: same-origin');
+    expect(headers).toContain('Cross-Origin-Embedder-Policy: require-corp');
+    expect(headers).toMatch(/^\/assets\/\*\s*\n\s*Cache-Control:.*immutable/m);
+    expect(headers).toMatch(/^\/fonts\/\*\.woff2\s*\n\s*Cache-Control:.*immutable/m);
+
+    for (const removed of ['/logo_circle.png', '/favicon.ico', '/logo_circle.svg']) {
+      expect(headers).not.toMatch(new RegExp(`^${removed.replace('.', '\\.')}$`, 'm'));
+    }
+
+    const routePaths = headers
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('/') && !line.includes('*') && !line.startsWith('#'));
+    expect(routePaths.length).toBeGreaterThanOrEqual(3);
+    for (const route of routePaths) {
+      expect(existsSync(join(publicDir, route.slice(1))), `Missing public${route}`).toBe(true);
+    }
   });
 });

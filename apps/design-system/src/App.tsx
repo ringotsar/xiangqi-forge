@@ -11,6 +11,7 @@
  * @packageDocumentation
  */
 import React from 'react';
+import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
 import { CharterSidebar, type TocGroup, type TocItem } from './components/CharterSidebar';
 import { ThemeFab } from './components/ThemeFab';
 import { BrandSection } from './sections/BrandSection';
@@ -182,7 +183,7 @@ export default function App(): React.ReactElement {
         <main className="charter">
           <header className="charter-header">
             <div className="brand-heading">
-              <img src="/logo_circle.svg" alt="" />
+              <img src={LOGO_SVG_URL} alt="" />
               <span>Xiangqi Forge</span>
             </div>
             <h1>Charte graphique</h1>

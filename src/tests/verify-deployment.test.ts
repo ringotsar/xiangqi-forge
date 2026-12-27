@@ -418,7 +418,7 @@ describe('verify-deployment: design profile', () => {
       body: 'console.log(1)',
       headers: { 'content-type': 'application/javascript; charset=utf-8' },
     },
-    '/logo_circle.svg': {
+    '/images/logo_circle.svg': {
       body: '<svg xmlns="http://www.w3.org/2000/svg"></svg>'.padEnd(64, ' '),
       headers: { 'content-type': 'image/svg+xml' },
     },
@@ -455,7 +455,7 @@ describe('verify-deployment: design profile', () => {
     ).toMatch(/repli SPA inattendu/);
 
     const missingBrand = healthyDesignRoutes();
-    delete missingBrand['/logo_circle.svg'];
+    delete missingBrand['/images/logo_circle.svg'];
     const missingResult = await runDeploymentChecks({
       url: 'https://design.alpha.example.com',
       expectedIndexSha256: sha256Hex(HTML),
@@ -464,12 +464,12 @@ describe('verify-deployment: design profile', () => {
       fetchImpl: fakeFetch(missingBrand),
     });
     expect(missingResult.ok).toBe(false);
-    expect(missingResult.checks.find((check) => check.label === '/logo_circle.svg')?.ok).toBe(
-      false,
-    );
+    expect(
+      missingResult.checks.find((check) => check.label === '/images/logo_circle.svg')?.ok,
+    ).toBe(false);
 
     const brandFallback = healthyDesignRoutes();
-    brandFallback['/logo_circle.svg'] = {
+    brandFallback['/images/logo_circle.svg'] = {
       body: HTML,
       headers: { 'content-type': 'text/html; charset=utf-8' },
     };
@@ -481,9 +481,9 @@ describe('verify-deployment: design profile', () => {
       fetchImpl: fakeFetch(brandFallback),
     });
     expect(brandResult.ok).toBe(false);
-    expect(brandResult.checks.find((check) => check.label === '/logo_circle.svg')?.detail).toMatch(
-      /repli SPA inattendu/,
-    );
+    expect(
+      brandResult.checks.find((check) => check.label === '/images/logo_circle.svg')?.detail,
+    ).toMatch(/repli SPA inattendu/);
   });
 
   it('still fails on wrong index hash, missing asset, or Access login page', async () => {

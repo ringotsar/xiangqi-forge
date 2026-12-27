@@ -128,6 +128,25 @@ export default defineConfig(({ command }) => {
       sourcemap: false,
       rolldownOptions: {
         output: {
+          /*
+           * Stable vendor chunks: defining `codeSplitting.groups` isolates React,
+           * React DOM and Zod — and also prompts Rolldown to split 5 shared app
+           * chunks (9 eager JS chunks instead of 2). Measured on 2026-12-27
+           * (headless Chromium, gzip-9): cold first visits pay ~5.3 KB eager
+           * gzip-9 (+7.5 KB transfer, +23 ms FCP on mobile 4G), while returning
+           * visits after a UI deploy keep 77.5% of startup JS cached (-133 KB
+           * transfer, -791 ms FCP on mobile 4G; 60.1% cached after an engine
+           * module deploy).
+           */
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/,
+              },
+              { name: 'vendor-zod', test: /node_modules[/\\]zod[/\\]/ },
+            ],
+          },
           comments: {
             legal: false,
           },

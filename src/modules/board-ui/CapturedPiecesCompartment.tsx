@@ -34,13 +34,18 @@ interface MiniPieceTokenProps {
 }
 
 /** Renders a compact piece token for the captured-piece display. */
-export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
+export const MiniPieceToken = React.memo(function MiniPieceToken({
   group,
   pieceTheme,
   styleMode: propStyleMode,
-}) => {
+}: MiniPieceTokenProps) {
   const { t, formatNumber } = useI18n();
   const tokenId = React.useId().replaceAll(':', '');
+  // Stable piece object: a fresh literal per render would defeat PieceArtwork's memo.
+  const piece = React.useMemo(
+    () => ({ id: `captured_${tokenId}`, type: group.type, color: group.color }),
+    [tokenId, group.type, group.color],
+  );
   const isRed = group.color === 'red';
   const tooltip = t('ui.pieces.tooltip')
     .replace('{count}', String(group.count))
@@ -56,12 +61,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
       style={{ width: 28, height: 28 }}
     >
       <svg width="28" height="28" viewBox="-28 -28 56 56" className="overflow-visible">
-        <PieceArtwork
-          piece={{ id: `captured_${tokenId}`, type: group.type, color: group.color }}
-          radius={24}
-          pieceTheme={pieceTheme}
-          styleMode={propStyleMode}
-        />
+        <PieceArtwork piece={piece} radius={24} pieceTheme={pieceTheme} styleMode={propStyleMode} />
       </svg>
 
       {/* Multiplier count badge (if > 1) */}
@@ -79,7 +79,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
       )}
     </div>
   );
-};
+});
 
 /** Player identity and score details displayed beside the board. */
 export interface PlayerDetails {
