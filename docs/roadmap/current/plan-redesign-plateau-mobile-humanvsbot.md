@@ -624,7 +624,7 @@ confirmation ne protège plus rien tout en continuant de gêner.
 **Précision valable pour les trois réponses.** Si le rangement échoue (mémoire du téléphone
 pleine ou bloquée), « Quitter » ne doit pas partir : un message d'erreur s'affiche et la partie
 reste à l'écran. Le bouton sert à partir sans perdre la partie ; partir en la perdant serait le
-contraire de sa prom purpose.
+contraire de son but.
 
 **Mon avis : la réponse 2.** Un seul geste dans le cas courant (rien à perdre), et une
 confirmation précisément dans le seul cas où quelque chose peut être perdu — l'écrasement de
