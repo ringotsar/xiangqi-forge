@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../audio';
@@ -91,6 +91,12 @@ export function useBoardDrag({
 
   // Delayed native clicks must not repeat a tap or drop handled on pointer-up.
   const suppressClickRef = useRef(false);
+  // Mirror the latest board after commit so stable square handlers read fresh pieces
+  // on pointerdown even if a caller mutates the board array in place.
+  const boardRef = useRef(board);
+  useLayoutEffect(() => {
+    boardRef.current = board;
+  }, [board]);
 
   const getSvgCoordinates = useCallback(
     (clientX: number, clientY: number): Coordinates => {
@@ -280,27 +286,28 @@ export function useBoardDrag({
   };
 
   /*
-   * Stable per-square handlers, rebuilt only when a drag input changes:
-   * pointermove fires at display rate and each `setDragState` re-renders the
-   * board, so freshly allocated handler closures on the 90 click targets and
-   * 32 pieces would defeat the `React.memo` layers below them. Building the
-   * map in `useMemo` (not a render-written ref cache) keeps the captured
-   * board/callbacks exactly as fresh as a plain closure.
+   * Stable per-square handlers that capture only `(col, row)`: pointermove fires
+   * at display rate and each `setDragState` re-renders the board, so freshly
+   * allocated closures on the 90 click targets and 32 pieces would defeat the
+   * `React.memo` layers below them. Reading the piece from `boardRef` (updated
+   * in `useLayoutEffect`, never during render) keeps handlers stable across moves
+   * and avoids stale pieces even if a caller mutates `board` in place.
    */
   const handlersBySquare = useMemo(() => {
     const bySquare = new Map<string, SquareHandlers>();
     for (let row = 0; row < 10; row++) {
       for (let col = 0; col < 9; col++) {
-        const piece = board[row]?.[col] ?? null;
         bySquare.set(`${col},${row}`, {
           onClick: () => handleSquareClick(col, row),
-          onPointerDown: (e: ReactPointerEvent<SVGElement>) =>
-            handlePointerDownSquare(col, row, piece, e),
+          onPointerDown: (e: ReactPointerEvent<SVGElement>) => {
+            const piece = boardRef.current[row]?.[col] ?? null;
+            handlePointerDownSquare(col, row, piece, e);
+          },
         });
       }
     }
     return bySquare;
-  }, [board, handleSquareClick, handlePointerDownSquare]);
+  }, [handleSquareClick, handlePointerDownSquare]);
 
   // These are view data only; board-ui keeps the SVG layers and their test ids.
   const previewModel: DragPreviewModel | null = dragState?.magneticTarget

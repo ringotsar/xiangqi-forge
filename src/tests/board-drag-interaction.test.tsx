@@ -6,7 +6,7 @@
  * @packageDocumentation
  */
 import { act, useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, PointerEvent as ReactPointerEvent } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
@@ -536,13 +536,19 @@ function HandlerProbe({
   onSquareClick,
   onPieceDrop,
   captured,
+  latestDrag,
 }: {
   board: ComponentProps<typeof XiangqiBoard>['board'];
   onSquareClick: BoardOptions['onSquareClick'];
   onPieceDrop: BoardOptions['onPieceDrop'];
-  captured: unknown[];
+  captured: { onClick: () => void; onPointerDown: (e: ReactPointerEvent<SVGElement>) => void }[];
+  latestDrag: {
+    dragState: ReturnType<typeof useBoardDrag>['dragState'];
+    handleBoardPointerMove: ReturnType<typeof useBoardDrag>['handleBoardPointerMove'];
+    handleBoardPointerUp: ReturnType<typeof useBoardDrag>['handleBoardPointerUp'];
+  };
 }) {
-  const { handlersFor } = useBoardDrag({
+  const { handlersFor, dragState, handleBoardPointerMove, handleBoardPointerUp } = useBoardDrag({
     board,
     activeTurn: 'red',
     legalDestinations: undefined,
@@ -555,17 +561,32 @@ function HandlerProbe({
     coordsToPos: probeCoordsToPos,
   });
   captured.push(handlersFor(TO.col, TO.row));
+  latestDrag.dragState = dragState;
+  latestDrag.handleBoardPointerMove = handleBoardPointerMove;
+  latestDrag.handleBoardPointerUp = handleBoardPointerUp;
   return null;
 }
 
 describe('useBoardDrag handler stability', () => {
-  it('keeps per-square handlers identical while drag inputs are stable, and rebuilds them when the board changes', () => {
+  it('keeps per-square handlers identical across board changes and reads the latest piece on pointerdown', () => {
     const board = new XiangqiGame().getBoard();
     const cannon = board[FROM.row]?.[FROM.col];
     if (!cannon) throw new Error('red cannon missing');
     const onSquareClick = vi.fn();
     const onPieceDrop = vi.fn();
-    const captured: unknown[] = [];
+    const captured: {
+      onClick: () => void;
+      onPointerDown: (e: ReactPointerEvent<SVGElement>) => void;
+    }[] = [];
+    const latestDrag: {
+      dragState: ReturnType<typeof useBoardDrag>['dragState'];
+      handleBoardPointerMove: ReturnType<typeof useBoardDrag>['handleBoardPointerMove'];
+      handleBoardPointerUp: ReturnType<typeof useBoardDrag>['handleBoardPointerUp'];
+    } = {
+      dragState: null,
+      handleBoardPointerMove: () => {},
+      handleBoardPointerUp: () => {},
+    };
     const renderProbe = (nextBoard: typeof board) =>
       act(() => {
         root.render(
@@ -574,21 +595,65 @@ describe('useBoardDrag handler stability', () => {
             onSquareClick={onSquareClick}
             onPieceDrop={onPieceDrop}
             captured={captured}
+            latestDrag={latestDrag}
           />,
         );
       });
 
+    const dragToCheckPiece = (handler: (e: ReactPointerEvent<SVGElement>) => void) => {
+      act(() => {
+        handler({
+          pointerId: 1,
+          pointerType: 'mouse',
+          button: 0,
+          clientX: 0,
+          clientY: 0,
+        } as ReactPointerEvent<SVGElement>);
+      });
+      act(() => {
+        latestDrag.handleBoardPointerMove({
+          pointerId: 1,
+          pointerType: 'mouse',
+          clientX: 20,
+          clientY: 0,
+        } as ReactPointerEvent<SVGSVGElement>);
+      });
+      const dragged = latestDrag.dragState?.piece ?? null;
+      act(() => {
+        latestDrag.handleBoardPointerUp({
+          pointerId: 1,
+          pointerType: 'mouse',
+          clientX: 20,
+          clientY: 0,
+        } as ReactPointerEvent<SVGSVGElement>);
+      });
+      return dragged;
+    };
+
     renderProbe(board);
     renderProbe(board);
     expect(captured).toHaveLength(2);
-    expect(captured[1]).toBe(captured[0]);
+    const firstHandler = captured[0];
+    if (!firstHandler) throw new Error('expected captured square handler');
+    expect(captured[1]).toBe(firstHandler);
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBeNull();
 
+    // New board snapshot: handler identity stays the same, yet reads the moved piece.
     const movedBoard = board.map((row) => [...row]);
-    movedBoard[FROM.row]![FROM.col] = null;
-    movedBoard[TO.row]![TO.col] = cannon;
+    const fromRow = movedBoard[FROM.row];
+    const toRow = movedBoard[TO.row];
+    if (!fromRow || !toRow) throw new Error('expected board rows');
+    fromRow[FROM.col] = null;
+    toRow[TO.col] = cannon;
     renderProbe(movedBoard);
-    expect(captured).toHaveLength(3);
-    expect(captured[2]).not.toBe(captured[0]);
+    expect(captured[captured.length - 1]).toBe(firstHandler);
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBe(cannon);
+
+    // In-place mutation of the same board array: still reads the fresh piece.
+    const otherCannon = movedBoard[FROM.row]?.[7];
+    if (!otherCannon) throw new Error('second red cannon missing');
+    toRow[TO.col] = otherCannon;
+    expect(dragToCheckPiece(firstHandler.onPointerDown)).toBe(otherCannon);
   });
 });
 

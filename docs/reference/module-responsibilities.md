@@ -193,7 +193,7 @@ après la session de jeu et le contrôleur de mode.
 | `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
-| `game-database/` | `game-database.ts`, `memorable-games-data.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
+| `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
 | `time-control/` | `useGameClock.ts` | Horloge de partie côté UI, ticks, pauses, synchronisation. |
 | `audio/` | `audio-service.ts`, `useXiangqiAudio.ts` | Effets sonores procéduraux Web Audio et réglages associés. |
 | `pgn-export/` | hook/export web | Export/téléchargement PGN côté navigateur. |

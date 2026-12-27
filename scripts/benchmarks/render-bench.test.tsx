@@ -19,14 +19,14 @@
  *     --preload ./src/tests/setup.ts scripts/benchmarks/render-bench.test.tsx
  *
  * Scenarios:
- * - board-tick refs-stables: re-render XiangqiBoard with identical props
+ * - board-tick stable-refs: re-render XiangqiBoard with identical props
  *   (clock tick). Memoized layers (grid, coordinates, highlights, pieces)
  *   should bail out.
- * - board-tick refs-recreees (control): same, but prop objects are recreated
+ * - board-tick recreated-refs (control): same, but prop objects are recreated
  *   every render, defeating piece memoization. Pessimistic bound.
  * - board-mount: first render of a fresh board (memoization cannot help).
- * - table-tick identique: re-render MoveHistoryTable (120 plies) unchanged.
- * - table-ajout-1-coup: sequentially append one node per render (120 -> 160 plies,
+ * - table-tick identical: re-render MoveHistoryTable (120 plies) unchanged.
+ * - table-append-1-move: sequentially append one node per render (120 -> 160 plies,
  *   shared references, coherent ply/moveNumber/turn so all 60 move pairs render).
  *
  * This file deliberately lives outside src/tests/ so the regular suite never
@@ -47,7 +47,7 @@ import { parsePgn, type PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-// Stubs happy-dom pour des APIs sans implementation utile ici.
+// Stubs for happy-dom APIs that have no useful implementation here.
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function scrollIntoView() {};
 }
@@ -60,11 +60,21 @@ if (typeof g.ResizeObserver === 'undefined') {
   };
 }
 
-const LanguageProvider = (I18N as Record<string, unknown>).LanguageProvider as React.FC<{
+const LanguageProviderCandidate = (I18N as Record<string, unknown>).LanguageProvider;
+if (typeof LanguageProviderCandidate !== 'function') {
+  throw new Error('render-bench: LanguageProvider export missing from src/modules/i18n');
+}
+const LanguageProvider = LanguageProviderCandidate as React.FC<{
   children: React.ReactNode;
 }>;
-const GAMES = ((GD as Record<string, unknown>).SAMPLE_GAMES ??
-  (GD as Record<string, unknown>).MEMORABLE_GAMES_DATA) as { pgn: string }[];
+
+const gamesCandidate =
+  (GD as Record<string, unknown>).SAMPLE_GAMES ??
+  (GD as Record<string, unknown>).MEMORABLE_GAMES_DATA;
+if (!Array.isArray(gamesCandidate) || gamesCandidate.length === 0) {
+  throw new Error('render-bench: no game catalog export found in src/modules/game-database');
+}
+const GAMES = gamesCandidate as { pgn: string }[];
 const noop = () => {};
 
 /** True median (mean of the two central values on an even sample), as in `load-bench.mjs`. */
@@ -116,7 +126,7 @@ function measureRerenders(
 }
 
 describe('render-bench', () => {
-  it('board: re-render tick horloge, montage', () => {
+  it('board: clock-tick re-renders and mount', () => {
     const board = new XiangqiGame().getBoard();
     const selectedPos = { col: 1, row: 2 };
     const legalDestinations = [{ col: 4, row: 2 }];
@@ -142,8 +152,8 @@ describe('render-bench', () => {
 
     const a = mkRoot();
     a.render(elStable());
-    measureRerenders('board-tick refs-stables', a.render, elStable, 100);
-    measureRerenders('board-tick refs-recreees (controle)', a.render, elFresh, 100);
+    measureRerenders('board-tick stable-refs', a.render, elStable, 100);
+    measureRerenders('board-tick recreated-refs (control)', a.render, elFresh, 100);
     a.unmount();
 
     const mountSamples: number[] = [];
@@ -157,10 +167,10 @@ describe('render-bench', () => {
     stats('board-mount', mountSamples);
   });
 
-  it('table: re-rendu identique et ajout de coup', () => {
+  it('table: identical re-render and single-move append', () => {
     const src = parsePgn(GAMES[0]!.pgn).mainLine;
-    // Noeuds sequentiels uniques : le tableau groupe par moveNumber et suit ply pour la
-    // ligne active — des clones cycliques donneraient des paires ecrasees, aucun ply actif.
+    // Unique sequential nodes: the table groups by moveNumber and tracks ply for the
+    // active row — cyclic clones would collapse pairs and leave no active ply.
     const makeNode = (ply: number): PgnMoveNode => {
       const baseNode = src[(ply - 1) % src.length]!;
       return {
@@ -172,8 +182,8 @@ describe('render-bench', () => {
       };
     };
     const base = Array.from({ length: 120 }, (_, i) => makeNode(i + 1));
-    // Chaine d'ajouts reels : chaque tableau ajoute exactement un nouveau noeud
-    // (references partagees en tete), jamais d'alternance entre deux tableaux.
+    // Real append chain: each array adds exactly one new node (shared leading
+    // references), never alternating between two fixed arrays.
     const appendChain: (typeof base)[] = [base];
     for (let ply = 121; ply <= 160; ply++) {
       appendChain.push([...appendChain[appendChain.length - 1]!, makeNode(ply)]);
@@ -193,21 +203,21 @@ describe('render-bench', () => {
 
     const t = mkRoot();
     t.render(mk(base));
-    // Garde-fou de fixture : 120 noeuds sequentiels doivent rendre 60 paires, ligne
-    // active comprise. Sans ce controle, une fixture qui ecrase les paires par
-    // moveNumber (defaut deja corrige une fois) fausserait les BENCH en silence.
+    // Fixture guardrail: 120 sequential nodes must render 60 pairs, active row
+    // included. Without this check, a fixture collapsing pairs by moveNumber
+    // (a bug already fixed once) would silently skew BENCH timings.
     expect(t.container.querySelectorAll('[data-testid^="move-pair-"]')).toHaveLength(60);
     expect(t.container.querySelector('[data-testid="move-black-60"]')).not.toBeNull();
-    measureRerenders('table-tick identique', t.render, () => mk(base), 100);
+    measureRerenders('table-tick identical', t.render, () => mk(base), 100);
     const samples: number[] = [];
     for (let i = 1; i < appendChain.length; i++) {
       const t0 = performance.now();
       t.render(mk(appendChain[i]!));
       samples.push(performance.now() - t0);
     }
-    // Meme garde-fou en fin de chaine : 160 noeuds sequentiels => 80 paires rendues.
+    // Same guardrail at the end of the chain: 160 sequential nodes => 80 pairs.
     expect(t.container.querySelectorAll('[data-testid^="move-pair-"]')).toHaveLength(80);
-    stats('table-ajout-1-coup', samples);
+    stats('table-append-1-move', samples);
     t.unmount();
   });
 });

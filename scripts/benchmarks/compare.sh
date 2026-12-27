@@ -29,6 +29,11 @@ command -v python3 >/dev/null || {
   exit 1
 }
 
+command -v bun >/dev/null || {
+  echo "bun is required to build and run render benchmarks" >&2
+  exit 1
+}
+
 # Resolved before `git worktree add` so an unknown ref fails with a readable
 # message instead of git's argument error.
 if ! BASE_SHA="$(git -C "$ROOT" rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null)"; then

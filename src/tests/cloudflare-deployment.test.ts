@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import config from '../../wrangler.json';
 import designConfig from '../../wrangler.design.json';
@@ -41,4 +45,28 @@ describe('Cloudflare deployment configuration', () => {
       { pattern: 'design.alpha.xiangqiforge.com', custom_domain: true },
     ]);
   });
+
+  it('emits content-hashed filenames for every JS and CSS asset under /assets/ (safe for 1y immutable)', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-app-build-'));
+    try {
+      execFileSync(process.execPath, ['x', 'vite', 'build', '--outDir', outDir], {
+        cwd: process.cwd(),
+        stdio: 'pipe',
+      });
+
+      const assetsDir = join(outDir, 'assets');
+      expect(existsSync(assetsDir)).toBe(true);
+
+      const assets = readdirSync(assetsDir).filter(
+        (file) => file.endsWith('.js') || file.endsWith('.css'),
+      );
+      expect(assets.some((file) => file.startsWith('vendor-react-'))).toBe(true);
+      expect(assets.some((file) => file.startsWith('vendor-zod-'))).toBe(true);
+
+      const unhashed = assets.filter((file) => !/-[0-9a-zA-Z_-]{8,}\.(?:js|css)$/.test(file));
+      expect(unhashed).toEqual([]);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

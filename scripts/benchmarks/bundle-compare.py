@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Compare eager/lazy JS payloads of two Vite dist/ builds.
+"""Compare eager/lazy JS and CSS payloads (plus logo_circle.svg) of two Vite dist/ builds.
 
 Usage:
     python3 bundle-compare.py <baseline-dist> <current-dist>
 
-"Eager" means downloaded at startup: the entry chunk plus every chunk it
-statically imports (transitively) and every modulepreload listed in
-dist/index.html. Everything else is lazy (loaded on demand). Sizes are raw
-bytes and gzip-9. The `JS total` rows add both back up: a chunk split moves
-bytes from eager to lazy, and per-chunk compression overhead can make the
-total grow while every individual row improves. Standard library only; see
-README.md in this folder.
+"Eager" means downloaded at startup: for JS, the entry chunk plus every chunk
+it statically imports (transitively) and every modulepreload listed in
+dist/index.html; for CSS, every stylesheet `<link>` listed in dist/index.html.
+Everything else in `assets/` is lazy (loaded on demand). `logo_circle.svg` is
+copied from `public/` (outside `dist/assets/`) and fetched on first paint.
+Sizes are raw bytes and gzip-9. The total rows add eager and lazy back up: a
+chunk split moves bytes from eager to lazy, and per-chunk compression overhead
+can make the total grow while every individual row improves. Standard library
+only; see README.md in this folder.
 
 Static-import edges are recovered by regex over minified output, which makes
 the eager/lazy split a heuristic rather than a proof: a string literal that
@@ -84,28 +86,39 @@ def analyze(dist):
         stack.extend(s for s in static_imports if s not in seen)
     lazy = set(files) - seen
 
-    def total(names):
+    css_files = {
+        name: within(root, "assets", name)
+        for name in os.listdir(assets)
+        if name.endswith(".css")
+    }
+    eager_css = set()
+    for link_tag in re.findall(r"<link\b[^>]*>", html, flags=re.IGNORECASE):
+        if not re.search(r'rel=["\']stylesheet["\']', link_tag, flags=re.IGNORECASE):
+            continue
+        href_match = re.search(r'href=["\'](/assets/[^"\']+\.css)["\']', link_tag)
+        if href_match:
+            name = os.path.basename(href_match.group(1))
+            if name in css_files:
+                eager_css.add(name)
+    lazy_css = set(css_files) - eager_css
+
+    def total_from(mapping, names):
         raw = gz = 0
         for name in names:
-            r, g = sizes(files[name])
+            r, g = sizes(mapping[name])
             raw += r
             gz += g
         return raw, gz
-
-    css_raw = css_gz = 0
-    for name in os.listdir(assets):
-        if name.endswith(".css"):
-            r, g = sizes(within(root, "assets", name))
-            css_raw += r
-            css_gz += g
 
     logo_raw = logo_gz = 0
     logo = within(root, "logo_circle.svg")
     if os.path.exists(logo):
         logo_raw, logo_gz = sizes(logo)
 
-    eager_raw, eager_gz = total(seen)
-    lazy_raw, lazy_gz = total(lazy)
+    eager_raw, eager_gz = total_from(files, seen)
+    lazy_raw, lazy_gz = total_from(files, lazy)
+    css_eager_raw, css_eager_gz = total_from(css_files, eager_css)
+    css_lazy_raw, css_lazy_gz = total_from(css_files, lazy_css)
     return {
         "eager_chunks": len(seen),
         "eager_raw": eager_raw,
@@ -115,8 +128,12 @@ def analyze(dist):
         "lazy_gzip": lazy_gz,
         "total_raw": eager_raw + lazy_raw,
         "total_gzip": eager_gz + lazy_gz,
-        "css_raw": css_raw,
-        "css_gzip": css_gz,
+        "css_eager_raw": css_eager_raw,
+        "css_eager_gzip": css_eager_gz,
+        "css_lazy_raw": css_lazy_raw,
+        "css_lazy_gzip": css_lazy_gz,
+        "css_total_raw": css_eager_raw + css_lazy_raw,
+        "css_total_gzip": css_eager_gz + css_lazy_gz,
         "logo_raw": logo_raw,
         "logo_gzip": logo_gz,
     }
@@ -143,8 +160,12 @@ def main():
         ("JS lazy, gzip-9", base["lazy_gzip"], cur["lazy_gzip"]),
         ("JS total (eager + lazy), raw", base["total_raw"], cur["total_raw"]),
         ("JS total, gzip-9", base["total_gzip"], cur["total_gzip"]),
-        ("CSS, raw", base["css_raw"], cur["css_raw"]),
-        ("CSS, gzip-9", base["css_gzip"], cur["css_gzip"]),
+        ("CSS eager (startup), raw", base["css_eager_raw"], cur["css_eager_raw"]),
+        ("CSS eager, gzip-9", base["css_eager_gzip"], cur["css_eager_gzip"]),
+        ("CSS lazy (on demand), raw", base["css_lazy_raw"], cur["css_lazy_raw"]),
+        ("CSS lazy, gzip-9", base["css_lazy_gzip"], cur["css_lazy_gzip"]),
+        ("CSS total (eager + lazy), raw", base["css_total_raw"], cur["css_total_raw"]),
+        ("CSS total, gzip-9", base["css_total_gzip"], cur["css_total_gzip"]),
         ("logo_circle.svg, raw", base["logo_raw"], cur["logo_raw"]),
         ("logo_circle.svg, gzip-9", base["logo_gzip"], cur["logo_gzip"]),
     ]

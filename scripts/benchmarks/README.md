@@ -22,6 +22,10 @@ scripts/benchmarks/compare.sh 41ee077b   # current tree vs a pinned commit
 `vite preview` afterwards if you want it on the freshest build. The baseline
 worktree is always removed on exit.
 
+> **Security note:** `compare.sh` runs `bunx vite build` inside the baseline
+> worktree, which executes that ref's `vite.config.ts`. Only compare trusted
+> Git refs.
+
 ## Run the pieces separately
 
 ```bash

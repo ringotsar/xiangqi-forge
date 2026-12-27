@@ -13,6 +13,7 @@ import { describe, expect, it } from 'bun:test';
 import { ALLOWED_BRAND_ASSETS, extractDesignHeaders } from '../../apps/design-system/vite.config';
 import { PARITY_REGISTRY } from '../../apps/design-system/src/content/parity-registry';
 import { REPO_LINK_TARGETS, repoFileUrl } from '../../apps/design-system/src/lib/repo-links';
+import { LOGO_SVG_URL } from '../modules/app-shell/brand-assets';
 
 function collectFiles(root: string): string[] {
   if (!existsSync(root)) return [];
@@ -153,6 +154,26 @@ describe('design system Vite build output', () => {
     const expectedVersion = [...woff2Versions][0] ?? '';
     expect(readFontsCssVersion('index.html')).toBe(expectedVersion);
     expect(readFontsCssVersion('apps/design-system/index.html')).toBe(expectedVersion);
+  });
+
+  it('keeps the logo cache-busting ?v= version in sync across HTML and design-system sources', () => {
+    const logoMatch = LOGO_SVG_URL.match(/^\/logo_circle\.svg\?v=(\d{8})$/);
+    expect(logoMatch?.[1], 'LOGO_SVG_URL must match /logo_circle.svg?v=YYYYMMDD').toBeDefined();
+
+    const files = [
+      'index.html',
+      'apps/design-system/index.html',
+      'apps/design-system/src/App.tsx',
+      'apps/design-system/src/sections/ComparisonsLab.tsx',
+    ];
+    for (const filePath of files) {
+      const content = readFileSync(resolve(filePath), 'utf8');
+      const matches = [...content.matchAll(/\/logo_circle\.svg\?v=(\d{8})/g)].map((m) => m[0]);
+      expect(matches.length, `${filePath} must reference a versioned /logo_circle.svg?v=...`).toBe(
+        1,
+      );
+      expect(matches[0], `${filePath} logo version must match LOGO_SVG_URL`).toBe(LOGO_SVG_URL);
+    }
   });
 
   it('extracts only /fonts/* header rules without COOP/COEP for design-dist/_headers', () => {

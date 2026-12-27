@@ -625,8 +625,10 @@ describe('Module architecture boundaries', () => {
       path.resolve(cwd, 'src/modules/xiangqi-core/useXiangqiGameSession.ts'),
       'utf-8',
     );
-    expect(extractImportSpecifiers(session)).toContain('../game-database/dan-ti-pao-game');
-    expect(extractImportSpecifiers(session)).not.toContain('../game-database');
+    const sessionSpecifiers = extractImportSpecifiers(session);
+    expect(sessionSpecifiers).toContain('../game-database/dan-ti-pao-game');
+    expect(sessionSpecifiers).not.toContain('../game-database');
+    expect(sessionSpecifiers).not.toContain('../game-database/index');
 
     // The exception is only meaningful while the barrel still pulls the catalogue in.
     const barrel = fs.readFileSync(
@@ -640,22 +642,57 @@ describe('Module architecture boundaries', () => {
     // of the barrel allowed anywhere under src/ are the two import-modal views, reachable
     // exclusively through the lazy `AppSharedModals` chunk. A new entry here must prove it stays
     // out of the eager graph; type-only imports never reach the bundle and stay free.
-    const ALLOWED_BARREL_IMPORTERS = [
+    const normalizeRel = (file: string) => path.relative(cwd, file).split(path.sep).join('/');
+    const srcDir = path.resolve(cwd, 'src');
+    const prodFiles = getSourceFiles(srcDir).filter((file) => !/\.test\.tsx?$/.test(file));
+    const runtimeImportersOf = (targetRel: string, excludedDir?: string): string[] => {
+      const targetAbs = path.resolve(cwd, targetRel);
+      const excludedAbs = excludedDir ? `${path.resolve(cwd, excludedDir)}${path.sep}` : null;
+      return prodFiles
+        .filter((file) => !excludedAbs || !file.startsWith(excludedAbs))
+        .filter((file) =>
+          collectRelativeImports(file).some(
+            (entry) => !entry.typeOnly && resolveModuleFile(file, entry.specifier) === targetAbs,
+          ),
+        )
+        .map(normalizeRel)
+        .sort();
+    };
+
+    // Resolving the specifier catches both `'../game-database'` and `'../game-database/index'`.
+    expect(
+      runtimeImportersOf('src/modules/game-database/index.ts', 'src/modules/game-database'),
+    ).toEqual([
       'src/modules/app-shell/PgnDatabaseBrowser.tsx',
       'src/modules/board-ui/PgnImportTab.tsx',
-    ];
-    const srcDir = path.resolve(cwd, 'src');
-    const catalogueDir = `${path.resolve(srcDir, 'modules/game-database')}${path.sep}`;
-    const barrelImporters = getSourceFiles(srcDir)
-      .filter((file) => !/\.test\.tsx?$/.test(file) && !file.startsWith(catalogueDir))
-      .filter((file) =>
-        collectRelativeImports(file).some(
-          (entry) => !entry.typeOnly && entry.specifier.endsWith('/game-database'),
-        ),
-      )
-      .map((file) => path.relative(cwd, file).split(path.sep).join('/'))
-      .sort();
-    expect(barrelImporters).toEqual([...ALLOWED_BARREL_IMPORTERS].sort());
+    ]);
+
+    // Also prove the two views stay reachable exclusively via the lazy `AppSharedModals` chunk.
+    expect(runtimeImportersOf('src/modules/app-shell/PgnDatabaseBrowser.tsx')).toEqual([
+      'src/modules/app-shell/PgnImportModal.tsx',
+    ]);
+    expect(runtimeImportersOf('src/modules/board-ui/PgnImportTab.tsx')).toEqual([
+      'src/modules/app-shell/PgnImportModal.tsx',
+    ]);
+    expect(runtimeImportersOf('src/modules/app-shell/PgnImportModal.tsx')).toEqual([
+      'src/modules/app-shell/AppSharedModals.tsx',
+    ]);
+    // The `app-shell` barrel re-exports `AppSharedModals`; ensure nothing imports that barrel at runtime.
+    expect(runtimeImportersOf('src/modules/app-shell/AppSharedModals.tsx')).toEqual([
+      'src/App.tsx',
+      'src/modules/app-shell/index.ts',
+    ]);
+    expect(runtimeImportersOf('src/modules/app-shell/index.ts', 'src/modules/app-shell')).toEqual(
+      [],
+    );
+
+    const appSource = fs.readFileSync(path.resolve(cwd, 'src/App.tsx'), 'utf-8');
+    expect(appSource).toMatch(
+      /lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/modules\/app-shell\/AppSharedModals['"]\)/,
+    );
+    expect(appSource).not.toMatch(
+      /^\s*import\s+(?!type\b)[^;]*['"]\.\/modules\/app-shell\/AppSharedModals['"]/m,
+    );
   });
 
   it('n’écrit aucune référence pendant le rendu (lot E)', () => {
