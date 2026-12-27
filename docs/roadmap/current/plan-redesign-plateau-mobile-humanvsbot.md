@@ -86,7 +86,7 @@ Correspondance cible surface → primitive/jetons :
 | Boutons de la barre (libellés) | `Button` (`secondary`/`discreet`, nouveau `danger` pour Abandon, nouvelle forme `compact`) |
 | Boutons icône seule (< 360 px) | `IconButton` (`aria-label` obligatoire, cible 44 px garantie) |
 | Badge d'écart matériel, pastille d'avatar | `Badge` ; avatar sur `surface.badge.warm` / `border.badge.warm` |
-| Puces de la bande de coups | `Button` forme `compact`, variante `primary` quand `aria-current` |
+| Puces de la bande de coups | `Button` hauteur pleine 44 (D3 tranchée), variante `primary` quand `aria-current` |
 | Surcouche « Partie en pause » | `ModalShell` (patron jetonisé des tiroirs de `HomeScreen`), `Button primary` Reprendre |
 | Cartes compartiments, en-tête, `board-stage` | jetons `surface.card` / `surface.sheet` / `border.warm` / `text.*`, focus par `FOCUS_OUTLINE_CLASS` |
 
@@ -103,9 +103,9 @@ fiche de charte mise à jour dans le même changement dès qu'une primitive chan
 | En-tête mobile (`h-12`) | 48 | 48 (largeur libérée : plus de bouton réglages) | 0 |
 | Compartiment adversaire | ~80–96 (identité pleine largeur, puis captures) | ~56 (avatar sur deux lignes, modèle *Xiangqi One*) | ~24–40 |
 | Compartiment joueur | ~80–96 (identité pleine largeur, puis captures) | ~56 (avatar sur deux lignes, modèle *Xiangqi One*) | ~24–40 |
-| Bande de coups | 0 sous 740 px ou 44 | ~36 permanente (puces de 36, cf. D3) | −36 |
+| Bande de coups | 0 sous 740 px ou 44 | 44 permanente (puces pleines, D3 tranchée) | −44 |
 | Barre d'actions | ~56 | ~56 (6 boutons, hauteur inchangée) | 0 |
-| **Libéré pour le plateau** | | | **~12–44 nets** (bande déduite) |
+| **Libéré pour le plateau** | | | **~4–36 nets** (bande déduite) |
 
 Critère de sortie global du chantier : **cellule ≥ 38 px CSS à 390 px de large** (contre ~31,6
 mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75) et **grille ≥ 85 % du plateau**, à
@@ -154,8 +154,8 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   horizontal interne, puce courante ramenée dans la vue sans jamais scroller la page (logique
   existante conservée), bouton « retour au direct » quand on consulte un coup passé (existant).
   Un bouton liste en tête de bande ouvre le tiroir « Coups » (PGN, export, base) — c'est lui qui
-  remplace le bouton « Coups » supprimé de la barre du bas. Hauteur cible des puces : 36 px
-  (décision D3).
+  remplace le bouton « Coups » supprimé de la barre du bas. Hauteur des puces : 44 px pleines (décision D3 tranchée le 2026-12-27 — aucune exception à la
+  cible tactile du projet).
 - **Barre d'actions — six boutons, dans cet ordre, en partie `humanVsBot` en cours :**
 
   | # | Bouton | Icône | Comportement | État désactivé |
@@ -227,8 +227,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
   **D2** bande en paysage : **tranchée le 2026-12-27 — portrait seul** (pas d'historique
   horizontal en paysage ; bouton « Coups » et panneau actuels conservés en paysage).
-  **D3** hauteur des puces de la bande : 36 px (compromis lisibilité/hauteur) ou 44 px (cible
-  tactile pleine, gain hauteur réduit d'autant). **D4** Quitter : confirmation seulement en
+  **D3** hauteur des puces de la bande : **tranchée le 2026-12-27 — 44 px pleines** (« A » au
+  mockup ; doigt dans le bouton, plateau ~2 % plus petit que la variante fine, assumé). **D4** Quitter : confirmation seulement en
   remplacement d'instantané (recommandé, textes existants) ou jamais.
 - [ ] Tests — aucun test nouveau ; vérifier que la batterie mobile actuelle est verte avant
   travaux (`mobile-move-strip`, `captured-pieces`, `board-coordinates`, `board-commands`).
@@ -281,8 +281,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 ### PMB-04 — Bande d'historique permanente
 
 - [ ] Code — `MobileMoveStrip.tsx` : suppression du garde-fou `hasRoomForMoveStrip` (hauteur
-  ≥ 740) et du retour `null` à 0 coup ; puces en primitive `Button` forme `compact` à la hauteur
-  D3 (variante `primary` quand `aria-current`, patron jetonisé du §2 — le `bg-red-700` actuel
+  ≥ 740) et du retour `null` à 0 coup ; puces en primitive `Button` à hauteur pleine 44 (D3 tranchée ; variante `primary` quand
+  `aria-current`, patron jetonisé du §2 — le `bg-red-700` actuel
   disparaît) ; bouton liste en tête (`IconButton`) ouvrant le tiroir « Coups » (nouvelle prop,
   câblée dans `BoardWorkspace.tsx` via `setMobileSheetTab('moves')`).
 - [ ] Code — `BoardWorkspace.tsx` : la bande est montée en permanence en portrait (le calcul de
@@ -394,7 +394,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   pas l'intuition. Les coordonnées hors SVG (variante B retenue) occupent, elles, l'espace libre
   *autour* du plateau (paddings et marges existants) : elles ne réduisent le plateau que si cet
   espace est insuffisant, ce que `PMB-01` mesure avant travaux. Les gains nets des compartiments
-  (~12–44 px) financent la bande en portrait ; en deçà, D3 (puces de 44) tombe.
+  (~4–36 px nets avec des puces de 44) financent la bande en portrait ; si le relevé montre
+  un plateau sous le plancher sur petit écran, D3 (puces de 44) sera réexaminée.
 - **Annulation du bot.** `cancelPendingBot` invalide le jeton de génération : un résultat du
   moteur arrivé pendant la pause ou avant Quitter ne doit jamais être appliqué. C'est déjà la
   garantie du planificateur (`useBotMoveScheduler`) ; les tests de `PMB-06`/`PMB-07` la verrouillent
@@ -638,10 +639,10 @@ plateau fait environ 2 % de cases en moins que dans la réponse 1. Sur un petit 
 pour rester lisibles, sans marge. Le gain : on tape chaque coup du premier coup, et aucune règle
 du projet n'est enfreinte.
 
-**Mon avis : des boutons fins (36)**, parce que vous avez demandé la place maximum pour le plateau
-et que l'erreur possible (afficher le coup voisin) est sans conséquence et se corrige en un
-toucher. Mais je signale honnêtement que le gain est petit (~2 % de case) : si, à l'usage, les
-boutons fins gênent, repasser à 44 ne coûte qu'un réglage — cette décision est réversible.
+**Décision prise le 2026-12-27 par l'utilisateur : réponse 2 — boutons pleins de 44** (« A » au
+mockup présenté). Le doigt tient dans le bouton et aucune exception à la règle tactile du projet
+n'est nécessaire ; le plateau est ~2 % plus petit que la variante fine, ce qui est assumé. La
+variante fine (36) reste réversible en un réglage si un usage ultérieur la réclame.
 
 ### Décision 4 — Le bouton « Quitter » doit-il demander « êtes-vous sûr ? » avant d'enregistrer la partie ?
 
@@ -689,6 +690,6 @@ confirmation précisément dans le seul cas où quelque chose peut être perdu �
 l'ancien rangement, comme dans l'exemple du lundi et du mardi ci-dessus.
 
 *État des arbitrages au 2026-12-27 : **décision 1 tranchée (option B), décision 2 tranchée
-(bande permanente en portrait seul)** ; décisions 3 et 4 restent à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
-sur captures réelles et pourra confirmer ou infirmer en particulier la décision 3 (le confort
-réel des boutons fins sur votre téléphone).*
+(bande permanente en portrait seul), décision 3 tranchée (puces pleines de 44)** ; décision 4
+reste à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
+sur captures réelles.*
