@@ -225,7 +225,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   portrait et paysage) pour y placer les chiffres extérieurs. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
   avantages et inconvénients, enjeux, recommandation provisoire) ; l'arbitrage de l'utilisateur
   est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
-  **D2** bande en paysage : permanente aussi (colonne rail ?) ou portrait seul (écart assumé).
+  **D2** bande en paysage : **tranchée le 2026-12-27 — portrait seul** (pas d'historique
+  horizontal en paysage ; bouton « Coups » et panneau actuels conservés en paysage).
   **D3** hauteur des puces de la bande : 36 px (compromis lisibilité/hauteur) ou 44 px (cible
   tactile pleine, gain hauteur réduit d'autant). **D4** Quitter : confirmation seulement en
   remplacement d'instantané (recommandé, textes existants) ou jamais.
@@ -285,8 +286,11 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   disparaît) ; bouton liste en tête (`IconButton`) ouvrant le tiroir « Coups » (nouvelle prop,
   câblée dans `BoardWorkspace.tsx` via `setMobileSheetTab('moves')`).
 - [ ] Code — `BoardWorkspace.tsx` : la bande est montée en permanence en portrait (le calcul de
-  hauteur du `board-stage` l'absorbe : elle vit dans le flux flex, hors du stage) ; en paysage
-  selon D2. Ne pas dupliquer le bouton « Coups » : il disparaît de la barre au lot `PMB-07`.
+  hauteur du `board-stage` l'absorbe : elle vit dans le flux flex, hors du stage). En paysage
+  (D2 tranchée le 2026-12-27) : aucun historique horizontal monté ; le bouton « Coups » de la
+  colonne de droite et son panneau restent tels quels. En portrait, ne pas dupliquer le bouton
+  « Coups » de la barre bas : il disparaît de la barre au lot `PMB-07` (la bande porte l'accès
+  à la liste complète).
 - [ ] Tests — `mobile-move-strip.test.tsx` : rendu à 320×568 et à hauteur < 740, rendu à 0 coup
   avec hauteur réservée, défilement interne seul, bouton liste → tiroir ; test de rendu inchangé
   des `MoveChip` mémoire conservé.
@@ -602,11 +606,10 @@ ou rangée tronquée.
 Le gain : le plateau ne perd rien. Le prix : une rangée en pratique illisible et pénible, moins
 utile que le bouton « Coups » actuel qu'elle remplacerait.
 
-**Mon avis : la réponse 1, sauf usage tourné principal.** Si vous jouez surtout debout, ou tourné
-sans regarder les coups en arrière, la réponse 1 ne coûte rien. Si vous jouez tourné et que vous
-consultez souvent les coups en arrière dans ce format, la réponse 2 est la seule qui tienne la
-promesse « toujours visible », au prix d'un plateau tourné ~10 % plus petit. La réponse 3 cumule
-les défauts des deux autres et n'est pas recommandée.
+**Décision prise le 2026-12-27 par l'utilisateur : NON à un historique horizontal en paysage —
+réponse 1.** La bande permanente ne concerne que le portrait. En paysage, le plateau garde toute
+la hauteur disponible et l'historique reste accessible par le bouton « Coups » de la colonne de
+droite, qui ouvre le panneau de liste actuel — inchangé.
 
 ### Décision 3 — Dans la bande des coups, les boutons de chaque coup doivent-ils être épais ou fins ?
 
@@ -685,7 +688,7 @@ contraire de son but.
 confirmation précisément dans le seul cas où quelque chose peut être perdu — l'écrasement de
 l'ancien rangement, comme dans l'exemple du lundi et du mardi ci-dessus.
 
-*État des arbitrages au 2026-12-27 : **décision 1 tranchée (option B)** ; décisions 2 à 4
-restent à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
+*État des arbitrages au 2026-12-27 : **décision 1 tranchée (option B), décision 2 tranchée
+(bande permanente en portrait seul)** ; décisions 3 et 4 restent à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
 sur captures réelles et pourra confirmer ou infirmer en particulier la décision 3 (le confort
 réel des boutons fins sur votre téléphone).*
