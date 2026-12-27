@@ -26,7 +26,8 @@
  *   every render, defeating piece memoization. Pessimistic bound.
  * - board-mount: first render of a fresh board (memoization cannot help).
  * - table-tick identique: re-render MoveHistoryTable (120 plies) unchanged.
- * - table-ajout-1-coup: alternate 120/121 plies (one move played/undone).
+ * - table-ajout-1-coup: sequentially append one node per render (120 -> 160 plies,
+ *   shared references, coherent ply/moveNumber/turn so all 60 move pairs render).
  *
  * This file deliberately lives outside src/tests/ so the regular suite never
  * executes it (timings would be noise in CI). Namespace imports with
@@ -151,16 +152,32 @@ describe('render-bench', () => {
 
   it('table: re-rendu identique et ajout de coup', () => {
     const src = parsePgn(GAMES[0]!.pgn).mainLine;
-    // Longue partie synthetique (120 demi-coups), references stables par nœud.
-    const base = Array.from({ length: 120 }, (_, i) => ({ ...src[i % src.length]! }));
-    const extended = [...base, { ...base[base.length - 1]! }];
+    // Noeuds sequentiels uniques : le tableau groupe par moveNumber et suit ply pour la
+    // ligne active — des clones cycliques donneraient des paires ecrasees, aucun ply actif.
+    const makeNode = (ply: number) => {
+      const baseNode = src[(ply - 1) % src.length]!;
+      return {
+        ...baseNode,
+        id: `bench-ply-${ply}`,
+        ply,
+        moveNumber: Math.ceil(ply / 2),
+        turn: ply % 2 === 1 ? 'red' : 'black',
+      };
+    };
+    const base = Array.from({ length: 120 }, (_, i) => makeNode(i + 1));
+    // Chaine d'ajouts reels : chaque tableau ajoute exactement un nouveau noeud
+    // (references partagees en tete), jamais d'alternance entre deux tableaux.
+    const appendChain: (typeof base)[] = [base];
+    for (let ply = 121; ply <= 160; ply++) {
+      appendChain.push([...appendChain[appendChain.length - 1]!, makeNode(ply)]);
+    }
     console.log(`BENCH table nodes=${base.length}`);
 
     const mk = (nodes: typeof base) => (
       <LanguageProvider>
         <MoveHistoryTable
           mainLine={nodes}
-          currentPly={nodes.length}
+          currentPly={nodes[nodes.length - 1]!.ply}
           styleMode={'traditional' as never}
           onSelectPly={noop}
         />
@@ -170,7 +187,13 @@ describe('render-bench', () => {
     const t = mkRoot();
     t.render(mk(base));
     measureRerenders('table-tick identique', t.render, () => mk(base), 100);
-    measureRerenders('table-ajout-1-coup', t.render, (i) => mk(i % 2 === 0 ? extended : base), 60);
+    const samples: number[] = [];
+    for (let i = 1; i < appendChain.length; i++) {
+      const t0 = performance.now();
+      t.render(mk(appendChain[i]!));
+      samples.push(performance.now() - t0);
+    }
+    stats('table-ajout-1-coup', samples);
     t.unmount();
   });
 });

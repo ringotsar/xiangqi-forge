@@ -32,9 +32,12 @@
  * - Throttling is *applied* via CDP (Network.emulateNetworkConditions +
  *   CPU x4), not Lighthouse-style simulated throttling: absolute values are
  *   indicative; compare before/after under identical conditions only.
- * - The built-in static server sends files uncompressed. For production-like
- *   transfer sizes point --url at an origin that serves gzip/br (e.g. the
- *   deployed site or a compressing preview server).
+ * - The built-in static server mirrors the app's COOP/COEP isolation headers
+ *   (vite.config.ts / public/_headers) so engine behaviour stays comparable,
+ *   but sends files uncompressed. For production-like transfer sizes point
+ *   --url at an origin that serves gzip/br (e.g. the deployed site or a
+ *   compressing preview server); remaining differences: compression and
+ *   cache headers.
  * - Requires a downloadable Chromium: this cannot run in network-restricted
  *   sandboxes. It is a local, manual tool — intentionally not wired into CI.
  * - LCP is read after load + network idle + a settle delay; the value locks
@@ -196,6 +199,10 @@ function serveDist(distDir) {
         res.writeHead(200, {
           'Content-Type': MIME[path.extname(realPath)] ?? 'application/octet-stream',
           'Cache-Control': 'no-cache',
+          // Mirror the app's isolation headers (vite.config.ts / public/_headers) so the
+          // local server stays comparable to production (SharedArrayBuffer / WASM engine).
+          'Cross-Origin-Opener-Policy': 'same-origin',
+          'Cross-Origin-Embedder-Policy': 'require-corp',
         });
         fs.createReadStream(realPath).pipe(res);
       } catch (err) {

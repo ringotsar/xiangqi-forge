@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'bun:test';
 import React from 'react';
+import ReactDOMServer from 'react-dom/server';
 import { PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';
 import { PieceType } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceStyleMode } from '../modules/board-ui/types';
@@ -55,31 +56,49 @@ describe('Piece Theme & Icons', () => {
     const pieceTypes: PieceType[] = ['k', 'a', 'e', 'h', 'r', 'c', 'p'];
 
     it('should render distinct non-null SVG elements for all 7 piece types', () => {
+      const seen = new Set<string>();
       for (const type of pieceTypes) {
         // `PieceIcon` is memoized, so it is rendered as a component rather than called.
-        const icon = React.createElement(PieceIcon, {
-          type,
-          color: '#dc2626',
-          highlightColor: '#ffffff',
-          iconSet: 'child-drawing',
-          pieceColor: 'red',
-        });
-        expect(icon).not.toBeNull();
-        expect(React.isValidElement(icon)).toBe(true);
+        // Render to markup: createElement alone would pass even if the component returned null.
+        const html = ReactDOMServer.renderToStaticMarkup(
+          React.createElement(
+            'svg',
+            null,
+            React.createElement(PieceIcon, {
+              type,
+              color: '#dc2626',
+              highlightColor: '#ffffff',
+              iconSet: 'child-drawing',
+              pieceColor: 'red',
+            }),
+          ),
+        );
+        expect(html).toContain('<svg');
+        expect(html.length).toBeGreaterThan(20);
+        seen.add(html);
       }
+      expect(seen.size).toBe(pieceTypes.length);
     });
 
     it('should render distinct non-null SVG elements for black camp', () => {
+      const seen = new Set<string>();
       for (const type of pieceTypes) {
-        const icon = ChildDrawingPieceIcon({
-          type,
-          color: '#1d4ed8',
-          highlightColor: '#ffffff',
-          pieceColor: 'black',
-        });
-        expect(icon).not.toBeNull();
-        expect(React.isValidElement(icon)).toBe(true);
+        const html = ReactDOMServer.renderToStaticMarkup(
+          React.createElement(
+            'svg',
+            null,
+            React.createElement(ChildDrawingPieceIcon, {
+              type,
+              color: '#1d4ed8',
+              highlightColor: '#ffffff',
+              pieceColor: 'black',
+            }),
+          ),
+        );
+        expect(html).toContain('<svg');
+        seen.add(html);
       }
+      expect(seen.size).toBe(pieceTypes.length);
     });
 
     it('should provide distinct silhouettes and representations for each piece type', () => {

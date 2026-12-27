@@ -49,8 +49,9 @@ node scripts/benchmarks/load-bench.mjs --url http://localhost:4173 --profile mob
 ```
 
 Run with `--help` for all flags. Caveats: throttling is applied via CDP, not
-Lighthouse-simulated; the built-in `dist/` server is uncompressed, so point
-`--url` at a gzip/br origin for production-like transfer sizes; Chromium
+Lighthouse-simulated; the built-in `dist/` server mirrors the app's COOP/COEP
+isolation headers but serves files uncompressed, so point `--url` at a gzip/br
+origin for production-like transfer sizes; Chromium
 must be downloadable, so this cannot run in network-restricted sandboxes.
 Compare medians before/after under identical conditions.
 
