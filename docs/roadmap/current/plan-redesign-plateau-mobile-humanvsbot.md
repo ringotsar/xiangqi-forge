@@ -211,7 +211,10 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   Abandon désactivés. **Présentation** : voile **non-modal limité à la zone plateau** (pas
   `ModalShell`, qui impose `onClose`/Échap/backdrop/`fixed inset-0` et rendrait la barre du bas
   inaccessible) avec titre « Partie en pause » et boutons Reprendre/Quitter ; la barre du bas
-  **reste accessible** (Paramètres utilisable, Quitter possible — §4 ci-dessus tient). La pause
+  **reste accessible** (Quitter possible — §4 ci-dessus tient). Paramètres pendant la pause :
+  consultation possible, mais les réglages affectant la partie en cours (difficulté du bot,
+  contrôle de temps) sont **verrouillés tant qu'une partie est live** — ils se règlent à la
+  préparation, pas en pleine partie. La pause
   **n'est pas persistée** : quitter pendant la pause sauvegarde l'instantané sur l'horloge gelée,
   et la reprise repart en `playing`. La pause `botVsBot` existante (simulation) ne change pas.
 
@@ -222,6 +225,10 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   dans l'emplacement de ce bot, **sans aucune confirmation**. Il n'y a pas de perte surprise : si
   une partie sauvegardée de ce bot existait au démarrage, l'utilisateur a déjà choisi entre la
   reprendre et la remplacer (voir ci-dessous). Si la sauvegarde échoue, alerte et la partie continue.
+  **Sécurité anti-tap accidentel (revue du 2026-12-27)** : l'accueil affiche alors un toast
+  « Partie sauvegardée » avec action **Annuler** (~5 s) ramenant à la partie encore vive à
+  l'écran — tap accidentel sur Quitter sans conséquence ; le slot sauvegardé est conservé tant
+  que la partie n'est pas quittée pour de bon ni reprise depuis l'accueil.
   **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
@@ -263,7 +270,9 @@ soit livrable et validable seul, baselines visuelles comprises :
   étendues/tokenisées (leur rayon d'impact dépasse l'écran board : baselines de **toutes** les
   surfaces consommatrices dans le même lot), pause à gel préservant l'historique, barre à six
   boutons, Quitter avec sauvegarde par persona et choix au démarrage. Dépend du chantier 1 pour
-  la place libérée, mais peut être renuméroté/replanifié sans le casser.
+  la place libérée, mais peut être renuméroté/replanifié sans le casser. **Porte d'entrée du
+  chantier 2** : mesure du chantier 1 livré sur appareil réel (Galaxy S26 : cellule réelle à
+  390 px, lisibilité des jetons de 20 px) consignée en annexe A avant d'attaquer `PMB-05`.
 
 **Vue d'ensemble des dépendances :** `PMB-01` (mesures ; D1–D4 déjà tranchées) → `PMB-02`
 (compartiments) → `PMB-04` (bande permanente portrait) ; `PMB-03` (géométrie B) indépendant de
@@ -342,8 +351,12 @@ complète de validation et la clôture.
   sans horloge), présence de la pastille de trait sur l'avatar **des deux camps** selon le tour,
   tailles d'avatar identiques, tailles de jetons ; E2E mobile : avatars alignés sur deux lignes
   à 390 px. Mettre à jour dans le même lot les baselines visuelles touchées.
-- [ ] Validation — capture avant/après à 390×844 : compartiment ~56 px au repos comme en fin de
-  partie (15 pièces capturées).
+- [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
+  **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
+  ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
+  (jetons/gaps) ou assume la croissance mesurée — jamais de masquage ; contraste de la pastille
+  verte sur avatar bot en clair **et** sombre ; lisibilité des jetons 20 px relue sur appareil
+  réel (pas seulement en capture).
 
 ### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale)
 
@@ -414,7 +427,12 @@ complète de validation et la clôture.
 
 ### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées
 
-- [ ] Code — `packages/ui` d'abord : tokeniser les variantes encore codées en dur d'`IconButton`
+- [ ] Code — baselines d'abord : régénérer et archiver les baselines visuelles de **toutes**
+  les surfaces consommatrices des primitives touchées (`IconButton`, `Badge`, `Button`) avant
+  tokenisation — point de comparaison du diff, sinon une régression hors board serait invisible ;
+  API des extensions (`danger`, `compact` : props, états, parité clair/sombre) figée en tête de
+  lot, fiche de charte relue avec elle. Puis `packages/ui` : tokeniser les variantes encore
+  codées en dur d'`IconButton`
   (`slate`/`red`/`amber`) et de `Badge` sur les jetons (`surface.card`, `border.warm`,
   `text.*`, tentes `brand.cinnabar` pour le danger avec modificateurs d'opacité aux sites
   d'appel) ; ajouter à `Button` la variante `danger` (bouton Abandon) et la forme `compact`
@@ -470,11 +488,13 @@ complète de validation et la clôture.
   (focus déplacé dessus), Quitter en `Button secondary` ; plateau inerte (`pointer-events-none`
   sur la zone plateau + garde contrôleur). **Pas `ModalShell`** : son `onClose` obligatoire,
   sa fermeture Échap/backdrop, son piège à focus et son `fixed inset-0` rendraient la barre du
-  bas inaccessible, contrairement au §4 (Quitter et Paramètres possibles pendant la pause).
+  bas inaccessible, contrairement au §4 (Quitter possible, Paramètres en consultation, réglages de partie verrouillés pendant la pause).
 - [ ] Tests — unitaires : les trois tests cœur du gel ci-dessus ; coup du bot résolu tardivement
   pendant la pause jamais appliqué ; reprise rejoue le coup du bot ; **pause → reprise → Annuler
-  (partie solo) annule bien la paire de coups** ; barre du bas utilisable pendant la pause
-  (Paramètres ouvre le tiroir par-dessus le voile) ; E2E `solo-game`/`mobile-layout` : pause
+  (partie solo) annule bien la paire de coups** ; accessibilité du voile non-modal testée
+  clavier et lecteur d'écran (focus sur Reprendre, plateau inerte au clavier pendant la pause,
+  voile labellisé) ; barre du bas utilisable pendant la pause (Paramètres ouvre le tiroir
+  par-dessus le voile, réglages de partie verrouillés) ; E2E `solo-game`/`mobile-layout` : pause
   pendant la réflexion du bot, puis reprise.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
   réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
@@ -499,7 +519,8 @@ complète de validation et la clôture.
   unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
   de l'instantané ; prop Quitter câblée `BoardWorkspace` → `App` vers `suspendCurrentSolo`
   (annulation du bot en attente avant capture, **aucune confirmation**, échec = alerte et maintien
-  sur le plateau) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
+  sur le plateau) ; toast « Partie sauvegardée » + **Annuler** (~5 s) sur l'accueil ramenant à la
+  partie live (§4) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
   `PMB-06`) et `suspendCurrentSolo` corrige sa sémantique — jamais de succès sur instantané `null`
   quand une partie est en cours (le patron actuel `stop`→`capture null`→`true` naviguerait sans
   sauvegarde) ; **en `custom`** : Quitter **désactivé** avec motif accessible (§4) — l'instantané
@@ -509,7 +530,8 @@ complète de validation et la clôture.
   bot au choix « nouvelle partie ») ; dialogue : nom du bot, camp de l'utilisateur, nombre de
   coups et date de sauvegarde — `savedAt` est stocké comme métadonnée du nouvel emplacement
   (à côté de l'instantané, schéma v1 inchangé) à chaque sauvegarde ; accueil : entrées
-  « Reprendre » par partie sauvegardée. Textes i18n du choix aux
+  « Reprendre » par partie sauvegardée, **triées par `savedAt` décroissant** (la plus récente
+  d'abord). Textes i18n du choix aux
   8 dictionnaires.
 - [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
@@ -520,7 +542,7 @@ complète de validation et la clôture.
 - [ ] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
   désactivés, icône seule < 400 px, rail paysage 7 entrées), `solo-match-storage` (isolation des
   emplacements par persona, migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` :
-  Quitter sans confirmation range dans le slot du bot ; **Quitter pendant la pause sauvegarde
+  Quitter sans confirmation range dans le slot du bot, toast Annuler ramène à la partie live ; **Quitter pendant la pause sauvegarde
   l'horloge gelée et navigue** ; **Quitter désactivé en `custom`** ; quitter contre un autre bot
   n'écrase pas la sauvegarde du premier ; démarrage contre un bot avec sauvegarde → choix
   continuer/nouvelle partie (contenu : bot, camp, nombre de coups) ; reprise rejoue la partie au
@@ -876,10 +898,9 @@ prédéfinis — le persona « custom » reste sans reprise, comme aujourd'hui.
 **Décision prise le 2026-12-27 par l'utilisateur : déplacer ces dessins à l'intérieur du plateau,
 dans les cases.** Contexte : avec la marge 36 (D1), les doodles actuels — soleils, nuages,
 étoiles, cœurs aux coordonnées absolues de l'ancienne marge 68 dans `board-drawing.tsx` — seraient
-cachés derrière les pièces de bord (la pièce de la première intersection couvre de 9 à 63 unités
+cachés derrière les pièces de bord (le disque de la première intersection couvre de 11 à 61 unités
 depuis le bord). Ils sont donc relocalisés aux **centres des cases** de la grille, dessinés sous
-les pièces : un centre de case est à ~39,6 unités des intersections voisines et une pièce fait
-le disque fait ~25 unités de rayon extérieur (24 + stroke ; le `radius + 3` de `PieceArtwork`
+les pièces : un centre de case est à ~39,6 unités des intersections voisines et le disque fait ~25 unités de rayon extérieur (24 + stroke ; le `radius + 3` de `PieceArtwork`
 n'est que le halo de sélection), donc un dessin de rayon ≤ ~12 unités tient dans le jour entre quatre
 pièces sans toucher aucune face, et se révèle quand les pièces bougent. Le décor de rivière
 (vagues, poissons, lettrage) reste en place. Les positions sont dérivées de la grille (marge +
