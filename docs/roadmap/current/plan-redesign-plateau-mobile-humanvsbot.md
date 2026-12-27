@@ -6,7 +6,14 @@ Périmètre : l'écran `board` mobile (< `lg`) en mode `humanVsBot`, portrait d'
 conserve son rail droit actuel, adapté aux nouveaux boutons sans nouveau layout. Les autres modes
 (`analysis`, `botVsBot`, `lab`, `humanVsHumanLocal`) ne sont pas redesignés : ils ne changent que
 là où ils partagent une surface avec `humanVsBot` (en-tête mobile, géométrie du plateau, liste de
-commandes), et chaque lot le dit explicitement. Socle conservé sans re-discussion : l'architecture
+commandes), et chaque lot le dit explicitement. **Surfaces partagées — décision d'amendement du
+2026-12-27 (revue du plan) : pas de variante mobile-only.** `XiangqiBoard` étant partagé, la
+géométrie B (marge et coordonnées) s'applique **globalement** — bureau et tous les modes — plutôt
+que d'introduire une prop de variante et deux géométries ; ce qui reste hors périmètre est le
+*layout* du bureau, pas sa géométrie de plateau. Le thème « dessin d'enfant » est maintenu et
+adapté à la nouvelle marge dans `PMB-03` (pas de refonte du thème). L'en-tête mobile perd son
+bouton Paramètres dans **tous** les modes mobiles ; chaque barre mobile (bas ou rail) gagne le
+bouton Paramètres (§4, `PMB-07`). Socle conservé sans re-discussion : l'architecture
 `ADR-011` (`home` → `setup` sans plateau → `board` verrouillé `100dvh`, style *Xiangqi One*), le
 zéro scroll de page, les tiroirs superposés et les cibles tactiles de 44 px des actions principales.
 Références : [stratégie mobile](../../explanation/mobile-web-ux-remediation-strategy.md),
@@ -87,7 +94,7 @@ Correspondance cible surface → primitive/jetons :
 | Boutons icône seule (< 360 px) | `IconButton` (`aria-label` obligatoire, cible 44 px garantie) |
 | Badge d'écart matériel, pastille d'avatar | `Badge` ; avatar sur `surface.badge.warm` / `border.badge.warm` |
 | Puces de la bande de coups | `Button` hauteur pleine 44 (D3 tranchée), variante `primary` quand `aria-current` |
-| Surcouche « Partie en pause » | `ModalShell` (patron jetonisé des tiroirs de `HomeScreen`), `Button primary` Reprendre |
+| Surcouche « Partie en pause » | voile non-modal limité à la zone plateau (jetons `surface.sheet`/`border.warm`, **pas `ModalShell`** — plein écran modal, barre du bas inaccessible), `Button primary` Reprendre |
 | Cartes compartiments, en-tête, `board-stage` | jetons `surface.card` / `surface.sheet` / `border.warm` / `text.*`, focus par `FOCUS_OUTLINE_CLASS` |
 
 Critère vérifiable par lot : recherche `slate-`/`red-50`/`amber-`/`emerald-`/`#[0-9a-f]{6}` dans
@@ -105,10 +112,22 @@ fiche de charte mise à jour dans le même changement dès qu'une primitive chan
 | Compartiment joueur | ~80–96 (identité pleine largeur, puis captures) | ~56 (avatar sur deux lignes, modèle *Xiangqi One*) | ~24–40 |
 | Bande de coups | 0 sous 740 px ou 44 | 44 permanente (puces pleines, D3 tranchée) | −44 |
 | Barre d'actions | ~56 | ~56 (6 boutons, hauteur inchangée) | 0 |
-| **Libéré pour le plateau** | | | **~4–36 nets** (bande déduite) |
+| **Libéré pour le plateau** | | | **~4–36 nets en hauteur** (bande déduite) — voir note ci-dessous |
+
+**Note de budget corrigée le 2026-12-27 (revue du plan).** À 390×844, le plateau est **lié par la
+largeur** : sur la capture, ~330 px CSS de large pour ~362 px de haut affichés, alors qu'il reste
+~500 px de hauteur libre dans le stage. Les gains de hauteur des compartiments et le coût de la
+bande permanente n'y donnent donc **zéro pixel au plateau** — seul `PMB-03` (géométrie) compte à
+ce format ; les gains de compartiments/bande ne comptent qu'aux formats liés par la hauteur
+(petits écrans debout, paysage). En variante B, le critère ci-dessous exige un SVG de ~353 px CSS
+(38 × 520/56 avec la marge 36 de `PMB-03`) **plus** les gouttières de coordonnées (~18 px/côté) :
+~389 px au total, soit presque les 390 px de l'écran. C'est tenable seulement si les paddings
+latéraux emboîtés (`p-2` du stage et de la zone principale, ~16 px/côté au total) sont réduits —
+tâche inscrite à `PMB-03` — ou si `PMB-01` amende le critère en connaissance de cause.
 
 Critère de sortie global du chantier : **cellule ≥ 38 px CSS à 390 px de large** (contre ~31,6
-mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75) et **grille ≥ 85 % du plateau**, à
+mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75 ; révisable par `PMB-01` si la mesure des
+paddings/gouttières le prouve infaisable) et **grille ≥ 85 % du plateau**, à
 390×844 comme à 320×568 (plancher déjà codé : la jauge d'évaluation se masque sous 360 px).
 
 ## 3. Maquette cible
@@ -140,10 +159,15 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   en avantage ; l'indicateur « le bot réfléchit » reste un icône `Cpu` en ligne 1 (nom accessible
   en lecteur d'écran). La pastille verte de trait (8 → 10 px, `animate-pulse` conservé) est portée
   par l'avatar du camp qui joue.
-- **Plateau.** Marge réduite selon la variante tranchée en `PMB-01`/`PMB-03` (A : 36 unités,
-  coordonnées conservées dans le SVG ; B, cible de la maquette : 28 unités, **toutes les
-  coordonnées hors SVG** en HTML positionné en % — fichiers haut/bas *et* rangs gauche/droite,
-  numéros **tous conservés**, exigence utilisateur confirmée le 2026-12-27). Jauge d'évaluation :
+- **Plateau.** Géométrie B tranchée (D1) : marge **36 unités** — corrigée le 2026-12-27 : la
+  pièce fait un rayon *extérieur* de 27 unités (`PieceArtwork`, anneau `radius + 3`), pas 24 ; la
+  marge 28 envisagée ne laisserait qu'1 unité entre l'anneau et le bord du SVG. À marge 36, cadre
+  unique inset 6 : jeu anneau/cadre = 36 − 6 − 27 = 3 unités (assumé, la pièce se dessine au-dessus
+  du cadre ; `PMB-01` le valide par capture, repli marge 40 si le rendu est jugé collé). **Toutes
+  les coordonnées hors SVG** en HTML positionné en % — fichiers haut/bas *et* rangs gauche/droite,
+  numéros **tous conservés**, exigence utilisateur confirmée le 2026-12-27. Cette géométrie
+  s'applique à toutes les surfaces partageant `XiangqiBoard` (bureau, autres modes, thème dessin
+  d'enfant adapté) — pas de variante mobile-only (décision d'en-tête). Jauge d'évaluation :
   comportement actuel conservé (masquée sous 360 px et en paysage).
 - **Textes supprimés dans le compartiment du joueur.** Le badge texte « AU TRAIT » est **supprimé**
   (la pastille verte de l'avatar suffit visuellement ; l'information reste portée à
@@ -167,20 +191,28 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   | 5 | Abandon | `Flag` | abandon confirmé comme aujourd'hui, style danger de la charte | existant |
   | 6 | Paramètres | `SlidersHorizontal` | ouvre le tiroir mobile sur l'onglet options (action actuelle du bouton d'en-tête) | — |
 
-  Sous 360 px de large, les libellés passent en icône seule (`aria-label` conservé, patron
-  `compactIconOnly` déjà utilisé pour le bouton Coups de la barre actuelle). En partie terminée,
+  Sous 400 px de large, les libellés passent en icône seule (`aria-label` conservé, patron
+  `compactIconOnly` déjà utilisé pour le bouton Coups de la barre actuelle) — le libellé
+  « Paramètres » tient mal entre 360 et 390 px. En partie terminée,
   la barre devient : Rejouer (primaire) · Revue · Réglages · Paramètres — la bande permanente
   garde l'historique accessible sans le bouton « Coups ».
 
-- **Pause (nouvelle sémantique, mode solo uniquement).** Pendant la pause : l'horloge est gelée
-  (capture/reprise `MatchClock`, primitives déjà exposées par `useGameClock`), la recherche du
-  bot est annulée (`cancelPendingBot` du planificateur) et aucun coup du bot ne peut atterrir —
-  un résultat tardif est jeté (jeton de génération existant) ; le plateau est inerte au pointeur
-  *et* au contrôleur (garde dans le contrôleur, pas seulement visuelle) ; Annuler/Nulle/Abandon
-  sont désactivés, Quitter et Paramètres restent possibles. À la reprise : l'horloge repart du
-  temps restant capturé et, si c'est au bot de jouer, le planificateur est réarmé. La pause
-  **n'est pas persistée** : quitter pendant la pause sauvegarde le temps capturé, et la reprise
-  repart en `playing`. La pause `botVsBot` existante (simulation) ne change pas.
+- **Pause (nouvelle sémantique, mode solo uniquement) — réécrite le 2026-12-27 (revue).**
+  Mécanique d'horloge : **pas** le patron botVsBot (`capture` + `stop` + `resume`) — `resume()`
+  réinitialise `firstHistoryPly` et l'historique des checkpoints (`clock.ts`), donc Annuler
+  (`undoToPly` vers un ply antérieur au checkpoint de reprise) échouerait silencieusement après
+  une reprise. La pause solo est un **vrai gel** dans `MatchClock` : `freeze(now)` solde le temps
+  écoulé, mémorise la couleur active et marque l'horloge gelée (aucune déduction pendant le gel,
+  `capture` reste possible — voir Quitter ci-dessous) ; `unfreeze(now)` reprend avec
+  `startedAt = now`, **historique et checkpoints intacts**. Pendant la pause : recherche du bot
+  annulée (`cancelPendingBot`), plateau inerte au pointeur *et* au contrôleur, Annuler/Nulle/
+  Abandon désactivés. **Présentation** : voile **non-modal limité à la zone plateau** (pas
+  `ModalShell`, qui impose `onClose`/Échap/backdrop/`fixed inset-0` et rendrait la barre du bas
+  inaccessible) avec titre « Partie en pause » et boutons Reprendre/Quitter ; la barre du bas
+  **reste accessible** (Paramètres utilisable, Quitter possible — §4 ci-dessus tient). La pause
+  **n'est pas persistée** : quitter pendant la pause sauvegarde l'instantané sur l'horloge gelée,
+  et la reprise repart en `playing`. La pause `botVsBot` existante (simulation) ne change pas.
+
 - **Quitter (nouvelle commande, infrastructure existante, modèle Xiangqi One — décision D4 du
   2026-12-27).** Réutilise `suspendCurrentSolo` + `saveSuspendedSoloMatch`
   (`useSoloSuspense.ts`, `solo-match-storage.ts`), étendus en **un emplacement par bot persona**
@@ -191,9 +223,24 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
-  seul). L'accueil adapte sa reprise : une entrée par partie sauvegardée (au plus une par persona),
-  chacune reprenant la partie de son bot. Le persona `custom` reste hors sauvegarde, comme
-  aujourd'hui (le schéma d'instantané v1 ne couvre que les quatre personas prédéfinis).
+  seul). Le dialogue affiche : nom du bot, votre camp (rouge/noir, porté par l'instantané) et le
+  nombre de coups déjà joués. **Pas de date** : l'instantané v1 n'a pas d'horodatage ; `PMB-07`
+  peut stocker un `savedAt` à côté de l'instantané dans le nouvel emplacement pour l'afficher,
+  sans changer le schéma v1. L'accueil adapte sa reprise : une entrée par partie sauvegardée (au
+  plus une par persona), chacune reprenant la partie de son bot.
+  **Sauvegarde pendant la pause (corrigé le 2026-12-27, revue)** : l'horloge gelée sait répondre
+  à `capture` (temps soldé au gel), et `captureSoloMatch` lit cet état gelé en priorité ;
+  `suspendCurrentSolo` ne retourne **jamais** « succès » sur un instantané `null` quand une partie
+  est en cours — sinon la navigation partirait sans sauvegarde, ce que le principe du §2 interdit.
+  Le patron actuel (`stop()` puis `capture()` → `null` puis retour `true`) est le piège à corriger
+  dans `PMB-06`/`PMB-07`.
+  **Cas `custom` tranché** : le schéma v1 ne couvre que les personas prédéfinis et
+  `captureSoloMatch` écrit le persona prédéfini sous-jacent (`pickedDifficulty`) — sauvegarder une
+  partie sur-mesure sous un faux persona serait pire que ne pas sauvegarder. Le bouton **Quitter
+  est donc désactivé en difficulté `custom`**, avec le motif accessible (« Sauvegarde indisponible
+  en difficulté sur-mesure ») : ni perte silencieuse, ni fausse promesse. Le contrôle par défaut
+  étant « illimité » avec un persona prédéfini, ce cas désactivé reste l'exception, pas le chemin
+  commun.
 
 ## 5. Lotissement
 
@@ -202,34 +249,53 @@ Lots ordonnés par dépendances réelles ; chaque lot doit pouvoir être revu av
 relâche un test préexistant : les valeurs figées (584×640, libellés) sont mises à jour avec leur
 justification dans le même lot.
 
-**Vue d'ensemble des dépendances :** `PMB-01` (mesures + décisions D1–D4) → `PMB-02`
-(compartiments) → `PMB-04` (bande permanente, compensée par `PMB-02`) ; `PMB-03` (géométrie) est
-indépendant de `PMB-02` mais après le choix D1 ; `PMB-05` (design system : primitives étendues et
-tokenisées) avant `PMB-07` (barre) pour ne styler qu'une fois — mais la contrainte jetons du §2
-s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jetonisées ; `PMB-06`
-(pause) avant `PMB-07` ; `PMB-08` clôt tout.
+**Deux chantiers livrables indépendamment (scission du 2026-12-27, revue du plan).** Le plan
+regroupait trois natures de travaux sous un même train ; il est scindé pour que chaque chantier
+soit livrable et validable seul, baselines visuelles comprises :
+
+- **Chantier 1 — visuel du plateau (`PMB-01` → `PMB-04`)** : mesures, compartiments, géométrie B,
+  bande permanente portrait. Aucune dépendance au design system ni aux commandes nouvelles ; les
+  puces utilisent `Button` déjà jetonisé (variante `primary` existante). Livrable seul : un plateau
+  plus grand et lisible, bande permanente portrait, tout le reste inchangé.
+- **Chantier 2 — commandes et sauvegarde (`PMB-05` → `PMB-08`)** : primitives design-system
+  étendues/tokenisées (leur rayon d'impact dépasse l'écran board : baselines de **toutes** les
+  surfaces consommatrices dans le même lot), pause à gel préservant l'historique, barre à six
+  boutons, Quitter avec sauvegarde par persona et choix au démarrage. Dépend du chantier 1 pour
+  la place libérée, mais peut être renuméroté/replanifié sans le casser.
+
+**Vue d'ensemble des dépendances :** `PMB-01` (mesures ; D1–D4 déjà tranchées) → `PMB-02`
+(compartiments) → `PMB-04` (bande permanente portrait) ; `PMB-03` (géométrie B) indépendant de
+`PMB-02` mais après `PMB-01` ; chantier 2 : `PMB-05` (primitives) avant `PMB-07` (barre) pour ne
+styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` (Quitter doit capturer l'horloge gelée) ;
+`PMB-08` clôt le chantier 2.
 
 | Lot | Intitulé | Dépend de |
 |---|---|---|
-| `PMB-01` | Mesurer, décider (D1–D4), figer les critères | — |
+| `PMB-01` | Mesurer, figer les critères (D1–D4 tranchées) | — |
 | `PMB-02` | Compartiments avatar deux lignes : textes supprimés, avatar +, jetons − | `PMB-01` |
-| `PMB-03` | Géométrie : marge 68 → 36 (A) ou 28 + coordonnées hors SVG (B) | `PMB-01` (D1) |
-| `PMB-04` | Bande d'historique permanente | `PMB-02` |
-| `PMB-05` | Design system : primitives étendues/tokenisées, surfaces `board` restantes migrées | `PMB-01` (consommé dès `PMB-02`) |
-| `PMB-06` | Pause en partie contre l'ordinateur | `PMB-01` |
-| `PMB-07` | Barre du bas à six boutons, Quitter, suppression du réglages d'en-tête | `PMB-04`, `PMB-05`, `PMB-06` |
-| `PMB-08` | Validation complète, baselines, documentation, clôture | `PMB-02` → `PMB-07` |
+| `PMB-03` | Géométrie B globale : marge 68 → 36, coordonnées hors SVG, paddings stage | `PMB-01` (D1) |
+| `PMB-04` | Bande d'historique permanente (portrait) | `PMB-02` |
+| `PMB-05` | Design system : primitives étendues/tokenisées, surfaces `board` restantes migrées | `PMB-01` |
+| `PMB-06` | Pause (gel d'horloge préservant l'historique) + voile non-modal | `PMB-01` |
+| `PMB-07` | Barre à six boutons, Quitter (pause + custom), sauvegarde par persona, Paramètres partout | `PMB-04`, `PMB-05`, `PMB-06` |
+| `PMB-08` | Validation complète, documentation, clôture | `PMB-02` → `PMB-07` |
+
+**Baselines visuelles par lot (corrigé le 2026-12-27)** : chaque lot visuel (`PMB-02`, `PMB-03`,
+`PMB-04`, `PMB-05`) met à jour **dans le même changement** les captures/baselines des surfaces
+qu'il touche — jamais la suite rouge en attendant `PMB-08`. `PMB-08` ne fait que la passe
+complète de validation et la clôture.
 
 ### PMB-01 — Mesurer, décider, figer les critères
 
 - [ ] Code — relevé « avant » par exécution : hauteurs CSS réelles des compartiments, part
   largeur/hauteur du calibrage (`useBoardStageFit` : qui lie, à 390×844 ?), cellule mesurée,
   aux formats 390×844, 360×740, 320×568, 844×390 ; consigné en annexe A de ce document.
-- [ ] Décisions — **D1** géométrie : **tranchée le 2026-12-27, variante B** (marge 28,
-  **toutes** les coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs
-  gauche/droite, numéros tous conservés, exigence utilisateur du 2026-12-27 ; grille ~89–90 %
-  comme la maquette) ; reste à mesurer dans ce lot l'espace libre autour du plateau (paddings
-  portrait et paysage) pour y placer les chiffres extérieurs. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
+- [ ] Décisions — **D1** géométrie : **tranchée le 2026-12-27, variante B** (marge **36** —
+  corrigée : rayon extérieur de pièce 27 + cadre inset 6, jeu 3 unités ; **toutes** les
+  coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs gauche/droite,
+  numéros tous conservés, exigence utilisateur du 2026-12-27 ; grille ~86 %) ; reste à mesurer
+  dans ce lot l'espace libre et les paddings latéraux (stage + zone principale) pour y placer
+  les chiffres extérieurs et tenir le critère cellule si possible. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
   avantages et inconvénients, enjeux, recommandation provisoire) ; l'arbitrage de l'utilisateur
   est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
   **D2** bande en paysage : **tranchée le 2026-12-27 — portrait seul** (pas d'historique
@@ -246,46 +312,67 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 
 ### PMB-02 — Compartiments avatar deux lignes : textes supprimés, avatar agrandi, jetons réduits
 
-- [ ] Code — `CapturedPiecesCompartment.tsx` : suppression du badge « AU TRAIT » (`playerRow.toMove`
-  en badge visible) en conservant la pastille verte et l'équivalent lecteur d'écran ; suppression
+- [ ] Code — `CapturedPiecesCompartment.tsx` : suppression du badge « AU TRAIT » — précisions
+  vérifiées le 2026-12-27 : le badge visible n'existe que **sans horloge** (`!clock`, et hors
+  réflexion du bot dont le badge « en réflexion » est conservé à part) ; avec horloge, rien à
+  supprimer visuellement (pastille + équivalent lecteur d'écran conservés) ; suppression
   de la branche « Pièces : N » (`ui.captured.pieceCount` retirée de `translation-ui.ts` et des
   8 dictionnaires de `packages/core/src/i18n/locales/`) ; nouvelle structure commune aux deux
   camps, modèle *Xiangqi One* : avatar en disque de ~56 px à gauche, **même taille pour le bot et
   pour l'humain**, couvrant les deux lignes (le `basis-full` mobile disparaît) ; à droite, ligne 1
   = nom (+ Elo, drapeau), ligne 2 = horloge si présente puis pièces capturées ; pastille verte
-  de trait 8 → 10 px portée par l'avatar du camp qui joue. Surfaces livrées **déjà jetonisées**
+  de trait portée par l'avatar du camp qui joue **quel que soit le camp** — aujourd'hui elle
+  n'existe que sur l'avatar humain : la branche bot (`Bot` icône) doit la recevoir aussi
+  (généralisation, pas un simple 8 → 10 px). Surfaces livrées **déjà jetonisées**
   (contrainte §2) : carte en `surface.card`/`border.border-warm`, avatar sur
   `surface.badge.warm`/`border.badge.warm`, badge d'écart en primitive `Badge`, textes en
   `text-text-primary`/`text-text-secondary`, aucun `slate`/`red-50` nouveau.
 - [ ] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
   compteur 15 → 12 px, espacements resserrés ; le repli à la ligne reste autorisé (jamais de
   masquage) et `useBoardStageFit` absorbe la hauteur par sa mesure existante.
-- [ ] Tests — `captured-pieces.test.ts` et suites de jetons : absence des deux mentions, présence
-  de la pastille de trait, tailles d'avatar identiques entre camps, tailles de jetons ; E2E mobile :
-  avatars alignés sur deux lignes à 390 px.
+- [ ] Tests — `captured-pieces.test.ts` et suites de jetons : absence des deux mentions (avec et
+  sans horloge), présence de la pastille de trait sur l'avatar **des deux camps** selon le tour,
+  tailles d'avatar identiques, tailles de jetons ; E2E mobile : avatars alignés sur deux lignes
+  à 390 px. Mettre à jour dans le même lot les baselines visuelles touchées.
 - [ ] Validation — capture avant/après à 390×844 : compartiment ~56 px au repos comme en fin de
   partie (15 pièces capturées).
 
-### PMB-03 — Géométrie du plateau : marge 68 → 28 + coordonnées hors SVG (B tranchée le 2026-12-27)
+### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale)
 
-- [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable pour
-  les chiffres extérieurs) — `use-board-geometry.ts` : `DEFAULT_MARGIN` 68 → 36 (viewBox
-  520×576, grille 86 %), cadre `BoardGrid.tsx` insets 12/18 → 6/11, positions
-  `BoardCoordinates.tsx` resserrées (rayon pièce 24 < 36, les pièces de bord gardent 12 unités d'air).
-- [ ] Code (B, variante retenue) — marge 28 (viewBox 504×560, grille 89 %), **toutes les
-  coordonnées hors SVG** rendues en HTML autour du plateau dans `XiangqiBoard.tsx` : fichiers
-  1–9 au-dessus et au-dessous, rangs 10–1 à gauche et à droite, positions en % du viewBox —
-  aucun numéro supprimé (exigence utilisateur du 2026-12-27) ; le cadre devient un trait unique.
-  Le bureau conserve alors soit A, soit B selon le coût mesuré — une seule géométrie par surface,
-  jamais deux conversions parallèles.
-- [ ] Code (les deux) — constantes à l'unisson : `BOARD_VIEWBOX_WIDTH/HEIGHT` de
-  `useBoardViewport.ts`, `max-w-[584px]` de `XiangqiBoard.tsx`, `.board-frame` de `src/index.css`.
-- [ ] Tests — `board-coordinates.test.ts` : valeurs attendues 584×640 remplacées par celles de la
-  variante retenue *avec la justification du gain en commentaire de test* ; tests de géométrie
-  (conversions aller-retour inchangées à marge nouvelle) ; E2E : plateau entier visible aux
-  formats ci-dessus, cellule ≥ 38 px CSS à 390 px.
-- [ ] Validation — baselines visuelles régénérées au lot `PMB-08` (groupées, pas par lot) ;
-  contrôle visuel bureau : la marge réduite y est-elle acceptable aux thèmes bois ?
+- [ ] Code (B retenue, marge corrigée le 2026-12-27) — `use-board-geometry.ts` :
+  `DEFAULT_MARGIN` 68 → **36** (viewBox 520×576, grille ~86 %) ; justification pendant au code :
+  rayon **extérieur** de pièce 27 (`PieceArtwork.tsx`, anneau `radius + 3`) + cadre unique
+  inset 6 (`BoardGrid.tsx`, le double cadre actuel 12/18 devient un trait unique) → jeu
+  anneau/cadre de 3 unités ; la marge 28 d'une version antérieure ne laissait qu'1 unité et est
+  abandonnée. **Toutes les coordonnées hors SVG** rendues en HTML autour du plateau dans
+  `XiangqiBoard.tsx` : fichiers 1–9 au-dessus et au-dessous, rangs 10–1 à gauche et à droite,
+  positions en % du viewBox — aucun numéro supprimé (exigence utilisateur du 2026-12-27).
+  Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
+  assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
+  fichiers et rangs), variante **dessin d'enfant** (doodles de marge — soleils à x=32/width−32
+  dans `board-drawing.tsx` : repositionnés dans la marge 36 ou masqués s'ils chevauchent une
+  pièce de bord, capture du thème au lot pour trancher).
+- [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable) — mêmes
+  constantes, coordonnées conservées dans le SVG resserrées ; le bureau suit la même géométrie
+  que le mobile dans les deux cas (**une seule géométrie globale**, décision d'en-tête — pas de
+  variante par surface).
+- [ ] Code (gouttières et paddings) — le critère cellule ≥ 38 px à 390 px exige ~353 px de SVG
+  + ~36 px de gouttières de rangs : `PMB-03` réduit au besoin les paddings latéraux mobiles du
+  stage (`p-2` → `px-1`/`px-0` sous `lg` dans `BoardWorkspace.tsx`) pour loger les gouttières,
+  selon le relevé de `PMB-01` ; la hauteur des gouttières fichiers (haut/bas) est comptée dans
+  le budget paysage avec D2.
+- [ ] Code (constantes à l'unisson — quatre endroits vérifiés) : `use-board-geometry.ts`
+  (marge/cellule), `BOARD_VIEWBOX_WIDTH/HEIGHT` de `useBoardViewport.ts`,
+  `max-w-[584px]` de `XiangqiBoard.tsx`, et `src/index.css` (`.board-stage` 584 px l.384
+  **et** fallback `var(--board-svg-max-w, 584px)` l.407).
+- [ ] Tests — `board-coordinates.test.ts` : valeurs 584×640 remplacées par 520×576 *avec la
+  justification du gain en commentaire de test* ; conversions aller-retour à marge nouvelle ;
+  coordonnées HTML alignées lignes (dont plateau retourné), `data-testid` préservés ; E2E :
+  plateau entier visible aux formats de `PMB-01`, cellule ≥ 38 px CSS à 390 px (ou critère
+  amendé par `PMB-01`), thème dessin d'enfant et bureau en capture.
+- [ ] Validation — baselines visuelles régénérées **dans ce lot** (mobile + bureau + thème
+  enfant, surfaces touchées par la géométrie globale) ; contrôle visuel du jeu anneau/cadre
+  (3 unités) sur capture réelle.
 
 ### PMB-04 — Bande d'historique permanente
 
@@ -304,7 +391,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   avec hauteur réservée, défilement interne seul, bouton liste → tiroir ; test de rendu inchangé
   des `MoveChip` mémoire conservé.
 - [ ] Validation — geste : défilement horizontal de la bande vs glisser-déposer des pièces
-  (zones distinctes, aucun conflit attendu) sur appareil réel au lot `PMB-08`.
+  (zones distinctes, aucun conflit attendu) ; baselines visuelles des surfaces touchées mises
+  à jour dans ce lot.
 
 ### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées
 
@@ -312,7 +400,8 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`slate`/`red`/`amber`) et de `Badge` sur les jetons (`surface.card`, `border.warm`,
   `text.*`, tentes `brand.cinnabar` pour le danger avec modificateurs d'opacité aux sites
   d'appel) ; ajouter à `Button` la variante `danger` (bouton Abandon) et la forme `compact`
-  (`min-h-11`, colonne icône+libellé resserrée, pour la barre du bas et les puces de la bande) ;
+  (`min-h-11`, colonne icône+libellé resserrée, pour la barre du bas — les puces de bande
+  restent en hauteur pleine 44, D3) ;
   tout nouveau jeton sémantique éventuel entre par `packages/design` (données + deux apparences)
   puis `packages/ui/src/styles.css`, jamais par un hexadécimal local.
 - [ ] Code — migrer les surfaces `board` mobile restantes (`MobileAppHeader`, conteneur
@@ -328,8 +417,11 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`icon-button`/`badge` le cas échéant), spec `design-system.spec.ts` ; audit par recherche :
   zéro `slate-`/`red-50`/`amber-`/`emerald-`/hex arbitraire dans les fichiers des surfaces
   `board` mobile touchées (exceptions : remplissages SVG des thèmes, pastille de trait).
-- [ ] Validation — captures clair/sombre de chaque surface migrée relues (contraste des pastilles,
-  du badge d'écart et des puces), planche de la charte comparée au rendu réel de l'app.
+- [ ] Validation — captures clair/sombre de chaque surface migrée **et de toutes les surfaces
+  consommatrices d'`IconButton`/`Badge`/`Button`** (le rayon d'impact d'une primitive tokenisée
+  dépasse l'écran board : baselines de toutes les surfaces touchées régénérées dans ce lot) relues
+  (contraste des pastilles, du badge d'écart et des puces), planche de la charte comparée au rendu
+  réel de l'app.
 
 ### PMB-06 — Pause en partie contre l'ordinateur
 
@@ -337,19 +429,37 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`board-commands.ts`, groupes `match` et `session`), émission en `humanVsBot` jouée, état
   `isSoloPaused` propagé par `useBoardCommandModel` ; le bureau ignore les deux ids tant que ses
   surfaces ne les dessinent pas (le test d'accord des surfaces doit rester vert).
+- [ ] Code — **gel d'horloge préservant l'historique (cœur, `MatchClock`)** : nouvelles
+  primitives `freeze(now)` / `unfreeze(now)` (+ exposition dans `useGameClock`) — `freeze` solde
+  le temps écoulé, mémorise la couleur active et marque l'horloge gelée (snapshot sans déduction,
+  `capture()` possible sur l'état gelé) ; `unfreeze` reprend à `startedAt = now` **sans toucher**
+  `firstHistoryPly`, `history` ni les checkpoints. Interdit : le patron botVsBot
+  (`capture` + `stop` + `resume`) — `resume()` réinitialise l'historique au ply de reprise et
+  `undoToPly` échoue ensuite silencieusement pour toute cible antérieure
+  (`clock.ts` : `firstHistoryPly`, `undoToPly`), ce qui casserait Annuler après une reprise.
+  Tests cœur du gel : temps inchangé pendant le gel (horloge limitée **et** illimitée),
+  `undoToPly` vers un ply d'avant la pause fonctionne après `unfreeze`, `capture()` pendant le gel
+  retourne l'état soldé.
 - [ ] Code — contrôleur : `toggleSoloPause` dans le contrôleur de mode (nouveau hook extrait sur
-  le patron de `useSimulationPauseState`) : pause = capture d'horloge + `cancelPendingBot` +
+  le patron de `useSimulationPauseState`) : pause = `freeze` horloge + `cancelPendingBot` +
   garde « partie en pause » dans le planificateur et dans la réception des coups ; reprise =
-  restauration d'horloge + réarmement du bot si son tour.
-- [ ] Code — surcouche pause en primitive `ModalShell` dans `BoardWorkspace.tsx` (panneau en
-  jetons `surface.sheet`/`border.border-warm`, patron des tiroirs jetonisés de `HomeScreen`) :
-  titre, Reprendre en `Button primary` (focus déplacé dessus à l'ouverture), Quitter en `Button
-  secondary` ; plateau inerte (`pointer-events-none` + garde contrôleur).
-- [ ] Tests — unitaires : horloge gelée pendant la pause (temps restant identique après
-  reprise), coup du bot résolu tardivement pendant la pause jamais appliqué, reprise rejoue le
-  coup du bot ; E2E `solo-game`/`mobile-layout` : pause pendant la réflexion du bot, puis reprise.
+  `unfreeze` + réarmement du bot si son tour. `captureSoloMatch` accepte l'état gelé (lecture de
+  l'horloge gelée en priorité, §4) — le câblage complet de la sauvegarde en pause est à `PMB-07`,
+  mais le crochet `capture`-sur-gel est livré ici avec ses tests.
+- [ ] Code — présentation : voile **non-modal limité à la zone plateau** dans
+  `BoardWorkspace.tsx` (panneau en jetons `surface.sheet`/`border.border-warm`, patron des
+  tiroirs jetonisés de `HomeScreen`) : titre « Partie en pause », Reprendre en `Button primary`
+  (focus déplacé dessus), Quitter en `Button secondary` ; plateau inerte (`pointer-events-none`
+  sur la zone plateau + garde contrôleur). **Pas `ModalShell`** : son `onClose` obligatoire,
+  sa fermeture Échap/backdrop, son piège à focus et son `fixed inset-0` rendraient la barre du
+  bas inaccessible, contrairement au §4 (Quitter et Paramètres possibles pendant la pause).
+- [ ] Tests — unitaires : les trois tests cœur du gel ci-dessus ; coup du bot résolu tardivement
+  pendant la pause jamais appliqué ; reprise rejoue le coup du bot ; **pause → reprise → Annuler
+  (partie solo) annule bien la paire de coups** ; barre du bas utilisable pendant la pause
+  (Paramètres ouvre le tiroir par-dessus le voile) ; E2E `solo-game`/`mobile-layout` : pause
+  pendant la réflexion du bot, puis reprise.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
-  réel), reprise propre, aucun doublon de coup.
+  réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
 
 ### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés
 
@@ -357,20 +467,30 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
   primitives du lot `PMB-05` (`Button` forme `compact` ; variantes `secondary`/`discreet`,
   `danger` pour Abandon, `primary` pour Rejouer en partie terminée) ; branche terminée adaptée
-  (Rejouer · Revue · Réglages · Paramètres) ; sous 360 px, bascule en `IconButton` icône seule
-  (`aria-label` obligatoire porté par la primitive) ; les modes
-  `analysis`/`botVsBot`/`lab`/`humanVsHumanLocal` gardent leurs barres actuelles, avec Paramètres
-  ajouté où l'en-tête le perdait (parties locales/lab).
+  (Rejouer · Revue · Réglages · Paramètres) ; **libellés en icône seule sous 400 px de large**
+  (le libellé « Paramètres » tient mal entre 360 et 390 px — `aria-label` obligatoire porté par
+  la primitive) ; **tous les modes mobiles perdent le réglages d'en-tête** (décision d'en-tête) :
+  `analysis`/`botVsBot`/`lab`/`humanVsHumanLocal` reçoivent Paramètres dans leur barre mobile
+  (bas ou rail), sans autre changement à leurs barres. **Rail paysage `humanVsBot`** : les six
+  actions en grille 2 colonnes **plus** le bouton « Coups » conservé par D2 = **7 entrées** —
+  « Coups » en pleine largeur (`col-span-2`) sous la grille, hauteur du rail vérifiée au lot
+  (3 rangées + 1) aux formats paysage de `PMB-01`.
 - [ ] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
   `solo-match-storage.ts` passe à un emplacement par persona
   (`xiangqi-forge_suspended_solo_v1:<persona>`, lecture de migration de l'ancien emplacement
   unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
   de l'instantané ; prop Quitter câblée `BoardWorkspace` → `App` vers `suspendCurrentSolo`
   (annulation du bot en attente avant capture, **aucune confirmation**, échec = alerte et maintien
-  sur le plateau) ; **choix au démarrage** dans le flux de lancement d'une partie solo
-  (`SoloGameLobby`/`App`) : si une sauvegarde du bot choisi existe, proposer *continuer la partie
-  sauvegardée* / *nouvelle partie contre ce bot* (effacement du slot de ce bot au choix « nouvelle
-  partie ») ; accueil : entrées « Reprendre » par partie sauvegardée. Textes i18n du choix aux
+  sur le plateau) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
+  `PMB-06`) et `suspendCurrentSolo` corrige sa sémantique — jamais de succès sur instantané `null`
+  quand une partie est en cours (le patron actuel `stop`→`capture null`→`true` naviguerait sans
+  sauvegarde) ; **en `custom`** : Quitter **désactivé** avec motif accessible (§4) — l'instantané
+  v1 ne couvre que les personas prédéfinis ; **choix au démarrage** dans le flux de lancement
+  d'une partie solo (`SoloGameLobby`/`App`) : si une sauvegarde du bot choisi existe, proposer
+  *continuer la partie sauvegardée* / *nouvelle partie contre ce bot* (effacement du slot de ce
+  bot au choix « nouvelle partie ») ; dialogue : nom du bot, camp de l'utilisateur, nombre de
+  coups (date seulement si un `savedAt` est stocké à côté de l'instantané dans le nouvel
+  emplacement) ; accueil : entrées « Reprendre » par partie sauvegardée. Textes i18n du choix aux
   8 dictionnaires.
 - [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
@@ -379,12 +499,14 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`shortQuit`, libellés Pause/Reprendre de la barre, surcouche de pause) ; réutilisation de
   `gameControls.pause/play` et des clés courtes existantes partout où le texte est identique.
 - [ ] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
-  désactivés, libellés < 360 px), `solo-match-storage` (isolation des emplacements par persona,
-  migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` : Quitter sans confirmation
-  range dans le slot du bot ; quitter contre un autre bot n'écrase pas la sauvegarde du premier ;
-  démarrage contre un bot avec sauvegarde → choix continuer/nouvelle partie ; reprise rejoue la
-  partie au même coup avec le même temps restant ; aucun bouton réglages en en-tête ; jeu complet
-  au doigt sur les six boutons.
+  désactivés, icône seule < 400 px, rail paysage 7 entrées), `solo-match-storage` (isolation des
+  emplacements par persona, migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` :
+  Quitter sans confirmation range dans le slot du bot ; **Quitter pendant la pause sauvegarde
+  l'horloge gelée et navigue** ; **Quitter désactivé en `custom`** ; quitter contre un autre bot
+  n'écrase pas la sauvegarde du premier ; démarrage contre un bot avec sauvegarde → choix
+  continuer/nouvelle partie (contenu : bot, camp, nombre de coups) ; reprise rejoue la partie au
+  même coup avec le même temps restant ; aucun bouton réglages en en-tête **dans aucun mode
+  mobile** ; jeu complet au doigt sur les six boutons.
 - [ ] Validation — appareil réel (Galaxy S26, protocole
   [web-android-test-plan.md](../../how-to/web-android-test-plan.md)) : les six actions en partie
   réelle, retour à l'accueil et reprise retrouvée.
@@ -394,8 +516,10 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 - [ ] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
   tests) ; E2E mobile `humanVsBot` rejouée aux formats 390×844, 360×740, 320×568, 844×390 avec
   zéro scroll asserté et cellule ≥ 38 px CSS à 390 px mesurée par la spec ou la capture.
-- [ ] Validation — baselines visuelles `W-13` régénérées en une fois
-  (`test:e2e:visual:update`, validées par relecture humaine, jamais en aveugle), captures
+- [ ] Validation — passe complète des baselines visuelles `W-13`
+  (`test:e2e:visual:update`, validées par relecture humaine, jamais en aveugle ; les lots
+  `PMB-02` à `PMB-05` ont déjà régénéré leurs propres surfaces dans leur changement — ici seul
+  le reliquat du chantier 2 est confirmé), captures
   `screenshots:generate` comparées à celles de `PMB-01` ; campagne appareil réel
   (`G0-Android`, [mobile-test-plan.md](../../how-to/mobile-test-plan.md)) : pause, Quitter/
   reprise, bande défilante, six boutons, lisibilité des jetons de 20 px.
@@ -409,23 +533,31 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 
 ## 6. Risques et points d'attention
 
-- **Contrainte liante inconnue.** Si le calibrage est lié par la hauteur à 390×844, la bande
-  permanente *réduit* le plateau de sa propre hauteur : c'est le relevé de `PMB-01` qui tranche,
-  pas l'intuition. Les coordonnées hors SVG (variante B retenue) occupent, elles, l'espace libre
-  *autour* du plateau (paddings et marges existants) : elles ne réduisent le plateau que si cet
-  espace est insuffisant, ce que `PMB-01` mesure avant travaux. Les gains nets des compartiments
-  (~4–36 px nets avec des puces de 44) financent la bande en portrait ; si le relevé montre
-  un plateau sous le plancher sur petit écran, D3 (puces de 44) sera réexaminée.
+- **Contrainte liante — connue à 390×844, à confirmer ailleurs.** À 390×844 le plateau est lié
+  par la **largeur** (capture : ~330 px CSS de large, ~500 px de hauteur libre) : compartiments et
+  bande n'y changent rien à sa taille, seul `PMB-03` compte — le budget du §2 est présenté par
+  format pour cette raison. Aux formats liés par la hauteur (320×568 debout, paysage), chaque
+  pixel de bande/compartiment compte en direct. Les coordonnées hors SVG occupent les gouttières
+  latérales : à 390 px le critère cellule ≥ 38 exige ~389 px au total, donc la réduction des
+  paddings du stage (`PMB-03`) et/ou l'amendement du critère par `PMB-01`. Si le relevé montre un
+  plateau sous le plancher sur petit écran, D3 (puces de 44) sera réexaminée.
 - **Annulation du bot.** `cancelPendingBot` invalide le jeton de génération : un résultat du
   moteur arrivé pendant la pause ou avant Quitter ne doit jamais être appliqué. C'est déjà la
   garantie du planificateur (`useBotMoveScheduler`) ; les tests de `PMB-06`/`PMB-07` la verrouillent
   pour les deux nouvelles commandes, pas seulement pour le changement de partie.
-- **Horloge et instantané.** Quitter pendant la pause doit sauvegarder le temps *capturé* à la
-  pause, pas un temps qui a continué de couler : le chemin de sauvegarde lit la capture de pause
-  en priorité. Reprendre depuis l'accueil repart en `playing` — aucune pause persistée.
-- **Géométrie partagée.** La marge est globale : `PMB-03` change aussi le bureau et les autres
-  modes. Si D1 retient deux géométries (mobile B, bureau A), le coût est un second couple de
-  constantes dans le calibrage (`useBoardStageFit` connaît déjà le ratio) — à compter dans le lot.
+- **Horloge, pause et instantané (traité en `PMB-06`/`PMB-07`, pas seulement nommé).** Deux
+  pièges du code actuel : (1) `resume()` réinitialise l'historique d'horloge — le gel
+  `freeze/unfreeze` de `PMB-06` le contourne et le test « pause → reprise → Annuler » le verrouille ;
+  (2) après `stop()`, `capture()` retourne `null` et `suspendCurrentSolo` retourne pourtant
+  `true` — Quitter pendant la pause partirait sans sauvegarde : l'horloge gelée répond à
+  `capture`, `captureSoloMatch` la lit en priorité, et le succès sans instantané devient
+  impossible quand une partie est en cours. Restant assumé : aucune pause persistée (reprise en
+  `playing`, horloge au temps gelé) ; `custom` sans sauvegarde (Quitter désactivé, §4).
+- **Géométrie partagée — tranchée : globale.** `PMB-03` change le bureau et les autres modes par
+  construction (`XiangqiBoard` partagé) ; la décision d'en-tête assume une seule géométrie B
+  partout plutôt qu'une variante mobile-only (prop + double calibrage + double jeu de baselines).
+  Le coût est compté dans `PMB-03` : baselines bureau/thème enfant régénérées au même lot,
+  thème « dessin d'enfant » adapté à la marge 36.
 - **Tests figés.** `board-coordinates.test.ts` fige 584×640 et le clic au pixel près ; la mise à
   jour des valeurs doit garder les mêmes assertions de structure (conversions, cadre, ratios),
   seule la géométrie change.
@@ -436,10 +568,13 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 
 ## 7. Hors périmètre
 
-Refonte du bureau ; gameplay des autres modes ; nouveau statut `MatchStatus` pour la pause ;
-persistance d'une partie en pause ; nouveau tiroir « Coups » (la bande permanente + le tiroir
-existant suffisent) ; thèmes de plateau et jeu de pièces (la maquette montre des glyphes
-traditionnels par commodité de génération, le jeu d'icônes actuel reste la norme).
+Refonte du **layout** du bureau (sa géométrie de plateau suit la variante B globale, décision
+d'en-tête) ; gameplay des autres modes ; nouveau statut `MatchStatus` pour la pause ;
+persistance d'une partie en pause ; sauvegarde des parties en difficulté `custom` (Quitter y
+est désactivé, §4) ; nouveau tiroir « Coups » (la bande permanente + le tiroir existant
+suffisent) ; thèmes de plateau et jeu de pièces (la maquette montre des glyphes traditionnels
+par commodité de génération, le jeu d'icônes actuel reste la norme ; le thème dessin d'enfant
+est seulement adapté à la marge).
 
 ## Annexe A — Méthode et mesures des captures (2026-12-27)
 
