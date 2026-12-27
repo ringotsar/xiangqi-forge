@@ -339,9 +339,9 @@ complète de validation et la clôture.
   script inchangé) ; batterie mobile de départ verte le 2026-12-27 (25 + 51 tests :
   `mobile-move-strip`, `board-coordinates`, `board-commands`, `captured-pieces*`).
 
-### PMB-02 — Compartiments avatar deux lignes : textes supprimés, avatar agrandi, jetons réduits
+### PMB-02 — Compartiments avatar deux lignes : textes supprimés, avatar agrandi, jetons réduits — **fait au 2026-12-27** (suite complète 2015 pass / 0 fail ; validation visuelle hors sandbox, case dédiée laissée ouverte)
 
-- [ ] Code — `CapturedPiecesCompartment.tsx` : suppression du badge « AU TRAIT » — précisions
+- [x] Code — `CapturedPiecesCompartment.tsx` : suppression du badge « AU TRAIT » — précisions
   vérifiées le 2026-12-27 : le badge visible n'existe que **sans horloge** (`!clock`, et hors
   réflexion du bot dont le badge « en réflexion » est conservé à part) ; avec horloge, rien à
   supprimer visuellement (pastille + équivalent lecteur d'écran conservés) ; suppression
@@ -356,23 +356,27 @@ complète de validation et la clôture.
   (contrainte §2) : carte en `surface.card`/`border.border-warm`, avatar sur
   `surface.badge.warm`/`border.badge.warm`, badge d'écart en primitive `Badge`, textes en
   `text-text-primary`/`text-text-secondary`, aucun `slate`/`red-50` nouveau.
-- [ ] Code — paysage (relevé `PMB-01`) : le modèle deux lignes à ~56 px ne s'applique qu'en
+- [x] Code — paysage (relevé `PMB-01`) : le modèle deux lignes à ~56 px ne s'applique qu'en
   portrait ; en paysage les compartiments gardent leur profil actuel une ligne (~46–48 px,
   `sm:basis-[240px]`) — appliquer 56 px en paysage rétrécirait le plateau tourné d'environ 9 %
   (SVG 171 → 155 px calculés).
-- [ ] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
+- [x] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
   compteur 15 → 12 px, espacements resserrés ; le repli à la ligne reste autorisé (jamais de
   masquage) et `useBoardStageFit` absorbe la hauteur par sa mesure existante.
-- [ ] Tests — `captured-pieces.test.ts` et suites de jetons : absence des deux mentions (avec et
+- [x] Tests — `captured-pieces.test.ts` et suites de jetons : absence des deux mentions (avec et
   sans horloge), présence de la pastille de trait sur l'avatar **des deux camps** selon le tour,
   tailles d'avatar identiques, tailles de jetons ; E2E mobile : avatars alignés sur deux lignes
   à 390 px. Mettre à jour dans le même lot les baselines visuelles touchées.
+  **Exécution (2026-12-27)** : tests unitaires verts (suites jetons/captures + suite complète 2015 pass/0 fail,
+  `typecheck` et lint verts) ; baselines e2e et captures Playwright **non régénérées** (pas de navigateur
+  dans le sandbox) — à faire au premier passage navigateur, avec la case Validation.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
   (jetons/gaps) ou assume la croissance mesurée — jamais de masquage ; contraste de la pastille
   verte sur avatar bot en clair **et** sombre ; lisibilité des jetons 20 px relue sur appareil
-  réel (pas seulement en capture).
+  réel (pas seulement en capture) — **hors sandbox** : à relever au premier passage navigateur
+  (la liste des captures est en `flex-wrap`, jamais tronquée ; l'horloge est en tête de ligne 2).
 
 ### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale)
 

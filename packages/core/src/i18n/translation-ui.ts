@@ -358,6 +358,5 @@ export interface UiDictionary {
     emptyEliminated: string;
     advantageText: string;
     clockAria: string;
-    pieceCount: string;
   };
 }

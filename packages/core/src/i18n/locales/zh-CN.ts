@@ -377,7 +377,6 @@ export const zhCN = {
       emptyEliminated: '暂无损失',
       advantageText: '{diff} ({camp})',
       clockAria: '剩余时间',
-      pieceCount: '棋子：{count}',
     },
   },
   languageName: '简体中文',

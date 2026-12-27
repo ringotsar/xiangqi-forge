@@ -376,7 +376,6 @@ export const zhTW = {
       emptyEliminated: '暫無損失',
       advantageText: '{diff} ({camp})',
       clockAria: '剩餘時間',
-      pieceCount: '棋子：{count}',
     },
   },
   languageName: '繁體中文',

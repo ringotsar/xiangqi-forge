@@ -390,7 +390,6 @@ export const vi = {
       emptyEliminated: 'Chưa mất quân nào',
       advantageText: '{diff} cho {camp}',
       clockAria: 'Thời gian còn lại',
-      pieceCount: 'Quân: {count}',
     },
   },
   languageName: 'Tiếng Việt',

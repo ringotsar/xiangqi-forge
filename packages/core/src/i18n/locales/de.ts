@@ -395,7 +395,6 @@ export const de = {
       emptyEliminated: 'Keine Verluste',
       advantageText: '{diff} für {camp}',
       clockAria: 'Restzeit',
-      pieceCount: 'Figuren: {count}',
     },
   },
   languageName: 'Deutsch',

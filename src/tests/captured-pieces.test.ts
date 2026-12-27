@@ -8,6 +8,7 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { CapturedPiecesCompartment } from '../modules/board-ui/CapturedPiecesCompartment';
 import { LanguageProvider } from '../modules/i18n';
 
 /** Renders under the interface-language provider: these assertions read the French UI. */
@@ -456,7 +457,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('00:50');
     });
 
-    it('should display "Au trait" when untimed (no clock) and suppress it when clock is present', () => {
+    it('should not display a visible "Au trait" badge (PMB-02) but announce the turn sr-only', () => {
       const game = new XiangqiGame();
 
       // 1. Untimed board (activeTurn = 'red', no clocks) -> renders "Au trait" badge
@@ -468,6 +469,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           blackPlayer: { name: 'Maître Zhang' },
         }),
       );
+      // PMB-02: no visible badge any more — the avatar dot carries it, sr-only text remains.
+      expect(untimedHtml).not.toContain('data-testid="active-turn-badge-red"');
+      expect(untimedHtml).toContain('sr-only');
       expect(untimedHtml).toContain('Au trait');
 
       // 2. Timed board (activeTurn = 'red', redClock provided) -> suppresses "Au trait" badge
@@ -492,7 +496,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
       expect(timedHtml).toContain('data-testid="clock-red"');
-      expect(timedHtml).not.toContain('Au trait');
+      expect(timedHtml).not.toContain('data-testid="active-turn-badge-red"');
+      expect(timedHtml).toContain('Au trait'); // sr-only announcement, no visible badge
 
       // 3. Timed board where bot is thinking -> renders "RÉFLEXION"
       const botThinkingHtml = renderWithLanguage(
@@ -517,6 +522,75 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
       expect(botThinkingHtml).toContain('RÉFLEXION');
       expect(botThinkingHtml).not.toContain('Au trait');
+    });
+
+    describe('PMB-02 two-row compartments', () => {
+      const horseGroup = { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 } as const;
+
+      it('renders the same 56px avatar disc for both camps, dot on the active camp only', () => {
+        const humanHtml = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+          }),
+        );
+        expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
+        expect(humanHtml).toContain('h-14 w-14');
+        expect(humanHtml).toContain('bg-emerald-500'); // turn dot on human disc
+
+        const botHtml = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Maître Zhang', isBot: true },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+          }),
+        );
+        expect(botHtml).toContain('data-testid="player-avatar-disc-black"');
+        expect(botHtml).toContain('h-14 w-14');
+        expect(botHtml).toContain('bg-surface-badge-warm');
+        expect(botHtml).toContain('bg-emerald-500'); // turn dot generalised to bot avatar
+
+        const botIdleHtml = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Maître Zhang', isBot: true },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: false,
+          }),
+        );
+        expect(botIdleHtml).not.toContain('bg-emerald-500');
+        expect(botIdleHtml).not.toContain('Au trait');
+      });
+
+      it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {
+        const html = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: false,
+          }),
+        );
+        expect(html).toContain('data-testid="captured-piece-token-black-h"');
+        expect(html).toContain('width="20"');
+        expect(html).toContain('min-w-[12px]');
+        expect(html).not.toContain('Pièces :');
+      });
     });
 
     describe('Player Info Tooltip in CapturedPiecesCompartment', () => {

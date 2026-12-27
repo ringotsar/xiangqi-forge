@@ -13,7 +13,8 @@ import { PieceStyleMode, PieceTheme } from './types';
 import { CapturedPieceGroup, formatDiffValue } from './captured-pieces';
 import { PieceArtwork } from './PieceArtwork';
 import { useI18n } from '../i18n/i18n-context';
-import { Bot, Cpu, Clock3, Info } from 'lucide-react';
+import { Bot, Cpu, Clock3, Info, User } from 'lucide-react';
+import { Badge } from '@xiangqi-forge/ui';
 import { formatClockTime } from '@xiangqi-forge/core/time-control';
 
 /** Maps piece types to their `ui.pieces.*` i18n key suffix. */
@@ -58,9 +59,9 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
       data-testid={`captured-piece-token-${group.color}-${group.type}`}
       title={tooltip}
       className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110 flex-shrink-0"
-      style={{ width: 28, height: 28 }}
+      style={{ width: 20, height: 20 }}
     >
-      <svg width="28" height="28" viewBox="-28 -28 56 56" className="overflow-visible">
+      <svg width="20" height="20" viewBox="-28 -28 56 56" className="overflow-visible">
         <PieceArtwork piece={piece} radius={24} pieceTheme={pieceTheme} styleMode={propStyleMode} />
       </svg>
 
@@ -68,7 +69,7 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
       {group.count > 1 && (
         <span
           data-testid={`captured-count-${group.color}-${group.type}`}
-          className={`absolute -bottom-1 -right-1 min-w-[15px] h-[15px] px-1 flex items-center justify-center text-[9px] font-extrabold rounded-full shadow-md border ${
+          className={`absolute -bottom-1 -right-1 min-w-[12px] h-[12px] px-0.5 flex items-center justify-center text-[8px] leading-none font-extrabold rounded-full shadow-md border ${
             isRed
               ? 'bg-red-600 text-white border-white dark:border-slate-800'
               : 'bg-slate-700 text-white border-white dark:border-slate-800'
@@ -139,8 +140,6 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   const displayName = player?.name && player.name !== '?' ? player.name : fallbackCampLabel;
   const eloDisplay = player?.elo && player.elo !== '?' ? `(${player.elo})` : undefined;
 
-  const totalPiecesCount = pieces.reduce((sum, g) => sum + g.count, 0);
-
   const emptyText =
     displayMode === 'captured' ? t('ui.captured.emptyCaptured') : t('ui.captured.emptyEliminated');
 
@@ -153,18 +152,45 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full min-w-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 min-h-[44px] ${
-        isRed
-          ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/40'
-          : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'
-      } ${isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''}`}
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
+        isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''
+      }`}
     >
-      {/* Identity gets its own row on phones; narrow board frames may wrap the clock too. */}
-      <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:basis-[240px]">
+      {/* Portrait avatar disc (PMB-02): same 56px disc for both camps, spans both rows.
+          Hidden at sm+ where the historical single-row avatar inside identity shows. */}
+      <div
+        data-testid={`player-avatar-disc-${camp}`}
+        className={`relative row-span-2 flex h-14 w-14 items-center justify-center justify-self-center rounded-full border shadow-sm sm:hidden ${
+          player?.isBot
+            ? 'border-border-badge-warm bg-surface-badge-warm text-text-primary'
+            : isRed
+              ? 'border-brand-cinnabar-end bg-brand-cinnabar text-white'
+              : 'border-slate-900 bg-slate-800 text-white dark:border-slate-700'
+        }`}
+      >
+        {player?.avatar ? (
+          <span className="text-2xl leading-none" aria-hidden="true">
+            {player.avatar}
+          </span>
+        ) : player?.isBot ? (
+          <Bot className="h-7 w-7" aria-hidden="true" />
+        ) : (
+          <User className="h-7 w-7" aria-hidden="true" />
+        )}
+        {isActiveTurn && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
+          />
+        )}
+      </div>
+
+      {/* Identity row: name line (row 1 in portrait; single-row profile at sm+). */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:basis-[240px]">
         {/* Player / Camp Avatar */}
         {player?.avatar ? (
           <span
-            className="text-base select-none flex-shrink-0 leading-none"
+            className="hidden text-base select-none flex-shrink-0 leading-none sm:inline-block"
             role="img"
             aria-label={displayName}
           >
@@ -172,7 +198,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           </span>
         ) : player?.isBot ? (
           <div
-            className={`p-1 rounded-md flex-shrink-0 ${
+            className={`relative hidden p-1 rounded-md flex-shrink-0 sm:block ${
               isRed
                 ? 'bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800'
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
@@ -180,9 +206,15 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             title="Fairy-Stockfish"
           >
             <Bot className="w-3.5 h-3.5" />
+            {isActiveTurn && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
+              />
+            )}
           </div>
         ) : (
-          <div className="relative flex items-center flex-shrink-0">
+          <div className="relative hidden items-center flex-shrink-0 sm:flex">
             <div
               className={`w-3.5 h-3.5 rounded-full border shadow-sm flex items-center justify-center ${
                 isRed
@@ -192,8 +224,8 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             />
             {isActiveTurn && (
               <span
-                className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 animate-pulse ring-1 ring-white dark:ring-slate-900"
-                title={!clock ? t('playerRow.toMove') : undefined}
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
               />
             )}
           </div>
@@ -203,9 +235,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         <div className="flex min-w-0 flex-1 basis-28 items-center gap-1.5">
           <span
             data-testid={`player-name-${camp}`}
-            className={`font-bold tracking-tight text-xs truncate max-w-[100px] sm:max-w-[150px] ${
-              isRed ? 'text-red-700 dark:text-red-300' : 'text-slate-800 dark:text-slate-100'
-            }`}
+            className="font-bold tracking-tight text-xs text-text-primary truncate sm:max-w-[150px]"
             title={displayName}
           >
             {displayName}
@@ -243,26 +273,30 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           )}
         </div>
 
-        {/* Active turn badge: shown in untimed modes (!clock), omitted when clock decrements */}
-        {isActiveTurn &&
-          !clock &&
-          (player?.isBot && player?.isThinking ? (
-            <span
-              data-testid={`active-turn-badge-${camp}`}
-              className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 flex items-center gap-1 shadow-xs flex-shrink-0"
-            >
-              <Cpu className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400" />
-              <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
-            </span>
-          ) : (
-            <span
-              data-testid={`active-turn-badge-${camp}`}
-              className="text-[9px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 flex-shrink-0"
-            >
-              {t('playerRow.toMove')}
-            </span>
-          ))}
+        {/* Visible active-turn badge removed (PMB-02): the green dot on the avatar says it;
+            the bot-thinking badge stays (untimed only, as before). */}
+        {isActiveTurn && !clock && player?.isBot && player?.isThinking && (
+          <span
+            data-testid={`active-turn-badge-${camp}`}
+            className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 flex items-center gap-1 shadow-xs flex-shrink-0"
+          >
+            <Cpu
+              className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
+            <span className="sr-only">{t('ui.common.thinking')}</span>
+          </span>
+        )}
+        {isActiveTurn && !(player?.isBot && player?.isThinking) && (
+          <span className="sr-only">{t('playerRow.toMove')}</span>
+        )}
+      </div>
 
+      {/* Row 2 in portrait: clock first, then captured pieces, then material badge.
+          At sm+ this wrapper dissolves (contents) so captures/clock/badge keep their
+          historical single-row flow. Wrap rather than scroll or clip. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
         {/* Clock Timer */}
         {clock && (
           <div
@@ -274,7 +308,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 ? t('ui.common.thinking')
                 : undefined
             }
-            className={`ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+            className={`order-first ml-auto flex sm:order-none items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
               clock.active
                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
                 : clock.flagged
@@ -306,46 +340,34 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             )}
           </div>
         )}
-      </div>
+        <div
+          data-testid={`captured-pieces-list-${position}`}
+          className="flex min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1 p-0.5"
+        >
+          {pieces.length > 0 ? (
+            pieces.map((group) => (
+              <MiniPieceToken
+                key={`${group.color}-${group.type}`}
+                group={group}
+                pieceTheme={pieceTheme}
+                styleMode={styleMode}
+              />
+            ))
+          ) : (
+            <span className="text-[11px] italic text-text-secondary">{emptyText}</span>
+          )}
+        </div>
 
-      {/* Wrap rather than scroll or clip; padding leaves room for multiplier badges. */}
-      <div
-        data-testid={`captured-pieces-list-${position}`}
-        className="flex min-w-0 flex-[1_1_140px] flex-wrap items-center gap-2 p-1"
-      >
-        {pieces.length > 0 ? (
-          pieces.map((group) => (
-            <MiniPieceToken
-              key={`${group.color}-${group.type}`}
-              group={group}
-              pieceTheme={pieceTheme}
-              styleMode={styleMode}
-            />
-          ))
-        ) : (
-          <span className="text-[11px] italic text-slate-600 dark:text-slate-400">{emptyText}</span>
-        )}
-      </div>
-
-      {/* Right section: Material differential badge */}
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        {hasAdvantage && advantageValue > 0 ? (
-          <div
-            data-testid={`material-diff-${camp}`}
-            title={advantageText}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-xs tracking-tight shadow-sm border ${
-              isRed
-                ? 'bg-red-500/15 text-red-600 dark:bg-red-500/25 dark:text-red-300 border-red-500/30'
-                : 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 border-emerald-500/30'
-            }`}
-          >
-            <span>{formatDiffValue(advantageValue, language)}</span>
-          </div>
-        ) : totalPiecesCount > 0 ? (
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-            {t('ui.captured.pieceCount').replace('{count}', String(totalPiecesCount))}
-          </span>
-        ) : null}
+        {/* Material differential badge (primitive Badge since PMB-02) */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {hasAdvantage && advantageValue > 0 && (
+            <span title={advantageText} className="inline-flex">
+              <Badge tone={isRed ? 'danger' : 'success'} testId={`material-diff-${camp}`}>
+                {formatDiffValue(advantageValue, language)}
+              </Badge>
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

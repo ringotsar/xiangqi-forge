@@ -391,7 +391,6 @@ export const en = {
       emptyEliminated: 'No losses',
       advantageText: '{diff} for {camp}',
       clockAria: 'Time remaining',
-      pieceCount: 'Pieces: {count}',
     },
   },
   languageName: 'English',

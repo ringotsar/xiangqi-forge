@@ -391,7 +391,6 @@ export const ru = {
       emptyEliminated: 'Нет потерь',
       advantageText: '{diff} ({camp})',
       clockAria: 'Осталось времени',
-      pieceCount: 'Фигуры: {count}',
     },
   },
   languageName: 'Русский',
