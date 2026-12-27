@@ -615,6 +615,27 @@ describe('Module architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps the game catalogue out of the entry chunk through the default-game import (lot E)', () => {
+    // Same shape as the i18n dictionaries above: the barrel is the trap. `game-database/index.ts`
+    // instantiates `GameDatabase` on the whole curated catalogue, so importing it from the session
+    // hook — created by `App.tsx`, hence eager — puts every game in the entry chunk. The deep
+    // import is deliberate, justified in docs/reference/module-responsibilities.md §3.4, and this
+    // test stops a future "back to the barrel" cleanup from undoing it silently.
+    const session = fs.readFileSync(
+      path.resolve(cwd, 'src/modules/xiangqi-core/useXiangqiGameSession.ts'),
+      'utf-8',
+    );
+    expect(extractImportSpecifiers(session)).toContain('../game-database/dan-ti-pao-game');
+    expect(extractImportSpecifiers(session)).not.toContain('../game-database');
+
+    // The exception is only meaningful while the barrel still pulls the catalogue in.
+    const barrel = fs.readFileSync(
+      path.resolve(cwd, 'src/modules/game-database/index.ts'),
+      'utf-8',
+    );
+    expect(extractImportSpecifiers(barrel)).toContain('./memorable-games-data');
+  });
+
   it('n’écrit aucune référence pendant le rendu (lot E)', () => {
     // Une référence écrite pendant le rendu fuit d'un rendu abandonné : la valeur reste,
     // alors que l'état affiché ne l'est pas. Les hooks doivent remplir leurs miroirs dans un

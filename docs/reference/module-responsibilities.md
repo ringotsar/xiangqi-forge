@@ -191,7 +191,7 @@ après la session de jeu et le contrôleur de mode.
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
 | `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
-| `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. |
+| `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
 | `time-control/` | `useGameClock.ts` | Horloge de partie côté UI, ticks, pauses, synchronisation. |
@@ -202,6 +202,16 @@ après la session de jeu et le contrôleur de mode.
 | `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
 | `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
+
+**Exception assumée — import profond hors barrel.** `xiangqi-core/useXiangqiGameSession.ts`
+importe `../game-database/dan-ti-pao-game` et non le barrel `game-database` : le barrel instancie
+`GameDatabase` sur `MEMORABLE_GAMES_DATA` et construit `SAMPLE_GAMES` à partir de tout le
+catalogue, si bien que l'importer depuis ce hook — chargé dès le démarrage par `App.tsx` — place
+chaque partie éditorialisée dans le chunk d'entrée. Mesure du lot E : −31,8 ko bruts d'eager, le
+catalogue repart dans le chunk paresseux `AppSharedModals`. C'est le même motif que les huit
+dictionnaires i18n, tenus hors du barrel `i18n` (lot B) ; les deux sont verrouillés par
+`src/tests/module-boundaries.test.ts`. Toute autre entorse à la règle « importer via les barrels »
+d'AGENTS §4 doit être documentée ici et gardée par un test.
 
 ## 4. Points d'assemblage
 
