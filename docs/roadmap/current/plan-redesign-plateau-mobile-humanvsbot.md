@@ -125,10 +125,13 @@ ce format ; les gains de compartiments/bande ne comptent qu'aux formats liés pa
 latéraux emboîtés (`p-2` du stage et de la zone principale, ~16 px/côté au total) sont réduits —
 tâche inscrite à `PMB-03` — ou si `PMB-01` amende le critère en connaissance de cause.
 
-Critère de sortie global du chantier : **cellule ≥ 38 px CSS à 390 px de large** (contre ~31,6
-mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75 ; révisable par `PMB-01` si la mesure des
-paddings/gouttières le prouve infaisable) et **grille ≥ 85 % du plateau**, à
-390×844 comme à 320×568 (plancher déjà codé : la jauge d'évaluation se masque sous 360 px).
+Critère de sortie global du chantier — **amendé par le relevé `PMB-01` du 2026-12-27**
+(détail en annexe A) : **cellule ≥ 38 px CSS au format 390×844**, tenable seulement si `PMB-03`
+supprime les paddings horizontaux du stage sur l'écran board mobile (frame 388 px) et limite les
+gouttières de rangs à ~17 px/côté (SVG ~354 px → cellule ~38,1) ; au format 320×568, cible
+**cellule ≥ 30 px** (mesurée ~30,7 en variante B après bande permanente — le 38 y est
+géométriquement impossible) ; **grille ≥ 85 % du plateau** aux deux formats (plancher déjà codé :
+la jauge d'évaluation se masque sous 360 px).
 
 ## 3. Maquette cible
 
@@ -298,15 +301,21 @@ complète de validation et la clôture.
 
 ### PMB-01 — Mesurer, décider, figer les critères
 
-- [ ] Code — relevé « avant » par exécution : hauteurs CSS réelles des compartiments, part
+- [x] Code — relevé « avant » par exécution : hauteurs CSS réelles des compartiments, part
   largeur/hauteur du calibrage (`useBoardStageFit` : qui lie, à 390×844 ?), cellule mesurée,
   aux formats 390×844, 360×740, 320×568, 844×390 ; consigné en annexe A de ce document.
-- [ ] Prototype jetable (non livré) — captures comparées marge 36 vs 40 (changement temporaire
-  de constante, reverti) et plateau bureau à ces marges : jeu disque/cadre et halo de sélection
-  relus sur capture réelle ; amendement **écrit** du critère cellule ≥ 38 px en annexe A si les
-  gouttières/paddings mesurés le rendent infaisable. Garde-fou géométrie globale : si le plateau
-  bureau ressort dégradé, la variante mobile-only (écartée en en-tête) est **rouverte avec
-  l'utilisateur avant `PMB-03`**, jamais improvisée en cours de lot.
+  *(Exécuté le 2026-12-27 en sandbox sans navigateur : recalcul depuis les constantes réelles
+  du code — paddings par breakpoint, en-têtes, hauteurs de compartiments dérivées des classes —
+  croisé avec la capture appareil du 27/12 (format 360 CSS : SVG 326 px calculé vs ~330 mesuré,
+  cellule 31,3 vs 31,6) ; les captures navigateur/appareil confirmeront en `PMB-03`.)*
+- [x] Prototype jetable (non livré) — marges 36 vs 40 comparées sur le relevé : jeu disque/cadre
+  5 vs 9 unités, halo de sélection 1,5 vs 5,5, cellule à 390 px (paddings supprimés, gouttières
+  17 px) ~38,1 vs ~37,5 ; plateau bureau analytiquement non dégradé (cellule 54,1 → 60,1 en B36,
+  59,6 en B40 à 1440 px) ; amendement **écrit** du critère cellule en annexe A et §2. Garde-fou
+  géométrie globale maintenu : si les baselines bureau de `PMB-03` montrent un plateau dégradé,
+  la variante mobile-only (écartée en en-tête) est **rouverte avec l'utilisateur**, jamais
+  improvisée en cours de lot — la validation visuelle des captures 36/40 reste à faire en
+  ouverture de `PMB-03` (navigateur requis).
 - [ ] Décisions — **D1** géométrie : **tranchée le 2026-12-27, variante B** (marge **36** —
   corrigée : disque 24 (+ stroke ≈ 25 ; `radius + 3` = halo de sélection seul) + cadre inset 6, jeu 5 unités ; **toutes** les
   coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs gauche/droite,
@@ -325,7 +334,10 @@ complète de validation et la clôture.
 - [ ] Tests — aucun test nouveau ; vérifier que la batterie mobile actuelle est verte avant
   travaux (`mobile-move-strip`, `captured-pieces`, `board-coordinates`, `board-commands`).
 - [ ] Validation — capture Playwright de référence (`bun run screenshots:generate`) archivée
-  hors Git comme point de comparaison du lot `PMB-08`.
+  hors Git comme point de comparaison du lot `PMB-08`. **Restant à exécuter hors sandbox**
+  (navigateur Playwright absent de l'environnement du 2026-12-27 : exécuter avant `PMB-02`,
+  script inchangé) ; batterie mobile de départ verte le 2026-12-27 (25 + 51 tests :
+  `mobile-move-strip`, `board-coordinates`, `board-commands`, `captured-pieces*`).
 
 ### PMB-02 — Compartiments avatar deux lignes : textes supprimés, avatar agrandi, jetons réduits
 
@@ -344,6 +356,10 @@ complète de validation et la clôture.
   (contrainte §2) : carte en `surface.card`/`border.border-warm`, avatar sur
   `surface.badge.warm`/`border.badge.warm`, badge d'écart en primitive `Badge`, textes en
   `text-text-primary`/`text-text-secondary`, aucun `slate`/`red-50` nouveau.
+- [ ] Code — paysage (relevé `PMB-01`) : le modèle deux lignes à ~56 px ne s'applique qu'en
+  portrait ; en paysage les compartiments gardent leur profil actuel une ligne (~46–48 px,
+  `sm:basis-[240px]`) — appliquer 56 px en paysage rétrécirait le plateau tourné d'environ 9 %
+  (SVG 171 → 155 px calculés).
 - [ ] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
   compteur 15 → 12 px, espacements resserrés ; le repli à la ligne reste autorisé (jamais de
   masquage) et `useBoardStageFit` absorbe la hauteur par sa mesure existante.
@@ -633,6 +649,44 @@ détectées par projection (bandes propres entre rangs, médiane des espacements
 
 Le même relevé sera rejoué en `PMB-01` aux formats CSS de référence ; cette annexe deviendra
 alors le « avant » du chantier.
+
+### Relevé `PMB-01` (2026-12-27) — recalcul depuis le code, croisé capture
+
+Méthode : la formule de calibrage réelle (`computeAndApplyBoardStageFit` :
+`min(viewBox, frameW, hauteurDispo × ratio)`) recalculée aux formats CSS cibles avec les
+paddings/hauteurs tirés des classes du code (en-tête 48 portrait / 44 paysage ; paddings
+8 px/side sous 640 px, 12 px au-delà ; compartiments actuels portrait ~74 bot / ~66 humain
+deux rangées, paysage une ligne ~46–48). **Validation croisée** : au format de la capture
+appareil (360×740 CSS), le calcul donne SVG 326 px et cellule 31,3 px contre ~330 px et
+31,6 px mesurés — écart ~1 %. Limite honnête : sandbox sans navigateur le 2026-12-27, les
+hauteurs de compartiments sont dérivées des classes (pas mesurées au pixel navigateur) et
+les captures Playwright + appareil réel restent à faire avant `PMB-02`/`PMB-03`.
+
+| Format | État actuel : SVG / cellule / lié par | Après `PMB-02`+`PMB-04` (géométrie actuelle) | Variante B36 (gouttières 17 px, paddings stage supprimés) |
+|---|---|---|---|
+| 390×844 portrait | 356 px / 34,1 / largeur | inchangé (toujours largeur) | cellule ~38,1 ✓ critère |
+| 360×740 portrait | 326 px / 31,3 / largeur | inchangé | — (format capture) |
+| 320×568 portrait | 286 px / 27,4 / largeur (de justesse) | inchangé (limite hauteur atteinte : dispo 296 > 286) | cellule ~30,7 (hauteur liée) |
+| 844×390 paysage | 171 px / 16,4 / hauteur | compartiments 56 px : 155 px / 14,9 (**−9 %**, à éviter : profil une ligne conservé) | hauteur liée dans tous les cas |
+
+Résultats qui amendent le plan :
+
+1. **Portrait : les gains `PMB-02`/`PMB-04` ne donnent aucun pixel au plateau** aux trois
+   formats (largeur liante partout, limite juste atteinte à 320×568) — seul `PMB-03` agrandit
+   le plateau en portrait. Le coût de la bande permanente en portrait est donc nul pour le
+   plateau (elle consomme du vide), contrairement au paysage où chaque pixel compte.
+2. **Critère cellule amendé (écrit)** : ≥ 38 px au format 390×844 seulement, conditionné à la
+   suppression des paddings horizontaux du stage mobile par `PMB-03` (frame 388 px, gouttières
+   ≤ 17 px/côté ; repli 36 px si la lisibilité des rangs exige plus) ; ≥ 30 px à 320×568.
+3. **Marge 36 vs 40** : jeu disque/cadre 5 vs 9 unités, halo de sélection (pièce sélectionnée
+   seule, rayon 27 + stroke pointillé) à 1,5 vs 5,5 du cadre ; cellule à 390 px ~38,1 vs ~37,5.
+   Cible maintenue : **36**, repli 40 sur jugement visuel des captures de `PMB-03`. Bureau
+   analytiquement non dégradé (cellule 54,1 → 60,1 px en B36 à 1440 px) — le garde-fou
+   mobile-only ne se déclenche que sur preuve par baselines en `PMB-03`.
+4. **Paysage** : plateau lié par la hauteur (171 px actuels pour 566 px de large disponible) ;
+   le modèle compartiments deux lignes y coûterait ~9 % — `PMB-02` garde le profil une ligne
+   en paysage. La décision D2 (pas de bande horizontale en paysage) est quantitativement
+   confortée.
 
 ## Annexe B — Correspondance demande → lots
 
