@@ -183,7 +183,7 @@ export default function App(): React.ReactElement {
           <header className="charter-header">
             <div className="brand-heading">
               {/* `?v=` mirrors LOGO_SVG_URL (src/modules/app-shell/brand-assets.ts), unimportable from here — bump together. */}
-              <img src="/logo_circle.svg?v=20261226" alt="" />
+              <img src="/images/logo_circle.svg?v=20261226" alt="" />
               <span>Xiangqi Forge</span>
             </div>
             <h1>Charte graphique</h1>

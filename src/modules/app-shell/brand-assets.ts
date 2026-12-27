@@ -17,4 +17,4 @@
  */
 
 /** Versioned logo URL rendered by every shell header (home, sidebar, mobile). */
-export const LOGO_SVG_URL = '/logo_circle.svg?v=20261226';
+export const LOGO_SVG_URL = '/images/logo_circle.svg?v=20261226';

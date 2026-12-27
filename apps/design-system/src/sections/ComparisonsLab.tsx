@@ -153,7 +153,7 @@ export const ComparisonsLab: React.FC = () => {
               <div className="phone-content">
                 <div className="brand">
                   {/* `?v=` mirrors LOGO_SVG_URL (see App.tsx) — bump together. */}
-                  <img src="/logo_circle.svg?v=20261226" alt="" /> XIANGQI FORGE
+                  <img src="/images/logo_circle.svg?v=20261226" alt="" /> XIANGQI FORGE
                 </div>
                 <h3 className="page-title" style={{ marginTop: 'var(--group-gap)' }}>
                   Choisir une activité

@@ -156,7 +156,7 @@ export const BrandSection: React.FC = () => (
         <tbody>
           <tr>
             <td>
-              <code>public/logo_circle.svg</code>
+              <code>public/images/logo_circle.svg</code>
             </td>
             <td>Source vectorielle principale du médaillon</td>
           </tr>
@@ -181,7 +181,7 @@ export const BrandSection: React.FC = () => (
     </div>
     <p>
       Pour la maquette, utiliser le{' '}
-      <a href="/logo_circle.svg?v=20261226" target="_blank" rel="noreferrer">
+      <a href="/images/logo_circle.svg?v=20261226" target="_blank" rel="noreferrer">
         médaillon vectoriel
       </a>
       . Le nom dessiné est actuellement intégré au composant cité ci-dessus : aucun fichier
@@ -215,7 +215,7 @@ export const BrandSection: React.FC = () => (
         <div className="frame">
           <div className="exclusion">
             {/* `?v=` mirrors LOGO_SVG_URL (src/modules/app-shell/brand-assets.ts) — bump together. */}
-            <img src="/logo_circle.svg?v=20261226" alt="Médaillon du cavalier" />
+            <img src="/images/logo_circle.svg?v=20261226" alt="Médaillon du cavalier" />
           </div>
         </div>
         <div>

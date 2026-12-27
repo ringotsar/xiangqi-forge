@@ -25,7 +25,7 @@ const OUT_DIR = path.join(REPO_ROOT, 'design-dist');
  * `public/engine/` are never copied into `design-dist/`.
  */
 export const ALLOWED_BRAND_ASSETS: readonly string[] = [
-  'logo_circle.svg',
+  'images/logo_circle.svg',
   'favicon.png',
   'apple-touch-icon.png',
   'images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',

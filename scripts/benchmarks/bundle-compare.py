@@ -9,8 +9,8 @@ it statically imports (transitively) and every modulepreload listed in
 dist/index.html; for CSS, every stylesheet `<link>` under `/assets/*.css`
 listed in dist/index.html (static sheets outside `/assets/`, such as
 `/fonts/fonts.css`, are excluded). Everything else in `assets/` is lazy (loaded
-on demand). `logo_circle.svg` is copied from `public/` (outside `dist/assets/`)
-and fetched on first paint.
+on demand). `logo_circle.svg` is copied from `public/images/` (or `public/`
+on older baselines, outside `dist/assets/`) and fetched on first paint.
 Sizes are raw bytes and gzip-9. The total rows add eager and lazy back up: a
 chunk split moves bytes from eager to lazy, and per-chunk compression overhead
 can make the total grow while every individual row improves. Standard library
@@ -114,9 +114,11 @@ def analyze(dist):
         return raw, gz
 
     logo_raw = logo_gz = 0
-    logo = within(root, "logo_circle.svg")
-    if os.path.exists(logo):
-        logo_raw, logo_gz = sizes(logo)
+    for parts in (("images", "logo_circle.svg"), ("logo_circle.svg",)):
+        logo = within(root, *parts)
+        if os.path.exists(logo):
+            logo_raw, logo_gz = sizes(logo)
+            break
 
     eager_raw, eager_gz = total_from(files, seen)
     lazy_raw, lazy_gz = total_from(files, lazy)

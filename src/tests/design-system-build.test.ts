@@ -157,8 +157,11 @@ describe('design system Vite build output', () => {
   });
 
   it('keeps the logo cache-busting ?v= version in sync across HTML and design-system sources', () => {
-    const logoMatch = LOGO_SVG_URL.match(/^\/logo_circle\.svg\?v=(\d{8})$/);
-    expect(logoMatch?.[1], 'LOGO_SVG_URL must match /logo_circle.svg?v=YYYYMMDD').toBeDefined();
+    const logoMatch = LOGO_SVG_URL.match(/^\/images\/logo_circle\.svg\?v=(\d{8})$/);
+    expect(
+      logoMatch?.[1],
+      'LOGO_SVG_URL must match /images/logo_circle.svg?v=YYYYMMDD',
+    ).toBeDefined();
 
     const cwd = process.cwd();
     const scanFiles = [
@@ -177,7 +180,7 @@ describe('design system Vite build output', () => {
       ),
     ];
 
-    const urlRe = /["'](\/logo_circle\.svg[^"']*)["']/g;
+    const urlRe = /["'](\/(?:images\/)?logo_circle\.svg[^"']*)["']/g;
     const mismatches: string[] = [];
     let matchedCount = 0;
 
