@@ -4,7 +4,8 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'bun:test';
-import React from 'react';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import ReactDOMServer from 'react-dom/server';
 import {
   useXiangqiGameSession,
@@ -129,5 +130,61 @@ describe('useXiangqiGameSession Hook', () => {
     const sessionClamped = renderSessionHook({ initialPly: total + 10 });
     const lastNode = sessionClamped.parsedPgn.mainLine[total - 1]?.move;
     expect(sessionClamped.currentGame.getFen()).toBe(lastNode?.fenAfter);
+  });
+
+  it('keeps goToPly and goToLast references stable when totalPlies increases and clamps to the new length', () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    let latestSession: XiangqiGameSession | null = null;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+
+    const TestHarness: React.FC = () => {
+      latestSession = useXiangqiGameSession();
+      return React.createElement('div', null, `Ply: ${latestSession.currentPly}`);
+    };
+
+    try {
+      act(() => {
+        root.render(React.createElement(TestHarness));
+      });
+      const initial = latestSession as XiangqiGameSession | null;
+      if (!initial) throw new Error('expected initial session');
+
+      const initialGoToPly = initial.goToPly;
+      const initialGoToLast = initial.goToLast;
+      const initialTotal = initial.totalPlies;
+      const extraNode = initial.parsedPgn.mainLine[initialTotal - 1];
+      if (!extraNode) throw new Error('expected last move node');
+
+      act(() => {
+        initial.setParsedPgn((prev) => ({
+          ...prev,
+          mainLine: [
+            ...prev.mainLine,
+            {
+              ...extraNode,
+              id: `${extraNode.id}-extra`,
+              ply: prev.mainLine.length + 1,
+            },
+          ],
+        }));
+      });
+
+      const afterAppend = latestSession as XiangqiGameSession | null;
+      if (!afterAppend) throw new Error('expected session after append');
+      expect(afterAppend.totalPlies).toBe(initialTotal + 1);
+      expect(afterAppend.goToPly).toBe(initialGoToPly);
+      expect(afterAppend.goToLast).toBe(initialGoToLast);
+
+      act(() => {
+        afterAppend.goToPly(999);
+      });
+      const afterJump = latestSession as XiangqiGameSession | null;
+      expect(afterJump?.currentPly).toBe(initialTotal + 1);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 });

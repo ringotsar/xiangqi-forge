@@ -67,6 +67,9 @@ interface XiangqiBoardProps {
   showCapturedPieces?: boolean | undefined;
 }
 
+/** Stable default empty list so omitting `legalDestinations` preserves `BoardHighlights` memoization. */
+const EMPTY_POSITIONS: Position[] = [];
+
 /** Renders the interactive Xiangqi board, pieces, and board-side compartments. */
 export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   board,
@@ -83,7 +86,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   isInCheck = false,
   activeTurn = 'red',
   selectedPos = null,
-  legalDestinations = [],
+  legalDestinations = EMPTY_POSITIONS,
   animated = true,
   showCoordinates = true,
   marginX: propMarginX,

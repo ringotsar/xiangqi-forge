@@ -51,7 +51,7 @@ trap cleanup EXIT
 build_tree() {
   local dir="$1"
   local log
-  log="$(mktemp)"
+  log="$(mktemp "$WT_PARENT/log.XXXXXX")"
   # Frozen lockfile: this builds the *working tree*, and a dependency resolution
   # drift would both dirty `bun.lock` and make the two builds incomparable.
   if ! (cd "$dir" && bun install --ignore-scripts --frozen-lockfile --prefer-offline >"$log" 2>&1 && bunx vite build >>"$log" 2>&1); then
@@ -68,7 +68,7 @@ run_bench() {
   local dir="$1"
   local label="$2"
   local log
-  log="$(mktemp)"
+  log="$(mktemp "$WT_PARENT/log.XXXXXX")"
   echo "--- render bench ($label) ---"
   if ! (cd "$dir" && bun test --isolate=global --environment=happy-dom \
         --preload ./src/tests/setup.ts \

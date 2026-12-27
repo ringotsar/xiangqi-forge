@@ -11,7 +11,7 @@ scripts/
 └── benchmarks/        # Manual before/after payload & render-cost benchmarks (never run in CI)
 ```
 
-> **Note:** None of the scripts in `scripts/fairy-stockfish/` or `scripts/screenshots/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine).
+> **Note:** None of the scripts in `scripts/fairy-stockfish/`, `scripts/screenshots/` or `scripts/benchmarks/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine).
 
 ---
 

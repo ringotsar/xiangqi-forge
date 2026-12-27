@@ -28,10 +28,10 @@ Le contrôle de `packages/core/tsconfig.json` utilise la bibliothèque `ES2022` 
 `@xiangqi-forge/core/utils` : `trimTrailingSlashes`, en temps linéaire, sert à la validation
 d'URL du moteur et à `scripts/ci/verify-deployment.ts`.
 
-Les images sources de l'accueil sont dans `assets-src/home-backdrop/`, avec leur fiche
-`PROVENANCE.md` et l'empreinte SHA-256 de chaque fichier ; elles ne sont ni servies ni compilées.
-Les versions servies se trouvent dans `public/images/`. L'audio de l'application est produit par
-Web Audio, sans fichier audio embarqué.
+Les images sources de l'accueil sont dans `assets-src/home-backdrop/` (et l'archive historique
+du logo dans `assets-src/logo/`), avec leur fiche `PROVENANCE.md` et l'empreinte SHA-256 de
+chaque fichier ; elles ne sont ni servies ni compilées. Les versions servies se trouvent dans
+`public/images/`. L'audio de l'application est produit par Web Audio, sans fichier audio embarqué.
 
 Vite copie `public/` verbatim dans `dist/` : n'y laisser que les ressources demandées par
 l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche de provenance.
@@ -190,7 +190,7 @@ après la session de jeu et le contrôleur de mode.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
-| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `brand-assets.ts`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
@@ -207,7 +207,7 @@ après la session de jeu et le contrôleur de mode.
 importe `../game-database/dan-ti-pao-game` et non le barrel `game-database` : le barrel instancie
 `GameDatabase` sur `MEMORABLE_GAMES_DATA` et construit `SAMPLE_GAMES` à partir de tout le
 catalogue, si bien que l'importer depuis ce hook — chargé dès le démarrage par `App.tsx` — place
-chaque partie éditorialisée dans le chunk d'entrée. Mesure du lot E : −31,8 ko bruts d'eager, le
+chaque partie éditorialisée dans le chunk d'entrée. Mesure de la PR #327 : −31,8 ko bruts d'eager, le
 catalogue repart dans le chunk paresseux `AppSharedModals`. C'est le même motif que les huit
 dictionnaires i18n, tenus hors du barrel `i18n` (lot B) ; les deux sont verrouillés par
 `src/tests/module-boundaries.test.ts`. Toute autre entorse à la règle « importer via les barrels »

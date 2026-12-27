@@ -13,6 +13,7 @@ import {
   useCallback,
   useRef,
   useEffect,
+  useLayoutEffect,
   type Dispatch,
   type SetStateAction,
 } from 'react';
@@ -260,20 +261,22 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
     return () => clearInterval(interval);
   }, [isPlaying, totalPlies, playbackSpeed]);
 
+  const totalPliesRef = useRef(totalPlies);
+  useLayoutEffect(() => {
+    totalPliesRef.current = totalPlies;
+  }, [totalPlies]);
+
   // Navigation handlers
-  const goToPly = useCallback(
-    (ply: number) => {
-      setIsPlaying(false);
-      setSelectedSquare(null);
-      setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
-    },
-    [totalPlies],
-  );
+  const goToPly = useCallback((ply: number) => {
+    setIsPlaying(false);
+    setSelectedSquare(null);
+    setCurrentPly(Math.max(0, Math.min(totalPliesRef.current, ply)));
+  }, []);
 
   const goToFirst = useCallback(() => goToPly(0), [goToPly]);
   const goToPrev = useCallback(() => goToPly(currentPly - 1), [goToPly, currentPly]);
   const goToNext = useCallback(() => goToPly(currentPly + 1), [goToPly, currentPly]);
-  const goToLast = useCallback(() => goToPly(totalPlies), [goToPly, totalPlies]);
+  const goToLast = useCallback(() => goToPly(totalPliesRef.current), [goToPly]);
   const togglePlay = useCallback(() => setIsPlaying((p) => !p), []);
 
   const annotateMove = useCallback((ply: number, glyph: string | null) => {

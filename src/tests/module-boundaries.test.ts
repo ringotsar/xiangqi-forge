@@ -619,7 +619,7 @@ describe('Module architecture boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps the game catalogue out of the entry chunk: deep import for the session, lazy-only barrel importers (lot E)', () => {
+  it('keeps the game catalogue out of the entry chunk: deep import for the session, lazy-only barrel importers (PR #327)', () => {
     // Same shape as the i18n dictionaries above: the barrel is the trap. `game-database/index.ts`
     // instantiates `GameDatabase` on the whole curated catalogue, so importing it from the session
     // hook — created by `App.tsx`, hence eager — puts every game in the entry chunk. The deep

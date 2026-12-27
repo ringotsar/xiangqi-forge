@@ -198,6 +198,18 @@ describe('design system Vite build output', () => {
 
     expect(matchedCount).toBeGreaterThanOrEqual(6);
     expect(mismatches).toEqual([]);
+
+    const expectedVersion = logoMatch?.[1] ?? '';
+    for (const htmlPath of ['index.html', 'apps/design-system/index.html']) {
+      const html = readFileSync(resolve(cwd, htmlPath), 'utf8');
+      expect(html, `${htmlPath} must version /favicon.png with ?v=${expectedVersion}`).toContain(
+        `href="/favicon.png?v=${expectedVersion}"`,
+      );
+      expect(
+        html,
+        `${htmlPath} must version /apple-touch-icon.png with ?v=${expectedVersion}`,
+      ).toContain(`href="/apple-touch-icon.png?v=${expectedVersion}"`);
+    }
   });
 
   it('extracts only /fonts/* header rules without COOP/COEP for design-dist/_headers', () => {

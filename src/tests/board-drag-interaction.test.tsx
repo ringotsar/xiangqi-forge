@@ -541,6 +541,20 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
 
     pointer(svg, 'pointerup', destination);
     expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+
+    // Captured pieces must also omit the transparent hit circle.
+    const board = new XiangqiGame().getBoard();
+    const capturedPiece = board[FROM.row]?.[FROM.col];
+    if (!capturedPiece) throw new Error('red cannon missing');
+    act(() => {
+      root.render(
+        <svg viewBox="0 0 584 640">
+          <PieceView piece={capturedPiece} x={124} y={460} radius={24} hitRadius={28} isCaptured />
+        </svg>,
+      );
+    });
+    const capturedNode = get<SVGGElement>(`[data-piece-id="${capturedPiece.id}"]`);
+    expect(capturedNode.querySelector('circle[fill="transparent"]')).toBeNull();
   });
 });
 
