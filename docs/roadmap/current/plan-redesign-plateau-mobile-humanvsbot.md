@@ -25,7 +25,7 @@ Mesures au pixel sur les deux captures 1080 px de large (annexe A pour le détai
 | **Cellule** | **87 px** | **108 px** (+24 %) |
 | Grille / plateau | 77 % × 79 % | 89 % × 90 % |
 | Coordonnées | dans le SVG, sur les 4 côtés | hors du plateau, haut et bas |
-| Compartiments joueur | 2 rangées (identité `basis-full`, puis captures) | 1 ligne (avatar, nom, captures inline) |
+| Compartiments joueur | 2 rangées pleine largeur (identité `basis-full`, puis captures) | avatar sur deux lignes à gauche, nom en ligne 1, captures en ligne 2 |
 
 La surface de grille de Xiangqi One est **53 % plus grande** à téléphone égal, alors que les pièces
 ont la même taille relative des deux côtés (~0,9 cellule). L'écart ne vient donc ni des pièces ni
@@ -69,11 +69,11 @@ dans le compartiment, jamais le clipping) ; la pause ne change pas le statut de 
 | Poste | Aujourd'hui | Cible | Gain |
 |---|---|---|---|
 | En-tête mobile (`h-12`) | 48 | 48 (largeur libérée : plus de bouton réglages) | 0 |
-| Compartiment adversaire | ~80–96 (2 rangées) | 44–48 (1 ligne) | ~36–48 |
-| Compartiment joueur | ~80–96 (2 rangées) | 44–48 (1 ligne) | ~36–48 |
+| Compartiment adversaire | ~80–96 (identité pleine largeur, puis captures) | ~56 (avatar sur deux lignes, modèle *Xiangqi One*) | ~24–40 |
+| Compartiment joueur | ~80–96 (identité pleine largeur, puis captures) | ~56 (avatar sur deux lignes, modèle *Xiangqi One*) | ~24–40 |
 | Bande de coups | 0 sous 740 px ou 44 | ~36 permanente (puces de 36, cf. D3) | −36 |
 | Barre d'actions | ~56 | ~56 (6 boutons, hauteur inchangée) | 0 |
-| **Libéré pour le plateau** | | | **~36–60** |
+| **Libéré pour le plateau** | | | **~12–44 nets** (bande déduite) |
 
 Critère de sortie global du chantier : **cellule ≥ 38 px CSS à 390 px de large** (contre ~31,6
 mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75) et **grille ≥ 85 % du plateau**, à
@@ -83,32 +83,40 @@ mesurés sur la capture : 87 px physiques ÷ DPR ≈ 2,75) et **grille ≥ 85 % 
 
 ![Maquette du plateau mobile redesigné](./mockup-plateau-mobile-humanvsbot.jpg)
 
-*Maquette conceptuelle générée le 2026-12-27 (`mockup-plateau-mobile-humanvsbot.jpg`), disposition
-indicative — ce n'est ni une capture ni une reproduction du thème actuel. Écarts connus, à ne pas
-reproduire : position de départ avec glyphes traditionnels au lieu du jeu d'icônes actuel ; badge
-« +3 » adverse, alors que Forge ne badge que le camp en avantage matériel ; coordonnées hors
-plateau, qui sont la variante cible du lot `PMB-03` (variante B) et non l'existant. En cas de
-conflit, la spécification du §4 prime sur l'image.*
+*Maquette conceptuelle v2 générée le 2026-12-27 (`mockup-plateau-mobile-humanvsbot.jpg`), refaite
+à la demande de l'utilisateur : avatars des deux joueurs de même taille, sur deux lignes (nom en
+ligne 1, pièces capturées en ligne 2, modèle *Xiangqi One*), tous les numéros conservés sur les
+quatre côtés du plateau et logo conservé dans l'en-tête. Disposition indicative — ce n'est ni une
+capture ni une reproduction du thème actuel. Écarts restants, à ne pas reproduire : position de
+départ en glyphes traditionnels (l'autre `styleMode` configurable, les icônes, reste la norme par
+défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, la spécification du
+§4 prime sur l'image.*
 
 ## 4. Spécification fonctionnelle cible (de haut en bas)
 
-- **En-tête mobile.** Menu, logo, badge de mode : inchangés. Le bouton réglages en haut à droite
+- **En-tête mobile.** Menu, **logo conservé tel quel** (cavalier, nom de marque et sous-titre),
+  badge de mode : inchangés. Le bouton réglages en haut à droite
   (`btn-mobile-sheet-options`, `MobileAppHeader.tsx`, câblé dans `App.tsx`) est **supprimé** ; son
   action déménage dans la barre du bas (§4, dernier bouton). Le bouton de retournement n'existe
   déjà qu'en modes spectateurs : rien à faire.
-- **Compartiment adversaire, une ligne.** Badge bot de 32 px sur `surface.badge.warm`, nom et
-  Elo tronqués sur une ligne, indicateur « le bot réfléchit » (icône `Cpu` seule, nom accessible
-  en lecteur d'écran), jetons de pièces capturées de **20 px** inline, badge d'écart matériel
-  uniquement si ce camp est en avantage.
+- **Compartiments joueur, modèle *Xiangqi One* (arbitrage utilisateur du 2026-12-27).** Les deux
+  compartiments ont la même structure et la même hauteur (~56 px) : à gauche, un grand avatar en
+  disque (~56 px) **identique en taille pour les deux camps** (bot : icône sur `surface.badge.warm` ;
+  humain : photo ou disque du camp), occupant toute la hauteur des deux lignes ; à droite, en
+  **ligne 1** le nom du joueur (Elo, drapeau le cas échéant) et en **ligne 2** les pièces capturées
+  par ce camp, en jetons de **20 px**. Le badge d'écart matériel (`+1,5`) ferme la ligne 2 du camp
+  en avantage ; l'indicateur « le bot réfléchit » reste un icône `Cpu` en ligne 1 (nom accessible
+  en lecteur d'écran). La pastille verte de trait (8 → 10 px, `animate-pulse` conservé) est portée
+  par l'avatar du camp qui joue.
 - **Plateau.** Marge réduite selon la variante tranchée en `PMB-01`/`PMB-03` (A : 36 unités,
-  coordonnées conservées dans le SVG ; B, cible de la maquette : 28 unités, coordonnées de
-  fichiers hors SVG au-dessus/dessous, chiffres de rangs abandonnés sur mobile). Jauge
-  d'évaluation : comportement actuel conservé (masquée sous 360 px et en paysage).
-- **Compartiment joueur, une ligne.** Pastille du camp humain **agrandie : 14 → 20 px**
-  (`w-3.5` → `w-5`), pastille verte de trait 8 → 10 px avec `animate-pulse` conservé ; le badge
-  texte « AU TRAIT » est **supprimé** (l'information reste portée à l'accessibilité : `role="img"`
-  + `aria-label` sur l'avatar, et texte `sr-only` « au trait » dans le compartiment). Jetons de
-  20 px. La mention « Pièces : N » est **supprimée** ; seul le badge d'écart (`+1,5`) subsiste.
+  coordonnées conservées dans le SVG ; B, cible de la maquette : 28 unités, **toutes les
+  coordonnées hors SVG** en HTML positionné en % — fichiers haut/bas *et* rangs gauche/droite,
+  numéros **tous conservés**, exigence utilisateur confirmée le 2026-12-27). Jauge d'évaluation :
+  comportement actuel conservé (masquée sous 360 px et en paysage).
+- **Textes supprimés dans le compartiment du joueur.** Le badge texte « AU TRAIT » est **supprimé**
+  (la pastille verte de l'avatar suffit visuellement ; l'information reste portée à
+  l'accessibilité : `role="img"` + `aria-label` sur l'avatar, et texte `sr-only` « au trait » dans
+  le compartiment) et la mention « Pièces : N » est **supprimée** ; seul le badge d'écart subsiste.
 - **Bande d'historique permanente.** Toujours montée en portrait, **y compris à 0 coup** (puce
   « Position initiale » seule, hauteur réservée : aucun saut de layout au premier coup). Défilement
   horizontal interne, puce courante ramenée dans la vue sans jamais scroller la page (logique
@@ -163,7 +171,7 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 | Lot | Intitulé | Dépend de |
 |---|---|---|
 | `PMB-01` | Mesurer, décider (D1–D4), figer les critères | — |
-| `PMB-02` | Compartiments une ligne : textes supprimés, pastille +, jetons − | `PMB-01` |
+| `PMB-02` | Compartiments avatar deux lignes : textes supprimés, avatar +, jetons − | `PMB-01` |
 | `PMB-03` | Géométrie : marge 68 → 36 (A) ou 28 + coordonnées hors SVG (B) | `PMB-01` (D1) |
 | `PMB-04` | Bande d'historique permanente | `PMB-02` |
 | `PMB-05` | Alignement charte graphique des surfaces de l'écran | `PMB-02` |
@@ -177,8 +185,10 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
   largeur/hauteur du calibrage (`useBoardStageFit` : qui lie, à 390×844 ?), cellule mesurée,
   aux formats 390×844, 360×740, 320×568, 844×390 ; consigné en annexe A de ce document.
 - [ ] Décisions — **D1** géométrie : variante A (marge 36, coordonnées dans le SVG, chantier
-  court) ou B (marge 28, coordonnées de fichiers hors SVG en HTML positionné en %, chantier
-  complet, grille 89–90 % comme la maquette) ; critère : la contrainte liante relevée ci-dessus.
+  court) ou B (marge 28, **toutes** les coordonnées hors SVG en HTML positionné en % — fichiers
+  haut/bas et rangs gauche/droite, numéros tous conservés, exigence utilisateur du 2026-12-27 ;
+  chantier complet, grille 89–90 % comme la maquette) ; critère : la contrainte liante relevée
+  ci-dessus.
   **D2** bande en paysage : permanente aussi (colonne rail ?) ou portrait seul (écart assumé).
   **D3** hauteur des puces de la bande : 36 px (compromis lisibilité/hauteur) ou 44 px (cible
   tactile pleine, gain hauteur réduit d'autant). **D4** Quitter : confirmation seulement en
@@ -188,20 +198,23 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 - [ ] Validation — capture Playwright de référence (`bun run screenshots:generate`) archivée
   hors Git comme point de comparaison du lot `PMB-08`.
 
-### PMB-02 — Compartiments une ligne : textes supprimés, pastille agrandie, jetons réduits
+### PMB-02 — Compartiments avatar deux lignes : textes supprimés, avatar agrandi, jetons réduits
 
 - [ ] Code — `CapturedPiecesCompartment.tsx` : suppression du badge « AU TRAIT » (`playerRow.toMove`
   en badge visible) en conservant la pastille verte et l'équivalent lecteur d'écran ; suppression
   de la branche « Pièces : N » (`ui.captured.pieceCount` retirée de `translation-ui.ts` et des
-  8 dictionnaires de `packages/core/src/i18n/locales/`) ; identité en ligne unique
-  (`basis-full` → ligne `flex-nowrap` tronquée proprement) ; pastille camp 14 → 20 px, pastille
-  de trait 8 → 10 px, badge du bot fixe à 32 px.
+  8 dictionnaires de `packages/core/src/i18n/locales/`) ; nouvelle structure commune aux deux
+  camps, modèle *Xiangqi One* : avatar en disque de ~56 px à gauche, **même taille pour le bot et
+  pour l'humain**, couvrant les deux lignes (le `basis-full` mobile disparaît) ; à droite, ligne 1
+  = nom (+ Elo, drapeau), ligne 2 = horloge si présente puis pièces capturées ; pastille verte
+  de trait 8 → 10 px portée par l'avatar du camp qui joue.
 - [ ] Code — `MiniPieceToken` : 28 → 20 px (SVG mis à l'échelle, `viewBox` inchangé), badge de
   compteur 15 → 12 px, espacements resserrés ; le repli à la ligne reste autorisé (jamais de
   masquage) et `useBoardStageFit` absorbe la hauteur par sa mesure existante.
 - [ ] Tests — `captured-pieces.test.ts` et suites de jetons : absence des deux mentions, présence
-  de la pastille de trait, tailles de jetons ; E2E mobile : compartiments sur une ligne à 390 px.
-- [ ] Validation — capture avant/après à 390×844 : compartiment ≤ 48 px au repos comme en fin de
+  de la pastille de trait, tailles d'avatar identiques entre camps, tailles de jetons ; E2E mobile :
+  avatars alignés sur deux lignes à 390 px.
+- [ ] Validation — capture avant/après à 390×844 : compartiment ~56 px au repos comme en fin de
   partie (15 pièces capturées).
 
 ### PMB-03 — Géométrie du plateau : marge 68 → 36 (A) ou 28 + coordonnées hors SVG (B)
@@ -209,11 +222,12 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 - [ ] Code (A) — `use-board-geometry.ts` : `DEFAULT_MARGIN` 68 → 36 (viewBox 520×576, grille
   86 %), cadre `BoardGrid.tsx` insets 12/18 → 6/11, positions `BoardCoordinates.tsx` resserrées
   (repli : rayon pièce 24 < 36, les pièces de bord gardent 12 unités d'air).
-- [ ] Code (B, si D1 tranche B) — marge 28 (viewBox 504×560, grille 89 %), coordonnées de rangs
-  retirées du SVG sur mobile, coordonnées de fichiers rendues en HTML au-dessus/dessous du
-  plateau dans `XiangqiBoard.tsx` (positions en % de la largeur du viewBox) ; le cadre devient un
-  trait unique. Le bureau conserve alors soit A, soit B selon le coût mesuré — une seule géométrie
-  par surface, jamais deux conversions parallèles.
+- [ ] Code (B, si D1 tranche B) — marge 28 (viewBox 504×560, grille 89 %), **toutes les
+  coordonnées hors SVG** rendues en HTML autour du plateau dans `XiangqiBoard.tsx` : fichiers
+  1–9 au-dessus et au-dessous, rangs 10–1 à gauche et à droite, positions en % du viewBox —
+  aucun numéro supprimé (exigence utilisateur du 2026-12-27) ; le cadre devient un trait unique.
+  Le bureau conserve alors soit A, soit B selon le coût mesuré — une seule géométrie par surface,
+  jamais deux conversions parallèles.
 - [ ] Code (les deux) — constantes à l'unisson : `BOARD_VIEWBOX_WIDTH/HEIGHT` de
   `useBoardViewport.ts`, `max-w-[584px]` de `XiangqiBoard.tsx`, `.board-frame` de `src/index.css`.
 - [ ] Tests — `board-coordinates.test.ts` : valeurs attendues 584×640 remplacées par celles de la
@@ -316,7 +330,7 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 
 - **Contrainte liante inconnue.** Si le calibrage est lié par la hauteur à 390×844, la bande
   permanente et les coordonnées hors SVG (variante B) *réduisent* le plateau malgré les marges :
-  c'est le relevé de `PMB-01` qui tranche, pas l'intuition. Les gains des compartiments (~36–60 px)
+  c'est le relevé de `PMB-01` qui tranche, pas l'intuition. Les gains nets des compartiments (~12–44 px)
   financent la bande ; en deçà, D3 (puces de 44) tombe.
 - **Annulation du bot.** `cancelPendingBot` invalide le jeton de génération : un résultat du
   moteur arrivé pendant la pause ou avant Quitter ne doit jamais être appliqué. C'est déjà la
@@ -331,7 +345,7 @@ ne styler qu'une fois ; `PMB-06` (pause) avant `PMB-07` ; `PMB-08` clôt tout.
 - **Tests figés.** `board-coordinates.test.ts` fige 584×640 et le clic au pixel près ; la mise à
   jour des valeurs doit garder les mêmes assertions de structure (conversions, cadre, ratios),
   seule la géométrie change.
-- **320×568.** À hauteur réduite, la bande permanente + les compartiments une ligne laissent peu
+- **320×568.** À hauteur réduite, la bande permanente + les compartiments avatar deux lignes laissent peu
   de hauteur au plateau : le plancher de cellule (24 px, cf. le commentaire CSS existant sur la
   jauge masquée sous 360 px) doit rester tenu ; sinon la jauge n'est pas la seule candidate au
   masquage — arbitrage en `PMB-01`.
@@ -367,7 +381,8 @@ alors le « avant » du chantier.
 | Optimiser la taille du plateau (analyse Xiangqi One) | `PMB-01` (D1), `PMB-02`, `PMB-03`, `PMB-04` |
 | Aligner le design sur la charte graphique | `PMB-05` |
 | Supprimer « Au trait » (redondant avec la pastille verte) | `PMB-02` |
-| Agrandir la pastille de l'icône joueur | `PMB-02` (14 → 20 px, trait 8 → 10 px) |
+| Agrandir la pastille de l'icône joueur (« avatar sur deux lignes », modèle *Xiangqi One*, avatars des deux camps de même taille) | `PMB-02` (disque ~56 px commun, trait 8 → 10 px) |
+| Garder les numéros de ligne et le logo | `PMB-03` (variante B : tous les numéros hors SVG, aucun supprimé) ; logo inchangé en en-tête (§4) |
 | Réduire les pièces capturées | `PMB-02` (28 → 20 px) |
 | Supprimer « Pièces : N » | `PMB-02` |
 | Gagner le maximum de place en hauteur | `PMB-02`, `PMB-03`, `PMB-04` (budget §2) |
