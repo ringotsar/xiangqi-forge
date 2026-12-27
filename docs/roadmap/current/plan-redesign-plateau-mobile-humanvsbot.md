@@ -218,11 +218,11 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 - [ ] Code — relevé « avant » par exécution : hauteurs CSS réelles des compartiments, part
   largeur/hauteur du calibrage (`useBoardStageFit` : qui lie, à 390×844 ?), cellule mesurée,
   aux formats 390×844, 360×740, 320×568, 844×390 ; consigné en annexe A de ce document.
-- [ ] Décisions — **D1** géométrie : variante A (marge 36, coordonnées dans le SVG, chantier
-  court) ou B (marge 28, **toutes** les coordonnées hors SVG en HTML positionné en % — fichiers
-  haut/bas et rangs gauche/droite, numéros tous conservés, exigence utilisateur du 2026-12-27 ;
-  chantier complet, grille 89–90 % comme la maquette) ; critère : la contrainte liante relevée
-  ci-dessus. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
+- [ ] Décisions — **D1** géométrie : **tranchée le 2026-12-27, variante B** (marge 28,
+  **toutes** les coordonnées hors SVG en HTML positionné en % — fichiers haut/bas et rangs
+  gauche/droite, numéros tous conservés, exigence utilisateur du 2026-12-27 ; grille ~89–90 %
+  comme la maquette) ; reste à mesurer dans ce lot l'espace libre autour du plateau (paddings
+  portrait et paysage) pour y placer les chiffres extérieurs. **Chaque décision est détaillée en annexe C** (contexte, explications, options avec
   avantages et inconvénients, enjeux, recommandation provisoire) ; l'arbitrage de l'utilisateur
   est requis avant les lots `PMB-03` (D1), `PMB-04` (D2, D3) et `PMB-07` (D4).
   **D2** bande en paysage : permanente aussi (colonne rail ?) ou portrait seul (écart assumé).
@@ -256,12 +256,13 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 - [ ] Validation — capture avant/après à 390×844 : compartiment ~56 px au repos comme en fin de
   partie (15 pièces capturées).
 
-### PMB-03 — Géométrie du plateau : marge 68 → 36 (A) ou 28 + coordonnées hors SVG (B)
+### PMB-03 — Géométrie du plateau : marge 68 → 28 + coordonnées hors SVG (B tranchée le 2026-12-27)
 
-- [ ] Code (A) — `use-board-geometry.ts` : `DEFAULT_MARGIN` 68 → 36 (viewBox 520×576, grille
-  86 %), cadre `BoardGrid.tsx` insets 12/18 → 6/11, positions `BoardCoordinates.tsx` resserrées
-  (repli : rayon pièce 24 < 36, les pièces de bord gardent 12 unités d'air).
-- [ ] Code (B, si D1 tranche B) — marge 28 (viewBox 504×560, grille 89 %), **toutes les
+- [ ] Code (repli A, seulement si `PMB-01` prouve l'absence d'espace libre utilisable pour
+  les chiffres extérieurs) — `use-board-geometry.ts` : `DEFAULT_MARGIN` 68 → 36 (viewBox
+  520×576, grille 86 %), cadre `BoardGrid.tsx` insets 12/18 → 6/11, positions
+  `BoardCoordinates.tsx` resserrées (rayon pièce 24 < 36, les pièces de bord gardent 12 unités d'air).
+- [ ] Code (B, variante retenue) — marge 28 (viewBox 504×560, grille 89 %), **toutes les
   coordonnées hors SVG** rendues en HTML autour du plateau dans `XiangqiBoard.tsx` : fichiers
   1–9 au-dessus et au-dessous, rangs 10–1 à gauche et à droite, positions en % du viewBox —
   aucun numéro supprimé (exigence utilisateur du 2026-12-27) ; le cadre devient un trait unique.
@@ -385,9 +386,11 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
 ## 6. Risques et points d'attention
 
 - **Contrainte liante inconnue.** Si le calibrage est lié par la hauteur à 390×844, la bande
-  permanente et les coordonnées hors SVG (variante B) *réduisent* le plateau malgré les marges :
-  c'est le relevé de `PMB-01` qui tranche, pas l'intuition. Les gains nets des compartiments (~12–44 px)
-  financent la bande ; en deçà, D3 (puces de 44) tombe.
+  permanente *réduit* le plateau de sa propre hauteur : c'est le relevé de `PMB-01` qui tranche,
+  pas l'intuition. Les coordonnées hors SVG (variante B retenue) occupent, elles, l'espace libre
+  *autour* du plateau (paddings et marges existants) : elles ne réduisent le plateau que si cet
+  espace est insuffisant, ce que `PMB-01` mesure avant travaux. Les gains nets des compartiments
+  (~12–44 px) financent la bande en portrait ; en deçà, D3 (puces de 44) tombe.
 - **Annulation du bot.** `cancelPendingBot` invalide le jeton de génération : un résultat du
   moteur arrivé pendant la pause ou avant Quitter ne doit jamais être appliqué. C'est déjà la
   garantie du planificateur (`useBotMoveScheduler`) ; les tests de `PMB-06`/`PMB-07` la verrouillent
@@ -519,51 +522,91 @@ plateau pour les chiffres extérieurs ; si cet espace manque, le plateau devrait
 leur faire place — c'est une mesure à faire, pas une conséquence automatique. Dans les deux
 options, tous les chiffres sont conservés.
 
-**Mon avis révisé : trancher sur la mesure de `PMB-01`.** Si l'espace libre autour du plateau
-suffit à y écrire les chiffres (a priori oui sur les captures : le plateau ne touche pas les
-bords de l'écran), **B est préférable** : écarts entre intersections au moins aussi grands qu'en
-A, plateau presque plein aux bords comme la maquette, chiffres sur le fond clair. Si cet espace
-manque, **A** reste la solution simple et sûre : chiffres conservés dans le bois, écarts déjà
-largement augmentés (+~11 unités de 86 dans l'illustration ci-dessus). Dans les deux cas, aucun
-numéro n'est supprimé.
+**Décision prise le 2026-12-27 par l'utilisateur : option B.** Les chiffres passent à l'extérieur
+du plateau, sur le fond de la page, dans l'espace vide qui existe déjà autour du plateau ; tous les
+numéros sont conservés. Le lot `PMB-01` vérifiera sur captures réelles l'espace libre disponible
+autour du plateau (en portrait comme en paysage) et les paddings à utiliser pour les chiffres
+extérieurs ; c'est une mesure de mise en œuvre, pas une remise en cause du choix. La variante A
+(chiffres dans le bois, marge réduite) ne reste qu'un repli si cette mesure prouvait qu'il n'y a
+aucun espace libre utilisable.
 
 ### Décision 2 — Quand le téléphone est tourné, la rangée des coups doit-elle rester sous le plateau ?
 
-**La question, en une phrase : téléphone tourné à l'horizontale (ce qu'on appelle le mode
-paysage), la rangée défilante des coups déjà joués doit-elle rester affichée en permanence sous
-le plateau ?**
+**La question, en une phrase : téléphone tourné à l'horizontale (mode paysage), la rangée défilante
+des coups déjà joués doit-elle rester affichée en permanence sous le plateau ?**
 
-**La situation actuelle.** Téléphone debout (mode portrait, comme vos captures), la rangée des
-coups est la bande horizontale de la maquette : « 1. C2=5 · 1… H8+7 · 2. H2+3… », défilante au
-doigt, qui permet de revoir n'importe quel coup en le touchant. Dans le chantier, elle devient
-permanente en portrait. Téléphone tourné (mode paysage), l'écran ne fait que 390 unités de haut
-(contre 844 debout) : le plateau est à gauche et prend presque toute la hauteur, les boutons sont
-dans une colonne étroite à droite, et l'historique des coups s'ouvre avec un bouton « Coups » qui
-affiche la liste complète. Les cases du plateau en paysage mesurent déjà seulement ~74 pixels,
-moins qu'en portrait (~87).
+**Pourquoi c'est un arbitrage — entre quoi et quoi.** Deux de vos demandes se contredisent dans ce
+format précis : (1) « le navigateur d'historique en bande horizontale, en permanence » et (2) « le
+plateau le plus grand possible ». Téléphone debout, les deux sont compatibles : l'écran est grand
+en hauteur (844 unités sur votre téléphone), il y a de la place pour la rangée et pour le plateau.
+Téléphone tourné, l'écran devient bas (390 unités de haut, soit ~71 mm) : chaque millimètre pris
+par la rangée est un millimètre retiré au plateau, sans compensation possible. Il faut donc choisir
+laquelle des deux demandes prime *quand l'écran est tourné*.
 
-**Réponse 1 — la rangée reste affichée seulement téléphone debout.** En paysage, rien ne change :
-le bouton « Coups » de la colonne de droite continue d'ouvrir la liste complète des coups.
-Le prix : le geste pour revoir un coup n'est pas le même selon l'orientation — la rangée en
-portrait, un bouton en paysage. Et la promesse « la rangée est toujours là » ne serait vraie
-qu'en portrait.
+**La situation actuelle, précisément.** Debout (portrait) : la rangée des coups est la bande
+horizontale de la maquette (« 1. C2=5 · 1… H8+7 · 2. H2+3… »), défilante au doigt. Aujourd'hui elle
+n'apparaît que si l'écran debout fait au moins 740 unités de haut et qu'au moins un coup a été
+joué ; le chantier la rend permanente debout quelle que soit la hauteur. Chaque coup y est un petit
+bouton de 44 unités de haut (~8 mm) ; toucher un coup affiche la position d'après ce coup (sans
+rien jouer), le coup courant est surligné en rouge, la bande défile toute seule pour garder le coup
+courant visible, et un bouton « revenir au coup courant » apparaît quand on regarde en arrière.
+Tourné (paysage) : l'écran se réorganise — le plateau à gauche, une colonne étroite de boutons à
+droite (196 unités, ~35 mm, grille de 2 colonnes) — et la rangée disparaît complètement. Pour voir
+les coups, on touche le bouton « Coups » de la colonne (avec un petit badge du nombre de coups déjà
+joués) : un panneau plein écran s'ouvre par-dessus le plateau, avec la liste complète numérotée des
+coups et les boutons de lecture (début, précédent, suivant, fin) ; on touche un coup, on referme le
+panneau, et seulement alors on revoit le plateau à cette position.
 
-**Réponse 2 — la rangée reste affichée aussi téléphone tourné, sous le plateau.**
-Concrètement : on glisse la rangée entre le plateau et le bord bas de l'écran. La rangée prend
-environ 36 pixels de haut sur les 390 disponibles : presque un dixième de l'écran. Le plateau
-rétrécit d'autant : les cases passent d'environ 74 à environ 64 pixels, pendant toute la partie.
-Le gain : le dernier coup reste visible en paysage, et le geste est le même dans les deux
-orientations.
+**Les chiffres de l'écran tourné.** Même téléphone tourné : 844 × 390 unités (~152 × 71 mm). La
+barre du haut (logo) prend 44 unités (~8 mm). Il reste ~330 unités de haut pour le plateau, ses deux
+cartes de joueurs et les boutons. Dans ce format, la taille du plateau est limitée par la *hauteur*
+disponible : le logiciel calcule le plateau pour qu'il tienne exactement dans la hauteur restante.
+Conséquence directe : toute bande ajoutée sous le plateau rétrécit le plateau de la même hauteur, à
+100 %. Une rangée de 44 unités de haut (+ ses marges, ~9 mm au total) représente 11 % de la hauteur
+totale de l'écran tourné, et davantage — de l'ordre de 15 % — de la hauteur utile du plateau. C'est
+beaucoup plus coûteux qu'en portrait, où la même rangée ne représente qu'environ 5 % de la hauteur
+(844 unités) et où le plateau peut en partie compenser en largeur.
 
-**Réponse 3 — la rangée reste affichée aussi téléphone tourné, mais dans la colonne de droite.**
-Concrètement : la rangée serait large d'environ 200 pixels (la colonne des boutons). On ne verrait
-que deux coups à la fois, et il faudrait faire défiler cette courte rangée au doigt dans une
-colonne étroite. Le plateau ne perdrait rien, mais la rangée serait en pratique moins utile que
-le bouton « Coups » actuel.
+**Réponse 1 — rangée permanente seulement debout ; tourné, bouton « Coups » inchangé.**
+Concrètement, tourné : le plateau garde toute la hauteur disponible, et voir un coup en arrière
+prend trois gestes — toucher « Coups » dans la colonne de droite, choisir le coup dans la liste du
+panneau, refermer le panneau pour revoir le plateau. Pendant la consultation, le plateau est caché
+derrière le panneau.
+Le gain : plateau maximum en paysage, aucun coût. Le prix : le geste pour revoir un coup change
+selon l'orientation (toucher direct debout, panneau tourné), et la promesse « toujours visible » ne
+vaut qu'en portrait — si vous jouez tourné, la rangée disparaît au moment où vous tournez le
+téléphone.
 
-**Mon avis : la réponse 1** (rangée permanente en portrait, bouton « Coups » en paysage). Le
-paysage est le format où chaque pixel de hauteur compte le plus, parce que l'écran y est bas :
-y perdre encore ~10 % de plateau pour y afficher deux coups à la fois n'en vaut pas le prix.
+**Réponse 2 — rangée permanente aussi tourné, sous le plateau.**
+Concrètement : la rangée s'affiche sous le plateau, sur toute la largeur de la zone plateau (~630
+unités, ~114 mm) : on y voit environ 7 coups à la fois, on touche directement le coup voulu, le
+plateau reste visible pendant la consultation, et le dernier coup joué est toujours sous les yeux.
+Le plateau rétrécit d'autant : avec des boutons de 44 unités, hauteur et largeur du plateau baissent
+de l'ordre de 11 à 15 % pendant toute la partie tournée — alors que le plateau tourné est déjà plus
+petit qu'en portrait, faute de hauteur. Si la décision 3 retient des boutons fins (36), la perte
+descend à environ 9 % de la hauteur totale. À noter avec la décision 1 (option B tranchée) : en
+paysage, le plateau est limité par la hauteur et laisse de grandes bandes vides à gauche et à droite
+dans sa zone — les chiffres de rangs extérieurs y trouvent leur place gratuitement ; seuls les
+chiffres de fichiers (en haut et en bas du plateau) consomment de la hauteur, en concurrence directe
+avec la rangée dans cette réponse.
+Le gain : même geste dans les deux orientations, « toujours visible » tenu aussi tourné. Le prix :
+un plateau tourné durablement plus petit.
+
+**Réponse 3 — rangée permanente aussi tourné, mais dans la colonne de droite.**
+Concrètement : la rangée horizontale serait comprimée dans la colonne des boutons (196 unités,
+~35 mm de large). Un bouton de coup (« 12… H8+7 ») fait environ 80 unités de large : on ne verrait
+que deux coups à la fois, et il faudrait faire défiler cette rangée étroite au doigt à l'horizontale
+— le doigt couvre alors presque toute la colonne. Il faudrait en outre caser cette rangée dans la
+colonne en plus des boutons d'action, qui y occupent déjà la hauteur disponible : boutons resserrés
+ou rangée tronquée.
+Le gain : le plateau ne perd rien. Le prix : une rangée en pratique illisible et pénible, moins
+utile que le bouton « Coups » actuel qu'elle remplacerait.
+
+**Mon avis : la réponse 1, sauf usage tourné principal.** Si vous jouez surtout debout, ou tourné
+sans regarder les coups en arrière, la réponse 1 ne coûte rien. Si vous jouez tourné et que vous
+consultez souvent les coups en arrière dans ce format, la réponse 2 est la seule qui tienne la
+promesse « toujours visible », au prix d'un plateau tourné ~10 % plus petit. La réponse 3 cumule
+les défauts des deux autres et n'est pas recommandée.
 
 ### Décision 3 — Dans la bande des coups, les boutons de chaque coup doivent-ils être épais ou fins ?
 
@@ -642,7 +685,7 @@ contraire de son but.
 confirmation précisément dans le seul cas où quelque chose peut être perdu — l'écrasement de
 l'ancien rangement, comme dans l'exemple du lundi et du mardi ci-dessus.
 
-*Ces avis sont provisoires : ce sont vos arbitrages qui tranchent. Le premier lot du chantier
-(`PMB-01`) refera les mesures sur captures réelles et pourra confirmer ou infirmer, en particulier
-pour la décision 1 (la place réellement libre autour du plateau) et la décision 3 (le confort réel
-des boutons fins sur votre téléphone).*
+*État des arbitrages au 2026-12-27 : **décision 1 tranchée (option B)** ; décisions 2 à 4
+restent à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
+sur captures réelles et pourra confirmer ou infirmer en particulier la décision 3 (le confort
+réel des boutons fins sur votre téléphone).*
