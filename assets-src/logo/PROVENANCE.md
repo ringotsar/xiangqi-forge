@@ -20,11 +20,13 @@ distribution: aucune (fichier source archivé ; non servi par l'application)
 
 ## Dérivés publiés dans `public/`
 
-- `public/logo_circle.svg` (6 905 o bruts / 3 141 o gzip-9, SHA-256 `c5388aba35772f3e75aa1687e7c65e36ca86104a717a3462056c2cdf62663d5e`) :
+- `public/logo_circle.svg` (6 959 o bruts / 3 183 o gzip-9, SHA-256 `ecc5c06cf2af90ec9b5d1df121b28e2b7bdfb61b416579f52fd3bbfa9a5d4147`) :
   tracé vectoriel généré avec `vtracer` (palette explicite crème `#FDF6E2` / blanc `#FEFEFE` /
   noir `#110F10` / rouge `#C6020B`, filtre d'îlots `40`), cercle de fond parfait et `<clipPath>`
-  (PR #327, #329 et #330), puis suppression du `<path fill="#FDF6E2"/>` redondant peint par-dessus
-  le `<circle>` de même couleur (1 468 o bruts / 617 o gzip-9 retirés).
+  (PR #327, #329 et #330), suppression du `<path fill="#FDF6E2"/>` redondant peint par-dessus
+  le `<circle>` de même couleur (1 468 o bruts / 617 o gzip-9 retirés), puis recentrage/réduction
+  du motif (`translate(11.93,39.93) scale(0.95)`, soit `95 %` autour du centre décalé de
+  `(−18, +10)`) pour dégager la marge crème en haut à droite du croissant rouge.
 - `public/favicon.png` (32×32 px, 2 760 o, SHA-256 `a14d784d85f5b22856733ad39543289ab629a8b088429cf4c70942bfbd8dac04`) :
   icône d'onglet navigateur redimensionnée depuis `assets-src/logo/logo_circle.png` (PR #327) et
   servie par `index.html` et `apps/design-system/index.html`.
