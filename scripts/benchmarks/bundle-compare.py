@@ -11,6 +11,11 @@ bytes and gzip-9. The `JS total` rows add both back up: a chunk split moves
 bytes from eager to lazy, and per-chunk compression overhead can make the
 total grow while every individual row improves. Standard library only; see
 README.md in this folder.
+
+Static-import edges are recovered by regex over minified output, which makes
+the eager/lazy split a heuristic rather than a proof: a string literal that
+merely looks like `from "./x.js"` would misclassify a lazy chunk as eager.
+Dynamic `import("./x.js")` targets are never matched by that pattern.
 """
 
 import gzip

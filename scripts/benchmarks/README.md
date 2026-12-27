@@ -67,6 +67,10 @@ Compare medians before/after under identical conditions.
   improves every eager row while `JS total, gzip-9` grows has bought cache
   granularity across deploys, not first-visit bytes — say so, and look at
   `logo_circle.svg, gzip-9`, which is often the largest real transfer win.
+- **The eager/lazy split is heuristic**: `bundle-compare.py` recovers static
+  import edges by regex over minified output, so a string literal that looks
+  like `from "./x.js"` could misclassify a lazy chunk as eager. Dynamic imports
+  are never matched. Treat the split as a measurement aid, not a proof.
 - **BENCH rows are medians in ms** from happy-dom: useful only as
   before/after ratios on the same machine. Happy-dom has no layout engine,
   so these are React CPU costs, not browser frame times. For user-perceived

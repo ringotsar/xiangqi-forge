@@ -11,6 +11,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Engine files keep unhashed names, so their cache stays short on purpose: the .js
+# loader and the .wasm share this one rule to limit version skew across a deployment,
+# and a freshly deployed engine reaches returning visitors within a day instead of a year.
+# (Known residual risk: stale-while-revalidate can still serve one file of the pair
+# stale while the other revalidates — see docs/how-to/pre-publication-checklist.md.)
 /engine/*.wasm
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

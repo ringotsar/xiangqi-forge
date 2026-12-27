@@ -4,8 +4,10 @@
  *
  * Loads the production build in headless Chromium several times per profile
  * (desktop / mobile) with a cold cache and reports median/min/max of FCP
- * (first-contentful-paint), LCP (largest-contentful-paint), CLS
- * (layout-shift, excluding input-caused shifts), long-task time,
+ * (first-contentful-paint), LCP (largest-contentful-paint), "CLS (raw sum)"
+ * (layout-shift values summed, excluding input-caused shifts — not the
+ * session-windowed web-vitals CLS, so use it for before/after comparison
+ * only), long-task time,
  * navigation milestones (TTFB, DOMContentLoaded, load) and resource payload
  * totals. This is the user-perceived counterpart of the happy-dom render
  * micro-benchmarks in render-bench.test.tsx, which cannot measure paint.
@@ -250,6 +252,8 @@ async function collectMetrics(page) {
         }).observe({ type: 'largest-contentful-paint', buffered: true });
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
+            // Raw sum of shift values, not session-windowed CLS: consistent
+            // before/after, but not comparable to lab/web-vitals CLS numbers.
             if (!entry.hadRecentInput) cls += entry.value;
           }
         }).observe({ type: 'layout-shift', buffered: true });
@@ -352,7 +356,7 @@ const fmtBytes = (v) => (v == null ? 'n/a' : `${Math.round(v).toLocaleString('en
 const ROWS = [
   ['FCP', 'fcp', fmtMs],
   ['LCP', 'lcp', fmtMs],
-  ['CLS', 'cls', fmtCls],
+  ['CLS (raw sum)', 'cls', fmtCls],
   ['TTFB', 'ttfb', fmtMs],
   ['DOMContentLoaded', 'domContentLoaded', fmtMs],
   ['load', 'load', fmtMs],

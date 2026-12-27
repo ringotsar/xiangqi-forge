@@ -185,7 +185,7 @@ describe('render-bench', () => {
         <MoveHistoryTable
           mainLine={nodes}
           currentPly={nodes[nodes.length - 1]!.ply}
-          styleMode={'traditional' as never}
+          styleMode="traditional"
           onSelectPly={noop}
         />
       </LanguageProvider>
