@@ -162,7 +162,7 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   |---|---|---|---|---|
   | 1 | Annuler | `Undo2` | annule le dernier coup (sémantique actuelle : paire humain/bot, `canUndo`) | existant |
   | 2 | Pause / Reprendre | `Pause` / `Play` | gèle horloge + bot, plateau inerte, surcouche « Partie en pause » | partie terminée ou en préparation |
-  | 3 | Quitter | `LogOut` | sauvegarde l'instantané solo puis retour à l'accueil (reprise sur l'écran d'accueil, existant) | sauvegarde impossible → alerte, pas de navigation |
+  | 3 | Quitter | `LogOut` | sauvegarde l'instantané solo dans l'emplacement **du bot persona en cours** (un emplacement par persona, D4), puis retour à l'accueil — **sans confirmation** | sauvegarde impossible → alerte, pas de navigation |
   | 4 | Nulle | `Handshake` | proposition de nulle, ou revendication 60 coups quand due (comportement actuel) | existant |
   | 5 | Abandon | `Flag` | abandon confirmé comme aujourd'hui, style danger de la charte | existant |
   | 6 | Paramètres | `SlidersHorizontal` | ouvre le tiroir mobile sur l'onglet options (action actuelle du bouton d'en-tête) | — |
@@ -181,12 +181,19 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   temps restant capturé et, si c'est au bot de jouer, le planificateur est réarmé. La pause
   **n'est pas persistée** : quitter pendant la pause sauvegarde le temps capturé, et la reprise
   repart en `playing`. La pause `botVsBot` existante (simulation) ne change pas.
-- **Quitter (nouvelle commande, infrastructure existante).** Réutilise `suspendCurrentSolo` +
-  `saveSuspendedSoloMatch` (`useSoloSuspense.ts`, `solo-match-storage.ts`) : si un instantané
-  précédent existe, confirmation de remplacement via les textes existants de
-  `InterruptGameModal` (`interruptModal.replaceSuspendedSolo`) ; si la sauvegarde échoue, alerte
-  et la partie continue. Le bouton « Reprendre » de l'accueil (`home-resume-solo`) est l'existant :
-  aucun changement.
+- **Quitter (nouvelle commande, infrastructure existante, modèle Xiangqi One — décision D4 du
+  2026-12-27).** Réutilise `suspendCurrentSolo` + `saveSuspendedSoloMatch`
+  (`useSoloSuspense.ts`, `solo-match-storage.ts`), étendus en **un emplacement par bot persona**
+  (persona déjà porté par l'instantané : `easy`/`medium`/`hard`/`expert`) : quitter range la partie
+  dans l'emplacement de ce bot, **sans aucune confirmation**. Il n'y a pas de perte surprise : si
+  une partie sauvegardée de ce bot existait au démarrage, l'utilisateur a déjà choisi entre la
+  reprendre et la remplacer (voir ci-dessous). Si la sauvegarde échoue, alerte et la partie continue.
+  **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
+  sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
+  une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
+  seul). L'accueil adapte sa reprise : une entrée par partie sauvegardée (au plus une par persona),
+  chacune reprenant la partie de son bot. Le persona `custom` reste hors sauvegarde, comme
+  aujourd'hui (le schéma d'instantané v1 ne couvre que les quatre personas prédéfinis).
 
 ## 5. Lotissement
 
@@ -228,8 +235,10 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   **D2** bande en paysage : **tranchée le 2026-12-27 — portrait seul** (pas d'historique
   horizontal en paysage ; bouton « Coups » et panneau actuels conservés en paysage).
   **D3** hauteur des puces de la bande : **tranchée le 2026-12-27 — 44 px pleines** (« A » au
-  mockup ; doigt dans le bouton, plateau ~2 % plus petit que la variante fine, assumé). **D4** Quitter : confirmation seulement en
-  remplacement d'instantané (recommandé, textes existants) ou jamais.
+  mockup ; doigt dans le bouton, plateau ~2 % plus petit que la variante fine, assumé). **D4** Quitter/sauvegarde : **tranchée le 2026-12-27 — modèle Xiangqi One** : une sauvegarde
+  par bot persona (`easy`/`medium`/`hard`/`expert`, déjà présents dans l'instantané), aucune
+  confirmation au départ ; le choix entre reprendre la partie sauvegardée et commencer une
+  nouvelle partie se fait **au démarrage contre ce bot**, pas au moment de quitter.
 - [ ] Tests — aucun test nouveau ; vérifier que la batterie mobile actuelle est verte avant
   travaux (`mobile-move-strip`, `captured-pieces`, `board-coordinates`, `board-commands`).
 - [ ] Validation — capture Playwright de référence (`bun run screenshots:generate`) archivée
@@ -352,9 +361,17 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`aria-label` obligatoire porté par la primitive) ; les modes
   `analysis`/`botVsBot`/`lab`/`humanVsHumanLocal` gardent leurs barres actuelles, avec Paramètres
   ajouté où l'en-tête le perdait (parties locales/lab).
-- [ ] Code — Quitter : prop câblée `BoardWorkspace` → `App` vers la suspension existante
-  (`useSoloSuspense`) ; annulation du bot en attente avant capture ; remplacement confirmé le cas
-  échéant (D4) ; échec de sauvegarde = alerte et maintien sur le plateau.
+- [ ] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
+  `solo-match-storage.ts` passe à un emplacement par persona
+  (`xiangqi-forge_suspended_solo_v1:<persona>`, lecture de migration de l'ancien emplacement
+  unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
+  de l'instantané ; prop Quitter câblée `BoardWorkspace` → `App` vers `suspendCurrentSolo`
+  (annulation du bot en attente avant capture, **aucune confirmation**, échec = alerte et maintien
+  sur le plateau) ; **choix au démarrage** dans le flux de lancement d'une partie solo
+  (`SoloGameLobby`/`App`) : si une sauvegarde du bot choisi existe, proposer *continuer la partie
+  sauvegardée* / *nouvelle partie contre ce bot* (effacement du slot de ce bot au choix « nouvelle
+  partie ») ; accueil : entrées « Reprendre » par partie sauvegardée. Textes i18n du choix aux
+  8 dictionnaires.
 - [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
   reprend le testid ou un testid assumé dans les tests mis à jour.
@@ -362,9 +379,12 @@ s'applique **dès `PMB-02` et `PMB-04`**, qui livrent leurs surfaces déjà jeto
   (`shortQuit`, libellés Pause/Reprendre de la barre, surcouche de pause) ; réutilisation de
   `gameControls.pause/play` et des clés courtes existantes partout où le texte est identique.
 - [ ] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
-  désactivés, libellés < 360 px), E2E `mobile-layout` + `solo-game` : Quitter puis reprendre
-  depuis l'accueil rejoue la partie au même coup avec le même temps restant ; aucun bouton
-  réglages en en-tête ; jeu complet au doigt sur les six boutons.
+  désactivés, libellés < 360 px), `solo-match-storage` (isolation des emplacements par persona,
+  migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` : Quitter sans confirmation
+  range dans le slot du bot ; quitter contre un autre bot n'écrase pas la sauvegarde du premier ;
+  démarrage contre un bot avec sauvegarde → choix continuer/nouvelle partie ; reprise rejoue la
+  partie au même coup avec le même temps restant ; aucun bouton réglages en en-tête ; jeu complet
+  au doigt sur les six boutons.
 - [ ] Validation — appareil réel (Galaxy S26, protocole
   [web-android-test-plan.md](../../how-to/web-android-test-plan.md)) : les six actions en partie
   réelle, retour à l'accueil et reprise retrouvée.
@@ -453,7 +473,7 @@ alors le « avant » du chantier.
 | Gagner le maximum de place en hauteur | `PMB-02`, `PMB-03`, `PMB-04` (budget §2) |
 | Bande d'historique horizontale permanente | `PMB-04` |
 | Boutons : Annuler · Pause · Quitter · Nulle · Abandon · Paramètres | `PMB-06`, `PMB-07` |
-| Quitter enregistre l'état courant | `PMB-07` (infrastructure existante) |
+| Quitter enregistre l'état courant | `PMB-07` (infrastructure existante ; une sauvegarde par bot persona et choix au démarrage, D4) |
 | Supprimer le bouton paramètres en haut à droite | `PMB-07` |
 
 ## Annexe C — Les quatre décisions à prendre, expliquées simplement (version du 2026-12-27)
@@ -685,11 +705,19 @@ pleine ou bloquée), « Quitter » ne doit pas partir : un message d'erreur s'af
 reste à l'écran. Le bouton sert à partir sans perdre la partie ; partir en la perdant serait le
 contraire de son but.
 
-**Mon avis : la réponse 2.** Un seul geste dans le cas courant (rien à perdre), et une
-confirmation précisément dans le seul cas où quelque chose peut être perdu — l'écrasement de
-l'ancien rangement, comme dans l'exemple du lundi et du mardi ci-dessus.
+**Décision prise le 2026-12-27 par l'utilisateur : un quatrième modèle, celui de Xiangqi One —
+la sauvegarde est liée au bot persona, une sauvegarde maximum par bot, et le choix se fait au
+démarrage.** Concrètement : quitter range la partie dans l'emplacement de son bot, sans jamais
+demander confirmation ; les parties contre d'autres bots ont chacune leur emplacement et ne
+s'écrasent jamais entre elles. Si une partie sauvegardée existe contre le bot choisi, c'est au
+démarrage de la partie contre ce bot que l'utilisateur choisit entre *continuer la partie
+sauvegardée* et *commencer une nouvelle partie contre ce bot* (qui remplace alors la sauvegarde
+de ce bot seul). Il n'y a donc aucune perte surprise au moment de quitter : le seul remplacement
+possible a été choisi explicitement au démarrage. Les réponses 1 à 3 ci-dessus sont écartées.
+Note de périmètre : l'instantané actuel (`SoloSnapshotV1`) ne couvre que les quatre personas
+prédéfinis — le persona « custom » reste sans reprise, comme aujourd'hui.
 
-*État des arbitrages au 2026-12-27 : **décision 1 tranchée (option B), décision 2 tranchée
-(bande permanente en portrait seul), décision 3 tranchée (puces pleines de 44)** ; décision 4
-reste à trancher par l'utilisateur. Le premier lot du chantier (`PMB-01`) refera les mesures
-sur captures réelles.*
+*État des arbitrages au 2026-12-27 : **les quatre décisions sont tranchées** — D1 option B
+(chiffres hors plateau), D2 bande permanente en portrait seul, D3 puces pleines de 44, D4 une
+sauvegarde par bot persona avec choix au démarrage. Le premier lot du chantier (`PMB-01`)
+referra les mesures sur captures réelles.*
