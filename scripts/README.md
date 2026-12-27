@@ -95,7 +95,7 @@ cp /opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js public/engine/st
 | File | Command | Purpose |
 | :--- | :--- | :--- |
 | `compare.sh [ref]` | `scripts/benchmarks/compare.sh [ref]` | Builds a baseline ref (default `main`) in a temporary worktree plus the current tree, then diffs bundle payloads and render costs. Manual only; never runs in CI. |
-| `bundle-compare.py` | `python3 scripts/benchmarks/bundle-compare.py <baseline-dist> <current-dist>` | Eager vs lazy JS payload, CSS and logo comparison between two `dist/` builds. |
+| `bundle-compare.py` | `python3 scripts/benchmarks/bundle-compare.py <baseline-dist> <current-dist>` | Eager vs lazy JS payload (plus the `JS total` those two add up to), CSS and logo comparison between two `dist/` builds. |
 | `render-bench.test.tsx` | `bun test ... scripts/benchmarks/render-bench.test.tsx` | Happy-dom React re-render micro-benchmarks (board tick/mount, move history). See the folder `README.md`. |
 | `load-bench.mjs` | `node scripts/benchmarks/load-bench.mjs [--url <origin>] [--runs <n>] [--json <path>]` | Real-browser (Playwright/Chromium) load timings: FCP/LCP/CLS/long tasks/resources, cold-cache medians per profile. Local manual tool; needs `bunx playwright install chromium` once. |
 

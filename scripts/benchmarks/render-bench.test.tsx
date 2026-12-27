@@ -43,7 +43,7 @@ import { MoveHistoryTable } from '../../src/modules/board-ui/MoveHistoryTable';
 import * as I18N from '../../src/modules/i18n';
 import * as GD from '../../src/modules/game-database';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
-import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
+import { parsePgn, type PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -67,9 +67,11 @@ const GAMES = ((GD as Record<string, unknown>).SAMPLE_GAMES ??
   (GD as Record<string, unknown>).MEMORABLE_GAMES_DATA) as { pgn: string }[];
 const noop = () => {};
 
+/** True median (mean of the two central values on an even sample), as in `load-bench.mjs`. */
 function median(a: number[]): number {
   const s = [...a].sort((x, y) => x - y);
-  return s[Math.floor(s.length / 2)] ?? 0;
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
 }
 function stats(label: string, samples: number[]): void {
   const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
@@ -159,7 +161,7 @@ describe('render-bench', () => {
     const src = parsePgn(GAMES[0]!.pgn).mainLine;
     // Noeuds sequentiels uniques : le tableau groupe par moveNumber et suit ply pour la
     // ligne active — des clones cycliques donneraient des paires ecrasees, aucun ply actif.
-    const makeNode = (ply: number) => {
+    const makeNode = (ply: number): PgnMoveNode => {
       const baseNode = src[(ply - 1) % src.length]!;
       return {
         ...baseNode,

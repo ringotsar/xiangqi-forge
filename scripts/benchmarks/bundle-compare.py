@@ -7,7 +7,10 @@ Usage:
 "Eager" means downloaded at startup: the entry chunk plus every chunk it
 statically imports (transitively) and every modulepreload listed in
 dist/index.html. Everything else is lazy (loaded on demand). Sizes are raw
-bytes and gzip-9. Standard library only; see README.md in this folder.
+bytes and gzip-9. The `JS total` rows add both back up: a chunk split moves
+bytes from eager to lazy, and per-chunk compression overhead can make the
+total grow while every individual row improves. Standard library only; see
+README.md in this folder.
 """
 
 import gzip
@@ -105,6 +108,8 @@ def analyze(dist):
         "lazy_chunks": len(lazy),
         "lazy_raw": lazy_raw,
         "lazy_gzip": lazy_gz,
+        "total_raw": eager_raw + lazy_raw,
+        "total_gzip": eager_gz + lazy_gz,
         "css_raw": css_raw,
         "css_gzip": css_gz,
         "logo_raw": logo_raw,
@@ -131,8 +136,12 @@ def main():
         ("JS eager, gzip-9", base["eager_gzip"], cur["eager_gzip"]),
         ("JS lazy (on demand), raw", base["lazy_raw"], cur["lazy_raw"]),
         ("JS lazy, gzip-9", base["lazy_gzip"], cur["lazy_gzip"]),
+        ("JS total (eager + lazy), raw", base["total_raw"], cur["total_raw"]),
+        ("JS total, gzip-9", base["total_gzip"], cur["total_gzip"]),
         ("CSS, raw", base["css_raw"], cur["css_raw"]),
+        ("CSS, gzip-9", base["css_gzip"], cur["css_gzip"]),
         ("logo_circle.svg, raw", base["logo_raw"], cur["logo_raw"]),
+        ("logo_circle.svg, gzip-9", base["logo_gzip"], cur["logo_gzip"]),
     ]
     print(f"{'metric':<28} {'baseline':>12} {'current':>12} {'delta':>8}")
     for label, before, after in rows:

@@ -110,7 +110,6 @@ export const PieceView = React.memo(function PieceView({
   const groupRef = React.useRef<SVGGElement | null>(null);
   const animRafIdRef = React.useRef<number | null>(null);
   const lastAnimatedSigRef = React.useRef<string | null>(null);
-  const cannonMovementRef = React.useRef<CannonMovementWaypoints | undefined>(cannonMovement);
 
   const cannonMoveSig =
     isCannonJump && cannonMovement
@@ -128,10 +127,9 @@ export const PieceView = React.memo(function PieceView({
       return;
     }
 
-    // Refresh the mirror in the effect (never during render): the animation
-    // below reads the movement through the ref for its whole flight.
-    cannonMovementRef.current = cannonMovement;
-    const movement = cannonMovementRef.current;
+    // Read the movement once, when the flight starts: the effect only re-runs on a
+    // new move signature, and the animation keeps its own copies for the whole flight.
+    const movement = cannonMovement;
     if (!movement) return;
 
     const el = groupRef.current;
