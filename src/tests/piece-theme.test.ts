@@ -102,33 +102,22 @@ describe('Piece Theme & Icons', () => {
     });
 
     it('should provide distinct silhouettes and representations for each piece type', () => {
-      // King: Crown with 5 peaks
-      const kingIcon = ChildDrawingPieceIcon({ type: 'k', color: '#dc2626' });
-      expect(kingIcon).toBeDefined();
-
-      // Advisor: Shield with star
-      const advisorIcon = ChildDrawingPieceIcon({ type: 'a', color: '#dc2626' });
-      expect(advisorIcon).toBeDefined();
-
-      // Elephant: Baby elephant with ears and trunk
-      const elephantIcon = ChildDrawingPieceIcon({ type: 'e', color: '#dc2626' });
-      expect(elephantIcon).toBeDefined();
-
-      // Horse: Pony profile with mane
-      const horseIcon = ChildDrawingPieceIcon({ type: 'h', color: '#dc2626' });
-      expect(horseIcon).toBeDefined();
-
-      // Chariot: Castle fortress tower with crenellations and pennant
-      const chariotIcon = ChildDrawingPieceIcon({ type: 'r', color: '#dc2626' });
-      expect(chariotIcon).toBeDefined();
-
-      // Cannon: Wheeled cannon with smoke cloud
-      const cannonIcon = ChildDrawingPieceIcon({ type: 'c', color: '#dc2626' });
-      expect(cannonIcon).toBeDefined();
-
-      // Soldier: Upright toy wooden sword
-      const soldierIcon = ChildDrawingPieceIcon({ type: 'p', color: '#dc2626' });
-      expect(soldierIcon).toBeDefined();
+      // A pièce = un dessin : la silhouette, ce sont les tracés (`d=`), comparés sans les
+      // couleurs ni les attributs. L'ancienne version appelait le composant comme une
+      // fonction et se contentait de `toBeDefined()`, vrai même si rien n'était dessiné.
+      const silhouettes = pieceTypes.map((type) => {
+        const html = ReactDOMServer.renderToStaticMarkup(
+          React.createElement(
+            'svg',
+            null,
+            React.createElement(ChildDrawingPieceIcon, { type, color: '#dc2626' }),
+          ),
+        );
+        const outlines = [...html.matchAll(/ d="([^"]+)"/g)].map((match) => match[1] ?? '');
+        expect(outlines.length, `piece ${type} draws no outline`).toBeGreaterThan(0);
+        return outlines.join('|');
+      });
+      expect(new Set(silhouettes).size).toBe(pieceTypes.length);
     });
   });
 });

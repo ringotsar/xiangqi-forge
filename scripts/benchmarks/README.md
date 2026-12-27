@@ -61,6 +61,12 @@ Compare medians before/after under identical conditions.
   entry chunk + its static imports + `modulepreload`s) vs on demand (lazy).
   A chunk split out of the entry does not by itself save startup bytes if it
   stays eager — always check the eager total, not a single chunk.
+- **The `JS total` row is the bill**: a split that moves bytes from eager to
+  lazy leaves the total unchanged only if nothing else moves, and gzip is
+  computed per chunk, so splitting adds compression overhead. A change that
+  improves every eager row while `JS total, gzip-9` grows has bought cache
+  granularity across deploys, not first-visit bytes — say so, and look at
+  `logo_circle.svg, gzip-9`, which is often the largest real transfer win.
 - **BENCH rows are medians in ms** from happy-dom: useful only as
   before/after ratios on the same machine. Happy-dom has no layout engine,
   so these are React CPU costs, not browser frame times. For user-perceived

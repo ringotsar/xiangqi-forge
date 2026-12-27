@@ -331,6 +331,49 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
   });
 
+  it('drags the piece of the current board after a move, not the one its handlers captured', () => {
+    // `useBoardDrag` memoizes one pointer handler per square, each capturing the piece found
+    // on that square. A board update must rebuild them: with a stale map, the destination
+    // square still holds `null` (the board it was built from), the piece is not draggable,
+    // and the drag silently never starts. Hence the two renders on the same root.
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[FROM.row]?.[FROM.col];
+    if (!cannon) throw new Error('red cannon missing');
+    // Same callbacks on both renders: only the `board` identity may rebuild the map.
+    const { svg, capture, onSquareClick, onPieceDrop } = mount({ board }); // TO is empty here.
+
+    const movedBoard = board.map((row) => [...row]);
+    movedBoard[FROM.row]![FROM.col] = null;
+    movedBoard[TO.row]![TO.col] = cannon;
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoard}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const moved = get<SVGGElement>(`[data-piece-id="${cannon.id}"]`);
+    pointer(moved, 'pointerdown', destination);
+    pointer(svg, 'pointermove', { x: 348, y: 460 }); // One file to the right: column 5.
+    expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+    expect(
+      get<SVGCircleElement>('[data-testid="drag-origin-indicator"] circle').getAttribute('cx'),
+    ).toBe('292');
+    expect(
+      get('[data-testid="suspended-drag-piece"]').querySelector(`[data-piece-id="${cannon.id}"]`),
+    ).not.toBeNull();
+    expect(moved.style.opacity).toBe('0.32');
+
+    pointer(svg, 'pointerup', { x: 348, y: 460 });
+    // The drag preselected its origin square (TO, where the cannon now stands) and dropped there.
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(TO);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(TO, { col: 5, row: 2 });
+  });
+
   it('animates cannon jump with parabolic trajectory and proportional scale strictly on capture', () => {
     const board = new XiangqiGame().getBoard();
     const cannon = board[2]?.[1];
