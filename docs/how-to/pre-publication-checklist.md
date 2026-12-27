@@ -51,7 +51,7 @@
 | Élément | État | Détail |
 |---|---|---|
 | `<title>` localisé FR | ✅ | `index.html` : « Xiangqi Forge - Analyseur de parties de Xiangqi (象棋) » |
-| Favicons / apple-touch-icon / `theme-color` | ✅ | `public/favicon.ico`, `favicon.png`, `apple-touch-icon.png`, `logo_circle.svg` |
+| Favicons / apple-touch-icon / `theme-color` | ✅ | `public/favicon.png` (32×32), `public/apple-touch-icon.png`, `public/logo_circle.svg` (logo en SVG seul, PNG et `.ico` supprimés) |
 | Pré-chargement du thème (anti-flash) | ✅ | Script inline dans `index.html`, `localStorage` uniquement |
 | `meta description`, Open Graph, Twitter Card, canonical, JSON-LD | ❌ | Aucun de ces éléments dans `index.html` |
 | `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, image OG | ❌ | Absents de `public/` |
@@ -62,7 +62,7 @@
 | Notice + offre de sources GPLv3 | ✅ (partiel) | `LicenseModal.tsx` → `/engine/fairy-stockfish-nnue-src.zip` + lien GitHub ; correspondance binaire/sources **non vérifiée en CI** |
 | COOP / COEP | ✅ | `public/_headers` (`same-origin` / `require-corp`), dupliqué dans `vite.config.ts` pour dev/preview |
 | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | ❌ | Non configurés |
-| Cache HTTP des assets | ✅ (partiel) | `public/_headers` (et `design-dist/_headers`, extrait sans `COOP`/`COEP`) configure `/fonts/*.woff2` (`1 an, immutable`, URL versionnées `?v=...`) et `/fonts/fonts.css` (`24 h`, `stale-while-revalidate=7 j`, également versionné `?v=...` dans les deux `index.html`) ; aucune règle `Cache-Control` encore pour le WASM moteur à noms **non hachés** (`/engine/stockfish-nnue.wasm`) et les autres ressources |
+| Cache HTTP des assets | ✅ (partiel) | `public/_headers` (et `design-dist/_headers`, extrait sans `COOP`/`COEP`) configure `/fonts/*.woff2` (`1 an, immutable`, URL versionnées `?v=...`) et `/fonts/fonts.css` (`24 h`, `stale-while-revalidate=7 j`, également versionné `?v=...` dans les deux `index.html`) ; `/assets/*` hachés (`1 an, immutable`), `/engine/*.wasm` et `/engine/*.js`, `/images/*`, `/logo_circle.svg`, `/favicon.png`, `/apple-touch-icon.png` (`24 h` + `stale-while-revalidate=7 j`) — les fichiers moteur gardant des noms **non hachés** (`/engine/stockfish-nnue.wasm`), leur règle reste courte pour ne pas servir un ancien binaire après mise à jour |
 | Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
 | Requêtes tierces | ✅ (par absence) | Polices auto-hébergées dans `public/fonts/` (fiche `assets-src/fonts/PROVENANCE.md`, zéro requête vers Google Fonts) |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |
@@ -154,7 +154,7 @@
 | ID | Élément | Détail | Critère d'acceptation | État |
 |---|---|---|---|---|
 | PERF-01 | Budgets Web Vitals | Cibles mobile : LCP < 2,5 s, INP < 200 ms, CLS < 0,1, TBT < 200 ms. Mesurer avant/après chaque lot de la présente liste ; ajouter un job Lighthouse CI optionnel (non bloquant au début). | Rapport archivé pour la version publiée | ⬜ |
-| PERF-02 | Poids des assets | `public/logo_circle.svg` = **423 Ko**, `logo_circle.png` = **278 Ko**, `favicon.png` = **156 Ko** (pour une icône 32 px). Optimiser (SVGO, PNGquant, WebP/AVIF), et servir un favicon réellement 32×32. Noto Serif SC est volumineux : sous-ensembler ou limiter aux glyphes des pièces. | Page d'accueil < 1 Mo hors moteur ; icônes < 30 Ko | ❌ |
+| PERF-02 | Poids des assets | `public/logo_circle.svg` = **11,6 Ko** (vectoriel, raster embarqué supprimé ; `logo_circle.png` retiré), `favicon.png` = **2,8 Ko** en 32×32 réel, `apple-touch-icon.png` = **25,9 Ko** ; JS+CSS eager ≈ 836 Ko bruts (`scripts/benchmarks/compare.sh`). Reste : vérifier en navigateur réel, polices et image de fond comprises, le budget total de la page d'accueil. | Page d'accueil < 1 Mo hors moteur ; icônes < 30 Ko | ✅ (partiel) |
 | PERF-03 | Chargement du moteur | Vérifier que le WASM NNUE n'est chargé qu'à la demande (analyse / bot) et que le mode HCE couvre le premier rendu. Précharger uniquement le worker si nécessaire. | Aucun téléchargement NNUE avant interaction utilisateur | ⬜ |
 | PERF-04 | Couverture navigateurs | Les projets Playwright ne couvrent que Chromium et l'émulation mobile. Faire une passe manuelle Firefox, Safari macOS, Edge et Safari iOS réel avant l'annonce. | Journal de recette signé | ⬜ |
 | PERF-05 | Stabilité mémoire mobile | Safari iOS + NNUE : surveiller les rechargements d'onglet (Jetsam) avec hash 128–256 Mo. | Aucun crash sur 20 min de jeu en mobile réel | ⬜ |

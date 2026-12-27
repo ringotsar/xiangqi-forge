@@ -13,6 +13,7 @@ import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { formatCommitTimestamp } from '../board-ui/format-commit-timestamp';
 import { buildModeDefinitions } from '../board-ui/sidebar-modes';
+import { LOGO_SVG_URL } from './brand-assets';
 
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {
@@ -122,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             {/* App Icon */}
             <img
-              src="/logo_circle.svg?v=20261226"
+              src={LOGO_SVG_URL}
               alt="Xiangqi Forge Logo"
               className="w-9 h-9 object-contain shadow-md shadow-slate-900/10 dark:shadow-black/40 rounded-full shrink-0"
             />

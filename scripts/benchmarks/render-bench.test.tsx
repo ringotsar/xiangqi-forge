@@ -37,7 +37,7 @@
  */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { XiangqiBoard } from '../../src/modules/board-ui/XiangqiBoard';
 import { MoveHistoryTable } from '../../src/modules/board-ui/MoveHistoryTable';
 import * as I18N from '../../src/modules/i18n';
@@ -77,11 +77,16 @@ function stats(label: string, samples: number[]): void {
     `BENCH ${label} median=${median(samples).toFixed(3)}ms mean=${mean.toFixed(3)}ms min=${Math.min(...samples).toFixed(3)}ms n=${samples.length}`,
   );
 }
-function mkRoot(): { render: (el: React.ReactNode) => void; unmount: () => void } {
+function mkRoot(): {
+  container: HTMLDivElement;
+  render: (el: React.ReactNode) => void;
+  unmount: () => void;
+} {
   const div = document.createElement('div');
   document.body.appendChild(div);
   const root = createRoot(div);
   return {
+    container: div,
     render: (el) =>
       act(() => {
         root.render(el);
@@ -186,6 +191,11 @@ describe('render-bench', () => {
 
     const t = mkRoot();
     t.render(mk(base));
+    // Garde-fou de fixture : 120 noeuds sequentiels doivent rendre 60 paires, ligne
+    // active comprise. Sans ce controle, une fixture qui ecrase les paires par
+    // moveNumber (defaut deja corrige une fois) fausserait les BENCH en silence.
+    expect(t.container.querySelectorAll('[data-testid^="move-pair-"]')).toHaveLength(60);
+    expect(t.container.querySelector('[data-testid="move-black-60"]')).not.toBeNull();
     measureRerenders('table-tick identique', t.render, () => mk(base), 100);
     const samples: number[] = [];
     for (let i = 1; i < appendChain.length; i++) {
@@ -193,6 +203,8 @@ describe('render-bench', () => {
       t.render(mk(appendChain[i]!));
       samples.push(performance.now() - t0);
     }
+    // Meme garde-fou en fin de chaine : 160 noeuds sequentiels => 80 paires rendues.
+    expect(t.container.querySelectorAll('[data-testid^="move-pair-"]')).toHaveLength(80);
     stats('table-ajout-1-coup', samples);
     t.unmount();
   });
