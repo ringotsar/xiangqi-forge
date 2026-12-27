@@ -102,9 +102,9 @@ describe('Piece Theme & Icons', () => {
     });
 
     it('should provide distinct silhouettes and representations for each piece type', () => {
-      // A pièce = un dessin : la silhouette, ce sont les tracés (`d=`), comparés sans les
-      // couleurs ni les attributs. L'ancienne version appelait le composant comme une
-      // fonction et se contentait de `toBeDefined()`, vrai même si rien n'était dessiné.
+      // Each piece must have a unique drawing: compare SVG path outlines (`d=`) without colors
+      // or attributes. The previous version called the component as a plain function and only
+      // asserted `toBeDefined()`, which passed even if nothing was rendered.
       const silhouettes = pieceTypes.map((type) => {
         const html = ReactDOMServer.renderToStaticMarkup(
           React.createElement(

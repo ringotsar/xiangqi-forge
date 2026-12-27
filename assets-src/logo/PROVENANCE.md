@@ -11,7 +11,7 @@ asset: assets-src/logo/logo_circle.png
 origin: création interne du projet (ancien fichier publié sous public/logo_circle.png, archivé lors de la PR #327)
 version: image matricielle 284 411 o (état de `main` avant suppression dans la PR #327)
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage détenus par le responsable du projet)
-retrieved: 2026-12-27 (archivage dans assets-src/logo/ depuis git show main:public/logo_circle.png)
+created: 2026-12-27 (archivage dans assets-src/logo/ depuis git show main:public/logo_circle.png)
 sha256: a6ccb5f57a0c16375e6ea34f17ad68365482810eb30b916ceabebfe0c6676025
 modifications: aucune ; copie exacte octet pour octet du fichier d'origine
 evidence: historique Git du dépôt (`main:public/logo_circle.png`)
@@ -20,8 +20,14 @@ distribution: aucune (fichier source archivé ; non servi par l'application)
 
 ## Dérivés publiés dans `public/`
 
-- `public/logo_circle.svg` (8 373 o, SHA-256 `1aba11368c6371ada769d2c92908d08f648ee857569cae1abf7abac4095a70aa`) :
-  tracé vectoriel généré avec `vtracer` en palette exacte, puis retouché pour l'œil du cheval et
-  le contour circulaire du médaillon (PR #327, #329 et #330).
-- `public/favicon.png` (32×32 px) et `public/apple-touch-icon.png` (180×180 px) : icônes dérivées
-  servies par `index.html` et `apps/design-system/index.html`.
+- `public/logo_circle.svg` (6 905 o bruts / 3 141 o gzip-9, SHA-256 `c5388aba35772f3e75aa1687e7c65e36ca86104a717a3462056c2cdf62663d5e`) :
+  tracé vectoriel généré avec `vtracer` (palette explicite crème `#FDF6E2` / blanc `#FEFEFE` /
+  noir `#110F10` / rouge `#C6020B`, filtre d'îlots `40`), cercle de fond parfait et `<clipPath>`
+  (PR #327, #329 et #330), puis suppression du `<path fill="#FDF6E2"/>` redondant peint par-dessus
+  le `<circle>` de même couleur (1 468 o bruts / 617 o gzip-9 retirés).
+- `public/favicon.png` (32×32 px, 2 760 o, SHA-256 `a14d784d85f5b22856733ad39543289ab629a8b088429cf4c70942bfbd8dac04`) :
+  icône d'onglet navigateur redimensionnée depuis `assets-src/logo/logo_circle.png` (PR #327) et
+  servie par `index.html` et `apps/design-system/index.html`.
+- `public/apple-touch-icon.png` (180×180 px, 25 866 o, SHA-256 `9de24e3914c90621e78ce442b8cc84477ffe654772c2d1c5330cf646860817f5`) :
+  icône d'écran d'accueil iOS dérivée de `assets-src/logo/logo_circle.png` (retraitée lors de la
+  PR #327) et servie par `index.html` et `apps/design-system/index.html`.

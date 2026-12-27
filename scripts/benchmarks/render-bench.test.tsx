@@ -140,15 +140,18 @@ describe('render-bench', () => {
       />
     );
     const freshBoards = Array.from({ length: 20 }, () => new XiangqiGame().getBoard());
-    const elFresh = (i: number) => (
-      <XiangqiBoard
-        board={freshBoards[i % 20]!}
-        selectedPos={{ col: 1, row: 2 }}
-        legalDestinations={[{ col: 4, row: 2 }]}
-        showCapturedPieces={false}
-        onSquareClick={noop}
-      />
-    );
+    const elFresh = (i: number) => {
+      const nextBoard = freshBoards[i % 20] ?? board;
+      return (
+        <XiangqiBoard
+          board={nextBoard}
+          selectedPos={{ col: 1, row: 2 }}
+          legalDestinations={[{ col: 4, row: 2 }]}
+          showCapturedPieces={false}
+          onSquareClick={noop}
+        />
+      );
+    };
 
     const a = mkRoot();
     a.render(elStable());
@@ -168,11 +171,14 @@ describe('render-bench', () => {
   });
 
   it('table: identical re-render and single-move append', () => {
-    const src = parsePgn(GAMES[0]!.pgn).mainLine;
+    const firstGame = GAMES[0];
+    if (!firstGame) throw new Error('render-bench: missing first sample game');
+    const src = parsePgn(firstGame.pgn).mainLine;
     // Unique sequential nodes: the table groups by moveNumber and tracks ply for the
     // active row — cyclic clones would collapse pairs and leave no active ply.
     const makeNode = (ply: number): PgnMoveNode => {
-      const baseNode = src[(ply - 1) % src.length]!;
+      const baseNode = src[(ply - 1) % src.length];
+      if (!baseNode) throw new Error(`render-bench: missing source node for ply ${ply}`);
       return {
         ...baseNode,
         id: `bench-ply-${ply}`,
@@ -186,7 +192,8 @@ describe('render-bench', () => {
     // references), never alternating between two fixed arrays.
     const appendChain: (typeof base)[] = [base];
     for (let ply = 121; ply <= 160; ply++) {
-      appendChain.push([...appendChain[appendChain.length - 1]!, makeNode(ply)]);
+      const prev = appendChain[appendChain.length - 1] ?? base;
+      appendChain.push([...prev, makeNode(ply)]);
     }
     console.log(`BENCH table nodes=${base.length}`);
 
@@ -194,7 +201,7 @@ describe('render-bench', () => {
       <LanguageProvider>
         <MoveHistoryTable
           mainLine={nodes}
-          currentPly={nodes[nodes.length - 1]!.ply}
+          currentPly={nodes[nodes.length - 1]?.ply ?? 0}
           styleMode="traditional"
           onSelectPly={noop}
         />
@@ -211,8 +218,10 @@ describe('render-bench', () => {
     measureRerenders('table-tick identical', t.render, () => mk(base), 100);
     const samples: number[] = [];
     for (let i = 1; i < appendChain.length; i++) {
+      const nextNodes = appendChain[i];
+      if (!nextNodes) continue;
       const t0 = performance.now();
-      t.render(mk(appendChain[i]!));
+      t.render(mk(nextNodes));
       samples.push(performance.now() - t0);
     }
     // Same guardrail at the end of the chain: 160 sequential nodes => 80 pairs.

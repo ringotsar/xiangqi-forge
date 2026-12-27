@@ -136,7 +136,7 @@ Keep `engineService` (analysis) and `opponentEngine` (bot moves) separate: never
 
 ### 5.3 i18n — mandatory
 
-Support all eight languages and translate every user-visible string; only `game-database/memorable-games-data.ts` and the internal French design app `apps/design-system/` are exempt. A missing key never falls back to another language. Load non-default dictionaries on demand; do not import aggregate `TRANSLATIONS` in `src/` outside tests or resolve it in `packages/core`. Read [`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md) before changing language detection, loading or error-screen behavior; pass dictionaries into pure core functions.
+Support all eight languages and translate every user-visible string; only `game-database/{memorable-games-data,dan-ti-pao-game}.ts` and the internal French design app `apps/design-system/` are exempt. A missing key never falls back to another language. Load non-default dictionaries on demand; do not import aggregate `TRANSLATIONS` in `src/` outside tests or resolve it in `packages/core`. Read [`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md) before changing language detection, loading or error-screen behavior; pass dictionaries into pure core functions.
 
 ### 5.4 E2E selector contract
 

@@ -133,9 +133,10 @@ retraduire une analyse datée, qui est un relevé clos. Un document conserve sa 
 promu ou déplacé ; une traduction ne remplace le contenu que si elle est demandée. Le mélange de
 langues entre documents d'un même dossier est accepté.
 
-Le catalogue historique intégré dans `game-database/memorable-games-data.ts` est du contenu
-éditorial français, ni du texte d'interface ni de la documentation ; sa localisation future est
-une décision ouverte dans le [registre des décisions](../decisions/README.md).
+Le catalogue historique intégré dans `game-database/memorable-games-data.ts` (ainsi que la
+partie de référence extraite dans `game-database/dan-ti-pao-game.ts`) est du contenu éditorial
+français, ni du texte d'interface ni de la documentation ; sa localisation future est une décision
+ouverte dans le [registre des décisions](../decisions/README.md).
 
 ## 0.12 Une explication doit être comprise à la première lecture
 

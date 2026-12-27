@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
@@ -57,13 +57,18 @@ describe('Cloudflare deployment configuration', () => {
       const assetsDir = join(outDir, 'assets');
       expect(existsSync(assetsDir)).toBe(true);
 
+      const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+      expect(viteConfig).not.toMatch(/\b(?:entryFileNames|chunkFileNames|assetFileNames)\s*:/);
+
       const assets = readdirSync(assetsDir).filter(
         (file) => file.endsWith('.js') || file.endsWith('.css'),
       );
-      expect(assets.some((file) => file.startsWith('vendor-react-'))).toBe(true);
-      expect(assets.some((file) => file.startsWith('vendor-zod-'))).toBe(true);
+      expect(assets.some((file) => /^vendor-react-[0-9a-zA-Z_-]{8}\.js$/.test(file))).toBe(true);
+      expect(assets.some((file) => /^vendor-zod-[0-9a-zA-Z_-]{8}\.js$/.test(file))).toBe(true);
+      expect(assets).not.toContain('vendor-react.js');
+      expect(assets).not.toContain('vendor-zod.js');
 
-      const unhashed = assets.filter((file) => !/-[0-9a-zA-Z_-]{8,}\.(?:js|css)$/.test(file));
+      const unhashed = assets.filter((file) => !/-[0-9a-zA-Z_-]{8}\.(?:js|css)$/.test(file));
       expect(unhashed).toEqual([]);
     } finally {
       rmSync(outDir, { recursive: true, force: true });

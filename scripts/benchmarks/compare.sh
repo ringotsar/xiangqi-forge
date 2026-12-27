@@ -21,8 +21,6 @@ set -euo pipefail
 
 BASE_REF="${1:-main}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WT_PARENT="$(mktemp -d)"
-WT="$WT_PARENT/tree"
 
 command -v python3 >/dev/null || {
   echo "python3 is required (scripts/benchmarks/bundle-compare.py)" >&2
@@ -41,6 +39,9 @@ if ! BASE_SHA="$(git -C "$ROOT" rev-parse --verify "${BASE_REF}^{commit}" 2>/dev
   exit 1
 fi
 
+WT_PARENT="$(mktemp -d)"
+WT="$WT_PARENT/tree"
+
 cleanup() {
   git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || true
   rm -rf "$WT_PARENT"
@@ -53,7 +54,7 @@ build_tree() {
   log="$(mktemp)"
   # Frozen lockfile: this builds the *working tree*, and a dependency resolution
   # drift would both dirty `bun.lock` and make the two builds incomparable.
-  if ! (cd "$dir" && bun install --ignore-scripts --frozen-lockfile --prefer-offline >/dev/null 2>&1 && bunx vite build >"$log" 2>&1); then
+  if ! (cd "$dir" && bun install --ignore-scripts --frozen-lockfile --prefer-offline >"$log" 2>&1 && bunx vite build >>"$log" 2>&1); then
     echo "build failed in $dir:" >&2
     tail -30 "$log" >&2
     rm -f "$log"

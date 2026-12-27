@@ -334,19 +334,20 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
   });
 
   it('drags the piece of the current board after a move, not the one its handlers captured', () => {
-    // `useBoardDrag` memoizes one pointer handler per square, each capturing the piece found
-    // on that square. A board update must rebuild them: with a stale map, the destination
-    // square still holds `null` (the board it was built from), the piece is not draggable,
-    // and the drag silently never starts. Hence the two renders on the same root.
+    // `useBoardDrag` keeps stable per-square handlers that read the latest piece from
+    // `boardRef` on `pointerdown`. After a move, dragging from the destination square must
+    // pick up the moved piece instead of seeing the old empty square.
     const board = new XiangqiGame().getBoard();
     const cannon = board[FROM.row]?.[FROM.col];
     if (!cannon) throw new Error('red cannon missing');
-    // Same callbacks on both renders: only the `board` identity may rebuild the map.
     const { svg, capture, onSquareClick, onPieceDrop } = mount({ board }); // TO is empty here.
 
     const movedBoard = board.map((row) => [...row]);
-    movedBoard[FROM.row]![FROM.col] = null;
-    movedBoard[TO.row]![TO.col] = cannon;
+    const fromRow = movedBoard[FROM.row];
+    const toRow = movedBoard[TO.row];
+    if (!fromRow || !toRow) throw new Error('expected board rows');
+    fromRow[FROM.col] = null;
+    toRow[TO.col] = cannon;
     act(() => {
       root.render(
         <XiangqiBoard

@@ -160,20 +160,41 @@ describe('design system Vite build output', () => {
     const logoMatch = LOGO_SVG_URL.match(/^\/logo_circle\.svg\?v=(\d{8})$/);
     expect(logoMatch?.[1], 'LOGO_SVG_URL must match /logo_circle.svg?v=YYYYMMDD').toBeDefined();
 
-    const files = [
-      'index.html',
-      'apps/design-system/index.html',
-      'apps/design-system/src/App.tsx',
-      'apps/design-system/src/sections/ComparisonsLab.tsx',
+    const cwd = process.cwd();
+    const scanFiles = [
+      resolve(cwd, 'index.html'),
+      resolve(cwd, 'apps/design-system/index.html'),
+      ...collectFiles(resolve(cwd, 'src')).filter((file) => {
+        const rel = file.slice(cwd.length + 1).replace(/\\/g, '/');
+        return (
+          (rel.endsWith('.ts') || rel.endsWith('.tsx')) &&
+          !rel.startsWith('src/tests/') &&
+          rel !== 'src/modules/app-shell/brand-assets.ts'
+        );
+      }),
+      ...collectFiles(resolve(cwd, 'apps/design-system/src')).filter(
+        (file) => file.endsWith('.ts') || file.endsWith('.tsx'),
+      ),
     ];
-    for (const filePath of files) {
-      const content = readFileSync(resolve(filePath), 'utf8');
-      const matches = [...content.matchAll(/\/logo_circle\.svg\?v=(\d{8})/g)].map((m) => m[0]);
-      expect(matches.length, `${filePath} must reference a versioned /logo_circle.svg?v=...`).toBe(
-        1,
-      );
-      expect(matches[0], `${filePath} logo version must match LOGO_SVG_URL`).toBe(LOGO_SVG_URL);
+
+    const urlRe = /["'](\/logo_circle\.svg[^"']*)["']/g;
+    const mismatches: string[] = [];
+    let matchedCount = 0;
+
+    for (const absPath of scanFiles) {
+      const relPath = absPath.slice(cwd.length + 1).replace(/\\/g, '/');
+      const content = readFileSync(absPath, 'utf8');
+      for (const match of content.matchAll(urlRe)) {
+        const foundUrl = match[1] ?? '';
+        matchedCount += 1;
+        if (foundUrl !== LOGO_SVG_URL) {
+          mismatches.push(`${relPath}: ${foundUrl} (expected ${LOGO_SVG_URL})`);
+        }
+      }
     }
+
+    expect(matchedCount).toBeGreaterThanOrEqual(6);
+    expect(mismatches).toEqual([]);
   });
 
   it('extracts only /fonts/* header rules without COOP/COEP for design-dist/_headers', () => {

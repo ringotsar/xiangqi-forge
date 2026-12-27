@@ -179,7 +179,16 @@ function serveDist(distDir) {
   return new Promise((resolvePromise, rejectPromise) => {
     const server = http.createServer((req, res) => {
       try {
-        const urlPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+        let urlPath;
+        try {
+          urlPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+        } catch (err) {
+          if (err instanceof URIError || err instanceof TypeError) {
+            res.writeHead(400).end('bad request');
+            return;
+          }
+          throw err;
+        }
         const candidate = path.resolve(root, `.${urlPath}`);
         if (!isWithin(root, candidate)) {
           res.writeHead(403).end();
@@ -206,7 +215,12 @@ function serveDist(distDir) {
           'Cross-Origin-Opener-Policy': 'same-origin',
           'Cross-Origin-Embedder-Policy': 'require-corp',
         });
-        fs.createReadStream(realPath).pipe(res);
+        const stream = fs.createReadStream(realPath);
+        stream.on('error', () => {
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
+        });
+        stream.pipe(res);
       } catch (err) {
         res.writeHead(500).end(String(err));
       }

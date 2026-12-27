@@ -6,9 +6,11 @@ Usage:
 
 "Eager" means downloaded at startup: for JS, the entry chunk plus every chunk
 it statically imports (transitively) and every modulepreload listed in
-dist/index.html; for CSS, every stylesheet `<link>` listed in dist/index.html.
-Everything else in `assets/` is lazy (loaded on demand). `logo_circle.svg` is
-copied from `public/` (outside `dist/assets/`) and fetched on first paint.
+dist/index.html; for CSS, every stylesheet `<link>` under `/assets/*.css`
+listed in dist/index.html (static sheets outside `/assets/`, such as
+`/fonts/fonts.css`, are excluded). Everything else in `assets/` is lazy (loaded
+on demand). `logo_circle.svg` is copied from `public/` (outside `dist/assets/`)
+and fetched on first paint.
 Sizes are raw bytes and gzip-9. The total rows add eager and lazy back up: a
 chunk split moves bytes from eager to lazy, and per-chunk compression overhead
 can make the total grow while every individual row improves. Standard library
@@ -62,12 +64,13 @@ def analyze(dist):
     if not entry_match:
         raise SystemExit(f"no entry script found in {dist}/index.html")
     entry = os.path.basename(entry_match.group(1))
-    preloads = [
-        os.path.basename(p)
-        for p in re.findall(
-            r'rel="modulepreload"[^>]*href="(/assets/[^"]+\.js)"', html
-        )
-    ]
+    preloads = []
+    for link_tag in re.findall(r"<link\b[^>]*>", html, flags=re.IGNORECASE):
+        if not re.search(r'rel=["\']modulepreload["\']', link_tag, flags=re.IGNORECASE):
+            continue
+        href_match = re.search(r'href=["\'](/assets/[^"\']+\.js)["\']', link_tag)
+        if href_match:
+            preloads.append(os.path.basename(href_match.group(1)))
 
     # Transitive closure over static imports only: dynamic import() targets
     # stay lazy unless also statically imported somewhere eager.
@@ -147,7 +150,7 @@ def pct(before, after):
 
 def main():
     if len(sys.argv) != 3:
-        raise SystemExit(__doc__.strip().splitlines()[0] + "\n\n" + __doc__)
+        raise SystemExit(__doc__.strip())
     try:
         base = analyze(sys.argv[1])
         cur = analyze(sys.argv[2])
@@ -169,9 +172,9 @@ def main():
         ("logo_circle.svg, raw", base["logo_raw"], cur["logo_raw"]),
         ("logo_circle.svg, gzip-9", base["logo_gzip"], cur["logo_gzip"]),
     ]
-    print(f"{'metric':<28} {'baseline':>12} {'current':>12} {'delta':>8}")
+    print(f"{'metric':<30} {'baseline':>12} {'current':>12} {'delta':>8}")
     for label, before, after in rows:
-        print(f"{label:<28} {before:>12,} {after:>12,} {pct(before, after):>8}")
+        print(f"{label:<30} {before:>12,} {after:>12,} {pct(before, after):>8}")
     print(
         f"eager chunks: {base['eager_chunks']} -> {cur['eager_chunks']} ; "
         f"lazy chunks: {base['lazy_chunks']} -> {cur['lazy_chunks']}"

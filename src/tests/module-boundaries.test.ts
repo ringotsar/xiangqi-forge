@@ -369,7 +369,11 @@ describe('Module architecture boundaries', () => {
     const packageFiles = getSourceFiles(path.resolve(cwd, 'packages')).map((filePath) =>
       path.relative(cwd, filePath).replace(/\\/g, '/'),
     );
-    expect(packageFiles.filter((file) => file.includes('memorable-games-data'))).toEqual([]);
+    expect(
+      packageFiles.filter(
+        (file) => file.includes('memorable-games-data') || file.includes('dan-ti-pao-game'),
+      ),
+    ).toEqual([]);
   });
 
   it('keeps the preference layer free of React and of feature UI modules', () => {
@@ -645,13 +649,27 @@ describe('Module architecture boundaries', () => {
     const normalizeRel = (file: string) => path.relative(cwd, file).split(path.sep).join('/');
     const srcDir = path.resolve(cwd, 'src');
     const prodFiles = getSourceFiles(srcDir).filter((file) => !/\.test\.tsx?$/.test(file));
-    const runtimeImportersOf = (targetRel: string, excludedDir?: string): string[] => {
+    const importsByFile = new Map<string, RelativeImport[]>();
+    for (const file of prodFiles) {
+      importsByFile.set(file, collectRelativeImports(file));
+    }
+    const runtimeImportersOf = (
+      targetRel: string,
+      options?: { excludedDir?: string; excludedFile?: string },
+    ): string[] => {
       const targetAbs = path.resolve(cwd, targetRel);
-      const excludedAbs = excludedDir ? `${path.resolve(cwd, excludedDir)}${path.sep}` : null;
+      const excludedAbs = options?.excludedDir
+        ? `${path.resolve(cwd, options.excludedDir)}${path.sep}`
+        : null;
+      const excludedFileAbs = options?.excludedFile
+        ? path.resolve(cwd, options.excludedFile)
+        : null;
       return prodFiles
-        .filter((file) => !excludedAbs || !file.startsWith(excludedAbs))
+        .filter(
+          (file) => (!excludedAbs || !file.startsWith(excludedAbs)) && file !== excludedFileAbs,
+        )
         .filter((file) =>
-          collectRelativeImports(file).some(
+          (importsByFile.get(file) ?? []).some(
             (entry) => !entry.typeOnly && resolveModuleFile(file, entry.specifier) === targetAbs,
           ),
         )
@@ -661,11 +679,25 @@ describe('Module architecture boundaries', () => {
 
     // Resolving the specifier catches both `'../game-database'` and `'../game-database/index'`.
     expect(
-      runtimeImportersOf('src/modules/game-database/index.ts', 'src/modules/game-database'),
+      runtimeImportersOf('src/modules/game-database/index.ts', {
+        excludedDir: 'src/modules/game-database',
+      }),
     ).toEqual([
       'src/modules/app-shell/PgnDatabaseBrowser.tsx',
       'src/modules/board-ui/PgnImportTab.tsx',
     ]);
+
+    // Guard against direct imports bypassing the barrel and pulling the catalogue into the entry.
+    for (const catalogFile of [
+      'src/modules/game-database/memorable-games-data.ts',
+      'src/modules/game-database/game-database.ts',
+      'src/modules/game-database/sample-games.ts',
+    ]) {
+      expect(
+        runtimeImportersOf(catalogFile, { excludedDir: 'src/modules/game-database' }),
+        `Direct runtime imports of ${catalogFile} bypass the lazy catalogue guard`,
+      ).toEqual([]);
+    }
 
     // Also prove the two views stay reachable exclusively via the lazy `AppSharedModals` chunk.
     expect(runtimeImportersOf('src/modules/app-shell/PgnDatabaseBrowser.tsx')).toEqual([
@@ -677,14 +709,17 @@ describe('Module architecture boundaries', () => {
     expect(runtimeImportersOf('src/modules/app-shell/PgnImportModal.tsx')).toEqual([
       'src/modules/app-shell/AppSharedModals.tsx',
     ]);
-    // The `app-shell` barrel re-exports `AppSharedModals`; ensure nothing imports that barrel at runtime.
+    // The `app-shell` barrel re-exports `AppSharedModals`; ensure nothing (including siblings
+    // inside `app-shell`) imports that barrel at runtime.
     expect(runtimeImportersOf('src/modules/app-shell/AppSharedModals.tsx')).toEqual([
       'src/App.tsx',
       'src/modules/app-shell/index.ts',
     ]);
-    expect(runtimeImportersOf('src/modules/app-shell/index.ts', 'src/modules/app-shell')).toEqual(
-      [],
-    );
+    expect(
+      runtimeImportersOf('src/modules/app-shell/index.ts', {
+        excludedFile: 'src/modules/app-shell/index.ts',
+      }),
+    ).toEqual([]);
 
     const appSource = fs.readFileSync(path.resolve(cwd, 'src/App.tsx'), 'utf-8');
     expect(appSource).toMatch(

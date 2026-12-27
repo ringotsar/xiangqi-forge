@@ -122,6 +122,7 @@ describe('Sonar LOC Guard (scripts/ci/check-sonar-loc.mjs)', () => {
         'playwright-report/**',
         'test-results/**',
         'apps/design-system/src/styles/**',
+        'scripts/benchmarks/**',
       ]);
     });
 
