@@ -315,6 +315,17 @@ instances totalement isolées et ne communiquent qu'en texte UCI standard (coord
   (`ADR-021`) ; il couvre le seul cas où un repli WASM→WASM ne peut rien (WASM lui-même
   défaillant), les défaillances réelles de Fairy-Stockfish étant celles de la charge
   (téléchargement 1,6/13 Mo, décodage, mémoire) que le ~100 Ko du crate Rust évite.
+- **Code couleur UI du moteur qui calcule (obligatoire, `C-17`)** : l'interface indique en
+  continu quel moteur calcule réellement le coup — **vert** pour le moteur standard
+  (Fairy-Stockfish ou fournisseur distant), **rouge** pour l'évaluateur TS de dernier
+  recours (`fallback-evaluator.ts`), et **orange dès que le moteur Rust calcule** (mode
+  `rust` explicite **ou** repli automatique du worker Fairy-Stockfish sur le worker Rust,
+  Web comme natif). Ce code couleur s'applique au badge « réflexion » (partie sans
+  horloge, épinglé à la place de l'horloge) ainsi qu'à l'icône CPU et au liseré de
+  l'horloge du camp qui réfléchit (partie chronométrée). Le statut est déjà prévu côté
+  UI (`PlayerDetails.engineStatus: 'ok' | 'fallback' | 'rust'` dans `PlayerCompartment`,
+  dérivé par `derivePlayerViews`) : `C-17` n'a qu'à produire `'rust'` quand le transport
+  Rust est actif — ne pas réutiliser le vert pour le moteur Rust.
 - **`NativeRustUciTransport` (Android + iOS)** : module Expo instanciant un `Searcher` Rust
   par `engineId` (analyse, bot) sur un thread dédié, sans aucun état global partagé, avec
   annulation atomique (`StopFlag`) et encadrement `catch_unwind` à la frontière FFI/JNI.
@@ -557,7 +568,7 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 | C-13 | Tests de contrat | Suite commune transports/stockage/feedback/export + fixtures Xiangqi partagées TS ↔ Rust (conseillers au palais, Général volant, écrans de canon, clouages, SEE) | Même suite exécutable web, natif et futurs détecteurs `core` | ⬜ |
 | C-14 | CI, couverture, Sonar | Chemins workspaces, job `cargo test`/`perft`/WASM, coverage, `sonar-project.properties` | CI verte, couverture conservée | ⬜ |
 | C-16 | Créer `packages/rust-engine/` et y vendoriser le moteur | Y importer `co-tuong/engine` v0.8.2 (`6ce53dd`) + notice MIT, élaguer, appliquer les 8 correctifs §2.5.2, écrire `uci.rs` (`a1..i10`, `MultiPV`, `go nodes`, `OwnBook`) | `cargo clippy -D warnings`, `cargo test --release`, `perft(5)` + perft milieu/finale verts | ⬜ |
-| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`ADR-021`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé) | ⬜ |
+| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`ADR-021`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE, statut d'affichage `rust` (orange) produit quand le moteur Rust calcule (voir §2.5.1, code couleur UI) | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé), badge « réflexion » et horloge du bot en **orange** quand le moteur Rust calcule (vert standard, rouge évaluateur TS) | ⬜ |
 | C-15 | Déplacer l'app web | `apps/web/` (PR finale dédiée, aucun changement fonctionnel) | Build et déploiement identiques | ⬜ |
 
 > **Lien avec le lot 5 de [`plan-workers-moteur.md`](./plan-workers-moteur.md) — complémentaire, pas une dépendance.** Le lot 5 applique la règle de répétition dans `packages/core` : `XiangqiGame` conserve les positions, puis le cœur TypeScript décide de la fin de partie. La mise en œuvre actuelle couvre la répétition ordinaire et l'échec perpétuel, mais pas la détection de la poursuite perpétuelle. `C-06` concerne un autre maillon : transmettre au moteur UCI le FEN initial et les coups joués (`position fen <init> moves ...`), gérer les capacités par plateforme et exposer la provenance de l'évaluation. Les appels actuels de `local-worker-provider.ts` et `opponent-engine.ts` envoient seulement le FEN courant. L'historique transmis permettra à la recherche du moteur de tenir compte des coups précédents ; il ne remplace pas l'arbitrage du cœur. `C-06` reste non livré.
