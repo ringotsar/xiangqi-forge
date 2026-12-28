@@ -80,7 +80,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 
 | Mode (`EngineMode`) | Licence | Web (`apps/web`) | Android (`apps/mobile`, Variante A) | iOS (`apps/mobile`) |
 |---|---|---|---|---|
-| `rust` (`co-tuong/engine`) | MIT | ✅ Mode rapide + repli du worker Fairy-Stockfish (WASM Worker) | ✅ Embarqué (natif FFI, alternative + secours) | ✅ **Défaut local** (natif FFI, bot + analyse) |
+| `rust` (`co-tuong/engine`) | MIT | ✅ Mode rapide + repli du worker Fairy-Stockfish (WASM Worker) ; indicateurs de réflexion/horloge en **orange** quand il calcule (§2.5.1) | ✅ Embarqué (natif FFI, alternative + secours) | ✅ **Défaut local** (natif FFI, bot + analyse) |
 | `fairy-hce` | GPLv3 | ✅ **Défaut actuel** (WASM 1,6 Mo) | ✅ Sous-processus UCI (`Use NNUE=false`, défaut avant NNUE) | ❌ Absent |
 | `fairy-nnue` | GPLv3 | ✅ Inclus (WASM ~13 Mo) | ✅ **Cible locale** (sous-processus UCI + `.nnue` téléchargé) | ❌ Absent |
 | `chessdb` | API publique | ✅ Inclus | ✅ Inclus | ✅ **Mis en avant** (analyse GM en ligne) |
