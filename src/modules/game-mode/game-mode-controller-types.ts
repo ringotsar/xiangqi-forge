@@ -23,6 +23,7 @@ import type {
 import type { getDifficultyConfig } from '../solo-game';
 import type { TimeControl, ClockSnapshot } from '@xiangqi-forge/core/time-control';
 import type { SimulationSetup, SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import type { OpponentEngineKind } from '../engine/opponent-engine';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -83,8 +84,8 @@ export interface GameModeController {
   readonly gameResult: GameResult | null;
   readonly setGameResult: (result: GameResult | null) => void;
   readonly isBotThinking: boolean;
-  /** Latched: the bot's last played move came from the fallback evaluator. */
-  readonly isBotMoveFromFallback: boolean;
+  /** Latched kind of motor that supplied the bot's last played move. */
+  readonly botMoveEngineKind: OpponentEngineKind;
   readonly isBotVsBotPaused: boolean;
   readonly toggleBotVsBotPause: () => void;
   readonly drawOfferNotification: string | null;

@@ -33,6 +33,7 @@ import {
   scoreRedOf,
   staticScoreRed,
   turnOf,
+  type OpponentEngineKind,
   type OpponentEngineOptions,
   type OpponentMove,
   type OpponentMoveRequest,
@@ -46,7 +47,7 @@ export {
   OPPONENT_SEARCH_MIN_TIMEOUT_MS,
   opponentResourcesFrom,
 };
-export type { OpponentEngineOptions, OpponentMove, OpponentMoveRequest };
+export type { OpponentEngineKind, OpponentEngineOptions, OpponentMove, OpponentMoveRequest };
 
 export class OpponentEngine {
   private slot: WorkerSlot | null = null;
@@ -54,7 +55,9 @@ export class OpponentEngine {
   private nextSearchId = 0;
   private readonly random: () => number;
   /**
-   * Whether the bot's last played move came from the fallback evaluator.
+   * Which motor supplied the bot's last played move, kept as an extensible
+   * status (`ok` | `fallback` | `rust`) rather than a boolean, so the
+   * future Rust engine joins without an API change.
    *
    * @remarks
    * Latched across turns on purpose: after a worker failure the slot is
@@ -62,11 +65,11 @@ export class OpponentEngine {
    * seconds (load timeout) before failing again. Colouring the thinking
    * indicators from this latch keeps the red fallback colour visible for
    * the whole retry instead of flashing it for the fraction of a second
-   * the fallback itself computes. It clears as soon as a worker handshake
-   * completes (`uciok` → `readyok`) or a worker move is played.
+   * the fallback itself computes. It returns to the worker's kind as soon
+   * as a handshake completes (`uciok` → `readyok`) or a worker move plays.
    */
-  private lastMoveFromFallback = false;
-  private readonly fallbackListeners = new Set<(fromFallback: boolean) => void>();
+  private engineKindLatch: OpponentEngineKind = 'ok';
+  private readonly engineKindListeners = new Set<(kind: OpponentEngineKind) => void>();
 
   /**
    * Creates an opponent engine. No worker is started until a move is requested
@@ -89,32 +92,43 @@ export class OpponentEngine {
   }
 
   /**
-   * Tells whether the bot's last played move came from the fallback evaluator.
+   * Tells which motor supplied the bot's last played move.
    *
-   * @returns `true` from the moment a fallback move settles until a worker
-   * handshake succeeds or a worker move is played.
+   * @returns `'ok'` for a standard worker, `'fallback'` from the moment a
+   * fallback move settles until a worker handshake succeeds or a worker
+   * move is played, and `'rust'` once the future Rust engine produces moves.
    */
-  public wasLastMoveFromFallback(): boolean {
-    return this.lastMoveFromFallback;
+  public lastMoveEngineKind(): OpponentEngineKind {
+    return this.engineKindLatch;
   }
 
   /**
-   * Subscribes to changes of {@link OpponentEngine.wasLastMoveFromFallback}.
+   * Subscribes to changes of {@link OpponentEngine.lastMoveEngineKind}.
    *
-   * @param listener Called with the new value on every latch change.
+   * @param listener Called with the new kind on every latch change.
    * @returns Unsubscribe function.
    */
-  public onMoveFromFallbackChange(listener: (fromFallback: boolean) => void): () => void {
-    this.fallbackListeners.add(listener);
+  public onMoveEngineKindChange(listener: (kind: OpponentEngineKind) => void): () => void {
+    this.engineKindListeners.add(listener);
     return () => {
-      this.fallbackListeners.delete(listener);
+      this.engineKindListeners.delete(listener);
     };
   }
 
-  private setMoveFromFallback(fromFallback: boolean): void {
-    if (this.lastMoveFromFallback === fromFallback) return;
-    this.lastMoveFromFallback = fromFallback;
-    for (const listener of this.fallbackListeners) listener(fromFallback);
+  private setMoveEngineKind(kind: OpponentEngineKind): void {
+    if (this.engineKindLatch === kind) return;
+    this.engineKindLatch = kind;
+    for (const listener of this.engineKindListeners) listener(kind);
+  }
+
+  /**
+   * Maps a worker build to its UI kind: every current Fairy-Stockfish build
+   * is `'ok'`; the future Rust build must be mapped to `'rust'` here (and
+   * only here) when `LocalEngineType` grows it.
+   */
+  private kindForSlot(slot: WorkerSlot): OpponentEngineKind {
+    void slot;
+    return 'ok';
   }
 
   /**
@@ -295,7 +309,7 @@ export class OpponentEngine {
         () => {},
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
-          this.setMoveFromFallback(true);
+          this.setMoveEngineKind('fallback');
           this.settle(search, {
             uci: parsed?.bestMove ?? '',
             // The built-in evaluator judges material: a bot that loses the
@@ -505,7 +519,7 @@ export class OpponentEngine {
       // The handshake succeeded: the worker is usable again, so the
       // fallback latch clears mid-turn (indicators turn green) instead of
       // waiting for the move itself to be played by the worker.
-      if (this.slot === slot) this.setMoveFromFallback(false);
+      if (this.slot === slot) this.setMoveEngineKind(this.kindForSlot(slot));
       if (slot.loadTimer !== null) {
         clearTimeout(slot.loadTimer);
         slot.loadTimer = null;
@@ -554,7 +568,7 @@ export class OpponentEngine {
 
     // A worker move was played: clear any latched fallback state (e.g. from
     // a previous request settled by the fallback on a discarded slot).
-    this.setMoveFromFallback(false);
+    if (this.slot) this.setMoveEngineKind(this.kindForSlot(this.slot));
     const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {

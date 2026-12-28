@@ -46,8 +46,12 @@ export interface PlayerDisplayInput {
   readonly difficulty: Pick<BotDifficultyConfig, 'elo' | 'depth'>;
   readonly persona: Pick<BotPersona, 'avatar'>;
   readonly isBotThinking: boolean;
-  /** True while bot moves are computed by the degraded fallback evaluator. */
-  readonly isEngineFallback?: boolean | undefined;
+  /**
+   * Latched kind of motor that supplied the bot's last played move:
+   * `'fallback'` while it came from the degraded evaluator, `'rust'`
+   * reserved for the future Rust engine, `'ok'` (default) otherwise.
+   */
+  readonly botEngineKind?: PlayerEngineStatus | undefined;
   readonly currentTurn: PieceColor;
   readonly matchStatus: MatchStatus;
   readonly clock: {
@@ -67,7 +71,7 @@ export function derivePlayerViews({
   difficulty,
   persona,
   isBotThinking,
-  isEngineFallback = false,
+  botEngineKind = 'ok',
   currentTurn,
   matchStatus,
   clock,
@@ -104,11 +108,7 @@ export function derivePlayerViews({
   const playerFor = (color: PieceColor) => {
     const soloBot = isSolo && botColor === color;
     const isBot = soloBot || gameMode === 'botVsBot';
-    const engineStatus: PlayerEngineStatus | undefined = isBot
-      ? isEngineFallback
-        ? 'fallback'
-        : 'ok'
-      : undefined;
+    const engineStatus: PlayerEngineStatus | undefined = isBot ? botEngineKind : undefined;
     return {
       name: displayName(color),
       avatar: soloBot ? persona.avatar : undefined,

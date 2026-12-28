@@ -200,13 +200,13 @@ describe('turn and clock indicators', () => {
       gameMode: 'humanVsBot',
       humanColor: 'red',
       currentTurn: 'black',
-      isEngineFallback: true,
+      botEngineKind: 'fallback',
     });
     expect(fallback.blackPlayer.engineStatus).toBe('fallback');
     expect(fallback.redPlayer.engineStatus).toBeUndefined();
 
     // Bot-vs-bot: both camps compute with the same engine service.
-    const duel = views({ gameMode: 'botVsBot', isEngineFallback: true });
+    const duel = views({ gameMode: 'botVsBot', botEngineKind: 'fallback' });
     expect(duel.redPlayer.engineStatus).toBe('fallback');
     expect(duel.blackPlayer.engineStatus).toBe('fallback');
   });

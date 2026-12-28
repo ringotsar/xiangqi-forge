@@ -216,8 +216,8 @@ describe("OpponentEngine: the bot's own draw judgement", () => {
   });
 
   it('latches the fallback colour after a failed worker and clears it when the next handshake succeeds', async () => {
-    const latchEvents: boolean[] = [];
-    opponent.onMoveFromFallbackChange((fromFallback) => latchEvents.push(fromFallback));
+    const latchEvents: string[] = [];
+    opponent.onMoveEngineKindChange((kind) => latchEvents.push(kind));
 
     // First request: the worker never answers the handshake, the load
     // timeout discards it and the fallback plays the move.
@@ -225,16 +225,16 @@ describe("OpponentEngine: the bot's own draw judgement", () => {
     await advance(10_000 + 30);
     const firstAnswer = await firstMove;
     expect(firstAnswer.uci).not.toBe('');
-    expect(opponent.wasLastMoveFromFallback()).toBe(true);
+    expect(opponent.lastMoveEngineKind()).toBe('fallback');
 
     // Next turn: a fresh worker is attempted (latch still red while it
     // loads), and completing `uciok` -> `readyok` clears it mid-turn,
     // before any move is played by the worker.
     const secondMove = opponent.requestMove(request());
     const secondWorker = MockWorker.opponents().at(-1)!;
-    expect(opponent.wasLastMoveFromFallback()).toBe(true);
+    expect(opponent.lastMoveEngineKind()).toBe('fallback');
     secondWorker.becomeReady();
-    expect(opponent.wasLastMoveFromFallback()).toBe(false);
+    expect(opponent.lastMoveEngineKind()).toBe('ok');
 
     await advance(0);
     secondWorker.emit(line(6, 1, 100, 'h3e3'));
@@ -242,8 +242,8 @@ describe("OpponentEngine: the bot's own draw judgement", () => {
     secondWorker.emit('bestmove h3e3');
     const secondAnswer = await secondMove;
     expect(secondAnswer.uci).toBe('h3e3');
-    expect(opponent.wasLastMoveFromFallback()).toBe(false);
-    expect(latchEvents).toEqual([true, false]);
+    expect(opponent.lastMoveEngineKind()).toBe('ok');
+    expect(latchEvents).toEqual(['fallback', 'ok']);
   });
 
   it('reports no score when the answer is cancelled', async () => {

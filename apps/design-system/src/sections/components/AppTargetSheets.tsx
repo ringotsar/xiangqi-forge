@@ -275,12 +275,12 @@ export const AppTargetSheets: React.FC = () => (
             <strong>Code couleur du moteur qui calcule, verrouillé.</strong> Vert{' '}
             <HexSwatch hex="#059669" /> moteur standard, rouge <HexSwatch hex="#DC2626" />{' '}
             évaluateur fallback, orange <HexSwatch hex="#EA580C" /> réservé au futur moteur Rust. Le
-            statut vient du moteur <em>du bot</em> (
-            <code>OpponentEngine.wasLastMoveFromFallback()</code>), jamais de celui d&apos;analyse.
-            Après un échec du worker, le rouge est <strong>verrouillé</strong> : il persiste pendant
-            les tentatives de redémarrage aux tours suivants, et ne repasse au vert que lorsque la
-            poignée de main <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou
-            qu&apos;un coup est joué par le worker.
+            statut vient du moteur <em>du bot</em> (<code>OpponentEngine.lastMoveEngineKind()</code>{' '}
+            ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Après un échec du worker,
+            le rouge est <strong>verrouillé</strong> : il persiste pendant les tentatives de
+            redémarrage aux tours suivants, et ne repasse au vert que lorsque la poignée de main{' '}
+            <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou qu&apos;un coup est
+            joué par le worker.
           </p>
         </>
       }

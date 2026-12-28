@@ -139,7 +139,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     latestPlyRef.current = parsedPgn.mainLine.length;
   }, [parsedPgn.mainLine.length]);
   const botRequests = useBotRequestGate();
-  const { isBotThinking, isBotMoveFromFallback, setIsBotThinking, cancelPendingBot } = botRequests;
+  const { isBotThinking, botMoveEngineKind, setIsBotThinking, cancelPendingBot } = botRequests;
   const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
   const timeControlRef = useRef(timeControl);
   const setTimeControl = useCallback((control: TimeControl) => {
@@ -522,7 +522,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     setGameResult,
     isBotThinking,
-    isBotMoveFromFallback,
+    botMoveEngineKind,
     isBotVsBotPaused,
     toggleBotVsBotPause,
     get drawOfferNotification(): string | null {

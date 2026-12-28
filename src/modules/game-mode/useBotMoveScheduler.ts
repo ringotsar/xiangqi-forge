@@ -21,7 +21,11 @@ import {
 import type { PieceColor, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import { engineService } from '../engine/engine-service';
-import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
+import {
+  opponentEngine,
+  opponentResourcesFrom,
+  type OpponentEngineKind,
+} from '../engine/opponent-engine';
 import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
@@ -52,14 +56,15 @@ export function useBotRequestGate() {
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdResolveRef = useRef<(() => void) | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
-  // Latched state of the opponent engine: true while the bot's last played
-  // move came from the fallback evaluator (clears when a worker handshake
-  // succeeds mid-turn). Drives the red/green thinking indicators.
-  const [isBotMoveFromFallback, setIsBotMoveFromFallback] = useState<boolean>(() =>
-    opponentEngine.wasLastMoveFromFallback(),
+  // Latched engine kind of the opponent: 'fallback' while the bot's last
+  // played move came from the fallback evaluator (clears when a worker
+  // handshake succeeds mid-turn), 'rust' reserved for the future Rust
+  // engine. Drives the thinking-indicator colours.
+  const [botMoveEngineKind, setBotMoveEngineKind] = useState<OpponentEngineKind>(() =>
+    opponentEngine.lastMoveEngineKind(),
   );
 
-  useEffect(() => opponentEngine.onMoveFromFallbackChange(setIsBotMoveFromFallback), []);
+  useEffect(() => opponentEngine.onMoveEngineKindChange(setBotMoveEngineKind), []);
 
   /** Settles the presentation wait in progress, if any, and clears its timer. */
   const releaseHold = useCallback(() => {
@@ -108,7 +113,7 @@ export function useBotRequestGate() {
     botRequestIdRef,
     botInFlightRef,
     isBotThinking,
-    isBotMoveFromFallback,
+    botMoveEngineKind,
     setIsBotThinking,
     waitForHold,
     releaseHold,
