@@ -394,12 +394,16 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           The captures list no longer wraps in portrait either: it scrolls
           horizontally inside its own row (`overflow-x-auto`, `pb-1` leaves
           room for the count badges hanging 4px below each token), so row 2
-          can never grow the card. At `sm:` the historical wrapping flow is
-          restored unchanged. */}
-      <div className="col-start-2 row-start-2 flex h-5 min-w-0 flex-nowrap items-center gap-1.5 sm:contents">
+          can never grow the card. Capture `image-3` (2026-12-28) then showed
+          the list's own scrollbar drawn over the tokens' bottoms and the
+          centered scrollport pushing a token across the card border: the
+          row is now pinned `items-start` (no vertical centering inside a
+          scroll container) and the scrollbar is hidden in portrait. At
+          `sm:` the historical wrapping flow is restored unchanged. */}
+      <div className="col-start-2 row-start-2 flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-center gap-1 overflow-x-auto pb-1 sm:h-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:h-auto sm:flex-wrap sm:items-center sm:overflow-visible sm:pb-0"
         >
           {/* No "aucune prise" mention (user request, 2026-12-28): an empty
               list simply renders nothing in its reserved row. */}

@@ -376,7 +376,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('grid-rows-[20px_20px]');
       expect(html).toContain('overflow-x-auto');
       expect(html).not.toContain('overflow-y-auto');
-      expect(html).not.toContain('overflow-y-hidden');
+      // overflow-y-hidden on the captures list is deliberate: it stops the
+      // scrollport from allocating a vertical scrollbar (image-3 fix).
+      expect(html).toContain('overflow-y-hidden');
     });
 
     it('should render GameContextBar with event, site, round, date, and result tag', async () => {
@@ -787,6 +789,14 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         // No flex-grow on the list: the badge hugs the rightmost token
         // instead of being pushed to the far end of the row.
         expect(html).not.toContain('flex-[1_1_140px]');
+        // Capture image-3 regression: the list scrollbar must stay hidden
+        // and tokens pinned to the row top (no centering in the scrollport,
+        // which drew the scrollbar over token bottoms and pushed a token
+        // across the card border).
+        expect(html).toContain('::-webkit-scrollbar]:hidden'); // (& escaped to &amp; in SSR html)
+        expect(html).toContain('[scrollbar-width:none]');
+        expect(html).toContain('overflow-y-hidden');
+        expect(html).toContain('items-start');
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {

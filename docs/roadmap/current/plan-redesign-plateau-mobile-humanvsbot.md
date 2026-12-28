@@ -425,6 +425,14 @@ complète de validation et la clôture.
   couleur pour le CPU tournant et le liseré de l'horloge en cadence chronométrée.
   Le statut (`PlayerDetails.engineStatus`) est dérivé dans
   `derivePlayerViews` depuis `isEngineFallback` (`engineAnalysis.isFallbackActive`).
+  **Correctif captures (2026-12-28, retour capture `image-3`)** : la scrollbar propre
+  de la liste des captures (conteneur à défilement horizontal interne) se dessinait
+  par-dessus le bas des jetons, et le centrage vertical dans ce conteneur poussait
+  un jeton hors de la carte (coupé par la bordure). La ligne des captures est
+  désormais ancrée en haut (`items-start`, plus de centrage dans un scrollport),
+  `overflow-y-hidden`, et scrollbar masquée en portrait
+  (`[scrollbar-width:none]`, `[&::-webkit-scrollbar]:hidden`) ; à `sm:` et plus,
+  le flux historique est inchangé.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
   hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons
