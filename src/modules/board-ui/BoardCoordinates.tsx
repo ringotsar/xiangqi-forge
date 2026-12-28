@@ -4,13 +4,14 @@
  * @remarks
  * Since PMB-03 (decision D1 = B) the labels live OUTSIDE the SVG: the picture
  * margin shrank from 68 to 36 units, which only hosts the grid and pieces,
- * while every number (files 1–9 top and bottom, ranks 1–10 left and right)
- * is HTML positioned by percentage of the neighbouring SVG edge, so
- * alignment survives any render size without measuring. The gutters are
- * decorative for assistive tech (`aria-hidden`): the intersection buttons
+ * while every number (files 1–9 top and bottom, ranks 1–10 on the left only
+ * since the 2026-12-28 user correction removed the right-hand ranks and
+ * their gutter) is HTML positioned by percentage of the neighbouring SVG
+ * edge, so alignment survives any render size without measuring. The gutters
+ * are decorative for assistive tech (`aria-hidden`): the intersection buttons
  * remain the accessible board representation. Legacy `data-testid`s are
  * preserved on the top files (`coord-col-<c>`) and left ranks
- * (`coord-row-<r>`); the bottom/right copies get `-bottom`/`-right` suffixes.
+ * (`coord-row-<r>`); the bottom file copies get the `-bottom` suffix.
  *
  * @packageDocumentation
  */
@@ -79,14 +80,16 @@ export const BoardCoordinates = memo(function BoardCoordinates({
       );
     });
 
-  const rankNumbers = (side: 'left' | 'right') =>
+  // Left ranks only: the right-hand rank numbers (and gutter) were removed
+  // by explicit user request on 2026-12-28.
+  const rankNumbers = () =>
     Array.from({ length: 10 }).map((_, r) => {
       const coords = posToCoords(0, r);
       // In Xiangqi / UCI: row 0 (Red's baseline) is rank 1, row 9 (Black's baseline) is rank 10
       return (
         <span
-          key={`coord_${side}_${r}`}
-          data-testid={side === 'left' ? `coord-row-${r}` : `coord-row-right-${r}`}
+          key={`coord_${r}`}
+          data-testid={`coord-row-${r}`}
           className={numberClass}
           style={{ ...numberStyle, top: `${(coords.y / height) * 100}%`, left: '50%' }}
         >
@@ -99,25 +102,20 @@ export const BoardCoordinates = memo(function BoardCoordinates({
     <div
       data-testid="board-coordinates"
       className="board-block relative mx-auto grid w-full select-none"
-      style={{ gridTemplateColumns: 'auto minmax(0,1fr) auto' }}
+      style={{ gridTemplateColumns: 'auto minmax(0,1fr)' }}
     >
       <span aria-hidden="true" />
       <div data-testid="board-coord-files-top" aria-hidden="true" className={FILES_GUTTER_CLASS}>
         {fileNumbers('top')}
       </div>
-      <span aria-hidden="true" />
       <div data-testid="board-coord-ranks-left" aria-hidden="true" className={RANKS_GUTTER_CLASS}>
-        {rankNumbers('left')}
+        {rankNumbers()}
       </div>
       <div className="min-w-0">{children}</div>
-      <div data-testid="board-coord-ranks-right" aria-hidden="true" className={RANKS_GUTTER_CLASS}>
-        {rankNumbers('right')}
-      </div>
       <span aria-hidden="true" />
       <div data-testid="board-coord-files-bottom" aria-hidden="true" className={FILES_GUTTER_CLASS}>
         {fileNumbers('bottom')}
       </div>
-      <span aria-hidden="true" />
     </div>
   );
 });

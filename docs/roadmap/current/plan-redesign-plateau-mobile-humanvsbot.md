@@ -414,7 +414,12 @@ complète de validation et la clôture.
   **Correction (2026-12-28, demande utilisateur)** : le cadre passe à inset 25 — environ
   6 px CSS à 390 px entre les bords des traits (≈ 8,5 unités SVG bord à bord). Les numéros
   de fichier du haut répètent désormais ceux du bas pour une même colonne (vue Rouge
-  1 → 9 de gauche à droite, vue Noire 9 → 1), comme les rangs gauche/droite.
+  1 → 9 de gauche à droite, vue Noire 9 → 1).
+  **Correction (2026-12-28, demande utilisateur, suite)** : l'écart est ramené à inset 28
+  (~4 px CSS à 390 px, ≈ 5,5 unités SVG bord à bord) et les **numéros de ligne à droite sont
+  supprimés avec leur gouttière** (rangs à gauche seuls ; le fit ne réserve plus que la
+  gouttière gauche, largeur totale du bloc 540 = 520 + 20 — le plateau gagne la place de
+  l'ancienne gouttière droite).
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de

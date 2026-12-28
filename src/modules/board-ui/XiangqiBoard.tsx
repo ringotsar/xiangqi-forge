@@ -209,7 +209,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   return (
     <div
       data-testid="xiangqi-board-container"
-      className="flex flex-col gap-2 w-full max-w-[560px] mx-auto select-none"
+      className="flex flex-col gap-2 w-full max-w-[540px] mx-auto select-none"
     >
       {/* Top Peripheral Compartment (Haut) */}
       {showCapturedPieces && (
@@ -231,7 +231,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       )}
 
       {/* Xiangqi Board SVG with Aspect-Ratio, wrapped by the HTML coordinate
-          gutters (PMB-03/D1=B): files above/below and ranks left/right. */}
+          gutters (PMB-03/D1=B): files above/below and ranks on the left only. */}
       <BoardCoordinates
         width={width}
         height={height}

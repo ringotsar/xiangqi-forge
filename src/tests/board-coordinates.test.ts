@@ -80,10 +80,10 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       // Clickable intersection at col 8, row 0 must be at x = 36 + 8 * 56 = 484 (520 - 36)
       expect(html).toContain('data-testid="intersection-8-0" cx="484" cy="540"');
 
-      // Single outer frame at inset 25 (user correction, 2026-12-28):
-      // width 520 - 50 = 470, height 576 - 50 = 526, ~6 CSS px from the grid
-      // lines at the 390 px reference (8.5 SVG units edge-to-edge).
-      expect(html).toContain('width="470" height="526"');
+      // Single outer frame at inset 28 (user correction, 2026-12-28):
+      // width 520 - 56 = 464, height 576 - 56 = 520, ~4 CSS px from the grid
+      // lines at the 390 px reference (5.5 SVG units edge-to-edge).
+      expect(html).toContain('width="464" height="520"');
     });
 
     it('should allow custom side margins via marginX prop', () => {
@@ -119,7 +119,8 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       expect(html).toContain('data-testid="board-coord-files-top"');
       expect(html).toContain('data-testid="board-coord-files-bottom"');
       expect(html).toContain('data-testid="board-coord-ranks-left"');
-      expect(html).toContain('data-testid="board-coord-ranks-right"');
+      // Right-hand ranks removed by explicit user request (2026-12-28).
+      expect(html).not.toContain('data-testid="board-coord-ranks-right"');
 
       // All 9 column indices must be present
       for (let c = 0; c < 9; c++) {
@@ -131,9 +132,9 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         expect(html).toContain(`data-testid="coord-row-${r}"`);
       }
 
-      // Bottom/right copies keep their own testids (no number is dropped)
+      // Bottom file copies keep their own testids; no right rank copy exists.
       expect(html).toContain('data-testid="coord-col-bottom-0"');
-      expect(html).toContain('data-testid="coord-row-right-9"');
+      expect(html).not.toContain('data-testid="coord-row-right-');
 
       // Check row numbers 1 to 10 are rendered as HTML text
       expect(html).toContain('>1<');

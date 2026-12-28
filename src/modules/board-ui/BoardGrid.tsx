@@ -50,16 +50,16 @@ export const BoardGrid = memo(function BoardGrid({
       {/* Board Background */}
       <rect x="0" y="0" width={width} height={height} fill="url(#boardWoodGradient)" rx="12" />
 
-      {/* Outer Frame (Traditional wood boards only) : single rule at inset 25
-          since the 2026-12-28 user correction — about 6 CSS px at the 390 px
+      {/* Outer Frame (Traditional wood boards only) : single rule at inset 28
+          since the 2026-12-28 user corrections — about 4 CSS px at the 390 px
           reference between the stroke edges and the outer grid lines (margin
-          36; 8.5 SVG units edge-to-edge). Edge piece discs are drawn above. */}
+          36; 5.5 SVG units edge-to-edge). Edge piece discs are drawn above. */}
       {!boardTheme.isChildDrawing && (
         <rect
-          x="25"
-          y="25"
-          width={width - 50}
-          height={height - 50}
+          x="28"
+          y="28"
+          width={width - 56}
+          height={height - 56}
           fill="none"
           stroke={boardTheme.boardBorder}
           strokeWidth="3.5"

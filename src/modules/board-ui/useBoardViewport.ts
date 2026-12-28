@@ -126,10 +126,10 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   const frameW = frame?.clientWidth ?? 0;
 
   // HTML coordinate gutters around the SVG (PMB-03): measured live so the fit
-  // reserves them whether labels are shown (16-20px sides, 16-18px files) or not (0).
+  // reserves them whether labels are shown (16-20px left ranks — the right
+  // ranks were removed 2026-12-28 — and 16-18px files) or not (0).
   const gutterW =
-    (stage.querySelector<HTMLElement>('[data-testid="board-coord-ranks-left"]')?.offsetWidth ?? 0) +
-    (stage.querySelector<HTMLElement>('[data-testid="board-coord-ranks-right"]')?.offsetWidth ?? 0);
+    stage.querySelector<HTMLElement>('[data-testid="board-coord-ranks-left"]')?.offsetWidth ?? 0;
   const gutterH =
     (stage.querySelector<HTMLElement>('[data-testid="board-coord-files-top"]')?.offsetHeight ?? 0) +
     (stage.querySelector<HTMLElement>('[data-testid="board-coord-files-bottom"]')?.offsetHeight ??
@@ -168,7 +168,7 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   );
   const fittedH = Math.floor((fittedSvgW * BOARD_VIEWBOX_HEIGHT) / BOARD_VIEWBOX_WIDTH);
 
-  // `--board-svg-max-w` sizes the whole board block (SVG + side gutters), so the
+  // `--board-svg-max-w` sizes the whole board block (SVG + left gutter), so the
   // CSS cap must receive the total; `--board-svg-h` is the block height (SVG +
   // file gutters) so the evaluation bar aligns with the full block.
   stage.style.setProperty('--board-svg-max-w', `${fittedSvgW + gutterW}px`);

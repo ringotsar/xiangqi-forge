@@ -35,7 +35,7 @@ const PIECE_RADIUS = 24;
  * Default picture margin (PMB-03, decision D1 = B) : 36 SVG units around the
  * 8x9 grid, coordinates rendered OUTSIDE the SVG in HTML gutters. The piece
  * disc has radius 24 (~25 with its stroke) and the single board frame sits at
- * inset 25, ~8.5 units from the outer grid lines edge-to-edge (~6 CSS px at
+ * inset 28, ~5.5 units from the outer grid lines edge-to-edge (~4 CSS px at
  * the 390 px reference, user correction 2026-12-28). The former margin of 68
  * only existed to host
  * the SVG coordinate labels.

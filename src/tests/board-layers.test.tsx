@@ -40,7 +40,7 @@ describe('BoardGrid', () => {
       </svg>,
     );
     expect(html).toContain('fill="url(#boardWoodGradient)"');
-    expect(html).toContain('width="534" height="590"'); // Single inset-25 frame (correction 2026-12-28).
+    expect(html).toContain('width="528" height="584"'); // Single inset-28 frame (correction 2026-12-28).
     expect(html).toContain(`stroke="${BOARD_THEMES['classic-wood']?.palaceLine}"`);
     expect(html).toContain('>楚 河<');
     expect(html).toContain('>漢 界<');
@@ -65,7 +65,8 @@ describe('BoardGrid', () => {
 describe('BoardCoordinates', () => {
   // PMB-03 (D1 = B): coordinates are HTML gutters around the SVG, not an SVG
   // layer above the pieces. Legacy testids survive on the top files and left
-  // ranks; the bottom/right copies carry suffixes.
+  // ranks; the bottom file copies carry the `-bottom` suffix. Right ranks
+  // were removed by user request (2026-12-28): left gutter only.
   it('renders HTML gutters with legacy testids and mirrored numbering on flip', () => {
     const render = (isFlipped: boolean) =>
       ReactDOMServer.renderToStaticMarkup(
@@ -87,7 +88,8 @@ describe('BoardCoordinates', () => {
     expect(black).toContain('>9</span>');
     expect(black).toContain('data-testid="coord-row-9"');
     expect(red).toContain('data-testid="board-coord-files-top"');
-    expect(red).toContain('data-testid="board-coord-ranks-right"');
+    expect(red).toContain('data-testid="board-coord-ranks-left"');
+    expect(red).not.toContain('data-testid="board-coord-ranks-right"');
     expect(red).toContain('aria-hidden="true"');
   });
 });
