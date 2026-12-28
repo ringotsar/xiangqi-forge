@@ -3,6 +3,8 @@
  *
  * @packageDocumentation
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'bun:test';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
@@ -469,7 +471,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           blackPlayer: { name: 'Maître Zhang' },
         }),
       );
-      // PMB-02: no visible badge any more — the avatar dot carries it, sr-only text remains.
+      // PMB-02: no visible badge any more — the rotating avatar ring carries it, sr-only text remains.
       expect(untimedHtml).not.toContain('data-testid="active-turn-badge-red"');
       expect(untimedHtml).toContain('sr-only');
       expect(untimedHtml).toContain('Au trait');
@@ -527,7 +529,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
     describe('PMB-02 two-row compartments', () => {
       const horseGroup = { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 } as const;
 
-      it('renders the same 56px avatar disc for both camps, dot on the active camp only', () => {
+      it('renders the same 56px avatar disc for both camps, rotating turn ring on the active camp only', () => {
         const humanHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
             position: 'bottom',
@@ -541,7 +543,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
         expect(humanHtml).toContain('h-14 w-14');
-        expect(humanHtml).toContain('bg-emerald-500'); // turn dot on human disc
+        expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
+        expect(humanHtml).not.toContain('h-[10px] w-[10px]');
 
         const botHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
@@ -557,7 +560,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(botHtml).toContain('data-testid="player-avatar-disc-black"');
         expect(botHtml).toContain('h-14 w-14');
         expect(botHtml).toContain('bg-surface-badge-warm');
-        expect(botHtml).toContain('bg-emerald-500'); // turn dot generalised to bot avatar
+        expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
 
         const botIdleHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
@@ -570,7 +573,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             isActiveTurn: false,
           }),
         );
-        expect(botIdleHtml).not.toContain('bg-emerald-500');
+        expect(botIdleHtml).not.toContain('avatar-turn-ring');
         expect(botIdleHtml).not.toContain('Au trait');
       });
 
@@ -592,7 +595,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(html).not.toContain('Pièces :');
       });
 
-      it('keeps the clock after the name in row 1 and the dot at the disc corner as before (user correction)', () => {
+      it('keeps the clock after the name in row 1 and puts the rotating ring around the disc (user improvement)', () => {
         const html = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
             position: 'bottom',
@@ -610,7 +613,16 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(clockIdx).toBeGreaterThan(-1);
         expect(clockIdx).toBeLessThan(capturesIdx);
         expect(html).toContain('col-start-3'); // clock placed in row 1
-        expect(html).toContain('-top-0.5 -right-0.5'); // disc dot at the avatar corner, as before (not centred)
+        expect(html).toContain('avatar-turn-ring'); // rotating green ring around the disc
+      });
+
+      it('defines the rotating ring animation with a static fallback for reduced motion', () => {
+        const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+        expect(css).toContain('@keyframes avatar-turn-ring-spin');
+        expect(css).toContain('animation: avatar-turn-ring-spin 2.8s linear infinite');
+        expect(css).toContain('-webkit-mask-image: radial-gradient');
+        expect(css).toContain('.app-shell .avatar-turn-ring');
+        expect(css).toContain('animation: none !important');
       });
     });
 

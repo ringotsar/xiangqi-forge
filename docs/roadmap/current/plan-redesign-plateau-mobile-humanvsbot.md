@@ -376,11 +376,16 @@ complète de validation et la clôture.
   non centrée) ; les hauteurs des deux compartiments sont égalisées par des hauteurs
   minimales communes (ligne identité `min-h-7` — le badge « réflexion » du bot ne l'allonge
   plus — et ligne captures `min-h-6`, retour à la ligne conservé).
+  **Amélioration (2026-12-27, demande utilisateur)** : la pastille de trait est remplacée par
+  un contour vert rotatif autour de l'avatar du camp au trait (anneau de 3 px autour du disque
+  56 px, arc lumineux en rotation de 2,8 s sur anneau discret permanent ; contour plein et
+  fixe sous `prefers-reduced-motion`).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
-  (jetons/gaps) ou assume la croissance mesurée — jamais de masquage ; contraste de la pastille
-  verte sur avatar bot en clair **et** sombre ; lisibilité des jetons 20 px relue sur appareil
+  (jetons/gaps) ou assume la croissance mesurée — jamais de masquage ; contraste du contour
+  vert rotatif sur avatar bot en clair **et** sombre, rotation visible sur l'appareil réel
+  (et contour plein fixe si la réduction des animations est active) ; lisibilité des jetons 20 px relue sur appareil
   réel (pas seulement en capture) — **hors sandbox** : à relever au premier passage navigateur
   (la liste des captures est en `flex-wrap`, jamais tronquée ; l'horloge est en tête de ligne 2).
 

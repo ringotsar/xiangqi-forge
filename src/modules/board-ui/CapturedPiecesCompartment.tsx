@@ -177,12 +177,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         ) : (
           <User className="h-7 w-7" aria-hidden="true" />
         )}
-        {isActiveTurn && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
-          />
-        )}
+        {isActiveTurn && <span aria-hidden="true" className="avatar-turn-ring" />}
       </div>
 
       {/* Identity row: name line (row 1 in portrait; single-row profile at sm+). */}
@@ -207,10 +202,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           >
             <Bot className="w-3.5 h-3.5" />
             {isActiveTurn && (
-              <span
-                aria-hidden="true"
-                className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
-              />
+              <span aria-hidden="true" className="avatar-turn-ring avatar-turn-ring--compact" />
             )}
           </div>
         ) : (
@@ -223,10 +215,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
               }`}
             />
             {isActiveTurn && (
-              <span
-                aria-hidden="true"
-                className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
-              />
+              <span aria-hidden="true" className="avatar-turn-ring avatar-turn-ring--compact" />
             )}
           </div>
         )}
@@ -273,7 +262,8 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           )}
         </div>
 
-        {/* Visible active-turn badge removed (PMB-02): the green dot on the avatar says it;
+        {/* Visible active-turn badge removed (PMB-02): the rotating green ring
+            around the avatar says it (user improvement, 2026-12-27);
             the bot-thinking badge stays (untimed only, as before). */}
         {isActiveTurn && !clock && player?.isBot && player?.isThinking && (
           <span
