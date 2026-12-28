@@ -155,8 +155,6 @@ export interface PlayerCompartmentProps {
   pieceTheme?: PieceTheme | undefined;
   styleMode?: PieceStyleMode | undefined;
   isActiveTurn?: boolean | undefined;
-  /** Show the thinking badge's text label (hidden in the narrow side column). */
-  badgeLabelVisible?: boolean | undefined;
 }
 
 /** Displays one player's identity, clock, captured pieces and material balance. */
@@ -171,7 +169,6 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   pieceTheme,
   styleMode,
   isActiveTurn = false,
-  badgeLabelVisible = true,
 }) => {
   const { t, language } = useI18n();
   const isRed = camp === 'red';
@@ -270,7 +267,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
         >
           <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
-          {badgeLabelVisible && <span className="hidden sm:inline">{t('ui.common.thinking')}</span>}
+          <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
           <span className="sr-only">{t('ui.common.thinking')}</span>
         </span>
       )}

@@ -922,8 +922,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           stackedHtml.indexOf('data-testid="xiangqi-board-svg"'),
         );
 
-        // In the narrow side column the thinking badge is icon-only at every
-        // width (no text label widening grid column 3); stacked keeps it.
+        // The thinking badge keeps its text label in the side column too
+        // (user correction, 2026-12-28: icon-only there was reverted).
         const thinkingPlayer = { name: 'Novice Li', isBot: true, isThinking: true } as const;
         const sideThinkingHtml = renderWithLanguage(
           React.createElement(XiangqiBoard, {
@@ -934,15 +934,28 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(sideThinkingHtml).toContain('data-testid="active-turn-badge-black"');
-        expect(sideThinkingHtml).not.toContain('hidden sm:inline');
-        const stackedThinkingHtml = renderWithLanguage(
+        expect(sideThinkingHtml).toContain('hidden sm:inline');
+
+        // Workspace rail content (landscape phones) renders between the two
+        // compartments inside the single right-hand column.
+        const mergedHtml = renderWithLanguage(
           React.createElement(XiangqiBoard, {
             board: game.getBoard(),
-            activeTurn: 'black',
-            blackPlayer: thinkingPlayer,
+            compartmentsLayout: 'side',
+            blackPlayer: { name: 'Fairy-Stockfish 14', isBot: true },
+            redPlayer: { name: 'Joueur Humain' },
+            sideColumnContent: React.createElement(
+              'div',
+              { 'data-testid': 'side-rail-marker' },
+              'rail',
+            ),
           }),
         );
-        expect(stackedThinkingHtml).toContain('hidden sm:inline');
+        const mergedTopIdx = mergedHtml.indexOf('data-testid="player-compartment-top"');
+        const mergedRailIdx = mergedHtml.indexOf('data-testid="side-rail-marker"');
+        const mergedBottomIdx = mergedHtml.indexOf('data-testid="player-compartment-bottom"');
+        expect(mergedRailIdx).toBeGreaterThan(mergedTopIdx);
+        expect(mergedRailIdx).toBeLessThan(mergedBottomIdx);
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {

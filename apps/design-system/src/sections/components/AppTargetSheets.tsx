@@ -275,7 +275,10 @@ export const AppTargetSheets: React.FC = () => (
             (téléphone ou tablette tournés, fenêtre desktop basse — <code>max-height: 900px</code>),
             les deux compartiments quittent le haut et le bas du plateau pour une colonne à sa
             droite (camp du haut en haut de colonne) : le plateau garde toute la hauteur du stage,
-            le fit ne soustrait plus que la largeur de la colonne.
+            le fit ne soustrait plus que la largeur de la colonne. Sur téléphone paysage, cette même
+            colonne accueille aussi la barre d&apos;actions mobile et la bande d&apos;évaluation
+            compacte : tout ce qui n&apos;est pas le plateau tient dans la seule colonne de droite
+            (capture utilisateur, 2026-12-28), et le badge réflexion y garde son libellé.
           </p>
           <p>
             <strong>Badge « réflexion » à la place de l&apos;horloge.</strong> En partie sans

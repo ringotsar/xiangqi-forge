@@ -159,6 +159,32 @@ export function BoardWorkspace({
     />
   );
 
+  // Landscape phone: compartments, compact eval strip and action rail share
+  // ONE right-hand column beside the board (user capture, 2026-12-28) — no
+  // separate rail column next to the compartments anymore. The strip/bar
+  // travel into XiangqiBoard's side column via `sideColumnContent`.
+  const landscapeEvalStrip = aids.engineBanner ? (
+    <CompactEvalStrip
+      evaluation={engineAnalysis.displayedEvaluation}
+      engineStatus={engineAnalysis.engineStatus}
+      onOpenDetails={() => {
+        setMobileSheetTab('analysis');
+        setMobileSheetOpen(true);
+      }}
+      onOpenSettings={() => {
+        setMobileSheetOpen(false);
+        setIsGeneralSettingsOpen(true);
+      }}
+    />
+  ) : null;
+  const landscapeRailContent = (
+    <div className="flex min-h-0 flex-col gap-2">
+      {landscapeEvalStrip}
+      {mobileActionBar}
+    </div>
+  );
+  const isMergedLandscapeRail = isLandscapeMobile && isHeightLimitedLandscape;
+
   return (
     <>
       {/* Main Content Workspace */}
@@ -247,6 +273,7 @@ export function BoardWorkspace({
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
                   compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
+                  sideColumnContent={isMergedLandscapeRail ? landscapeRailContent : undefined}
                   lastMove={gameSession.lastMove}
                   pvMove={
                     aids.bestMoveArrow
@@ -424,25 +451,12 @@ export function BoardWorkspace({
           {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
           {!isDesktopViewport && (
             <>
-              {isLandscapeMobile ? (
+              {isLandscapeMobile && !isMergedLandscapeRail ? (
                 <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
-                  {aids.engineBanner && (
-                    <CompactEvalStrip
-                      evaluation={engineAnalysis.displayedEvaluation}
-                      engineStatus={engineAnalysis.engineStatus}
-                      onOpenDetails={() => {
-                        setMobileSheetTab('analysis');
-                        setMobileSheetOpen(true);
-                      }}
-                      onOpenSettings={() => {
-                        setMobileSheetOpen(false);
-                        setIsGeneralSettingsOpen(true);
-                      }}
-                    />
-                  )}
+                  {landscapeEvalStrip}
                   {mobileActionBar}
                 </div>
-              ) : (
+              ) : isLandscapeMobile ? null : (
                 <>
                   <MobileMoveStrip
                     mainLine={gameSession.parsedPgn.mainLine}

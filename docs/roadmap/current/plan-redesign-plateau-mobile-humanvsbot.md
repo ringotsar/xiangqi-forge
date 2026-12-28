@@ -454,8 +454,12 @@ complète de validation et la clôture.
   utilisateur)** : ce badge est **masqué en `humanVsBot`**
   (`showEngineBadge=false` dans `derivePlayerViews`, badge réflexion/horloge déjà
   colorés) — en colonne 3 `auto` de la grille, sa largeur élargissait la colonne et
-  écrasait le badge réflexion et le nom sur mobile ; le badge réflexion est aussi
-  icône seule dans la colonne latérale du paysage. Hauteurs verrouillées : **56 px**
+  écrasait le badge réflexion et le nom sur mobile. Sur téléphone paysage, la
+  **même colonne de droite** accueille aussi la barre d'actions mobile et la bande
+  d'évaluation compacte (compartiments + rail fusionnés dans
+  `BoardSideColumn` via `sideColumnContent`, capture utilisateur du 2026-12-28 :
+  plus de disposition en 3 colonnes) ; le badge réflexion y garde son libellé
+  (l'icône seule en colonne latérale, ajoutée puis révoquée le même jour, est retirée). Hauteurs verrouillées : **56 px**
   en mobile (lignes 20 px), **66 px** en desktop (lignes 24 px). En paysage à
   hauteur limitée (`max-height: 900px` : téléphone et tablette tournés, fenêtres
   desktop basses), les deux compartiments quittent le haut/bas du plateau pour une

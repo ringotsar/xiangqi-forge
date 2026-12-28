@@ -22,6 +22,7 @@ import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { computeMaterialAnalysis } from './captured-pieces';
 import { PlayerCompartment, PlayerDetails, CompartmentClockProps } from './PlayerCompartment';
+import { BoardSideColumn } from './BoardSideColumn';
 import { BoardGrid } from './BoardGrid';
 import { useBoardDrag } from './useBoardDrag';
 import { BoardCoordinates } from './BoardCoordinates';
@@ -68,6 +69,8 @@ interface XiangqiBoardProps {
    * pixel of height (user request, 2026-12-28).
    */
   compartmentsLayout?: 'stacked' | 'side' | undefined;
+  /** Workspace rail content between the compartments in side layout (landscape phones: one right-hand column for everything but the board). */
+  sideColumnContent?: React.ReactNode | undefined;
 }
 
 /** Stable default empty list so omitting `legalDestinations` preserves `BoardHighlights` memoization. */
@@ -98,6 +101,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   onPieceDrop,
   showCapturedPieces = true,
   compartmentsLayout = 'stacked',
+  sideColumnContent,
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   const overlayTokens = useMemo(() => resolveBoardOverlayTokens(boardTheme), [boardTheme]);
@@ -225,7 +229,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === topCamp}
-      badgeLabelVisible={compartmentsLayout !== 'side'}
     />
   ) : null;
   const bottomCompartment = showCapturedPieces ? (
@@ -243,7 +246,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === bottomCamp}
-      badgeLabelVisible={compartmentsLayout !== 'side'}
     />
   ) : null;
 
@@ -560,13 +562,9 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           bottom camp at its bottom edge, freeing the full stage height
           for the board itself. */}
       {compartmentsLayout === 'side' && showCapturedPieces && (
-        <div
-          data-testid="player-compartments-side"
-          className="flex w-64 shrink-0 flex-col justify-between gap-2"
-        >
-          {topCompartment}
-          {bottomCompartment}
-        </div>
+        <BoardSideColumn top={topCompartment} bottom={bottomCompartment}>
+          {sideColumnContent}
+        </BoardSideColumn>
       )}
     </div>
   );
