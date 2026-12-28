@@ -47,7 +47,7 @@ it.each([
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
     length: 70_696,
-    sha256: 'aca3a42deebde1265d93f6122e3ba8caee3a8389b7659bc9424bd702766fda0e',
+    sha256: 'aff384d5737a6a9ee95d9259e3ede403ebef19b605744c59775739ea3a7dc255',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -60,13 +60,13 @@ it.each([
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
     length: 92_811,
-    sha256: 'e1fae4a58e04f99b29b9febc68c110b17d279724697d9e2b373ae6ba5188a94e',
+    sha256: '0ed38a12e844b907555ba12170995a989ffe8d144706226d353bc6a02081ba90',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
     length: 65_957,
-    sha256: '5cc306136d561d5964648cc05230b04ea19a0f011e888a1e31c319ba2294be78',
+    sha256: '8a9e310aad577d7df33294f9bda1437b6b98e892e56ea2be901683fcd96fdd21',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',

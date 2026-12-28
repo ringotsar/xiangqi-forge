@@ -290,10 +290,12 @@ export const AppTargetSheets: React.FC = () => (
             statut vient du moteur <em>du bot</em> (<code>OpponentEngine.lastMoveEngineKind()</code>{' '}
             ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Le badge « FALLBACK »
             (rouge) ou « RUST » (orange) de la ligne 2 à droite signale en permanence le kind
-            dégradé verrouillé ; après un échec du worker, il persiste entre les tours et pendant
-            les tentatives de redémarrage aux tours suivants, et ne disparaît que lorsque la poignée
-            de main <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou qu&apos;un
-            coup est joué par le worker.
+            dégradé verrouillé — <strong>sauf en humanVsBot, où il est masqué</strong> (le badge
+            réflexion et l&apos;horloge y portent déjà la couleur) : sa largeur élargissait la
+            colonne de droite de la grille sur mobile. Après un échec du worker, il persiste entre
+            les tours et pendant les tentatives de redémarrage aux tours suivants, et ne disparaît
+            que lorsque la poignée de main <code>uciok</code> → <code>readyok</code> réussit (en
+            plein tour) ou qu&apos;un coup est joué par le worker.
           </p>
         </>
       }
@@ -306,6 +308,7 @@ export const AppTargetSheets: React.FC = () => (
       dontItems={[
         'Piloter la couleur du badge par l’état du moteur d’analyse.',
         'Réintroduire le bouton ⓘ dans la ligne d’identité, ou un profil une ligne sur desktop : le gabarit deux lignes est unique.',
+        'Afficher le badge moteur de ligne 2 en humanVsBot.',
         'Centrer verticalement les jetons dans un conteneur défilant (clipping de la scrollbar).',
         'Afficher une mention « aucune prise » quand la liste est vide.',
       ]}

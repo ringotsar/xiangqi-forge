@@ -101,6 +101,9 @@ export function derivePlayerViews({
       avatar: soloBot ? persona.avatar : undefined,
       elo: soloBot ? difficulty.elo : metadata[color === 'red' ? 'redElo' : 'blackElo'],
       isBot,
+      // Persistent row-2 engine badge: hidden in humanVsBot (user correction,
+      // 2026-12-28) — there the thinking badge/clock already carry the colour.
+      showEngineBadge: isBot && gameMode !== 'humanVsBot',
       isThinking: isBot && currentTurn === color && isBotThinking,
       // Engine colour code for the thinking badge/clock and the persistent
       // row-2 engine badge: green standard engine, red fallback evaluator

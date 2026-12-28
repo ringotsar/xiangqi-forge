@@ -225,6 +225,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === topCamp}
+      badgeLabelVisible={compartmentsLayout !== 'side'}
     />
   ) : null;
   const bottomCompartment = showCapturedPieces ? (
@@ -242,6 +243,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === bottomCamp}
+      badgeLabelVisible={compartmentsLayout !== 'side'}
     />
   ) : null;
 
@@ -249,11 +251,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     <div
       data-testid="xiangqi-board-container"
       data-compartments-layout={compartmentsLayout}
-      className={
-        compartmentsLayout === 'side'
-          ? 'flex flex-row items-stretch gap-2 w-full select-none'
-          : 'flex flex-col gap-2 w-full max-w-[520px] mx-auto select-none'
-      }
+      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col max-w-[520px] mx-auto'}`}
     >
       {/* Top compartment (stacked layout only; side layout moves it to the
           right-hand column below so the board keeps all the height). */}

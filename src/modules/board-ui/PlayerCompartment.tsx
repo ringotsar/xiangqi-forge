@@ -124,6 +124,12 @@ export interface PlayerDetails {
   isThinking?: boolean | undefined;
   /** Latched engine colour code of this bot; bots default to `ok`. */
   engineStatus?: PlayerEngineStatus | undefined;
+  /**
+   * Whether the persistent row-2 engine badge shows. Hidden in `humanVsBot`
+   * (user correction, 2026-12-28) where the thinking badge/clock already
+   * carry the engine colour; undefined means shown (direct consumers).
+   */
+  showEngineBadge?: boolean | undefined;
 }
 
 /** Clock state and presentation settings for a board-side compartment. */
@@ -149,6 +155,8 @@ export interface PlayerCompartmentProps {
   pieceTheme?: PieceTheme | undefined;
   styleMode?: PieceStyleMode | undefined;
   isActiveTurn?: boolean | undefined;
+  /** Show the thinking badge's text label (hidden in the narrow side column). */
+  badgeLabelVisible?: boolean | undefined;
 }
 
 /** Displays one player's identity, clock, captured pieces and material balance. */
@@ -163,6 +171,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   pieceTheme,
   styleMode,
   isActiveTurn = false,
+  badgeLabelVisible = true,
 }) => {
   const { t, language } = useI18n();
   const isRed = camp === 'red';
@@ -183,7 +192,11 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   // fallback evaluator, orange reserved for the future Rust engine — even
   // between turns, until the next `readyok` handshake clears the latch.
   const engineBadgeTone: PlayerEngineStatus | undefined =
-    engineStatus === 'fallback' || engineStatus === 'rust' ? engineStatus : undefined;
+    player?.showEngineBadge === false
+      ? undefined
+      : engineStatus === 'fallback' || engineStatus === 'rust'
+        ? engineStatus
+        : undefined;
 
   const advantageText = t('ui.captured.advantageText')
     .replace('{diff}', formatDiffValue(advantageValue, language))
@@ -257,7 +270,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
         >
           <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
-          <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
+          {badgeLabelVisible && <span className="hidden sm:inline">{t('ui.common.thinking')}</span>}
           <span className="sr-only">{t('ui.common.thinking')}</span>
         </span>
       )}

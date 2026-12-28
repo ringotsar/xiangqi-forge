@@ -450,7 +450,12 @@ complète de validation et la clôture.
   horloge ou badge « réflexion » ; ligne 2 à gauche = captures et pastille
   d'avantage matériel ; ligne 2 à droite = **badge du moteur dégradé** (rouge
   `FALLBACK`, orange `RUST` réservé au futur moteur), visible dès que le kind
-  verrouillé est dégradé, entre les tours compris. Hauteurs verrouillées : **56 px**
+  verrouillé est dégradé, entre les tours compris. **Corrigé le 2026-12-28 (retour
+  utilisateur)** : ce badge est **masqué en `humanVsBot`**
+  (`showEngineBadge=false` dans `derivePlayerViews`, badge réflexion/horloge déjà
+  colorés) — en colonne 3 `auto` de la grille, sa largeur élargissait la colonne et
+  écrasait le badge réflexion et le nom sur mobile ; le badge réflexion est aussi
+  icône seule dans la colonne latérale du paysage. Hauteurs verrouillées : **56 px**
   en mobile (lignes 20 px), **66 px** en desktop (lignes 24 px). En paysage à
   hauteur limitée (`max-height: 900px` : téléphone et tablette tournés, fenêtres
   desktop basses), les deux compartiments quittent le haut/bas du plateau pour une

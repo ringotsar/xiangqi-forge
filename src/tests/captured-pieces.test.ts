@@ -778,6 +778,34 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(rustHtml).toContain('border-orange-300');
       });
 
+      it('hides the row-2 engine badge in humanVsBot but keeps the red thinking badge', () => {
+        // User correction (2026-12-28): in humanVsBot the persistent engine
+        // badge must not render (derivePlayerViews sets showEngineBadge
+        // false). It used to widen grid column 3 (auto-sized to its widest
+        // item), squeezing the thinking badge and the name on mobile.
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
+              showEngineBadge: false,
+            },
+          }),
+        );
+        expect(html).toContain('data-testid="active-turn-badge-black"');
+        expect(html).toContain('data-engine-status="fallback"');
+        expect(html).toContain('border-red-300');
+        expect(html).not.toContain('engine-kind-badge-black');
+      });
+
       it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {
         const html = renderWithLanguage(
           React.createElement(PlayerCompartment, {
@@ -893,6 +921,28 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(stackedHtml.indexOf('data-testid="player-compartment-top"')).toBeLessThan(
           stackedHtml.indexOf('data-testid="xiangqi-board-svg"'),
         );
+
+        // In the narrow side column the thinking badge is icon-only at every
+        // width (no text label widening grid column 3); stacked keeps it.
+        const thinkingPlayer = { name: 'Novice Li', isBot: true, isThinking: true } as const;
+        const sideThinkingHtml = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            compartmentsLayout: 'side',
+            activeTurn: 'black',
+            blackPlayer: thinkingPlayer,
+          }),
+        );
+        expect(sideThinkingHtml).toContain('data-testid="active-turn-badge-black"');
+        expect(sideThinkingHtml).not.toContain('hidden sm:inline');
+        const stackedThinkingHtml = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            activeTurn: 'black',
+            blackPlayer: thinkingPlayer,
+          }),
+        );
+        expect(stackedThinkingHtml).toContain('hidden sm:inline');
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {

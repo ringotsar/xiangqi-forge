@@ -334,7 +334,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
       'packages/core/src/game-mode/player-display.ts',
     ],
     divergences: [
-      'La démonstration cible couvre les états du badge « réflexion », le badge moteur de ligne 2 à droite et leur verrouillage fallback (rouge persistant entre les tours et pendant les tentatives de redémarrage du worker, retour au vert à la poignée de main réussie). Le gabarit deux lignes est unique à toutes les largeurs (56 px mobile, 66 px desktop) ; en paysage à hauteur limitée (max-height 900 px), les compartiments passent en colonne à droite du plateau.',
+      'La démonstration cible couvre les états du badge « réflexion », le badge moteur de ligne 2 à droite et leur verrouillage fallback (rouge persistant entre les tours et pendant les tentatives de redémarrage du worker, retour au vert à la poignée de main réussie) ; le badge moteur est masqué en humanVsBot, où réflexion/horloge portent déjà la couleur. Le gabarit deux lignes est unique à toutes les largeurs (56 px mobile, 66 px desktop) ; en paysage à hauteur limitée (max-height 900 px), les compartiments passent en colonne à droite du plateau et le badge réflexion y est icône seule.',
     ],
   },
 ];

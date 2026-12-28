@@ -127,11 +127,15 @@ describe('solo bot presentation', () => {
             avatar: '🤖',
             elo: 1450,
             isBot: true,
+            // Row-2 engine badge hidden in humanVsBot (user correction,
+            // 2026-12-28), still shown in lab.
+            showEngineBadge: gameMode !== 'humanVsBot',
           });
           expect(human).toMatchObject({
             name: labels.human,
             avatar: undefined,
             isBot: false,
+            showEngineBadge: false,
           });
         }
       }
@@ -144,11 +148,13 @@ describe('solo bot presentation', () => {
       elo: '2100',
       avatar: undefined,
       isThinking: true,
+      showEngineBadge: true,
     });
     expect(result.blackPlayer).toMatchObject({
       elo: '2200',
       avatar: undefined,
       isThinking: false,
+      showEngineBadge: true,
     });
   });
 });
