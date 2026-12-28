@@ -105,7 +105,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
   });
 
   describe('Row & Column Coordinates Visibility Option', () => {
-    it('should render both row (1-10) and column (1-9) coordinate numbers when showCoordinates is true', () => {
+    it('should render column (1-9) numbers only — rank numbers removed on both sides (user request)', () => {
       const game = new XiangqiGame();
       const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
@@ -118,28 +118,24 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       expect(html).toContain('data-testid="board-coordinates"');
       expect(html).toContain('data-testid="board-coord-files-top"');
       expect(html).toContain('data-testid="board-coord-files-bottom"');
-      expect(html).toContain('data-testid="board-coord-ranks-left"');
-      // Right-hand ranks removed by explicit user request (2026-12-28).
+      // Rank numbers removed on BOTH sides by explicit user request
+      // (right earlier, left on 2026-12-28) — no rank gutter remains.
+      expect(html).not.toContain('data-testid="board-coord-ranks-left"');
       expect(html).not.toContain('data-testid="board-coord-ranks-right"');
+      expect(html).not.toContain('data-testid="coord-row-');
 
       // All 9 column indices must be present
       for (let c = 0; c < 9; c++) {
         expect(html).toContain(`data-testid="coord-col-${c}"`);
       }
 
-      // All 10 row indices must be present in the lateral margins
-      for (let r = 0; r < 10; r++) {
-        expect(html).toContain(`data-testid="coord-row-${r}"`);
-      }
-
-      // Bottom file copies keep their own testids; no right rank copy exists.
+      // Bottom file copies keep their own testids.
       expect(html).toContain('data-testid="coord-col-bottom-0"');
-      expect(html).not.toContain('data-testid="coord-row-right-');
 
-      // Check row numbers 1 to 10 are rendered as HTML text
+      // File numbers are rendered as HTML text (no rank "10" anywhere).
       expect(html).toContain('>1<');
       expect(html).toContain('>5<');
-      expect(html).toContain('>10<');
+      expect(html).not.toContain('>10<');
     });
 
     it('should hide all coordinate numbers when showCoordinates is false', () => {
@@ -238,16 +234,11 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         }),
       );
 
-      // Both must render 10 rows and 9 columns
-      for (let r = 0; r < 10; r++) {
-        expect(redHtml).toContain(`data-testid="coord-row-${r}"`);
-        expect(blackHtml).toContain(`data-testid="coord-row-${r}"`);
-      }
-
-      // HTML gutters: rank 1 (row 0) sits at 540/576 = 93.75% in Red view
-      // (bottom) and 36/576 = 6.25% in Black view (top).
-      expect(redHtml).toContain('top:93.75%');
-      expect(blackHtml).toContain('top:6.25%');
+      // No rank numbers on either side, in either perspective.
+      expect(redHtml).not.toContain('data-testid="coord-row-');
+      expect(blackHtml).not.toContain('data-testid="coord-row-');
+      expect(redHtml).not.toContain('board-coord-ranks-');
+      expect(blackHtml).not.toContain('board-coord-ranks-');
 
       // Screen column 0 sits at 36/520 = 6.923...% from the left in both
       // views; the gutter positions are percentages of the SVG edges.

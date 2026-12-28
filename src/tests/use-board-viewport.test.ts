@@ -22,7 +22,7 @@ describe('computeAndApplyBoardStageFit', () => {
     document.body.innerHTML = '';
   });
 
-  function buildStage(width: number, height: number, topH = 44, bottomH = 44, leftGutterW = 0) {
+  function buildStage(width: number, height: number, topH = 44, bottomH = 44) {
     const stage = document.createElement('div');
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
@@ -45,12 +45,6 @@ describe('computeAndApplyBoardStageFit', () => {
     Object.defineProperty(bottom, 'offsetHeight', { value: bottomH, configurable: true });
 
     stage.append(frame, board, top, bottom);
-    if (leftGutterW > 0) {
-      const gutter = document.createElement('div');
-      gutter.setAttribute('data-testid', 'board-coord-ranks-left');
-      Object.defineProperty(gutter, 'offsetWidth', { value: leftGutterW, configurable: true });
-      stage.appendChild(gutter);
-    }
     document.body.appendChild(stage);
     return stage;
   }
@@ -76,12 +70,12 @@ describe('computeAndApplyBoardStageFit', () => {
     expect(maxW).toBeGreaterThan(0);
   });
 
-  it('reserves only the left rank gutter in the fitted total width (right ranks removed)', () => {
-    const stage = buildStage(2000, 2000, 0, 0, 16);
+  it('caps the fitted width at the intrinsic 520px (no side gutters remain)', () => {
+    const stage = buildStage(2000, 2000, 0, 0);
     computeAndApplyBoardStageFit(stage);
     const maxW = Number.parseFloat(stage.style.getPropertyValue('--board-svg-max-w') || '0');
-    // Intrinsic SVG 520 + left gutter 16; no right gutter is reserved any more.
-    expect(maxW).toBe(536);
+    // Rank gutters removed on both sides: total block = SVG width alone.
+    expect(maxW).toBe(520);
   });
 
   it('does not write the vars when the stage has no usable space', () => {

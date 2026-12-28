@@ -551,6 +551,10 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         // clock occupied row 1 col 3, collapsing the human block height.)
         expect(humanHtml).toContain('col-start-2 row-start-1');
         expect(humanHtml).toContain('col-start-2 row-start-2');
+        // 56px total portrait height: rows 20 + gap 2 + 20, py-1.5, borders.
+        expect(humanHtml).toContain('min-h-5');
+        expect(humanHtml).toContain('gap-y-0.5');
+        expect(humanHtml).not.toContain('min-h-7');
         // The compartment border must NOT change with the turn (user report).
         expect(humanHtml).not.toContain('ring-amber-400/60');
 

@@ -152,7 +152,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2`}
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2`}
     >
       {/* Portrait avatar disc (PMB-02): same 42px disc for both camps, spans both rows.
           Hidden at sm+ where the historical single-row avatar inside identity shows. */}
@@ -179,7 +179,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       </div>
 
       {/* Identity row: name line (row 1 in portrait; single-row profile at sm+). */}
-      <div className="col-start-2 row-start-1 flex min-h-7 min-w-0 flex-nowrap items-center gap-2 sm:flex-wrap sm:basis-[240px]">
+      <div className="col-start-2 row-start-1 flex min-h-5 min-w-0 flex-nowrap items-center gap-2 sm:flex-wrap sm:basis-[240px]">
         {/* Player / Camp Avatar */}
         {player?.avatar ? (
           <span
@@ -328,9 +328,11 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       {/* Row 2 in portrait: captured pieces, then material badge. The clock sits in
           row 1 after the name (historical position). At sm+ this wrapper dissolves
           (contents) so captures/badge keep their historical single-row flow.
-          Both compartments share the same row heights (identity row min-h-7,
-          captures row min-h-6) so the bot block no longer grows taller than the
-          human one. Grid placement is explicit (identity row 1, captures row 2)
+          Both compartments share the same row heights (identity row min-h-5,
+          captures row min-h-5, gap 2px: 20 + 2 + 20 + py-1.5 (12) + borders (2)
+          = 56px total, the 42px disc spanning 20 + 2 + 20 exactly) so the bot
+          block no longer grows taller than the human one. Grid placement is
+          explicit (identity row 1, captures row 2)
           even without a clock — otherwise the captures wrapper auto-places on
           row 1 and the untimed human block collapses (user report, 2026-12-28).
           The compartment border never changes with the turn (no amber ring);
@@ -338,7 +340,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       <div className="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex min-h-6 min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1 p-0.5"
+          className="flex min-h-5 min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1"
         >
           {pieces.length > 0 ? (
             pieces.map((group) => (

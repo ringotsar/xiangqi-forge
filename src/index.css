@@ -389,8 +389,8 @@ html.dark .home-more-sheet {
 /* Keep the whole board inside the dynamic viewport, including in landscape. */
 .board-frame {
   width: 100%;
-  /* 520px SVG + 20px left coordinate gutter (right ranks removed 2026-12-28) */
-  max-width: 540px;
+  /* 520px SVG, no side gutters (rank numbers removed on both sides) */
+  max-width: 520px;
   margin-inline: auto;
   flex-shrink: 0;
 }
@@ -411,8 +411,8 @@ html.dark .home-more-sheet {
 
 .board-stage .board-block {
   margin-inline: auto;
-  /* Total block width (SVG + side gutters) written by the stage fit */
-  max-width: var(--board-svg-max-w, 540px);
+  /* Block width (the SVG) written by the stage fit */
+  max-width: var(--board-svg-max-w, 520px);
   width: 100%;
   flex-shrink: 0;
 }

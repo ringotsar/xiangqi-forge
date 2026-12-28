@@ -12,8 +12,8 @@
  * frame (inset 6) and centred the child doodles inside board cells (D5); the
  * frame inset later moved 6 -> 16 after the first captures (2026-12-27) and
  * 16 -> 28 on 2026-12-28, when the file numbers were set player-relative
- * (WXF: top edge 1->9, bottom edge 9->1) and the right-hand rank numbers
- * (with their gutter) were removed.
+ * (WXF: top edge 1->9, bottom edge 9->1) and the rank numbers were removed
+ * on both sides (gutters included), leaving file numbers only.
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
@@ -43,8 +43,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 73_273,
-    sha256: 'afa711b567d6543675f887f560a1ea0505b31b13d4a4c067980efcac4f67d1c2',
+    length: 70_634,
+    sha256: '888f4036af18fb57df81aceb09b40ca9deec18e5fe7e5d13f4868c61dd2e0809',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -56,14 +56,14 @@ it.each([
     },
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
-    length: 96_151,
-    sha256: '7fca900b22df109241c437030338c38bb7b538ff61eaff8a0d32076544ad9464',
+    length: 92_749,
+    sha256: '9c826bfca64439fdb9800d5a739c0e466de68e725c12532a9e68e72d0322264a',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
     length: 65_895,
-    sha256: '0c22570471b92ec47855d7b7863cebfacd6395c6c20b261f4cb7acff38b59f25',
+    sha256: 'a6c6796792aeede70a746f00b49acccc66af3130aa802f60ab587b3d58f27302',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',

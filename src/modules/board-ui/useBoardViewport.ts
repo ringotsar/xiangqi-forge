@@ -125,11 +125,10 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   const frame = stage.querySelector<HTMLElement>('.board-frame');
   const frameW = frame?.clientWidth ?? 0;
 
-  // HTML coordinate gutters around the SVG (PMB-03): measured live so the fit
-  // reserves them whether labels are shown (16-20px left ranks — the right
-  // ranks were removed 2026-12-28 — and 16-18px files) or not (0).
-  const gutterW =
-    stage.querySelector<HTMLElement>('[data-testid="board-coord-ranks-left"]')?.offsetWidth ?? 0;
+  // HTML file gutters around the SVG (PMB-03): measured live so the fit
+  // reserves them whether labels are shown (16-18px top/bottom) or not (0).
+  // There are no side gutters any more: rank numbers were removed on both
+  // sides (right then left, user requests on 2026-12-28).
   const gutterH =
     (stage.querySelector<HTMLElement>('[data-testid="board-coord-files-top"]')?.offsetHeight ?? 0) +
     (stage.querySelector<HTMLElement>('[data-testid="board-coord-files-bottom"]')?.offsetHeight ??
@@ -164,14 +163,14 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   const heightBoundW = availableSvgH * BOARD_ASPECT_RATIO;
   const fittedSvgW = Math.max(
     MIN_FITTED_SVG_WIDTH_PX,
-    Math.floor(Math.min(BOARD_VIEWBOX_WIDTH, frameW - gutterW, heightBoundW)),
+    Math.floor(Math.min(BOARD_VIEWBOX_WIDTH, frameW, heightBoundW)),
   );
   const fittedH = Math.floor((fittedSvgW * BOARD_VIEWBOX_HEIGHT) / BOARD_VIEWBOX_WIDTH);
 
-  // `--board-svg-max-w` sizes the whole board block (SVG + left gutter), so the
-  // CSS cap must receive the total; `--board-svg-h` is the block height (SVG +
-  // file gutters) so the evaluation bar aligns with the full block.
-  stage.style.setProperty('--board-svg-max-w', `${fittedSvgW + gutterW}px`);
+  // `--board-svg-max-w` sizes the board block (the SVG itself — no side
+  // gutters remain); `--board-svg-h` is the block height (SVG + file
+  // gutters) so the evaluation bar aligns with the full block.
+  stage.style.setProperty('--board-svg-max-w', `${fittedSvgW}px`);
   stage.style.setProperty('--board-svg-h', `${fittedH + gutterH}px`);
 }
 

@@ -390,6 +390,9 @@ complète de validation et la clôture.
   ligne identité sans retour à la ligne en portrait. Le **liseré ambre du compartiment au
   trait est supprimé** : le bord du compartiment ne change plus avec le trait (seul le
   contour rotatif de l'avatar signale le tour).
+  **Correction (2026-12-28, demande utilisateur)** : les deux compartiments portrait sont
+  alignés sur **56 px de hauteur totale** (lignes 20 + 2 + 20, paddings 12, bordures 2 ;
+  le disque 42 px couvre exactement 20 + 2 + 20).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
@@ -433,6 +436,9 @@ complète de validation et la clôture.
   gauche à droite dans les deux perspectives (`getWxfCol` du core). Test de
   non-régression : le cheval rouge `H2+3` est sous le « 2 » du bas, le cheval noir `H2+3`
   sous le « 2 » du haut.
+  **Correction (2026-12-28, demande utilisateur)** : les **numéros de ligne à gauche sont
+  aussi supprimés** (gouttière retirée) — il ne reste que les numéros de fichier haut/bas ;
+  largeur totale du bloc 520 (le plateau récupère aussi l'ancienne gouttière gauche).
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de

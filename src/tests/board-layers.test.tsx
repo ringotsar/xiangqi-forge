@@ -64,31 +64,34 @@ describe('BoardGrid', () => {
 
 describe('BoardCoordinates', () => {
   // PMB-03 (D1 = B): coordinates are HTML gutters around the SVG, not an SVG
-  // layer above the pieces. Legacy testids survive on the top files and left
-  // ranks; the bottom file copies carry the `-bottom` suffix. Right ranks
-  // were removed by user request (2026-12-28): left gutter only.
-  it('renders HTML gutters with legacy testids and mirrored numbering on flip', () => {
-    const render = (isFlipped: boolean) =>
-      ReactDOMServer.renderToStaticMarkup(
+  // layer above the pieces. Legacy testids survive on the top files; the
+  // bottom file copies carry the `-bottom` suffix. Rank numbers were removed
+  // on both sides by user request (2026-12-28): files only, no side gutters.
+  it('renders HTML file gutters with legacy testids and WXF numbering on flip', () => {
+    const render = (isFlipped: boolean) => {
+      const g = geometry(isFlipped);
+      return ReactDOMServer.renderToStaticMarkup(
         <BoardCoordinates
-          {...geometry(isFlipped)}
+          width={g.width}
+          marginX={g.marginX}
           cellSize={56}
           boardTheme={BOARD_THEMES['classic-wood']}
         >
           <svg />
         </BoardCoordinates>,
       );
+    };
     const red = render(false);
     const black = render(true);
     expect(red.match(/data-testid="coord-col-\d+"/g)).toHaveLength(9);
-    expect(red.match(/data-testid="coord-row-\d+"/g)).toHaveLength(10);
+    expect(red.match(/data-testid="coord-row-\d+"/g) ?? []).toHaveLength(0);
     expect(red).toContain('data-testid="coord-col-0"');
     expect(red).toContain('>1</span>');
     expect(black).toContain('>9</span>');
-    expect(black).toContain('data-testid="coord-row-9"');
+    expect(black).not.toContain('data-testid="coord-row-');
     expect(red).toContain('data-testid="board-coord-files-top"');
-    expect(red).toContain('data-testid="board-coord-ranks-left"');
-    expect(red).not.toContain('data-testid="board-coord-ranks-right"');
+    expect(red).not.toContain('board-coord-ranks-');
+    expect(black).not.toContain('board-coord-ranks-');
     expect(red).toContain('aria-hidden="true"');
   });
 });
