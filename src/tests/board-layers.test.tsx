@@ -40,7 +40,7 @@ describe('BoardGrid', () => {
       </svg>,
     );
     expect(html).toContain('fill="url(#boardWoodGradient)"');
-    expect(html).toContain('width="552" height="608"'); // Single inset-16 frame (correction 2026-12-27).
+    expect(html).toContain('width="534" height="590"'); // Single inset-25 frame (correction 2026-12-28).
     expect(html).toContain(`stroke="${BOARD_THEMES['classic-wood']?.palaceLine}"`);
     expect(html).toContain('>楚 河<');
     expect(html).toContain('>漢 界<');

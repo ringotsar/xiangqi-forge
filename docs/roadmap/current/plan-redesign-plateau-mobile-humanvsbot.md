@@ -380,6 +380,9 @@ complète de validation et la clôture.
   un contour vert rotatif autour de l'avatar du camp au trait (anneau de 3 px autour du disque
   56 px, arc lumineux en rotation de 2,8 s sur anneau discret permanent ; contour plein et
   fixe sous `prefers-reduced-motion`).
+  **Correction (2026-12-28, demande utilisateur)** : le disque avatar portrait passe de 56 à
+  **42 px** de diamètre pour les deux camps (colonne de grille et icônes réduites en
+  conséquence : icônes 24 px) ; le contour rotatif suit le nouveau diamètre.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
@@ -408,6 +411,10 @@ complète de validation et la clôture.
   palais), décor de rivière inchangé.
   **Correction (2026-12-27, retour utilisateur)** : le cadre extérieur est rapproché du
   trait de grille extérieur (inset 6 → 16, bande ~20 unités au lieu de ~30).
+  **Correction (2026-12-28, demande utilisateur)** : le cadre passe à inset 25 — environ
+  6 px CSS à 390 px entre les bords des traits (≈ 8,5 unités SVG bord à bord). Les numéros
+  de fichier du haut répètent désormais ceux du bas pour une même colonne (vue Rouge
+  1 → 9 de gauche à droite, vue Noire 9 → 1), comme les rangs gauche/droite.
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de

@@ -529,7 +529,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
     describe('PMB-02 two-row compartments', () => {
       const horseGroup = { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 } as const;
 
-      it('renders the same 56px avatar disc for both camps, rotating turn ring on the active camp only', () => {
+      it('renders the same 42px avatar disc for both camps, rotating turn ring on the active camp only', () => {
         const humanHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
             position: 'bottom',
@@ -542,7 +542,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
-        expect(humanHtml).toContain('h-14 w-14');
+        expect(humanHtml).toContain('h-[42px] w-[42px]');
+        expect(humanHtml).toContain('grid-cols-[42px_minmax(0,1fr)_auto]');
         expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
         expect(humanHtml).not.toContain('h-[10px] w-[10px]');
 
@@ -558,7 +559,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(botHtml).toContain('data-testid="player-avatar-disc-black"');
-        expect(botHtml).toContain('h-14 w-14');
+        expect(botHtml).toContain('h-[42px] w-[42px]');
         expect(botHtml).toContain('bg-surface-badge-warm');
         expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
 

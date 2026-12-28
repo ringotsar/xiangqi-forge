@@ -62,8 +62,11 @@ export const BoardCoordinates = memo(function BoardCoordinates({
 
   const fileNumbers = (side: 'top' | 'bottom') =>
     Array.from({ length: 9 }).map((_, c) => {
-      // Screen column c runs left-to-right; labels mirror when flipped (former SVG logic).
-      const label = side === 'top' ? (isFlipped ? c + 1 : 9 - c) : isFlipped ? 9 - c : c + 1;
+      // Screen column c runs left-to-right. The label identifies the board
+      // file, so the SAME number is repeated at top and bottom of a column
+      // (user bug report, 2026-12-28); the sequence only mirrors with the
+      // board perspective, as the piece positions do.
+      const label = isFlipped ? 9 - c : c + 1;
       return (
         <span
           key={`coord_${side}_${c}`}

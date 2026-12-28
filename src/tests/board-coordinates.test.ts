@@ -80,9 +80,10 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       // Clickable intersection at col 8, row 0 must be at x = 36 + 8 * 56 = 484 (520 - 36)
       expect(html).toContain('data-testid="intersection-8-0" cx="484" cy="540"');
 
-      // Single outer frame at inset 16 (user correction after first captures):
-      // width 520 - 32 = 488, height 576 - 32 = 544, ~20 units from the grid lines.
-      expect(html).toContain('width="488" height="544"');
+      // Single outer frame at inset 25 (user correction, 2026-12-28):
+      // width 520 - 50 = 470, height 576 - 50 = 526, ~6 CSS px from the grid
+      // lines at the 390 px reference (8.5 SVG units edge-to-edge).
+      expect(html).toContain('width="470" height="526"');
     });
 
     it('should allow custom side margins via marginX prop', () => {
@@ -155,6 +156,34 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       expect(html).not.toContain('data-testid="coord-row-0"');
     });
 
+    const fileLabels = (html: string, prefix: string): number[] =>
+      [...html.matchAll(new RegExp(`data-testid="${prefix}-(\\d+)"[^>]*>(\\d+)</span>`, 'g'))].map(
+        (m) => Number(m[2]),
+      );
+
+    it('should repeat the same file number at top and bottom of each column (user bug report)', () => {
+      const game = new XiangqiGame();
+      const render = (isFlipped: boolean) =>
+        renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            isFlipped,
+            showCoordinates: true,
+          }),
+        );
+      const redHtml = render(false);
+      const blackHtml = render(true);
+
+      const ascending = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const descending = [...ascending].reverse();
+      // Red view: 1 -> 9 left-to-right, identical above and below.
+      expect(fileLabels(redHtml, 'coord-col')).toEqual(ascending);
+      expect(fileLabels(redHtml, 'coord-col-bottom')).toEqual(ascending);
+      // Black view: the whole sequence mirrors, but top still matches bottom.
+      expect(fileLabels(blackHtml, 'coord-col')).toEqual(descending);
+      expect(fileLabels(blackHtml, 'coord-col-bottom')).toEqual(descending);
+    });
+
     it('should maintain consistent row coordinates when board is flipped', () => {
       const game = new XiangqiGame();
       const redHtml = renderWithLanguage(
@@ -184,8 +213,8 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       expect(redHtml).toContain('top:93.75%');
       expect(blackHtml).toContain('top:6.25%');
 
-      // File 1 (screen column 0) sits at 36/520 = 6.923...% from the left in
-      // both views; the gutter positions are percentages of the SVG edges.
+      // Screen column 0 sits at 36/520 = 6.923...% from the left in both
+      // views; the gutter positions are percentages of the SVG edges.
       expect(redHtml).toContain('left:6.923076923076923%');
       expect(blackHtml).toContain('left:6.923076923076923%');
 

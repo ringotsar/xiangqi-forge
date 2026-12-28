@@ -152,15 +152,15 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
         isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''
       }`}
     >
-      {/* Portrait avatar disc (PMB-02): same 56px disc for both camps, spans both rows.
+      {/* Portrait avatar disc (PMB-02): same 42px disc for both camps, spans both rows.
           Hidden at sm+ where the historical single-row avatar inside identity shows. */}
       <div
         data-testid={`player-avatar-disc-${camp}`}
-        className={`relative row-span-2 flex h-14 w-14 items-center justify-center justify-self-center rounded-full border shadow-sm sm:hidden ${
+        className={`relative row-span-2 flex h-[42px] w-[42px] items-center justify-center justify-self-center rounded-full border shadow-sm sm:hidden ${
           player?.isBot
             ? 'border-border-badge-warm bg-surface-badge-warm text-text-primary'
             : isRed
@@ -173,9 +173,9 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             {player.avatar}
           </span>
         ) : player?.isBot ? (
-          <Bot className="h-7 w-7" aria-hidden="true" />
+          <Bot className="h-6 w-6" aria-hidden="true" />
         ) : (
-          <User className="h-7 w-7" aria-hidden="true" />
+          <User className="h-6 w-6" aria-hidden="true" />
         )}
         {isActiveTurn && <span aria-hidden="true" className="avatar-turn-ring" />}
       </div>
