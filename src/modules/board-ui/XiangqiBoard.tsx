@@ -237,7 +237,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         height={height}
         marginX={marginX}
         cellSize={cellSize}
-        isFlipped={isFlipped}
         boardTheme={boardTheme}
         posToCoords={posToCoords}
         enabled={showCoordinates}

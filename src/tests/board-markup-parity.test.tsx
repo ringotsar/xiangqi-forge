@@ -11,8 +11,8 @@
  * moved coordinates out of the SVG into HTML gutters, single-traced the outer
  * frame (inset 6) and centred the child doodles inside board cells (D5); the
  * frame inset later moved 6 -> 16 after the first captures (2026-12-27) and
- * 16 -> 28 on 2026-12-28, when the top file numbers also started repeating
- * the bottom file number of the same column and the right-hand rank numbers
+ * 16 -> 28 on 2026-12-28, when the file numbers were set player-relative
+ * (WXF: top edge 1->9, bottom edge 9->1) and the right-hand rank numbers
  * (with their gutter) were removed.
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
@@ -44,7 +44,7 @@ it.each([
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
     length: 73_273,
-    sha256: 'c4edb3c20f7c360953ba7bef38f8c5d60651da75413a7207dee24d582ccaec3e',
+    sha256: 'afa711b567d6543675f887f560a1ea0505b31b13d4a4c067980efcac4f67d1c2',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -57,7 +57,7 @@ it.each([
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
     length: 96_151,
-    sha256: '61ab5b0596cdfd979363a6e9c8132de698be5951124a5d804c54e5c903e353fc',
+    sha256: '7fca900b22df109241c437030338c38bb7b538ff61eaff8a0d32076544ad9464',
   },
   {
     name: 'classic without coordinates',

@@ -4,9 +4,9 @@
  * @remarks
  * Since PMB-03 (decision D1 = B) the labels live OUTSIDE the SVG: the picture
  * margin shrank from 68 to 36 units, which only hosts the grid and pieces,
- * while every number (files 1–9 top and bottom, ranks 1–10 on the left only
- * since the 2026-12-28 user correction removed the right-hand ranks and
- * their gutter) is HTML positioned by percentage of the neighbouring SVG
+ * while every number (files 1–9 top edge and bottom edge, ranks 1–10 on the
+ * left only since the 2026-12-28 user correction removed the right-hand
+ * ranks and their gutter) is HTML positioned by percentage of the neighbouring SVG
  * edge, so alignment survives any render size without measuring. The gutters
  * are decorative for assistive tech (`aria-hidden`): the intersection buttons
  * remain the accessible board representation. Legacy `data-testid`s are
@@ -23,7 +23,6 @@ interface BoardCoordinatesProps {
   height: number;
   marginX: number;
   cellSize: number;
-  isFlipped: boolean;
   boardTheme: BoardTheme;
   posToCoords: (col: number, row: number) => { x: number; y: number };
   /** When false, renders the bare board block with no gutters (numbers hidden). */
@@ -43,7 +42,6 @@ export const BoardCoordinates = memo(function BoardCoordinates({
   height,
   marginX,
   cellSize,
-  isFlipped,
   boardTheme,
   posToCoords,
   enabled = true,
@@ -63,11 +61,15 @@ export const BoardCoordinates = memo(function BoardCoordinates({
 
   const fileNumbers = (side: 'top' | 'bottom') =>
     Array.from({ length: 9 }).map((_, c) => {
-      // Screen column c runs left-to-right. The label identifies the board
-      // file, so the SAME number is repeated at top and bottom of a column
-      // (user bug report, 2026-12-28); the sequence only mirrors with the
-      // board perspective, as the piece positions do.
-      const label = isFlipped ? 9 - c : c + 1;
+      // Screen column c runs left-to-right. File numbers are PLAYER-RELATIVE
+      // (WXF, as in the move history): the edge player numbers files from
+      // their own right, so the top edge reads 1->9 and the bottom edge 9->1
+      // left-to-right in both perspectives (the flip swaps both the edge
+      // player and the column mapping, which cancel out). This matches
+      // `getWxfCol` in the core: e.g. Red's H2+3 horse sits under the bottom
+      // "2". The 2026-12-28 equalisation (same number top/bottom) was wrong
+      // for notation and is superseded by this regression fix.
+      const label = side === 'top' ? c + 1 : 9 - c;
       return (
         <span
           key={`coord_${side}_${c}`}

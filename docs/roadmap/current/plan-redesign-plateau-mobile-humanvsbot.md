@@ -383,6 +383,13 @@ complète de validation et la clôture.
   **Correction (2026-12-28, demande utilisateur)** : le disque avatar portrait passe de 56 à
   **42 px** de diamètre pour les deux camps (colonne de grille et icônes réduites en
   conséquence : icônes 24 px) ; le contour rotatif suit le nouveau diamètre.
+  **Correction (2026-12-28, retour captures)** : hauteurs encore inégales en jeu sans
+  horloge (humain ~55 px contre bot Novice Li ~66 px sur capture) — cause : sans horloge
+  en colonne 3, le bloc captures se plaçait automatiquement sur la ligne 1 au lieu de la
+  ligne 2. Placement grille désormais explicite (identité ligne 1, captures ligne 2) et
+  ligne identité sans retour à la ligne en portrait. Le **liseré ambre du compartiment au
+  trait est supprimé** : le bord du compartiment ne change plus avec le trait (seul le
+  contour rotatif de l'avatar signale le tour).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
@@ -420,6 +427,12 @@ complète de validation et la clôture.
   supprimés avec leur gouttière** (rangs à gauche seuls ; le fit ne réserve plus que la
   gouttière gauche, largeur totale du bloc 540 = 520 + 20 — le plateau gagne la place de
   l'ancienne gouttière droite).
+  **Correction (2026-12-28, bug notation)** : l'égalisation haut = bas des fichiers était
+  fausse pour la notation de l'historique (ex. `H2+3`). Les numéros de fichier sont
+  **joueur-relatifs (WXF)** comme l'historique : bord du haut 1 → 9, bord du bas 9 → 1 de
+  gauche à droite dans les deux perspectives (`getWxfCol` du core). Test de
+  non-régression : le cheval rouge `H2+3` est sous le « 2 » du bas, le cheval noir `H2+3`
+  sous le « 2 » du haut.
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de

@@ -546,6 +546,13 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(humanHtml).toContain('grid-cols-[42px_minmax(0,1fr)_auto]');
         expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
         expect(humanHtml).not.toContain('h-[10px] w-[10px]');
+        // Untimed portrait rows are explicit: identity row 1, captures row 2.
+        // (Without this, the captures wrapper auto-placed on row 1 when no
+        // clock occupied row 1 col 3, collapsing the human block height.)
+        expect(humanHtml).toContain('col-start-2 row-start-1');
+        expect(humanHtml).toContain('col-start-2 row-start-2');
+        // The compartment border must NOT change with the turn (user report).
+        expect(humanHtml).not.toContain('ring-amber-400/60');
 
         const botHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
@@ -562,6 +569,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(botHtml).toContain('h-[42px] w-[42px]');
         expect(botHtml).toContain('bg-surface-badge-warm');
         expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
+        expect(botHtml).toContain('col-start-2 row-start-2');
+        expect(botHtml).not.toContain('ring-amber-400/60');
 
         const botIdleHtml = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
@@ -614,7 +623,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(clockIdx).toBeGreaterThan(-1);
         expect(clockIdx).toBeLessThan(capturesIdx);
         expect(html).toContain('col-start-3'); // clock placed in row 1
+        expect(html).toContain('col-start-2 row-start-2'); // captures wrapper in row 2
         expect(html).toContain('avatar-turn-ring'); // rotating green ring around the disc
+        expect(html).not.toContain('ring-amber-400/60'); // compartment border unchanged by turn
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {

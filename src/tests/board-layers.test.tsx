@@ -73,7 +73,6 @@ describe('BoardCoordinates', () => {
         <BoardCoordinates
           {...geometry(isFlipped)}
           cellSize={56}
-          isFlipped={isFlipped}
           boardTheme={BOARD_THEMES['classic-wood']}
         >
           <svg />

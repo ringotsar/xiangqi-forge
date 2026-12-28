@@ -162,7 +162,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         (m) => Number(m[2]),
       );
 
-    it('should repeat the same file number at top and bottom of each column (user bug report)', () => {
+    it('should number files by edge player (WXF): top 1->9, bottom 9->1 (notation regression)', () => {
       const game = new XiangqiGame();
       const render = (isFlipped: boolean) =>
         renderWithLanguage(
@@ -177,12 +177,47 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
 
       const ascending = [1, 2, 3, 4, 5, 6, 7, 8, 9];
       const descending = [...ascending].reverse();
-      // Red view: 1 -> 9 left-to-right, identical above and below.
+      // WXF file numbers are player-relative: each edge player counts files
+      // from their own right. The flip swaps edge player and column mapping,
+      // which cancel out — top edge always reads 1->9, bottom edge 9->1.
       expect(fileLabels(redHtml, 'coord-col')).toEqual(ascending);
-      expect(fileLabels(redHtml, 'coord-col-bottom')).toEqual(ascending);
-      // Black view: the whole sequence mirrors, but top still matches bottom.
-      expect(fileLabels(blackHtml, 'coord-col')).toEqual(descending);
+      expect(fileLabels(redHtml, 'coord-col-bottom')).toEqual(descending);
+      expect(fileLabels(blackHtml, 'coord-col')).toEqual(ascending);
       expect(fileLabels(blackHtml, 'coord-col-bottom')).toEqual(descending);
+    });
+
+    it('should align the H2+3 horse with file 2 on the printed numbers (user bug report)', () => {
+      // Regression: the move history speaks WXF (player-relative files).
+      // Red's right horse (internal col 7 -> 6) is H2+3; the bottom printed
+      // number under its source screen column (7) must be 2, destination 3.
+      const redGame = new XiangqiGame();
+      const redMove = redGame.makeMove({ col: 7, row: 0 }, { col: 6, row: 2 });
+      expect(redMove?.wxf).toBe('H2+3');
+      const redHtml = renderWithLanguage(
+        React.createElement(XiangqiBoard, {
+          board: redGame.getBoard(),
+          showCoordinates: true,
+        }),
+      );
+      const redBottom = fileLabels(redHtml, 'coord-col-bottom');
+      expect(redBottom[7]).toBe(2); // source column of H2+3
+      expect(redBottom[6]).toBe(3); // destination column of H2+3
+
+      // Symmetrically, Black's left horse (internal col 1 -> 2) is also
+      // H2+3 in WXF; the TOP printed number under its source column must be 2.
+      const blackGame = new XiangqiGame();
+      blackGame.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 });
+      const blackMove = blackGame.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 });
+      expect(blackMove?.wxf).toBe('H2+3');
+      const blackHtml = renderWithLanguage(
+        React.createElement(XiangqiBoard, {
+          board: blackGame.getBoard(),
+          showCoordinates: true,
+        }),
+      );
+      const blackTop = fileLabels(blackHtml, 'coord-col');
+      expect(blackTop[1]).toBe(2);
+      expect(blackTop[2]).toBe(3);
     });
 
     it('should maintain consistent row coordinates when board is flipped', () => {
