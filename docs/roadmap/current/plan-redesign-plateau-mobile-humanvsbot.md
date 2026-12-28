@@ -393,6 +393,11 @@ complète de validation et la clôture.
   **Correction (2026-12-28, demande utilisateur)** : les deux compartiments portrait sont
   alignés sur **56 px de hauteur totale** (lignes 20 + 2 + 20, paddings 12, bordures 2 ;
   le disque 42 px couvre exactement 20 + 2 + 20).
+  **Correction (2026-12-28, retour capture)** : le compartiment du bot dépassait encore
+  les 56 px parce que le boîtier d'horloge (26 px) étendait la ligne 1 — il est
+  plafonné à 20 px en portrait (`py-0.5`, `leading-none`). La pastille d'avantage matériel
+  (ex. « +41 ») se place désormais **juste à droite de la pièce capturée la plus à droite**
+  (la liste des captures ne grandit plus : `flex-[0_1_auto]`).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre

@@ -292,7 +292,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
               ? t('ui.common.thinking')
               : undefined
           }
-          className={`col-start-3 row-start-1 flex items-center self-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+          className={`col-start-3 row-start-1 flex items-center self-center gap-1.5 px-2.5 py-0.5 leading-none rounded-lg border font-mono text-xs sm:py-1 sm:text-sm sm:leading-normal font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
             clock.active
               ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
               : clock.flagged
@@ -330,7 +330,11 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           (contents) so captures/badge keep their historical single-row flow.
           Both compartments share the same row heights (identity row min-h-5,
           captures row min-h-5, gap 2px: 20 + 2 + 20 + py-1.5 (12) + borders (2)
-          = 56px total, the 42px disc spanning 20 + 2 + 20 exactly) so the bot
+          = 56px total, the 42px disc spanning 20 + 2 + 20 exactly). The clock
+          box is capped at the same 20px in portrait (py-0.5, leading-none) —
+          at 26px it stretched row 1 and the whole block (capture report,
+          2026-12-28). The material badge sits right after the captures list
+          (the list no longer grows: flex-[0_1_auto]). So the bot
           block no longer grows taller than the human one. Grid placement is
           explicit (identity row 1, captures row 2)
           even without a clock — otherwise the captures wrapper auto-places on
@@ -340,7 +344,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       <div className="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex min-h-5 min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1"
+          className="flex min-h-5 min-w-0 flex-[0_1_auto] flex-wrap items-center gap-1"
         >
           {pieces.length > 0 ? (
             pieces.map((group) => (

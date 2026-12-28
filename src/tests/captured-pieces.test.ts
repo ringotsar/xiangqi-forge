@@ -628,8 +628,36 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(clockIdx).toBeLessThan(capturesIdx);
         expect(html).toContain('col-start-3'); // clock placed in row 1
         expect(html).toContain('col-start-2 row-start-2'); // captures wrapper in row 2
+        // Clock box capped at the 20px row height in portrait (py-0.5,
+        // leading-none) so row 1 cannot stretch the block beyond 56px.
+        expect(html).toContain('py-0.5');
+        expect(html).toContain('leading-none');
+        // Captures list must not grow: the material badge follows it directly.
+        expect(html).toContain('flex-[0_1_auto]');
+        expect(html).not.toContain('flex-[1_1_140px]');
         expect(html).toContain('avatar-turn-ring'); // rotating green ring around the disc
         expect(html).not.toContain('ring-amber-400/60'); // compartment border unchanged by turn
+      });
+
+      it('places the material badge right after the captures list (user capture report)', () => {
+        const html = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Novice Li', isBot: true },
+            pieces: [horseGroup],
+            hasAdvantage: true,
+            advantageValue: 4,
+            isActiveTurn: false,
+          }),
+        );
+        const listIdx = html.indexOf('data-testid="captured-pieces-list-top"');
+        const badgeIdx = html.indexOf('data-testid="material-diff-black"');
+        expect(listIdx).toBeGreaterThan(-1);
+        expect(badgeIdx).toBeGreaterThan(listIdx);
+        // No flex-grow on the list: the badge hugs the rightmost token
+        // instead of being pushed to the far end of the row.
+        expect(html).not.toContain('flex-[1_1_140px]');
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {
