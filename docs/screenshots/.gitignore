@@ -1,3 +1,5 @@
-# Captures d'écran : générées localement par `bun run screenshots:generate`.
-# Elles ne sont pas versionnées (voir README.md) ; seuls ce fichier et le README le sont.
-*.png
+# Captures d'écran et artefacts générés localement par `bun run screenshots:generate`.
+# Ils ne sont pas versionnés (voir README.md) ; seuls ce fichier et le README le sont.
+*
+!.gitignore
+!README.md
