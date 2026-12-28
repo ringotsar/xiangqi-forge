@@ -372,9 +372,10 @@ complète de validation et la clôture.
   dans le sandbox) — à faire au premier passage navigateur, avec la case Validation.
   **Correction (2026-12-27, retour utilisateur sur les captures)** : l'horloge, passée en
   tête de ligne 2 en portrait, est revenue en ligne 1 après le nom (position historique) ;
-  la pastille verte du disque est recentrée au-dessus de l'avatar ; les hauteurs portrait
-  des deux compartiments sont égalisées à 68 px fixes (ligne identité `min-h-7`, captures
-  en défilement horizontal interne sur une ligne au lieu du retour à la ligne).
+  la pastille verte du disque est au coin supérieur droit de l'avatar (position d'origine,
+  non centrée) ; les hauteurs des deux compartiments sont égalisées par des hauteurs
+  minimales communes (ligne identité `min-h-7` — le badge « réflexion » du bot ne l'allonge
+  plus — et ligne captures `min-h-6`, retour à la ligne conservé).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre

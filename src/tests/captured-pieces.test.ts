@@ -354,7 +354,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).not.toContain('>PRISES<');
     });
 
-    it('should display the fixed equal portrait height min-h-[68px] (bot block aligned on human)', () => {
+    it('should display full height with min-h-[44px] and no overflow scroll container', () => {
       const game = new XiangqiGame();
       const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
@@ -362,9 +362,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      // Fixed equal portrait height; captures scroll horizontally inside row 2
-      // (user correction 2026-12-27) but nothing scrolls or clips vertically.
-      expect(html).toContain('min-h-[68px]');
+      // Full height container without scrollable overflow
+      expect(html).toContain('min-h-[44px]');
+      expect(html).not.toContain('overflow-x-auto');
       expect(html).not.toContain('overflow-y-auto');
       expect(html).not.toContain('overflow-y-hidden');
     });
@@ -592,7 +592,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(html).not.toContain('Pièces :');
       });
 
-      it('keeps the clock after the name in row 1 and centres the dot above the disc (user correction)', () => {
+      it('keeps the clock after the name in row 1 and the dot at the disc corner as before (user correction)', () => {
         const html = renderWithLanguage(
           React.createElement(CapturedPiecesCompartment, {
             position: 'bottom',
@@ -610,7 +610,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(clockIdx).toBeGreaterThan(-1);
         expect(clockIdx).toBeLessThan(capturesIdx);
         expect(html).toContain('col-start-3'); // clock placed in row 1
-        expect(html).toContain('-top-1 left-1/2'); // disc dot centred above the avatar
+        expect(html).toContain('-top-0.5 -right-0.5'); // disc dot at the avatar corner, as before (not centred)
       });
     });
 

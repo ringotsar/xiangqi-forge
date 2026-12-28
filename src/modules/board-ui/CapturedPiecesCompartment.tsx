@@ -152,7 +152,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[68px] sm:min-h-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
         isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''
       }`}
     >
@@ -180,7 +180,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         {isActiveTurn && (
           <span
             aria-hidden="true"
-            className="absolute -top-1 left-1/2 h-[10px] w-[10px] -translate-x-1/2 animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
+            className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
           />
         )}
       </div>
@@ -340,12 +340,13 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       {/* Row 2 in portrait: captured pieces, then material badge. The clock sits in
           row 1 after the name (historical position). At sm+ this wrapper dissolves
           (contents) so captures/badge keep their historical single-row flow.
-          Captures scroll horizontally in portrait instead of wrapping, so both
-          compartments keep the same fixed height (68px) whatever the count. */}
+          Both compartments share the same row heights (identity row min-h-7,
+          captures row min-h-6) so the bot block no longer grows taller than the
+          human one (thinking badge / clock wrap causes, user correction). */}
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex min-h-6 min-w-0 flex-[1_1_140px] flex-nowrap items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+          className="flex min-h-6 min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1 p-0.5"
         >
           {pieces.length > 0 ? (
             pieces.map((group) => (
