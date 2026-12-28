@@ -255,7 +255,10 @@ export const AppTargetSheets: React.FC = () => (
           Pour le bloc d&apos;un camp autour du plateau (<code>PlayerCompartment.tsx</code>) :
           avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées, avantage matériel et
           badge du moteur dégradé. Un seul composant, instancié en haut et en bas pour les deux
-          camps — ou en colonne de droite quand la hauteur est limitée.
+          camps — ou en colonne de droite quand la hauteur est limitée. La démonstration ci-dessus
+          monte le <strong>vrai composant de l&apos;application</strong> (
+          <code>PlayerCompartment.tsx</code> importé directement) : charte et app partagent le même
+          rendu, seuls les scénarios du sélecteur sont locaux à la charte.
         </p>
       }
       howToUse={

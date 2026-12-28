@@ -95,11 +95,22 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(parityStatusForId('comp-onglets')).toBe('target');
     expect(() => parityStatusForId('comp-inconnu')).toThrow('Unknown parity registry entry');
 
-    // Every entry marked `aligned` must render its shared `@xiangqi-forge/ui` primitive directly.
+    // Every entry marked `aligned` must render its shared component directly:
+    // SegmentedControl from `@xiangqi-forge/ui`, and for comp-joueur the REAL
+    // app PlayerCompartment (§6.5.26 imports src/modules/board-ui directly).
     const alignedIds = PARITY_REGISTRY.filter((entry) => entry.status === 'aligned').map(
       (entry) => entry.id,
     );
-    expect(alignedIds).toEqual(['comp-segmente']);
+    expect(alignedIds).toEqual(['comp-segmente', 'comp-joueur']);
+    expect(parityStatusForId('comp-joueur')).toBe('aligned');
+    const joueurSheet = requireElement(host, '#comp-joueur');
+    expect(joueurSheet.querySelector('[data-testid="player-compartment-top"]')).not.toBeNull();
+    expect(joueurSheet.querySelector('[data-testid="player-compartment-bottom"]')).not.toBeNull();
+    expect(
+      joueurSheet
+        .querySelector('[data-testid="active-turn-badge-black"]')
+        ?.getAttribute('data-engine-status'),
+    ).toBe('ok');
     const segmentedSheet = requireElement(host, '#comp-segmente');
     expect(segmentedSheet.querySelector('.ui-segmented-default')).not.toBeNull();
     expect(segmentedSheet.querySelector('.ui-segmented-pill')).not.toBeNull();

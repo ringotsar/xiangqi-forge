@@ -150,7 +150,6 @@ describe('per-leg E2E targeting', () => {
       'src/modules/board-ui/MobileMoveStrip.tsx',
       'src/modules/board-ui/CompactEvalStrip.tsx',
       'src/modules/board-ui/ThemeSelector.tsx',
-      'packages/core/src/i18n/locales/fr.ts',
       'public/favicon.svg',
     ]) {
       expect(e2eTargetsForPath(path)).toEqual({
@@ -161,13 +160,17 @@ describe('per-leg E2E targeting', () => {
         runDesign: false,
       });
     }
-    expect(e2eTargetsForPath('public/fonts/fonts.css')).toEqual({
-      runUi: true,
-      runEngine: false,
-      runMobileChrome: true,
-      runMobileSafari: true,
-      runDesign: true,
-    });
+    // Locales now reach the charter too: §6.5.26 mounts the real compartment,
+    // whose i18n context loads the dictionaries into the design-system bundle.
+    for (const path of ['public/fonts/fonts.css', 'packages/core/src/i18n/locales/fr.ts']) {
+      expect(e2eTargetsForPath(path)).toEqual({
+        runUi: true,
+        runEngine: false,
+        runMobileChrome: true,
+        runMobileSafari: true,
+        runDesign: true,
+      });
+    }
   });
 
   it('triggers chromium-engine for core engine edits without forcing mobile/ui', () => {
@@ -326,7 +329,6 @@ describe('per-leg E2E targeting', () => {
       'src/App.tsx',
       'src/index.css',
       'packages/core/src/game-mode/app-screen.ts',
-      'packages/core/src/i18n/locales/fr.ts',
       'public/favicon.svg',
       'e2e/pages/XiangqiPage.ts',
       'index.html',
@@ -344,6 +346,7 @@ describe('per-leg E2E targeting', () => {
       ['.github/actions/apt-archive-cache/action.yml'],
       ['.github/ci/ui-scope.ts'],
       ['public/images/logo_circle.svg'],
+      ['packages/core/src/i18n/locales/fr.ts'],
       ['playwright.config.ts'],
       ['package.json'],
       ['bun.lock'],

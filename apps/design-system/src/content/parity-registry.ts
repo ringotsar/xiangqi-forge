@@ -59,7 +59,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Button (primary, secondary, discreet) est aligné via .ui-btn-* ; IconButton utilise encore des classes slate/amber héritées de l’app actuelle.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement la primitive @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement la primitive @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
@@ -95,7 +95,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Les variantes recherche avec effacement rapide et lecture seule annotée restent des propositions cibles.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Field/Input/Textarea depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Field/Input/Textarea depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
@@ -130,7 +130,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Switch partagé en palette slate/red existante ; la palette chaude cible reste à appliquer lors de la refonte.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Switch depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Switch depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
@@ -202,7 +202,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'La notification temporaire (toast) est une cible non implémentée dans l’application.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Alert depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Alert depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
@@ -214,7 +214,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'La puce de filtre cliquable (aria-pressed) n’est pas encore portée par Badge.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Badge depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Badge depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
@@ -325,7 +325,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     id: 'comp-joueur',
     section: '6.5.26',
     title: 'Compartiment joueur (identité, horloge, captures)',
-    status: 'target',
+    status: 'aligned',
     appFiles: [
       'src/modules/board-ui/PlayerCompartment.tsx',
       'src/modules/board-ui/XiangqiBoard.tsx',
@@ -333,9 +333,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
       'src/modules/engine/opponent-engine.ts',
       'packages/core/src/game-mode/player-display.ts',
     ],
-    divergences: [
-      'La démonstration cible couvre les états du badge « réflexion », le badge moteur de ligne 2 à droite et leur verrouillage fallback (rouge persistant entre les tours et pendant les tentatives de redémarrage du worker, retour au vert à la poignée de main réussie) ; le badge moteur est masqué en humanVsBot, où réflexion/horloge portent déjà la couleur. Le gabarit deux lignes est unique à toutes les largeurs (56 px mobile, 66 px desktop) ; en paysage à hauteur limitée (max-height 900 px), les compartiments passent en colonne à droite du plateau ; sur téléphone paysage, cette colonne accueille aussi le rail d’actions et la bande d’évaluation compacte.',
-    ],
+    divergences: [],
   },
 ];
 

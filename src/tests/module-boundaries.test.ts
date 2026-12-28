@@ -574,11 +574,18 @@ describe('Module architecture boundaries', () => {
     const designFiles = getSourceFiles(designRoot);
     expect(designFiles.length).toBeGreaterThan(0);
     const designViolations: string[] = [];
+    // Sole deliberate exception (user request, 2026-12-28): sheet §6.5.26 mounts the
+    // REAL app PlayerCompartment so the charter and the app cannot drift apart.
+    const allowedExternalTarget = path.resolve(cwd, 'src/modules/board-ui/PlayerCompartment.tsx');
     for (const file of designFiles) {
       for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
         if (spec.startsWith('.')) {
           const target = resolveModuleFile(file, spec);
-          if (target && !target.startsWith(`${designRoot}${path.sep}`)) {
+          if (
+            target &&
+            target !== allowedExternalTarget &&
+            !target.startsWith(`${designRoot}${path.sep}`)
+          ) {
             designViolations.push(`${path.relative(cwd, file)} -> ${spec}`);
           }
           continue;

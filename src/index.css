@@ -441,51 +441,6 @@ html.dark .home-more-sheet {
   }
 }
 
-/* Contour vert rotatif du joueur au trait : un arc lumineux tourne autour de
-   l'avatar sur un anneau vert discret permanent (masque radial en couronne).
-   Sous prefers-reduced-motion, la rotation est coupée et l'anneau devient plein. */
-.avatar-turn-ring {
-  --avatar-turn-ring-width: 3px;
-  --avatar-turn-ring: rgb(5 150 105);
-  --avatar-turn-ring-soft: rgb(5 150 105 / 0.32);
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  pointer-events: none;
-  background:
-    conic-gradient(
-      from 0deg,
-      transparent 0deg,
-      var(--avatar-turn-ring-soft) 70deg,
-      var(--avatar-turn-ring) 165deg,
-      transparent 255deg
-    ),
-    var(--avatar-turn-ring-soft);
-  -webkit-mask-image: radial-gradient(
-    farthest-side,
-    transparent calc(100% - var(--avatar-turn-ring-width)),
-    #000 calc(100% - var(--avatar-turn-ring-width) + 1px)
-  );
-  mask-image: radial-gradient(
-    farthest-side,
-    transparent calc(100% - var(--avatar-turn-ring-width)),
-    #000 calc(100% - var(--avatar-turn-ring-width) + 1px)
-  );
-  animation: avatar-turn-ring-spin 2.8s linear infinite;
-  will-change: transform;
-}
-
-.dark .avatar-turn-ring {
-  --avatar-turn-ring: rgb(16 185 129);
-  --avatar-turn-ring-soft: rgb(16 185 129 / 0.38);
-}
-
-@keyframes avatar-turn-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .app-shell *,
   .app-shell *::before,
@@ -494,10 +449,5 @@ html.dark .home-more-sheet {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .app-shell .avatar-turn-ring {
-    animation: none !important;
-    background: var(--avatar-turn-ring);
   }
 }

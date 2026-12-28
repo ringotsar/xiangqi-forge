@@ -959,13 +959,17 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       });
 
       it('defines the rotating ring animation with a static fallback for reduced motion', () => {
-        const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+        // The ring CSS lives in the SHARED ui stylesheet (single source for the
+        // app and the design system, which mounts the real compartment).
+        const css = readFileSync(resolve(process.cwd(), 'packages/ui/src/styles.css'), 'utf8');
         expect(css).toContain('@keyframes avatar-turn-ring-spin');
         expect(css).toContain('animation: avatar-turn-ring-spin 2.8s linear infinite');
         expect(css).toContain('-webkit-mask-image: radial-gradient');
-        expect(css).toContain('.app-shell .avatar-turn-ring');
+        expect(css).toContain('.avatar-turn-ring');
         expect(css).toContain('animation: none !important');
         expect(css).not.toContain('.avatar-turn-ring--compact');
+        const appCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+        expect(appCss).not.toContain('@keyframes avatar-turn-ring-spin');
       });
     });
 

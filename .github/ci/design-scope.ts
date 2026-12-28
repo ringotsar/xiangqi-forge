@@ -26,7 +26,13 @@ const designSystemPaths: readonly RegExp[] = [
   /^apps\/design-system\//,
   /^packages\/ui\//,
   /^packages\/design\//,
-  /^packages\/core\/(?:package\.json|tsconfig\.json|src\/xiangqi-core\/)/,
+  /^packages\/core\/(?:package\.json|tsconfig\.json|src\/(?:xiangqi-core|engine|i18n|time-control)\/)/,
+  /^packages\/core\/src\/utils\/string\.ts$/,
+  // §6.5.26 mounts the real app PlayerCompartment: its transitive app imports
+  // below are part of the design-system graph (kept in lockstep by the test).
+  /^src\/modules\/board-ui\/(?:PlayerCompartment|PieceArtwork|PieceIcon|ChildDrawingArmyPieces|ChildDrawingCourtPieces|ChildDrawingPieceIcon|captured-pieces|child-drawing-palette|piece-icon-props|themes|types)\.tsx?$/,
+  /^src\/modules\/i18n\/(?:boot-language|dictionary-loader|i18n-context)\.tsx?$/,
+  /^src\/modules\/preferences\/(?:contract|preference-storage|registry|sound-settings|theme-mode)\.ts$/,
   /^public\/fonts\//,
   /^public\/_headers$/,
   /^public\/(?:favicon\.png|apple-touch-icon\.png|images\/logo_circle\.svg|images\/home-backdrop\/xiangqi_forge_fond_(?:clair|sombre)(?:_mobile)?_(?:1920x1080|1080x1920)\.webp)$/,

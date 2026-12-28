@@ -1,17 +1,36 @@
 /**
- * Target player-compartment prototype (`§6.5.26 #comp-joueur`).
+ * Player-compartment demo (`§6.5.26 #comp-joueur`).
  *
  * @remarks
- * Shows the bot compartment in its thinking states, including the latched
- * fallback colour: red persists while the next turn retries the worker and
- * clears the moment the `uciok` → `readyok` handshake succeeds. The orange
- * `rust` state is the reserved future colour (no producer yet).
+ * Mounts the **real** application compartment
+ * (`src/modules/board-ui/PlayerCompartment.tsx`, imported directly) so the
+ * charter and the app cannot drift: only the scenario selector above it is
+ * design-system-local harness. Scenarios drive the compartment's own props
+ * (`engineStatus`, `isThinking`) exactly as `derivePlayerViews` does in the
+ * app — including the latched fallback colour: red persists while the next
+ * turn retries the worker and clears the moment the `uciok` → `readyok`
+ * handshake succeeds. The orange `rust` state is the reserved future colour
+ * (no producer yet). The row-2 engine badge is shown here via the default
+ * (`showEngineBadge` unset); in the app it is hidden in `humanVsBot`.
  *
  * @packageDocumentation
  */
 import React, { useState } from 'react';
+import {
+  PlayerCompartment,
+  type PlayerEngineStatus,
+} from '../../../../src/modules/board-ui/PlayerCompartment';
 
 type EngineScenario = 'worker' | 'fallback' | 'retry' | 'readyok' | 'rust';
+
+/** Engine kind fed to the real compartment for each scenario. */
+const SCENARIO_KINDS: Record<EngineScenario, PlayerEngineStatus> = {
+  worker: 'ok',
+  fallback: 'fallback',
+  retry: 'fallback',
+  readyok: 'ok',
+  rust: 'rust',
+};
 
 const SCENARIO_CHIPS: readonly {
   readonly key: EngineScenario;
@@ -53,7 +72,7 @@ const CAPTIONS: Record<EngineScenario, string> = Object.fromEntries(
   SCENARIO_CHIPS.map((chip) => [chip.key, chip.caption]),
 ) as Record<EngineScenario, string>;
 
-/** Renders the player-compartment thinking-colour scenarios. */
+/** Renders the real player compartment in its thinking-colour scenarios. */
 export const PlayerCompartmentDemo: React.FC = () => {
   const [scenario, setScenario] = useState<EngineScenario>('worker');
 
@@ -75,56 +94,34 @@ export const PlayerCompartmentDemo: React.FC = () => {
       </div>
 
       <div className="demo-player-stack" data-engine-scenario={scenario}>
-        <div className="demo-player-card" data-testid="demo-player-compartment-bot">
-          <span className="demo-player-disc demo-player-disc-bot" aria-hidden="true">
-            🌱
-          </span>
-          <span className="demo-player-identity">
-            <strong>Novice Li</strong> <span className="demo-player-elo">(1200)</span>
-          </span>
-          <span
-            className="demo-player-thinking"
-            data-engine-status={scenario}
-            role="status"
-            aria-live="polite"
-          >
-            <span className="demo-player-spinner" aria-hidden="true" />
-            RÉFLEXION…
-          </span>
-          <span className="demo-player-captures">
-            <span className="demo-player-token" data-count="2">
-              車
-            </span>
-            <span className="demo-player-token" data-count="2">
-              馬
-            </span>
-            <span className="demo-player-advantage">+41</span>
-          </span>
-          {(scenario === 'fallback' || scenario === 'retry' || scenario === 'rust') && (
-            <span
-              className="demo-player-engine-badge"
-              data-engine-status={scenario === 'retry' ? 'fallback' : scenario}
-              data-testid="demo-player-engine-badge"
-            >
-              {scenario === 'rust' ? 'RUST' : 'FALLBACK'}
-            </span>
-          )}
-        </div>
-
-        <div className="demo-player-card" data-testid="demo-player-compartment-human">
-          <span className="demo-player-disc demo-player-disc-human" aria-hidden="true">
-            ○
-          </span>
-          <span className="demo-player-identity">
-            <strong>Joueur Humain</strong>
-          </span>
-          <span className="demo-player-clock">🕐 19:07</span>
-          <span className="demo-player-captures">
-            <span className="demo-player-token" data-count="2">
-              傌
-            </span>
-          </span>
-        </div>
+        <PlayerCompartment
+          position="top"
+          camp="black"
+          player={{
+            name: 'Novice Li',
+            elo: '1200',
+            avatar: '🌱',
+            isBot: true,
+            isThinking: true,
+            engineStatus: SCENARIO_KINDS[scenario],
+          }}
+          pieces={[
+            { type: 'r', color: 'red', count: 2, value: 6, totalValue: 12 },
+            { type: 'h', color: 'red', count: 2, value: 4, totalValue: 8 },
+          ]}
+          hasAdvantage
+          advantageValue={4}
+          isActiveTurn
+        />
+        <PlayerCompartment
+          position="bottom"
+          camp="red"
+          player={{ name: 'Joueur Humain' }}
+          clock={{ remainingMs: 1147000, active: false, flagged: false, low: false }}
+          pieces={[{ type: 'c', color: 'black', count: 1, value: 6, totalValue: 6 }]}
+          hasAdvantage={false}
+          advantageValue={0}
+        />
       </div>
 
       <p className="demo-player-caption" role="status" aria-live="polite">

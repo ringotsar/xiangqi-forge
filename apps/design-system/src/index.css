@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* §6.5.26 mounts the real app PlayerCompartment: its (and its tokens') utility
+   classes must be generated here too — the app stylesheet is not imported. */
+@source "../../../src/modules/board-ui/PlayerCompartment.tsx";
+@source "../../../src/modules/board-ui/PieceArtwork.tsx";
 @import '@xiangqi-forge/ui/styles.css';
 @import './styles/charter-layout.css';
 @import './styles/charter-demos.css';
