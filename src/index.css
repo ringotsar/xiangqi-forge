@@ -133,6 +133,14 @@ html.dark .home-more-sheet {
     align-items: center;
   }
 
+  /* La colonne de réglages (1er enfant) doit remplir la hauteur de la carte et
+     défiler en interne : centrée à sa hauteur de contenu, elle débordait vers
+     le haut sous l'en-tête z-20 (boutons de difficulté inatteignables en paysage). */
+  .setup-screen .setup-card > div:first-child {
+    align-self: stretch;
+    min-height: 0;
+  }
+
   .setup-screen .setup-optional-hint,
   .setup-screen .setup-compact-label {
     display: none;
