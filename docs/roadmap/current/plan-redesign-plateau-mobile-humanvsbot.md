@@ -370,6 +370,11 @@ complète de validation et la clôture.
   **Exécution (2026-12-27)** : tests unitaires verts (suites jetons/captures + suite complète 2015 pass/0 fail,
   `typecheck` et lint verts) ; baselines e2e et captures Playwright **non régénérées** (pas de navigateur
   dans le sandbox) — à faire au premier passage navigateur, avec la case Validation.
+  **Correction (2026-12-27, retour utilisateur sur les captures)** : l'horloge, passée en
+  tête de ligne 2 en portrait, est revenue en ligne 1 après le nom (position historique) ;
+  la pastille verte du disque est recentrée au-dessus de l'avatar ; les hauteurs portrait
+  des deux compartiments sont égalisées à 68 px fixes (ligne identité `min-h-7`, captures
+  en défilement horizontal interne sur une ligne au lieu du retour à la ligne).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
   ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
@@ -395,6 +400,8 @@ complète de validation et la clôture.
   `-bottom`/`-right` pour les copies) ; cadre unique inset 6 ; doodles enfant recentrés
   dans les mailles (2 soleils, 2 nuages, 6 étoiles, 5 cœurs, rayon ≤ ~12, hors rivière et
   palais), décor de rivière inchangé.
+  **Correction (2026-12-27, retour utilisateur)** : le cadre extérieur est rapproché du
+  trait de grille extérieur (inset 6 → 16, bande ~20 unités au lieu de ~30).
   Préservations explicites exigées : `data-testid` de coordonnées existants (ou mapping test
   assumé dans le même lot), **état retourné** (`isFlipped` inverse les positions HTML des
   fichiers et rangs), variante **dessin d'enfant** (décision du 2026-12-27 : les doodles de

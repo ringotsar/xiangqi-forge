@@ -80,8 +80,9 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       // Clickable intersection at col 8, row 0 must be at x = 36 + 8 * 56 = 484 (520 - 36)
       expect(html).toContain('data-testid="intersection-8-0" cx="484" cy="540"');
 
-      // Single inset-6 outer frame (PMB-03): width 520 - 12 = 508, height 576 - 12 = 564
-      expect(html).toContain('width="508" height="564"');
+      // Single outer frame at inset 16 (user correction after first captures):
+      // width 520 - 32 = 488, height 576 - 32 = 544, ~20 units from the grid lines.
+      expect(html).toContain('width="488" height="544"');
     });
 
     it('should allow custom side margins via marginX prop', () => {

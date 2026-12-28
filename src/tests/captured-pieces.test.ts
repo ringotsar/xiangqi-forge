@@ -354,7 +354,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).not.toContain('>PRISES<');
     });
 
-    it('should display full height with min-h-[44px] and no overflow scroll container', () => {
+    it('should display the fixed equal portrait height min-h-[68px] (bot block aligned on human)', () => {
       const game = new XiangqiGame();
       const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
@@ -362,9 +362,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      // Full height container without scrollable overflow
-      expect(html).toContain('min-h-[44px]');
-      expect(html).not.toContain('overflow-x-auto');
+      // Fixed equal portrait height; captures scroll horizontally inside row 2
+      // (user correction 2026-12-27) but nothing scrolls or clips vertically.
+      expect(html).toContain('min-h-[68px]');
       expect(html).not.toContain('overflow-y-auto');
       expect(html).not.toContain('overflow-y-hidden');
     });
@@ -590,6 +590,27 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(html).toContain('width="20"');
         expect(html).toContain('min-w-[12px]');
         expect(html).not.toContain('Pièces :');
+      });
+
+      it('keeps the clock after the name in row 1 and centres the dot above the disc (user correction)', () => {
+        const html = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+            clock: { remainingMs: 300000, active: true, flagged: false, low: false },
+          }),
+        );
+        const clockIdx = html.indexOf('data-testid="clock-red"');
+        const capturesIdx = html.indexOf('data-testid="captured-pieces-list-bottom"');
+        expect(clockIdx).toBeGreaterThan(-1);
+        expect(clockIdx).toBeLessThan(capturesIdx);
+        expect(html).toContain('col-start-3'); // clock placed in row 1
+        expect(html).toContain('-top-1 left-1/2'); // disc dot centred above the avatar
       });
     });
 

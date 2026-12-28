@@ -50,15 +50,16 @@ export const BoardGrid = memo(function BoardGrid({
       {/* Board Background */}
       <rect x="0" y="0" width={width} height={height} fill="url(#boardWoodGradient)" rx="12" />
 
-      {/* Outer Frame (Traditional wood boards only) : single inset-6 rule since
-          PMB-03 (margin 36) — piece disc ~25 with stroke leaves 5 units of
-          clearance, the selection halo (radius + 3) stays ~1.5 units inside. */}
+      {/* Outer Frame (Traditional wood boards only) : single rule at inset 16
+          since the post-capture correction (2026-12-27) — a ~20-unit band
+          separates it from the outer grid lines (margin 36), as on Xiangqi One.
+          Edge piece discs (edge at ~11) are drawn above this layer. */}
       {!boardTheme.isChildDrawing && (
         <rect
-          x="6"
-          y="6"
-          width={width - 12}
-          height={height - 12}
+          x="16"
+          y="16"
+          width={width - 32}
+          height={height - 32}
           fill="none"
           stroke={boardTheme.boardBorder}
           strokeWidth="3.5"

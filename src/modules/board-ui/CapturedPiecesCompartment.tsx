@@ -152,7 +152,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[68px] sm:min-h-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2 ${
         isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''
       }`}
     >
@@ -180,13 +180,13 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         {isActiveTurn && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-[10px] w-[10px] animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
+            className="absolute -top-1 left-1/2 h-[10px] w-[10px] -translate-x-1/2 animate-pulse rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900"
           />
         )}
       </div>
 
       {/* Identity row: name line (row 1 in portrait; single-row profile at sm+). */}
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:basis-[240px]">
+      <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-2 sm:basis-[240px]">
         {/* Player / Camp Avatar */}
         {player?.avatar ? (
           <span
@@ -293,56 +293,59 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         )}
       </div>
 
-      {/* Row 2 in portrait: clock first, then captured pieces, then material badge.
-          At sm+ this wrapper dissolves (contents) so captures/clock/badge keep their
-          historical single-row flow. Wrap rather than scroll or clip. */}
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
-        {/* Clock Timer */}
-        {clock && (
-          <div
-            data-testid={`clock-${camp}`}
-            data-active={clock.active}
-            data-flagged={clock.flagged}
-            title={
-              isActiveTurn && player?.isBot && player?.isThinking
-                ? t('ui.common.thinking')
-                : undefined
-            }
-            className={`order-first ml-auto flex sm:order-none items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
-              clock.active
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
-                : clock.flagged
-                  ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
-                  : isRed
-                    ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
-                    : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
-            } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
+      {/* Clock Timer */}
+      {clock && (
+        <div
+          data-testid={`clock-${camp}`}
+          data-active={clock.active}
+          data-flagged={clock.flagged}
+          title={
+            isActiveTurn && player?.isBot && player?.isThinking
+              ? t('ui.common.thinking')
+              : undefined
+          }
+          className={`col-start-3 row-start-1 flex items-center self-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+            clock.active
+              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
+              : clock.flagged
+                ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                : isRed
+                  ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
+                  : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
+          } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
+        >
+          {isActiveTurn && player?.isBot && player?.isThinking ? (
+            <Cpu
+              className="w-3.5 h-3.5 text-amber-500 animate-spin flex-shrink-0"
+              aria-label={t('ui.common.thinking')}
+            />
+          ) : (
+            <Clock3
+              className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`}
+            />
+          )}
+          <span
+            role="timer"
+            aria-label={`${displayName} — ${t('ui.captured.clockAria')}`}
+            aria-live="off"
           >
-            {isActiveTurn && player?.isBot && player?.isThinking ? (
-              <Cpu
-                className="w-3.5 h-3.5 text-amber-500 animate-spin flex-shrink-0"
-                aria-label={t('ui.common.thinking')}
-              />
-            ) : (
-              <Clock3
-                className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`}
-              />
-            )}
-            <span
-              role="timer"
-              aria-label={`${displayName} — ${t('ui.captured.clockAria')}`}
-              aria-live="off"
-            >
-              {formatClockTime(clock.remainingMs)}
-            </span>
-            {isActiveTurn && player?.isBot && player?.isThinking && (
-              <span className="sr-only">{t('ui.common.thinking')}</span>
-            )}
-          </div>
-        )}
+            {formatClockTime(clock.remainingMs)}
+          </span>
+          {isActiveTurn && player?.isBot && player?.isThinking && (
+            <span className="sr-only">{t('ui.common.thinking')}</span>
+          )}
+        </div>
+      )}
+
+      {/* Row 2 in portrait: captured pieces, then material badge. The clock sits in
+          row 1 after the name (historical position). At sm+ this wrapper dissolves
+          (contents) so captures/badge keep their historical single-row flow.
+          Captures scroll horizontally in portrait instead of wrapping, so both
+          compartments keep the same fixed height (68px) whatever the count. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex min-w-0 flex-[1_1_140px] flex-wrap items-center gap-1 p-0.5"
+          className="flex min-h-6 min-w-0 flex-[1_1_140px] flex-nowrap items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
         >
           {pieces.length > 0 ? (
             pieces.map((group) => (

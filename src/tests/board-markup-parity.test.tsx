@@ -9,7 +9,8 @@
  * for PR #327 review arbitration #4 (piece hover/hit circles aligned to r=28),
  * and on PMB-03, which reduced the picture margin 68 -> 36 (520x576 viewBox),
  * moved coordinates out of the SVG into HTML gutters, single-traced the outer
- * frame (inset 6) and centred the child doodles inside board cells (D5).
+ * frame (inset 6) and centred the child doodles inside board cells (D5); the
+ * frame inset later moved 6 -> 16 after the first captures (2026-12-27).
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
@@ -39,8 +40,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 75_936,
-    sha256: '7ac14d45185f8849e9100ac6adffbcdb0fceca6c67bd2be8a359ba3d6852893c',
+    length: 75_938,
+    sha256: '9e37b08a95189fb56d79d6e29476e7ec1225ede692310434a6afdbef905761df',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -58,8 +59,8 @@ it.each([
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 65_893,
-    sha256: 'c84518c623be818810c3849df6172c704cfd57448f9ecf2434b2dcf636c8cf18',
+    length: 65_895,
+    sha256: '386c9b1bafe98b3fe24f04dbc44626643fdc1d28da3be32a2666a4fd0f94d7b9',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',

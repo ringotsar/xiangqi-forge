@@ -35,9 +35,9 @@ const PIECE_RADIUS = 24;
  * Default picture margin (PMB-03, decision D1 = B) : 36 SVG units around the
  * 8x9 grid, coordinates rendered OUTSIDE the SVG in HTML gutters. The piece
  * disc has radius 24 (~25 with its stroke) and the single board frame sits at
- * inset 6, so the disc/frame clearance is 5 units and the selection halo
- * (radius + 3) keeps ~1.5 units from the frame. The former margin of 68 only
- * existed to host the SVG coordinate labels.
+ * inset 16, ~20 units inside the outer grid lines (user correction after the
+ * first captures, 2026-12-27). The former margin of 68 only existed to host
+ * the SVG coordinate labels.
  */
 const DEFAULT_MARGIN = 36;
 
