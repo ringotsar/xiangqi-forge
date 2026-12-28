@@ -256,6 +256,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     persona: gameModeController.currentBotPersona,
     botDifficulty: gameModeController.botDifficulty,
     isBotThinking: gameModeController.isBotThinking,
+    isEngineFallback: engineAnalysis.isFallbackActive,
     currentTurn: gameSession.currentTurn,
     matchStatus: gameModeController.matchStatus,
     clock:

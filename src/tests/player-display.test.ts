@@ -191,6 +191,26 @@ describe('turn and clock indicators', () => {
     }
   });
 
+  it('colour-codes bot players by engine: ok normally, fallback when degraded', () => {
+    const ok = views({ gameMode: 'humanVsBot', humanColor: 'red', currentTurn: 'black' });
+    expect(ok.blackPlayer.engineStatus).toBe('ok');
+    expect(ok.redPlayer.engineStatus).toBeUndefined();
+
+    const fallback = views({
+      gameMode: 'humanVsBot',
+      humanColor: 'red',
+      currentTurn: 'black',
+      isEngineFallback: true,
+    });
+    expect(fallback.blackPlayer.engineStatus).toBe('fallback');
+    expect(fallback.redPlayer.engineStatus).toBeUndefined();
+
+    // Bot-vs-bot: both camps compute with the same engine service.
+    const duel = views({ gameMode: 'botVsBot', isEngineFallback: true });
+    expect(duel.redPlayer.engineStatus).toBe('fallback');
+    expect(duel.blackPlayer.engineStatus).toBe('fallback');
+  });
+
   it('never marks a human or an analysis player as thinking', () => {
     for (const gameMode of ['analysis', 'humanVsHumanLocal'] as const) {
       const result = views({ gameMode, currentTurn: 'red', isBotThinking: true });

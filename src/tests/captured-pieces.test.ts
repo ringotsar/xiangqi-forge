@@ -10,7 +10,10 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
-import { PlayerCompartment } from '../modules/board-ui/PlayerCompartment';
+import {
+  PlayerCompartment,
+  type PlayerCompartmentProps,
+} from '../modules/board-ui/PlayerCompartment';
 import { LanguageProvider } from '../modules/i18n';
 
 /** Renders under the interface-language provider: these assertions read the French UI. */
@@ -636,6 +639,85 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
         expect(css).toContain('.app-shell .player-info-trigger');
         expect(css).toContain('min-height: 0');
+      });
+
+      it('renders nothing in the captures row when there is no capture (no "Aucune prise")', () => {
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+          }),
+        );
+        expect(html).not.toContain('Aucune prise');
+        expect(html).toContain('data-testid="captured-pieces-list-bottom"');
+      });
+
+      it('pins the thinking badge in the clock slot, colour-coded by engine status', () => {
+        const base: Omit<PlayerCompartmentProps, 'player' | 'clock'> = {
+          position: 'top',
+          camp: 'black',
+          pieces: [horseGroup],
+          hasAdvantage: false,
+          advantageValue: 0,
+          isActiveTurn: true,
+        };
+
+        // Untimed, standard engine -> green badge in the clock slot
+        // (grid column 3, row 1), after the name and before the captures.
+        const okHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: { name: 'Novice Li', isBot: true, isThinking: true },
+          }),
+        );
+        expect(okHtml).toContain('data-testid="active-turn-badge-black"');
+        expect(okHtml).toContain('data-engine-status="ok"');
+        expect(okHtml).toContain('border-emerald-300');
+        const okNameIdx = okHtml.indexOf('data-testid="player-name-black"');
+        const okBadgeIdx = okHtml.indexOf('data-testid="active-turn-badge-black"');
+        const okListIdx = okHtml.indexOf('data-testid="captured-pieces-list-top"');
+        expect(okBadgeIdx).toBeGreaterThan(okNameIdx);
+        expect(okBadgeIdx).toBeLessThan(okListIdx);
+        expect(okHtml).toContain('col-start-3 row-start-1');
+
+        // Untimed, fallback evaluator -> red badge.
+        const fallbackHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
+            },
+          }),
+        );
+        expect(fallbackHtml).toContain('data-engine-status="fallback"');
+        expect(fallbackHtml).toContain('border-red-300');
+        expect(fallbackHtml).toContain('bg-red-100');
+
+        // Timed: no badge; the clock CPU + border carry the engine colour.
+        const timedHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
+            },
+            clock: { remainingMs: 93000, active: true, flagged: false, low: false },
+          }),
+        );
+        expect(timedHtml).not.toContain('data-testid="active-turn-badge-black"');
+        expect(timedHtml).toContain('data-testid="clock-black"');
+        expect(timedHtml).toContain('data-engine-status="fallback"');
+        expect(timedHtml).toContain('border-red-500'); // clock outline (liseré)
+        expect(timedHtml).toContain('text-red-500'); // spinning CPU icon
       });
 
       it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {

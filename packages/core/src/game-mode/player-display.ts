@@ -27,6 +27,13 @@ export interface PlayerDisplayLabels {
   readonly depthLabel: string;
 }
 
+/**
+ * Which engine computes a bot's moves, colour-coded by the board UI:
+ * `ok` standard engine, `fallback` degraded evaluator, `rust` reserved
+ * for the future Rust engine (orange, not produced yet).
+ */
+export type PlayerEngineStatus = 'ok' | 'fallback' | 'rust';
+
 /** Inputs that affect the board-side representation, independent of React. */
 export interface PlayerDisplayInput {
   readonly gameMode: GameMode;
@@ -39,6 +46,8 @@ export interface PlayerDisplayInput {
   readonly difficulty: Pick<BotDifficultyConfig, 'elo' | 'depth'>;
   readonly persona: Pick<BotPersona, 'avatar'>;
   readonly isBotThinking: boolean;
+  /** True while bot moves are computed by the degraded fallback evaluator. */
+  readonly isEngineFallback?: boolean | undefined;
   readonly currentTurn: PieceColor;
   readonly matchStatus: MatchStatus;
   readonly clock: {
@@ -58,6 +67,7 @@ export function derivePlayerViews({
   difficulty,
   persona,
   isBotThinking,
+  isEngineFallback = false,
   currentTurn,
   matchStatus,
   clock,
@@ -94,6 +104,11 @@ export function derivePlayerViews({
   const playerFor = (color: PieceColor) => {
     const soloBot = isSolo && botColor === color;
     const isBot = soloBot || gameMode === 'botVsBot';
+    const engineStatus: PlayerEngineStatus | undefined = isBot
+      ? isEngineFallback
+        ? 'fallback'
+        : 'ok'
+      : undefined;
     return {
       name: displayName(color),
       avatar: soloBot ? persona.avatar : undefined,
@@ -102,6 +117,9 @@ export function derivePlayerViews({
       description: soloBot ? botInfo?.description : undefined,
       isBot,
       isThinking: isBot && currentTurn === color && isBotThinking,
+      // Engine colour code for the thinking badge/clock: green standard
+      // engine, red fallback evaluator (orange = future Rust engine).
+      engineStatus,
     };
   };
 

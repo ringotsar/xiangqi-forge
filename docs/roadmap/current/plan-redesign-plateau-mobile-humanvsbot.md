@@ -417,6 +417,14 @@ complète de validation et la clôture.
   devient `PlayerCompartment` (fichier, props et testids de racine
   `player-compartment-top/bottom`) — l'ancien nom ne décrivait que la ligne 2
   (les captures) alors que le composant rend tout le bloc du joueur.
+  **Demandes utilisateur (2026-12-28)** : plus aucune mention « aucune prise »
+  quand la liste des captures est vide ; le badge « réflexion » (partie sans
+  horloge) est épinglé dans l'emplacement de l'horloge (haut à droite, desktop
+  compris) ; il est **vert** si le moteur standard calcule, **rouge** si c'est
+  l'évaluateur fallback, **orange réservé au futur moteur Rust** — même code
+  couleur pour le CPU tournant et le liseré de l'horloge en cadence chronométrée.
+  Le statut (`PlayerDetails.engineStatus`) est dérivé dans
+  `derivePlayerViews` depuis `isEngineFallback` (`engineAnalysis.isFallbackActive`).
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
   hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons

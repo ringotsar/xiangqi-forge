@@ -29,6 +29,29 @@ const PIECE_NAME_KEYS: Record<PieceType, string> = {
   p: 'soldier',
 };
 
+/** Thinking-badge colours per engine status (green ok, red fallback, orange = future Rust). */
+const THINKING_BADGE_TONES: Record<PlayerEngineStatus, string> = {
+  ok: 'border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/90 dark:text-emerald-200',
+  fallback:
+    'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-950/90 dark:text-red-200',
+  rust: 'border-orange-300 bg-orange-100 text-orange-800 dark:border-orange-700 dark:bg-orange-950/90 dark:text-orange-200',
+};
+
+/** Clock border/background colours while the bot thinks, by engine status. */
+const THINKING_CLOCK_TONES: Record<PlayerEngineStatus, string> = {
+  ok: 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/80 dark:bg-emerald-950/40 dark:text-emerald-200',
+  fallback:
+    'border-red-500 bg-red-50 text-red-900 ring-2 ring-red-400/80 dark:bg-red-950/40 dark:text-red-200',
+  rust: 'border-orange-500 bg-orange-50 text-orange-900 ring-2 ring-orange-400/80 dark:bg-orange-950/40 dark:text-orange-200',
+};
+
+/** Spinning-CPU icon colours while the bot thinks, by engine status. */
+const THINKING_ICON_TONES: Record<PlayerEngineStatus, string> = {
+  ok: 'text-emerald-500',
+  fallback: 'text-red-500',
+  rust: 'text-orange-500',
+};
+
 interface MiniPieceTokenProps {
   group: CapturedPieceGroup;
   pieceTheme?: PieceTheme | undefined;
@@ -83,6 +106,14 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
   );
 });
 
+/**
+ * Which engine computes this player's moves, as a colour code for the
+ * thinking badge and clock: `ok` (standard engine, green), `fallback`
+ * (degraded in-browser evaluator, red) and `rust` (orange — reserved for
+ * the future Rust engine, not produced yet).
+ */
+export type PlayerEngineStatus = 'ok' | 'fallback' | 'rust';
+
 /** Player identity and score details displayed beside the board. */
 export interface PlayerDetails {
   name?: string | undefined;
@@ -93,6 +124,8 @@ export interface PlayerDetails {
   isBot?: boolean | undefined;
   isHuman?: boolean | undefined;
   isThinking?: boolean | undefined;
+  /** Engine colour code shown while this bot is thinking; bots default to `ok`. */
+  engineStatus?: PlayerEngineStatus | undefined;
 }
 
 /** Clock state and presentation settings for a board-side compartment. */
@@ -129,7 +162,6 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   pieces,
   hasAdvantage,
   advantageValue,
-  displayMode = 'captured',
   pieceTheme,
   styleMode,
   isActiveTurn = false,
@@ -141,8 +173,10 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   const displayName = player?.name && player.name !== '?' ? player.name : fallbackCampLabel;
   const eloDisplay = player?.elo && player.elo !== '?' ? `(${player.elo})` : undefined;
 
-  const emptyText =
-    displayMode === 'captured' ? t('ui.captured.emptyCaptured') : t('ui.captured.emptyEliminated');
+  // Engine colour code while the bot thinks: green standard engine, red
+  // fallback evaluator, orange reserved for the future Rust engine.
+  const thinkingTone: PlayerEngineStatus | undefined =
+    isActiveTurn && player?.isBot && player?.isThinking ? (player.engineStatus ?? 'ok') : undefined;
 
   const advantageText = t('ui.captured.advantageText')
     .replace('{diff}', formatDiffValue(advantageValue, language))
@@ -262,25 +296,29 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
         </div>
 
         {/* Visible active-turn badge removed (PMB-02): the rotating green ring
-            around the avatar says it (user improvement, 2026-12-27);
-            the bot-thinking badge stays (untimed only, as before). */}
-        {isActiveTurn && !clock && player?.isBot && player?.isThinking && (
-          <span
-            data-testid={`active-turn-badge-${camp}`}
-            className="flex h-5 items-center gap-1 rounded border border-amber-300 bg-amber-100 px-1.5 py-0 text-[9px] font-black uppercase tracking-wider text-amber-800 shadow-xs flex-shrink-0 sm:h-auto sm:py-0.5 dark:border-amber-700 dark:bg-amber-950/90 dark:text-amber-200"
-          >
-            <Cpu
-              className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
-            <span className="sr-only">{t('ui.common.thinking')}</span>
-          </span>
-        )}
+            around the avatar says it (user improvement, 2026-12-27). The
+            bot-thinking badge now sits in the clock's slot (see below). */}
         {isActiveTurn && !(player?.isBot && player?.isThinking) && (
           <span className="sr-only">{t('playerRow.toMove')}</span>
         )}
       </div>
+
+      {/* Thinking badge (untimed only): pinned where the clock would sit in a
+          timed game — top-right in portrait (grid column 3, row 1) and in the
+          clock's flex slot at sm+ on desktop too (user request, 2026-12-28).
+          Colour-coded by engine: green standard engine, red fallback,
+          orange reserved for the future Rust engine. */}
+      {!clock && thinkingTone && (
+        <span
+          data-testid={`active-turn-badge-${camp}`}
+          data-engine-status={thinkingTone}
+          className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase tracking-wider shadow-xs flex-shrink-0 sm:h-auto sm:py-0.5 ${THINKING_BADGE_TONES[thinkingTone]}`}
+        >
+          <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
+          <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
+          <span className="sr-only">{t('ui.common.thinking')}</span>
+        </span>
+      )}
 
       {/* Clock Timer */}
       {clock && (
@@ -293,19 +331,22 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
               ? t('ui.common.thinking')
               : undefined
           }
+          data-engine-status={thinkingTone}
           className={`col-start-3 row-start-1 flex items-center self-center gap-1.5 px-2.5 py-0.5 leading-none rounded-lg border font-mono text-xs sm:py-1 sm:text-sm sm:leading-normal font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
-            clock.active
-              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
-              : clock.flagged
-                ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
-                : isRed
-                  ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
-                  : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
+            thinkingTone
+              ? THINKING_CLOCK_TONES[thinkingTone]
+              : clock.active
+                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
+                : clock.flagged
+                  ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                  : isRed
+                    ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
+                    : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
           } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
         >
           {isActiveTurn && player?.isBot && player?.isThinking ? (
             <Cpu
-              className="w-3.5 h-3.5 text-amber-500 animate-spin flex-shrink-0"
+              className={`w-3.5 h-3.5 animate-spin flex-shrink-0 ${thinkingTone ? THINKING_ICON_TONES[thinkingTone] : 'text-amber-500'}`}
               aria-label={t('ui.common.thinking')}
             />
           ) : (
@@ -360,18 +401,16 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           data-testid={`captured-pieces-list-${position}`}
           className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-center gap-1 overflow-x-auto pb-1 sm:h-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
-          {pieces.length > 0 ? (
-            pieces.map((group) => (
-              <MiniPieceToken
-                key={`${group.color}-${group.type}`}
-                group={group}
-                pieceTheme={pieceTheme}
-                styleMode={styleMode}
-              />
-            ))
-          ) : (
-            <span className="text-[11px] italic text-text-secondary">{emptyText}</span>
-          )}
+          {/* No "aucune prise" mention (user request, 2026-12-28): an empty
+              list simply renders nothing in its reserved row. */}
+          {pieces.map((group) => (
+            <MiniPieceToken
+              key={`${group.color}-${group.type}`}
+              group={group}
+              pieceTheme={pieceTheme}
+              styleMode={styleMode}
+            />
+          ))}
         </div>
 
         {/* Material differential badge (primitive Badge since PMB-02) */}
