@@ -398,14 +398,32 @@ complète de validation et la clôture.
   plafonné à 20 px en portrait (`py-0.5`, `leading-none`). La pastille d'avantage matériel
   (ex. « +41 ») se place désormais **juste à droite de la pièce capturée la plus à droite**
   (la liste des captures ne grandit plus : `flex-[0_1_auto]`).
+  **Correction (2026-12-28, retour capture `image-2`, cause racine trouvée)** : le
+  compartiment du bot mesurait encore ~80 px contre ~56 px pour l'humain alors que
+  l'horloge isolée faisait 20 px. Cause : la règle tactile globale
+  `@media (pointer: coarse)` de `index.css` impose `min-height: 44px` à tout
+  `<button>` — et seul le bot a un bouton dans sa ligne d'identité (le déclencheur
+  « info » de sa description), ce qui étendait la ligne 1 du bot à ~44 px. Correctif :
+  exemption ciblée du déclencheur (`.player-info-trigger`, `min-height: 0`) **et**
+  verrouillage structurel identique pour les deux camps — racine portrait `h-14`
+  (56 px), lignes de grille fixes 20 px (`grid-rows-[20px_20px]`, identité `h-5`,
+  badge « réflexion » plafonné à 20 px), liste des captures en une seule ligne à
+  défilement horizontal interne en portrait (`overflow-x-auto`, `pb-1` pour les
+  pastilles de compteur qui dépassent de 4 px sous les jetons) afin que la ligne 2
+  ne puisse plus faire croître la carte ; à `sm:` et plus, le flux historique avec
+  retour à la ligne est inchangé. Un seul composant, une seule structure : seuls
+  les contenus diffèrent (nom, Elo, info, horloge), jamais les hauteurs.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
-  **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : si la
-  ligne 2 wrappe à 390 px, la hauteur réelle est relevée en annexe A et le lot resserre
-  (jetons/gaps) ou assume la croissance mesurée — jamais de masquage ; contraste du contour
+  **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
+  hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons
+  surnuméraires se consultent par défilement horizontal interne de la ligne 2 (jamais
+  de retour à la ligne, jamais de masquage définitif) ; contraste du contour
   vert rotatif sur avatar bot en clair **et** sombre, rotation visible sur l'appareil réel
   (et contour plein fixe si la réduction des animations est active) ; lisibilité des jetons 20 px relue sur appareil
   réel (pas seulement en capture) — **hors sandbox** : à relever au premier passage navigateur
-  (la liste des captures est en `flex-wrap`, jamais tronquée ; l'horloge est en tête de ligne 2).
+  (en portrait la liste des captures défile horizontalement en interne sur une seule ligne ;
+  à `sm:` et plus elle garde le retour à la ligne historique ; l'horloge est en ligne 1
+  après le nom).
 
 ### PMB-03 — Géométrie du plateau : marge 68 → 36 + coordonnées hors SVG (B, globale) — **fait au 2026-12-27** (suite complète 2015 pass / 0 fail, baselines de parité de markup régénérées ; validation visuelle navigateur reportée hors sandbox)
 

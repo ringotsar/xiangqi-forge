@@ -152,7 +152,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 min-h-[44px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2`}
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid h-14 w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] grid-rows-[20px_20px] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:flex sm:h-auto sm:min-h-[44px] sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2`}
     >
       {/* Portrait avatar disc (PMB-02): same 42px disc for both camps, spans both rows.
           Hidden at sm+ where the historical single-row avatar inside identity shows. */}
@@ -179,7 +179,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       </div>
 
       {/* Identity row: name line (row 1 in portrait; single-row profile at sm+). */}
-      <div className="col-start-2 row-start-1 flex min-h-5 min-w-0 flex-nowrap items-center gap-2 sm:flex-wrap sm:basis-[240px]">
+      <div className="col-start-2 row-start-1 flex h-5 min-w-0 flex-nowrap items-center gap-2 sm:h-auto sm:min-h-5 sm:flex-wrap sm:basis-[240px]">
         {/* Player / Camp Avatar */}
         {player?.avatar ? (
           <span
@@ -236,7 +236,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             <button
               type="button"
               data-testid={`player-info-trigger-${camp}`}
-              className="group relative flex items-center cursor-help flex-shrink-0 appearance-none border-0 bg-transparent p-0"
+              className="player-info-trigger group relative flex items-center cursor-help flex-shrink-0 appearance-none border-0 bg-transparent p-0"
               aria-label={
                 player.subtitle
                   ? `${player.subtitle} - ${player.description.replace(/\n/g, ' ')}`
@@ -266,7 +266,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         {isActiveTurn && !clock && player?.isBot && player?.isThinking && (
           <span
             data-testid={`active-turn-badge-${camp}`}
-            className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 flex items-center gap-1 shadow-xs flex-shrink-0"
+            className="flex h-5 items-center gap-1 rounded border border-amber-300 bg-amber-100 px-1.5 py-0 text-[9px] font-black uppercase tracking-wider text-amber-800 shadow-xs flex-shrink-0 sm:h-auto sm:py-0.5 dark:border-amber-700 dark:bg-amber-950/90 dark:text-amber-200"
           >
             <Cpu
               className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400"
@@ -328,9 +328,9 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       {/* Row 2 in portrait: captured pieces, then material badge. The clock sits in
           row 1 after the name (historical position). At sm+ this wrapper dissolves
           (contents) so captures/badge keep their historical single-row flow.
-          Both compartments share the same row heights (identity row min-h-5,
-          captures row min-h-5, gap 2px: 20 + 2 + 20 + py-1.5 (12) + borders (2)
-          = 56px total, the 42px disc spanning 20 + 2 + 20 exactly). The clock
+          Both compartments share the same locked row heights (20px rows,
+          gap 2px: 20 + 2 + 20 + py-1.5 (12) + borders (2) = 56px total, the
+          42px disc spanning 20 + 2 + 20 exactly). The clock
           box is capped at the same 20px in portrait (py-0.5, leading-none) —
           at 26px it stretched row 1 and the whole block (capture report,
           2026-12-28). The material badge sits right after the captures list
@@ -340,11 +340,24 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           even without a clock — otherwise the captures wrapper auto-places on
           row 1 and the untimed human block collapses (user report, 2026-12-28).
           The compartment border never changes with the turn (no amber ring);
-          only the avatar's rotating green contour signals it. */}
-      <div className="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:contents">
+          only the avatar's rotating green contour signals it.
+          Locked again on capture `image-2` (2026-12-28): the bot card still
+          measured ~80px vs ~56px for the human. Root cause found — the
+          bot-only info `<button>` inherits the global coarse-pointer touch
+          rule (`min-height: 44px` in `index.css`), stretching portrait row 1
+          to 44px while the human row stays 20px. The trigger is now exempt
+          (`.player-info-trigger`) and both portrait rows are locked to 20px
+          (`grid-rows-[20px_20px]`, root `h-14` = 56px) for BOTH camps: same
+          structure, same height, whatever bot-only content row 1 carries.
+          The captures list no longer wraps in portrait either: it scrolls
+          horizontally inside its own row (`overflow-x-auto`, `pb-1` leaves
+          room for the count badges hanging 4px below each token), so row 2
+          can never grow the card. At `sm:` the historical wrapping flow is
+          restored unchanged. */}
+      <div className="col-start-2 row-start-2 flex h-5 min-w-0 flex-nowrap items-center gap-1.5 sm:contents">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex min-h-5 min-w-0 flex-[0_1_auto] flex-wrap items-center gap-1"
+          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-center gap-1 overflow-x-auto pb-1 sm:h-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {pieces.length > 0 ? (
             pieces.map((group) => (

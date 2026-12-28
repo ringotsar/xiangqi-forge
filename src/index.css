@@ -379,6 +379,14 @@ html.dark .home-more-sheet {
   .app-shell input[type='range'] {
     min-height: 44px;
   }
+
+  /* Bot-only info trigger inside the compartment identity row: exempt from
+     the 44px touch minimum above, which stretched the portrait identity row
+     to 44px (bot card ~80px vs human ~56px, capture report 2026-12-28).
+     Both camps share the same locked 20px rows in the compartment. */
+  .app-shell .player-info-trigger {
+    min-height: 0;
+  }
 }
 
 .app-shell :is(button, [role='button'], a[href]) {

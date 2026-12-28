@@ -356,7 +356,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).not.toContain('>PRISES<');
     });
 
-    it('should display full height with min-h-[44px] and no overflow scroll container', () => {
+    it('should lock portrait compartments at 56px (h-14, two 20px rows) with internal captures scroll', () => {
       const game = new XiangqiGame();
       const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
@@ -364,9 +364,14 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      // Full height container without scrollable overflow
-      expect(html).toContain('min-h-[44px]');
-      expect(html).not.toContain('overflow-x-auto');
+      // Same locked structure for both camps (user capture report
+      // 2026-12-28): fixed 56px height, rows 20px + gap 2px + 20px, so no
+      // bot-only content (info button, clock, thinking badge) can stretch
+      // one compartment beyond the other. Captures scroll horizontally
+      // *inside* their row in portrait instead of wrapping to a new line.
+      expect(html).toContain('h-14');
+      expect(html).toContain('grid-rows-[20px_20px]');
+      expect(html).toContain('overflow-x-auto');
       expect(html).not.toContain('overflow-y-auto');
       expect(html).not.toContain('overflow-y-hidden');
     });
@@ -551,7 +556,11 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         // clock occupied row 1 col 3, collapsing the human block height.)
         expect(humanHtml).toContain('col-start-2 row-start-1');
         expect(humanHtml).toContain('col-start-2 row-start-2');
-        // 56px total portrait height: rows 20 + gap 2 + 20, py-1.5, borders.
+        // 56px total portrait height locked for both camps: h-14 root,
+        // rows 20 + gap 2 + 20, py-1.5, borders (bot card measured ~80px
+        // vs human ~56px on capture 2026-12-28 — see info-trigger test).
+        expect(humanHtml).toContain('h-14');
+        expect(humanHtml).toContain('grid-rows-[20px_20px]');
         expect(humanHtml).toContain('min-h-5');
         expect(humanHtml).toContain('gap-y-0.5');
         expect(humanHtml).not.toContain('min-h-7');
@@ -574,6 +583,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(botHtml).toContain('bg-surface-badge-warm');
         expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
         expect(botHtml).toContain('col-start-2 row-start-2');
+        expect(botHtml).toContain('h-14'); // same locked 56px height as human
+        expect(botHtml).toContain('grid-rows-[20px_20px]');
         expect(botHtml).not.toContain('ring-amber-400/60');
 
         const botIdleHtml = renderWithLanguage(
@@ -589,6 +600,42 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(botIdleHtml).not.toContain('avatar-turn-ring');
         expect(botIdleHtml).not.toContain('Au trait');
+      });
+
+      it('exempts the bot-only info trigger from the coarse-pointer 44px minimum (80px bot card root cause)', () => {
+        // Capture 2026-12-28 (`image-2.png`): bot card ~80px vs human ~56px.
+        // The global touch rule in index.css forces every <button> to
+        // min-height 44px on coarse pointers — and only the bot identity
+        // row carries a button (the info trigger), stretching row 1 to
+        // ~44px. The trigger is exempted and both camps share the locked
+        // 20px rows, so the human structure is copied exactly.
+        const html = renderWithLanguage(
+          React.createElement(CapturedPiecesCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: {
+              name: 'Novice Li',
+              elo: '1200',
+              avatar: '🌱',
+              subtitle: 'Novice',
+              description: 'Débutant',
+              isBot: true,
+            },
+            pieces: [horseGroup],
+            hasAdvantage: true,
+            advantageValue: 4,
+            isActiveTurn: true,
+            clock: { remainingMs: 93000, active: true, flagged: false, low: false },
+          }),
+        );
+        expect(html).toContain('data-testid="player-info-trigger-black"');
+        expect(html).toContain('class="player-info-trigger group');
+        // Portrait captures: single row, internal horizontal scroll only.
+        expect(html).toContain('overflow-x-auto');
+        expect(html).toContain('flex-nowrap');
+        const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+        expect(css).toContain('.app-shell .player-info-trigger');
+        expect(css).toContain('min-height: 0');
       });
 
       it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {
