@@ -20,6 +20,8 @@ export const zhTW = {
       pgn: 'PGN',
       replay: '再來一局',
       thinking: '思考中…',
+      engineFallback: '備用',
+      engineRust: 'RUST',
       openMenu: '開啟選單',
       current: '目前',
       undo: '悔棋',

@@ -26,24 +26,26 @@ const SCENARIO_CHIPS: readonly {
   {
     key: 'fallback',
     label: 'Fallback joué',
-    caption: 'Le worker a échoué et l’évaluateur de secours a joué le coup : rouge verrouillé.',
+    caption:
+      'Le worker a échoué et l’évaluateur de secours a joué le coup : badge FALLBACK rouge verrouillé en ligne 2 à droite.',
   },
   {
     key: 'retry',
     label: 'Nouvelle tentative',
     caption:
-      'Au tour suivant, un nouveau worker démarre : le rouge reste affiché pendant la tentative.',
+      'Au tour suivant, un nouveau worker démarre : le badge FALLBACK reste affiché pendant la tentative.',
   },
   {
     key: 'readyok',
     label: 'Poignée de main OK',
     caption:
-      'La poignée de main `uciok` → `readyok` réussit : retour immédiat au vert, avant même le coup.',
+      'La poignée de main `uciok` → `readyok` réussit : le badge FALLBACK disparaît et le badge réflexion repasse au vert, avant même le coup.',
   },
   {
     key: 'rust',
     label: 'Rust (futur)',
-    caption: 'Orange réservé au futur moteur Rust — aucun producteur pour l’instant.',
+    caption:
+      'Badge RUST orange en ligne 2 à droite, réservé au futur moteur Rust — aucun producteur pour l’instant.',
   },
 ];
 
@@ -78,10 +80,7 @@ export const PlayerCompartmentDemo: React.FC = () => {
             🌱
           </span>
           <span className="demo-player-identity">
-            <strong>Novice Li</strong> <span className="demo-player-elo">(1200)</span>{' '}
-            <span className="demo-player-info" aria-hidden="true">
-              ⓘ
-            </span>
+            <strong>Novice Li</strong> <span className="demo-player-elo">(1200)</span>
           </span>
           <span
             className="demo-player-thinking"
@@ -101,6 +100,15 @@ export const PlayerCompartmentDemo: React.FC = () => {
             </span>
             <span className="demo-player-advantage">+41</span>
           </span>
+          {(scenario === 'fallback' || scenario === 'retry' || scenario === 'rust') && (
+            <span
+              className="demo-player-engine-badge"
+              data-engine-status={scenario === 'retry' ? 'fallback' : scenario}
+              data-testid="demo-player-engine-badge"
+            >
+              {scenario === 'rust' ? 'RUST' : 'FALLBACK'}
+            </span>
+          )}
         </div>
 
         <div className="demo-player-card" data-testid="demo-player-compartment-human">

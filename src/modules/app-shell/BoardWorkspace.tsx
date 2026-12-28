@@ -57,6 +57,7 @@ export interface BoardWorkspaceProps {
   onSoloSideChange: (side: PlayerSideChoice) => void;
   isDesktopViewport: boolean;
   isLandscapeMobile: boolean;
+  isHeightLimitedLandscape: boolean;
   isSolo: boolean;
   isLab: boolean;
   canShowDetailedBanner: boolean;
@@ -90,6 +91,7 @@ export function BoardWorkspace({
   onSoloSideChange,
   isDesktopViewport,
   isLandscapeMobile,
+  isHeightLimitedLandscape,
   isSolo,
   isLab,
   canShowDetailedBanner,
@@ -227,7 +229,12 @@ export function BoardWorkspace({
               )}
 
               {/* Responsive Vector Xiangqi Board */}
-              <div className="board-frame min-w-0 flex-1 min-h-0">
+              <div
+                className="board-frame min-w-0 flex-1 min-h-0"
+                // Side layout: the frame must also hold the right-hand
+                // compartments column, beyond the usual 520px board cap.
+                style={isHeightLimitedLandscape ? { maxWidth: '800px' } : undefined}
+              >
                 <XiangqiBoard
                   board={gameSession.currentGame.getBoard()}
                   isFlipped={isFlipped}
@@ -239,6 +246,7 @@ export function BoardWorkspace({
                   boardTheme={currentBoardTheme}
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
+                  compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
                   lastMove={gameSession.lastMove}
                   pvMove={
                     aids.bestMoveArrow

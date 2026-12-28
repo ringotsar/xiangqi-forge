@@ -13,7 +13,7 @@ import type { PgnMetadata, PieceColor } from '../xiangqi-core';
 import type { BotDifficultyConfig, BotPersona } from '../solo-game';
 import { isSoloMode, type GameMode, type MatchStatus } from './types';
 
-/** Localized copy used by the player compartments and bot subtitle. */
+/** Localized copy used by the player compartments. */
 export interface PlayerDisplayLabels {
   readonly human: string;
   readonly localRed: string;
@@ -22,9 +22,6 @@ export interface PlayerDisplayLabels {
   readonly blackCamp: string;
   readonly sideRed: string;
   readonly sideBlack: string;
-  readonly botTitle: string;
-  readonly botDescription: string;
-  readonly depthLabel: string;
 }
 
 /**
@@ -79,16 +76,6 @@ export function derivePlayerViews({
 }: PlayerDisplayInput) {
   const isSolo = isSoloMode(gameMode);
   const botColor = humanColor === 'red' ? 'black' : 'red';
-  let botInfo: { title: string; description: string } | undefined;
-  if (isSolo) {
-    const depthLabel = labels.depthLabel.replace(':', '').trim();
-    const meta = `~${difficulty.elo} Elo · ${depthLabel} ${difficulty.depth}`;
-    botInfo = {
-      title: labels.botTitle,
-      description: labels.botDescription ? `${meta}\n${labels.botDescription}` : meta,
-    };
-  }
-
   const displayName = (color: PieceColor): string => {
     if (isSolo) return botColor === color ? botName : labels.human;
     if (gameMode === 'humanVsHumanLocal') {
@@ -113,12 +100,11 @@ export function derivePlayerViews({
       name: displayName(color),
       avatar: soloBot ? persona.avatar : undefined,
       elo: soloBot ? difficulty.elo : metadata[color === 'red' ? 'redElo' : 'blackElo'],
-      subtitle: soloBot ? botInfo?.title : undefined,
-      description: soloBot ? botInfo?.description : undefined,
       isBot,
       isThinking: isBot && currentTurn === color && isBotThinking,
-      // Engine colour code for the thinking badge/clock: green standard
-      // engine, red fallback evaluator (orange = future Rust engine).
+      // Engine colour code for the thinking badge/clock and the persistent
+      // row-2 engine badge: green standard engine, red fallback evaluator
+      // (orange = future Rust engine).
       engineStatus,
     };
   };

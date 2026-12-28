@@ -20,6 +20,8 @@ export const ru = {
       pgn: 'PGN',
       replay: 'Сыграть снова',
       thinking: 'РАСЧЁТ...',
+      engineFallback: 'РЕЗЕРВ',
+      engineRust: 'RUST',
       openMenu: 'Открыть меню',
       current: 'Текущий',
       undo: 'Отменить',

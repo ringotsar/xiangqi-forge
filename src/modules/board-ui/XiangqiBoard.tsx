@@ -61,6 +61,13 @@ interface XiangqiBoardProps {
   onSquareClick?: ((pos: Position) => void) | undefined;
   onPieceDrop?: ((from: Position, to: Position) => void) | undefined;
   showCapturedPieces?: boolean | undefined;
+  /**
+   * Where the two player compartments sit: stacked above/below the board
+   * (`'stacked'`, default) or in a right-hand column beside it (`'side'`),
+   * used when the viewport height is limited so the board keeps every
+   * pixel of height (user request, 2026-12-28).
+   */
+  compartmentsLayout?: 'stacked' | 'side' | undefined;
 }
 
 /** Stable default empty list so omitting `legalDestinations` preserves `BoardHighlights` memoization. */
@@ -90,6 +97,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   onSquareClick,
   onPieceDrop,
   showCapturedPieces = true,
+  compartmentsLayout = 'stacked',
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   const overlayTokens = useMemo(() => resolveBoardOverlayTokens(boardTheme), [boardTheme]);
@@ -202,337 +210,365 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   const topClock = topCamp === 'red' ? redClock : blackClock;
   const bottomClock = bottomCamp === 'red' ? redClock : blackClock;
 
+  const topCompartment = showCapturedPieces ? (
+    <PlayerCompartment
+      position="top"
+      camp={topCamp}
+      player={topPlayer}
+      clock={topClock}
+      pieces={topPieces}
+      hasAdvantage={topHasAdvantage}
+      advantageValue={materialAnalysis.advantageValue}
+      materialTotal={
+        topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
+      }
+      pieceTheme={pieceTheme}
+      styleMode={effectiveStyleMode}
+      isActiveTurn={activeTurn === topCamp}
+    />
+  ) : null;
+  const bottomCompartment = showCapturedPieces ? (
+    <PlayerCompartment
+      position="bottom"
+      camp={bottomCamp}
+      player={bottomPlayer}
+      clock={bottomClock}
+      pieces={bottomPieces}
+      hasAdvantage={bottomHasAdvantage}
+      advantageValue={materialAnalysis.advantageValue}
+      materialTotal={
+        bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
+      }
+      pieceTheme={pieceTheme}
+      styleMode={effectiveStyleMode}
+      isActiveTurn={activeTurn === bottomCamp}
+    />
+  ) : null;
+
   return (
     <div
       data-testid="xiangqi-board-container"
-      className="flex flex-col gap-2 w-full max-w-[520px] mx-auto select-none"
+      data-compartments-layout={compartmentsLayout}
+      className={
+        compartmentsLayout === 'side'
+          ? 'flex flex-row items-stretch gap-2 w-full select-none'
+          : 'flex flex-col gap-2 w-full max-w-[520px] mx-auto select-none'
+      }
     >
-      {/* Top Peripheral Compartment (Haut) */}
-      {showCapturedPieces && (
-        <PlayerCompartment
-          position="top"
-          camp={topCamp}
-          player={topPlayer}
-          clock={topClock}
-          pieces={topPieces}
-          hasAdvantage={topHasAdvantage}
-          advantageValue={materialAnalysis.advantageValue}
-          materialTotal={
-            topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
-          }
-          pieceTheme={pieceTheme}
-          styleMode={effectiveStyleMode}
-          isActiveTurn={activeTurn === topCamp}
-        />
-      )}
+      {/* Top compartment (stacked layout only; side layout moves it to the
+          right-hand column below so the board keeps all the height). */}
+      {compartmentsLayout !== 'side' && topCompartment}
 
       {/* Xiangqi Board SVG with Aspect-Ratio, wrapped by the HTML coordinate
           gutters (PMB-03/D1=B): files above/below only (ranks removed). */}
-      <BoardCoordinates
-        width={width}
-        marginX={marginX}
-        cellSize={cellSize}
-        boardTheme={boardTheme}
-        enabled={showCoordinates}
-      >
-        <svg
-          ref={svgRef}
-          data-testid="xiangqi-board-svg"
-          viewBox={`0 0 ${width} ${height}`}
-          className="block h-auto w-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden touch-none select-none"
-          onPointerMove={handleBoardPointerMove}
-          onPointerUp={handleBoardPointerUp}
-          onPointerCancel={handleBoardPointerCancel}
-          onContextMenu={(e) => e.preventDefault()}
-          style={
-            {
-              aspectRatio: `${width} / ${height}`,
-              '--flip-duration': `${PERSPECTIVE_FLIP_DURATION_MS}ms`,
-            } as React.CSSProperties
-          }
+      <div className={compartmentsLayout === 'side' ? 'min-w-0 flex-1' : 'min-w-0'}>
+        <BoardCoordinates
+          width={width}
+          marginX={marginX}
+          cellSize={cellSize}
+          boardTheme={boardTheme}
+          enabled={showCoordinates}
         >
-          <defs>
-            {/* Board texture background gradient */}
-            <linearGradient id="boardWoodGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={boardTheme.bgGradient[0]} />
-              <stop offset="40%" stopColor={boardTheme.bgGradient[1]} />
-              <stop offset="70%" stopColor={boardTheme.bgGradient[2]} />
-              <stop offset="100%" stopColor={boardTheme.bgGradient[3]} />
-            </linearGradient>
+          <svg
+            ref={svgRef}
+            data-testid="xiangqi-board-svg"
+            viewBox={`0 0 ${width} ${height}`}
+            className="block h-auto w-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden touch-none select-none"
+            onPointerMove={handleBoardPointerMove}
+            onPointerUp={handleBoardPointerUp}
+            onPointerCancel={handleBoardPointerCancel}
+            onContextMenu={(e) => e.preventDefault()}
+            style={
+              {
+                aspectRatio: `${width} / ${height}`,
+                '--flip-duration': `${PERSPECTIVE_FLIP_DURATION_MS}ms`,
+              } as React.CSSProperties
+            }
+          >
+            <defs>
+              {/* Board texture background gradient */}
+              <linearGradient id="boardWoodGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor={boardTheme.bgGradient[0]} />
+                <stop offset="40%" stopColor={boardTheme.bgGradient[1]} />
+                <stop offset="70%" stopColor={boardTheme.bgGradient[2]} />
+                <stop offset="100%" stopColor={boardTheme.bgGradient[3]} />
+              </linearGradient>
 
-            {/* PV Tactical Arrow Marker */}
-            <marker
-              id="pvArrowHead"
-              viewBox="0 0 10 10"
-              refX="6"
-              refY="5"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill={overlayTokens.pvArrow.fill} />
-            </marker>
+              {/* PV Tactical Arrow Marker */}
+              <marker
+                id="pvArrowHead"
+                viewBox="0 0 10 10"
+                refX="6"
+                refY="5"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill={overlayTokens.pvArrow.fill} />
+              </marker>
 
-            {/* Glow filter for highlights */}
-            <filter id="auraGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="4" />
-            </filter>
+              {/* Glow filter for highlights */}
+              <filter id="auraGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="4" />
+              </filter>
 
-            {/* Authentic Crayon / Felt Pen wobble filter for child drawing */}
-            <filter id="handDrawnFilter" x="-5%" y="-5%" width="110%" height="110%">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.04"
-                numOctaves="3"
-                result="noise"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="noise"
-                scale="1.6"
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-          </defs>
-
-          <BoardGrid
-            boardTheme={boardTheme}
-            width={width}
-            height={height}
-            marginX={marginX}
-            posToCoords={posToCoords}
-          />
-
-          <BoardHighlights
-            board={board}
-            lastMove={lastMove}
-            pvMove={pvMove}
-            isInCheck={isInCheck}
-            activeTurn={activeTurn}
-            selectedPos={selectedPos}
-            legalDestinations={legalDestinations}
-            isFlippingActive={isFlippingActive}
-            pieceRadius={pieceRadius}
-            posToCoords={posToCoords}
-            overlayTokens={overlayTokens}
-          />
-
-          {/* Clickable Intersections Layer (radius = half a cell, so the 90 targets tile the whole board with no dead zones) */}
-          {Array.from({ length: 10 }).map((_, r) =>
-            Array.from({ length: 9 }).map((__, c) => {
-              const { x, y } = posToCoords(c, r);
-              return (
-                <circle
-                  key={`click_${c}_${r}`}
-                  data-testid={`intersection-${c}-${r}`}
-                  cx={x}
-                  cy={y}
-                  r={cellSize / 2}
-                  fill="transparent"
-                  pointerEvents="all"
-                  className="cursor-pointer"
-                  {...handlersFor(c, r)}
+              {/* Authentic Crayon / Felt Pen wobble filter for child drawing */}
+              <filter id="handDrawnFilter" x="-5%" y="-5%" width="110%" height="110%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.04"
+                  numOctaves="3"
+                  result="noise"
                 />
-              );
-            }),
-          )}
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="noise"
+                  scale="1.6"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+            </defs>
 
-          {/* Render Pieces Layer with permanent stable DOM nodes */}
-          {(() => {
-            const currentHorseMoveSig =
-              lastMove && lastMove.piece?.type === 'h'
-                ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
-                : null;
+            <BoardGrid
+              boardTheme={boardTheme}
+              width={width}
+              height={height}
+              marginX={marginX}
+              posToCoords={posToCoords}
+            />
 
-            if (currentHorseMoveSig && lastProcessedHorseMoveRef.current !== currentHorseMoveSig) {
-              lastProcessedHorseMoveRef.current = currentHorseMoveSig;
-              isAltHorseKeyframeRef.current = !isAltHorseKeyframeRef.current;
-            }
+            <BoardHighlights
+              board={board}
+              lastMove={lastMove}
+              pvMove={pvMove}
+              isInCheck={isInCheck}
+              activeTurn={activeTurn}
+              selectedPos={selectedPos}
+              legalDestinations={legalDestinations}
+              isFlippingActive={isFlippingActive}
+              pieceRadius={pieceRadius}
+              posToCoords={posToCoords}
+              overlayTokens={overlayTokens}
+            />
 
-            const isLastMoveCannonCapture = Boolean(
-              lastMove &&
-              Boolean(lastMove.captured) &&
-              (lastMove.piece?.type === 'c' ||
-                board[lastMove.to.row]?.[lastMove.to.col]?.type === 'c'),
-            );
-            const currentCannonMoveSig =
-              isLastMoveCannonCapture && lastMove
-                ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
-                : null;
+            {/* Clickable Intersections Layer (radius = half a cell, so the 90 targets tile the whole board with no dead zones) */}
+            {Array.from({ length: 10 }).map((_, r) =>
+              Array.from({ length: 9 }).map((__, c) => {
+                const { x, y } = posToCoords(c, r);
+                return (
+                  <circle
+                    key={`click_${c}_${r}`}
+                    data-testid={`intersection-${c}-${r}`}
+                    cx={x}
+                    cy={y}
+                    r={cellSize / 2}
+                    fill="transparent"
+                    pointerEvents="all"
+                    className="cursor-pointer"
+                    {...handlersFor(c, r)}
+                  />
+                );
+              }),
+            )}
 
-            if (
-              currentCannonMoveSig &&
-              lastProcessedCannonMoveRef.current !== currentCannonMoveSig
-            ) {
-              lastProcessedCannonMoveRef.current = currentCannonMoveSig;
-              isAltCannonKeyframeRef.current = !isAltCannonKeyframeRef.current;
-            }
+            {/* Render Pieces Layer with permanent stable DOM nodes */}
+            {(() => {
+              const currentHorseMoveSig =
+                lastMove && lastMove.piece?.type === 'h'
+                  ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
+                  : null;
 
-            let cannonMovementForLastMove: CannonMovementWaypoints | undefined = undefined;
-            if (isLastMoveCannonCapture && lastMove && !isFlippingActive && canAnimate) {
-              const isHorizontal = lastMove.from.row === lastMove.to.row;
-              const isVertical = lastMove.from.col === lastMove.to.col;
-              if (isHorizontal || isVertical) {
-                const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
-                const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
-                const altitude = 28;
-
-                let apexX: number;
-                let apexY: number;
-                let w1X: number;
-                let w1Y: number;
-                let w2X: number;
-                let w2Y: number;
-
-                const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-                const apexScale = 1.2;
-                const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-
-                if (isHorizontal) {
-                  // Convention A: Vault towards top of screen (-Y in SVG coords)
-                  apexX = (fromCoords.x + toCoords.x) / 2;
-                  apexY = fromCoords.y - altitude;
-
-                  w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
-                  w1Y = fromCoords.y - 0.75 * altitude;
-
-                  w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
-                  w2Y = fromCoords.y - 0.75 * altitude;
-                } else {
-                  // Vertical capture: always vault towards LEFT of screen (-X)
-                  apexX = fromCoords.x - altitude;
-                  apexY = (fromCoords.y + toCoords.y) / 2;
-
-                  w1X = fromCoords.x - 0.75 * altitude;
-                  w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
-
-                  w2X = fromCoords.x - 0.75 * altitude;
-                  w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
-                }
-
-                cannonMovementForLastMove = {
-                  fromX: fromCoords.x,
-                  fromY: fromCoords.y,
-                  w1X,
-                  w1Y,
-                  w1Scale,
-                  apexX,
-                  apexY,
-                  apexScale,
-                  w2X,
-                  w2Y,
-                  w2Scale,
-                  toX: toCoords.x,
-                  toY: toCoords.y,
-                  isAltKeyframe: isAltCannonKeyframeRef.current,
-                  moveSig: currentCannonMoveSig ?? undefined,
-                };
-              }
-            }
-
-            return stablePieceList.map(({ piece, col, row, isAlive }) => {
-              const { x, y } = posToCoords(col, row);
-              const isSelected = selectedPos?.col === col && selectedPos?.row === row;
-              const isMovingPiece =
-                isFlippingActive ||
-                (Boolean(lastMove) && lastMove?.to.col === col && lastMove?.to.row === row);
-              const isBeingDragged = dragState?.piece.id === piece.id;
-
-              let horseMovement: HorseMovementWaypoints | undefined = undefined;
               if (
-                piece.type === 'h' &&
-                lastMove &&
-                lastMove.to.col === col &&
-                lastMove.to.row === row &&
-                !isFlippingActive &&
-                canAnimate
+                currentHorseMoveSig &&
+                lastProcessedHorseMoveRef.current !== currentHorseMoveSig
               ) {
-                const dCol = lastMove.to.col - lastMove.from.col;
-                const dRow = lastMove.to.row - lastMove.from.row;
-                if (
-                  (Math.abs(dCol) === 2 && Math.abs(dRow) === 1) ||
-                  (Math.abs(dCol) === 1 && Math.abs(dRow) === 2)
-                ) {
-                  let pivotCol = lastMove.from.col;
-                  let pivotRow = lastMove.from.row;
-                  if (Math.abs(dCol) === 2) {
-                    pivotCol = lastMove.from.col + Math.sign(dCol);
-                  } else {
-                    pivotRow = lastMove.from.row + Math.sign(dRow);
-                  }
+                lastProcessedHorseMoveRef.current = currentHorseMoveSig;
+                isAltHorseKeyframeRef.current = !isAltHorseKeyframeRef.current;
+              }
+
+              const isLastMoveCannonCapture = Boolean(
+                lastMove &&
+                Boolean(lastMove.captured) &&
+                (lastMove.piece?.type === 'c' ||
+                  board[lastMove.to.row]?.[lastMove.to.col]?.type === 'c'),
+              );
+              const currentCannonMoveSig =
+                isLastMoveCannonCapture && lastMove
+                  ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
+                  : null;
+
+              if (
+                currentCannonMoveSig &&
+                lastProcessedCannonMoveRef.current !== currentCannonMoveSig
+              ) {
+                lastProcessedCannonMoveRef.current = currentCannonMoveSig;
+                isAltCannonKeyframeRef.current = !isAltCannonKeyframeRef.current;
+              }
+
+              let cannonMovementForLastMove: CannonMovementWaypoints | undefined = undefined;
+              if (isLastMoveCannonCapture && lastMove && !isFlippingActive && canAnimate) {
+                const isHorizontal = lastMove.from.row === lastMove.to.row;
+                const isVertical = lastMove.from.col === lastMove.to.col;
+                if (isHorizontal || isVertical) {
                   const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
-                  const pivotCoords = posToCoords(pivotCol, pivotRow);
                   const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
-                  horseMovement = {
+                  const altitude = 28;
+
+                  let apexX: number;
+                  let apexY: number;
+                  let w1X: number;
+                  let w1Y: number;
+                  let w2X: number;
+                  let w2Y: number;
+
+                  const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+                  const apexScale = 1.2;
+                  const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+
+                  if (isHorizontal) {
+                    // Convention A: Vault towards top of screen (-Y in SVG coords)
+                    apexX = (fromCoords.x + toCoords.x) / 2;
+                    apexY = fromCoords.y - altitude;
+
+                    w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
+                    w1Y = fromCoords.y - 0.75 * altitude;
+
+                    w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
+                    w2Y = fromCoords.y - 0.75 * altitude;
+                  } else {
+                    // Vertical capture: always vault towards LEFT of screen (-X)
+                    apexX = fromCoords.x - altitude;
+                    apexY = (fromCoords.y + toCoords.y) / 2;
+
+                    w1X = fromCoords.x - 0.75 * altitude;
+                    w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
+
+                    w2X = fromCoords.x - 0.75 * altitude;
+                    w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
+                  }
+
+                  cannonMovementForLastMove = {
                     fromX: fromCoords.x,
                     fromY: fromCoords.y,
-                    pivotX: pivotCoords.x,
-                    pivotY: pivotCoords.y,
+                    w1X,
+                    w1Y,
+                    w1Scale,
+                    apexX,
+                    apexY,
+                    apexScale,
+                    w2X,
+                    w2Y,
+                    w2Scale,
                     toX: toCoords.x,
                     toY: toCoords.y,
-                    isAltKeyframe: isAltHorseKeyframeRef.current,
+                    isAltKeyframe: isAltCannonKeyframeRef.current,
+                    moveSig: currentCannonMoveSig ?? undefined,
                   };
                 }
               }
 
-              const cannonMovement =
-                piece.type === 'c' && lastMove?.to.col === col && lastMove?.to.row === row
-                  ? cannonMovementForLastMove
-                  : undefined;
+              return stablePieceList.map(({ piece, col, row, isAlive }) => {
+                const { x, y } = posToCoords(col, row);
+                const isSelected = selectedPos?.col === col && selectedPos?.row === row;
+                const isMovingPiece =
+                  isFlippingActive ||
+                  (Boolean(lastMove) && lastMove?.to.col === col && lastMove?.to.row === row);
+                const isBeingDragged = dragState?.piece.id === piece.id;
 
-              return (
-                <PieceView
-                  key={piece.id}
-                  piece={piece}
-                  x={x}
-                  y={y}
-                  radius={pieceRadius}
-                  hitRadius={cellSize / 2}
-                  styleMode={effectiveStyleMode}
-                  pieceTheme={pieceTheme}
-                  isSelected={isSelected}
-                  isAnimated={canAnimate}
-                  isFlipping={isFlippingActive}
-                  isMoving={isMovingPiece}
-                  isCaptured={!isAlive}
-                  opacity={isBeingDragged ? 0.32 : 1}
-                  horseMovement={horseMovement}
-                  cannonMovement={cannonMovement}
-                  {...handlersFor(col, row)}
-                />
-              );
-            });
-          })()}
+                let horseMovement: HorseMovementWaypoints | undefined = undefined;
+                if (
+                  piece.type === 'h' &&
+                  lastMove &&
+                  lastMove.to.col === col &&
+                  lastMove.to.row === row &&
+                  !isFlippingActive &&
+                  canAnimate
+                ) {
+                  const dCol = lastMove.to.col - lastMove.from.col;
+                  const dRow = lastMove.to.row - lastMove.from.row;
+                  if (
+                    (Math.abs(dCol) === 2 && Math.abs(dRow) === 1) ||
+                    (Math.abs(dCol) === 1 && Math.abs(dRow) === 2)
+                  ) {
+                    let pivotCol = lastMove.from.col;
+                    let pivotRow = lastMove.from.row;
+                    if (Math.abs(dCol) === 2) {
+                      pivotCol = lastMove.from.col + Math.sign(dCol);
+                    } else {
+                      pivotRow = lastMove.from.row + Math.sign(dRow);
+                    }
+                    const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
+                    const pivotCoords = posToCoords(pivotCol, pivotRow);
+                    const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
+                    horseMovement = {
+                      fromX: fromCoords.x,
+                      fromY: fromCoords.y,
+                      pivotX: pivotCoords.x,
+                      pivotY: pivotCoords.y,
+                      toX: toCoords.x,
+                      toY: toCoords.y,
+                      isAltKeyframe: isAltHorseKeyframeRef.current,
+                    };
+                  }
+                }
 
-          <BoardDragPreviews
-            dragState={dragState}
-            previewModel={previewModel}
-            posToCoords={posToCoords}
-            pieceRadius={pieceRadius}
-            effectiveStyleMode={effectiveStyleMode}
-            pieceTheme={pieceTheme}
-          />
-        </svg>
-      </BoardCoordinates>
+                const cannonMovement =
+                  piece.type === 'c' && lastMove?.to.col === col && lastMove?.to.row === row
+                    ? cannonMovementForLastMove
+                    : undefined;
 
-      {/* Bottom Peripheral Compartment (Bas) */}
-      {showCapturedPieces && (
-        <PlayerCompartment
-          position="bottom"
-          camp={bottomCamp}
-          player={bottomPlayer}
-          clock={bottomClock}
-          pieces={bottomPieces}
-          hasAdvantage={bottomHasAdvantage}
-          advantageValue={materialAnalysis.advantageValue}
-          materialTotal={
-            bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
-          }
-          pieceTheme={pieceTheme}
-          styleMode={effectiveStyleMode}
-          isActiveTurn={activeTurn === bottomCamp}
-        />
+                return (
+                  <PieceView
+                    key={piece.id}
+                    piece={piece}
+                    x={x}
+                    y={y}
+                    radius={pieceRadius}
+                    hitRadius={cellSize / 2}
+                    styleMode={effectiveStyleMode}
+                    pieceTheme={pieceTheme}
+                    isSelected={isSelected}
+                    isAnimated={canAnimate}
+                    isFlipping={isFlippingActive}
+                    isMoving={isMovingPiece}
+                    isCaptured={!isAlive}
+                    opacity={isBeingDragged ? 0.32 : 1}
+                    horseMovement={horseMovement}
+                    cannonMovement={cannonMovement}
+                    {...handlersFor(col, row)}
+                  />
+                );
+              });
+            })()}
+
+            <BoardDragPreviews
+              dragState={dragState}
+              previewModel={previewModel}
+              posToCoords={posToCoords}
+              pieceRadius={pieceRadius}
+              effectiveStyleMode={effectiveStyleMode}
+              pieceTheme={pieceTheme}
+            />
+          </svg>
+        </BoardCoordinates>
+      </div>
+
+      {/* Bottom compartment (stacked layout only). */}
+      {compartmentsLayout !== 'side' && bottomCompartment}
+
+      {/* Side layout (height-limited landscape): both compartments stacked
+          in a right-hand column, top camp at the board's top edge and
+          bottom camp at its bottom edge, freeing the full stage height
+          for the board itself. */}
+      {compartmentsLayout === 'side' && showCapturedPieces && (
+        <div
+          data-testid="player-compartments-side"
+          className="flex w-64 shrink-0 flex-col justify-between gap-2"
+        >
+          {topCompartment}
+          {bottomCompartment}
+        </div>
       )}
     </div>
   );

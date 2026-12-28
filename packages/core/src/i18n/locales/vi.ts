@@ -20,6 +20,8 @@ export const vi = {
       pgn: 'PGN',
       replay: 'Chơi lại',
       thinking: 'ĐANG TÍNH...',
+      engineFallback: 'DỰ PHÒNG',
+      engineRust: 'RUST',
       openMenu: 'Mở menu',
       current: 'Hiện tại',
       undo: 'Hoàn tác',

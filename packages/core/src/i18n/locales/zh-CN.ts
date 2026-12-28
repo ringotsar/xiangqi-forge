@@ -20,6 +20,8 @@ export const zhCN = {
       pgn: 'PGN',
       replay: '再来一局',
       thinking: '思考中…',
+      engineFallback: '备用',
+      engineRust: 'RUST',
       openMenu: '打开菜单',
       current: '当前',
       undo: '悔棋',

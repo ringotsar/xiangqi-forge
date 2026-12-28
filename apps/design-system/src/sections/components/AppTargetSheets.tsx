@@ -253,44 +253,59 @@ export const AppTargetSheets: React.FC = () => (
       whenToUse={
         <p>
           Pour le bloc d&apos;un camp autour du plateau (<code>PlayerCompartment.tsx</code>) :
-          avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées et avantage matériel.
-          Un seul composant, instancié en haut et en bas pour les deux camps.
+          avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées, avantage matériel et
+          badge du moteur dégradé. Un seul composant, instancié en haut et en bas pour les deux
+          camps — ou en colonne de droite quand la hauteur est limitée.
         </p>
       }
       howToUse={
         <>
           <p>
-            <strong>Deux gabarits selon la largeur.</strong> Portrait &lt;640 px : grille deux
-            lignes verrouillée à <code>56 px</code> identiques pour les deux camps (disque avatar{' '}
-            <code>42 px</code>, lignes de <code>20 px</code>, captures sur une seule ligne à
-            défilement interne) ; ≥640 px : profil historique une ligne.
+            <strong>Un gabarit deux lignes à toutes les largeurs</strong> (mobile et desktop) :
+            avatar rond à gauche sur les deux lignes, avec liseré ; ligne 1 à gauche = nom et Elo
+            (sans bouton ⓘ) ; ligne 1 à droite = horloge ou badge « réflexion » ; ligne 2 à gauche =
+            captures et pastille d&apos;avantage matériel ; ligne 2 à droite = badge du moteur
+            dégradé. Hauteurs verrouillées identiques pour les deux camps : <code>56 px</code> en
+            mobile (disque <code>42 px</code>, lignes de <code>20 px</code>), <code>66 px</code> à
+            partir de <code>640 px</code> (disque <code>52 px</code>, lignes de <code>24 px</code>)
+            ; captures sur une seule ligne à défilement interne masqué.
+          </p>
+          <p>
+            <strong>Hauteur limitée : compartiments à droite.</strong> En paysage à hauteur limitée
+            (téléphone ou tablette tournés, fenêtre desktop basse — <code>max-height: 900px</code>),
+            les deux compartiments quittent le haut et le bas du plateau pour une colonne à sa
+            droite (camp du haut en haut de colonne) : le plateau garde toute la hauteur du stage,
+            le fit ne soustrait plus que la largeur de la colonne.
           </p>
           <p>
             <strong>Badge « réflexion » à la place de l&apos;horloge.</strong> En partie sans
-            horloge, il occupe le même emplacement que l&apos;horloge en cadence (haut à droite,
-            aussi sur desktop). En cadence, c&apos;est le CPU tournant et le liseré de
-            l&apos;horloge qui portent la couleur.
+            horloge, il occupe le même emplacement que l&apos;horloge en cadence (ligne 1 à droite,
+            à toutes les largeurs). En cadence, c&apos;est le CPU tournant et le liseré de
+            l&apos;horloge qui portent la couleur pendant la réflexion du bot.
           </p>
           <p>
             <strong>Code couleur du moteur qui calcule, verrouillé.</strong> Vert{' '}
             <HexSwatch hex="#059669" /> moteur standard, rouge <HexSwatch hex="#DC2626" />{' '}
             évaluateur fallback, orange <HexSwatch hex="#EA580C" /> réservé au futur moteur Rust. Le
             statut vient du moteur <em>du bot</em> (<code>OpponentEngine.lastMoveEngineKind()</code>{' '}
-            ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Après un échec du worker,
-            le rouge est <strong>verrouillé</strong> : il persiste pendant les tentatives de
-            redémarrage aux tours suivants, et ne repasse au vert que lorsque la poignée de main{' '}
-            <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou qu&apos;un coup est
-            joué par le worker.
+            ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Le badge « FALLBACK »
+            (rouge) ou « RUST » (orange) de la ligne 2 à droite signale en permanence le kind
+            dégradé verrouillé ; après un échec du worker, il persiste entre les tours et pendant
+            les tentatives de redémarrage aux tours suivants, et ne disparaît que lorsque la poignée
+            de main <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou qu&apos;un
+            coup est joué par le worker.
           </p>
         </>
       }
       doItems={[
         'Ne jamais modifier la bordure du compartiment au trait : seul l’anneau rotatif de l’avatar signale le tour.',
-        'Conserver la même hauteur portrait pour les deux camps, horloge et badge compris.',
+        'Conserver les mêmes hauteurs verrouillées pour les deux camps à chaque largeur (56 px mobile, 66 px desktop), horloge et badges compris.',
+        'En paysage à hauteur limitée, placer les compartiments en colonne à droite du plateau.',
         'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',
       ]}
       dontItems={[
         'Piloter la couleur du badge par l’état du moteur d’analyse.',
+        'Réintroduire le bouton ⓘ dans la ligne d’identité, ou un profil une ligne sur desktop : le gabarit deux lignes est unique.',
         'Centrer verticalement les jetons dans un conteneur défilant (clipping de la scrollbar).',
         'Afficher une mention « aucune prise » quand la liste est vide.',
       ]}

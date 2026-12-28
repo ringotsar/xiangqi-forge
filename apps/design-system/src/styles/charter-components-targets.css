@@ -1688,8 +1688,39 @@ html.dark .demo-player-card {
   font-size: 10px;
 }
 
-.demo-player-info {
-  color: #94a3b8;
+.demo-player-engine-badge {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.demo-player-engine-badge[data-engine-status='rust'] {
+  border-color: #fdba74;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+html.dark .demo-player-engine-badge {
+  border-color: #b91c1c;
+  background: #450a0a;
+  color: #fecaca;
+}
+
+html.dark .demo-player-engine-badge[data-engine-status='rust'] {
+  border-color: #ea580c;
+  background: #431407;
+  color: #fed7aa;
 }
 
 .demo-player-thinking {

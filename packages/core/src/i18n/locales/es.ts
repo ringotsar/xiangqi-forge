@@ -20,6 +20,8 @@ export const es = {
       pgn: 'PGN',
       replay: 'Volver a jugar',
       thinking: 'PENSANDO...',
+      engineFallback: 'RESPALDO',
+      engineRust: 'RUST',
       openMenu: 'Abrir menú',
       current: 'Actual',
       undo: 'Deshacer',

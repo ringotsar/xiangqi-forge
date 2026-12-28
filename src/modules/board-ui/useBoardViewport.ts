@@ -75,6 +75,55 @@ export function useIsLandscapeMobile(): boolean {
   return isLandscapeMobile;
 }
 
+/** Upper height bound for a landscape viewport to count as height-limited. */
+export const HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX = 900;
+
+function readIsHeightLimitedLandscape(): boolean {
+  if (globalThis.window === undefined) {
+    return false;
+  }
+  return (
+    globalThis.window.innerWidth > globalThis.window.innerHeight &&
+    globalThis.window.innerHeight <= HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX
+  );
+}
+
+/**
+ * Tracks whether the viewport is a landscape with limited height (phone or
+ * tablet turned sideways, small laptop window): the player compartments
+ * then move to a right-hand column beside the board so the board keeps the
+ * full stage height (user request, 2026-12-28).
+ */
+export function useIsHeightLimitedLandscape(): boolean {
+  const [isHeightLimited, setIsHeightLimited] = useState<boolean>(readIsHeightLimitedLandscape);
+
+  useEffect(() => {
+    const sync = () => {
+      setIsHeightLimited(readIsHeightLimitedLandscape());
+    };
+
+    sync();
+    globalThis.window.addEventListener('resize', sync);
+    globalThis.window.addEventListener('orientationchange', sync);
+
+    const mediaQuery =
+      typeof globalThis.window.matchMedia === 'function'
+        ? globalThis.window.matchMedia(
+            `(orientation: landscape) and (max-height: ${HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX}px)`,
+          )
+        : null;
+    mediaQuery?.addEventListener?.('change', sync);
+
+    return () => {
+      globalThis.window.removeEventListener('resize', sync);
+      globalThis.window.removeEventListener('orientationchange', sync);
+      mediaQuery?.removeEventListener?.('change', sync);
+    };
+  }, []);
+
+  return isHeightLimited;
+}
+
 /**
  * Tracks whether the viewport uses the desktop (`>= 1024px`) or compact mobile shell.
  *
@@ -115,6 +164,10 @@ export function useIsDesktopViewport(): boolean {
  *
  * Because compartment widths depend only on `.board-frame` width (never on
  * `--board-svg-max-w`), the calculation converges in a single pass with no feedback loop.
+ *
+ * In side layout (height-limited landscape) the compartments sit in a
+ * right-hand column beside the board: they cost width (subtracted from the
+ * frame), not height — the board keeps the full stage height.
  */
 export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   const stageStyle = globalThis.window.getComputedStyle(stage);
@@ -148,8 +201,15 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
     '[data-testid="player-compartment-bottom"]',
   );
 
-  const topH = topCompartment?.offsetHeight ?? 0;
-  const bottomH = bottomCompartment?.offsetHeight ?? 0;
+  const sideColumn = stage.querySelector<HTMLElement>('[data-testid="player-compartments-side"]');
+  const isSideLayout = boardContainer?.dataset.compartmentsLayout === 'side' && sideColumn !== null;
+  const sideColumnGap = boardContainer
+    ? Number.parseFloat(globalThis.window.getComputedStyle(boardContainer).columnGap) || 0
+    : 0;
+  const sideW = isSideLayout ? sideColumn.offsetWidth + sideColumnGap : 0;
+
+  const topH = isSideLayout ? 0 : (topCompartment?.offsetHeight ?? 0);
+  const bottomH = isSideLayout ? 0 : (bottomCompartment?.offsetHeight ?? 0);
   const rowGap = boardContainer
     ? Number.parseFloat(globalThis.window.getComputedStyle(boardContainer).rowGap) || 0
     : 0;
@@ -161,9 +221,10 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
     stageInnerH - chromeH - gutterH,
   );
   const heightBoundW = availableSvgH * BOARD_ASPECT_RATIO;
+  const availableFrameW = Math.max(MIN_FITTED_SVG_WIDTH_PX, frameW - sideW);
   const fittedSvgW = Math.max(
     MIN_FITTED_SVG_WIDTH_PX,
-    Math.floor(Math.min(BOARD_VIEWBOX_WIDTH, frameW, heightBoundW)),
+    Math.floor(Math.min(BOARD_VIEWBOX_WIDTH, availableFrameW, heightBoundW)),
   );
   const fittedH = Math.floor((fittedSvgW * BOARD_VIEWBOX_HEIGHT) / BOARD_VIEWBOX_WIDTH);
 
@@ -204,9 +265,11 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
         ? new globalThis.ResizeObserver(update)
         : null;
 
+    const sideColumn = stage.querySelector<HTMLElement>('[data-testid="player-compartments-side"]');
     if (observer) {
       observer.observe(stage);
       if (frame) observer.observe(frame);
+      if (sideColumn) observer.observe(sideColumn);
       if (topCompartment) observer.observe(topCompartment);
       if (bottomCompartment) observer.observe(bottomCompartment);
       stage

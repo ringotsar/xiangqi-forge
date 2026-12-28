@@ -10,8 +10,10 @@ import { describe, expect, it, afterEach } from 'bun:test';
 import {
   computeAndApplyBoardStageFit,
   DESKTOP_MIN_WIDTH_PX,
+  HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX,
   useBoardStageFit,
   useIsDesktopViewport,
+  useIsHeightLimitedLandscape,
   useIsLandscapeMobile,
 } from '../modules/board-ui/useBoardViewport';
 
@@ -82,6 +84,39 @@ describe('computeAndApplyBoardStageFit', () => {
     const stage = buildStage(0, 0, 0, 0);
     computeAndApplyBoardStageFit(stage);
     expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe('');
+  });
+
+  it('does not subtract compartment heights in side layout, only its width', () => {
+    // 900x400 stage, 600px frame, 200px side column + 8px gap, 66px
+    // compartments: stacked math would leave (400-132-16-2)*0.9028 = 225px;
+    // side layout leaves the full height: (400-2)*0.9028 = 358px.
+    const stage = buildStage(600, 400, 66, 66);
+    const container = stage.querySelector<HTMLElement>('[data-testid="xiangqi-board-container"]')!;
+    container.dataset.compartmentsLayout = 'side';
+    const side = document.createElement('div');
+    side.setAttribute('data-testid', 'player-compartments-side');
+    Object.defineProperty(side, 'offsetWidth', { value: 200, configurable: true });
+    container.appendChild(side);
+    computeAndApplyBoardStageFit(stage);
+    const maxW = Number.parseFloat(stage.style.getPropertyValue('--board-svg-max-w') || '0');
+    expect(maxW).toBeGreaterThan(300);
+    expect(maxW).toBeLessThanOrEqual(360);
+
+    // Tall stage: the width bound (frame 600 - side 200 - gap 8, capped by
+    // the 520px intrinsic board) is what limits the SVG.
+    const tall = buildStage(600, 2000, 66, 66);
+    const tallContainer = tall.querySelector<HTMLElement>(
+      '[data-testid="xiangqi-board-container"]',
+    )!;
+    tallContainer.dataset.compartmentsLayout = 'side';
+    const tallSide = document.createElement('div');
+    tallSide.setAttribute('data-testid', 'player-compartments-side');
+    Object.defineProperty(tallSide, 'offsetWidth', { value: 200, configurable: true });
+    tallContainer.appendChild(tallSide);
+    computeAndApplyBoardStageFit(tall);
+    const tallMaxW = Number.parseFloat(tall.style.getPropertyValue('--board-svg-max-w') || '0');
+    expect(tallMaxW).toBeLessThanOrEqual(400); // 600 - 200 side (- gap if any)
+    expect(tallMaxW).toBeGreaterThan(300);
   });
 
   it('exports the desktop breakpoint used to switch shells', () => {
@@ -160,6 +195,49 @@ describe('computeAndApplyBoardStageFit', () => {
       setViewport(1280, 800);
     });
     expect(observed).toEqual({ desktop: true, landscape: false });
+
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('flags height-limited landscape for phones, tablets and small laptop windows', () => {
+    expect(HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX).toBe(900);
+    const holder: { limited: boolean | null } = { limited: null };
+    function Probe() {
+      holder.limited = useIsHeightLimitedLandscape();
+      return null;
+    }
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const setViewport = (width: number, height: number) => {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    setViewport(844, 390); // phone landscape
+    act(() => {
+      root.render(createElement(Probe));
+    });
+    expect(holder.limited).toBe(true);
+
+    act(() => {
+      setViewport(1180, 820); // tablet landscape
+    });
+    expect(holder.limited).toBe(true);
+
+    act(() => {
+      setViewport(390, 844); // portrait: stacked compartments
+    });
+    expect(holder.limited).toBe(false);
+
+    act(() => {
+      setViewport(1920, 1080); // tall desktop: stacked compartments
+    });
+    expect(holder.limited).toBe(false);
 
     act(() => {
       root.unmount();

@@ -24,7 +24,6 @@ const BASE: UsePlayerDisplayOptions = {
   botName: 'Zhang',
   difficulty: { elo: 1450, depth: 8 },
   persona: { avatar: '🤖' },
-  botDifficulty: 'medium',
   isBotThinking: false,
   currentTurn: 'red',
   matchStatus: 'setup',
@@ -74,25 +73,19 @@ afterEach(() => {
 });
 
 describe('usePlayerDisplay', () => {
-  it('updates the names and solo-bot subtitle when the language changes', () => {
+  it('updates the names when the language changes', () => {
     const french = render();
     expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(
       TRANSLATIONS.fr.playerRow.human,
     );
-    expect(french.blackPlayer.subtitle).toBe(TRANSLATIONS.fr.soloGame.bots.medium.title);
-    expect(french.blackPlayer.description).toContain(
-      TRANSLATIONS.fr.soloGame.bots.medium.description,
-    );
+    expect(french.blackPlayer.name).toBe('Zhang');
 
     act(() => host.querySelector('button')!.click());
     expect(displayed).not.toBe(french);
     expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(
       TRANSLATIONS.en.playerRow.human,
     );
-    expect(displayed!.blackPlayer.subtitle).toBe(TRANSLATIONS.en.soloGame.bots.medium.title);
-    expect(displayed!.blackPlayer.description).toContain(
-      TRANSLATIONS.en.soloGame.bots.medium.description,
-    );
+    expect(displayed!.blackPlayer.name).toBe('Zhang');
   });
 
   it('recomputes names and clocks when match data changes without switching language', () => {
@@ -127,18 +120,15 @@ describe('usePlayerDisplay', () => {
     });
   });
 
-  it('recomputes bot labels, Elo and avatar when difficulty and persona change', () => {
+  it('recomputes bot Elo and avatar when difficulty and persona change', () => {
     render({ ...BASE, gameMode: 'lab' });
     const after = render({
       ...BASE,
       gameMode: 'lab',
-      botDifficulty: 'custom',
       difficulty: { elo: 1800, depth: 12 },
       persona: { avatar: '🧩' },
     });
-    expect(after.blackPlayer.subtitle).toBe(TRANSLATIONS.fr.soloGame.bots.custom.title);
     expect(after.blackPlayer.elo).toBe(1800);
-    expect(after.blackPlayer.description).toContain('1800 Elo');
     expect(after.blackPlayer.avatar).toBe('🧩');
   });
 });

@@ -441,6 +441,24 @@ complète de validation et la clôture.
   `overflow-y-hidden`, et scrollbar masquée en portrait
   (`[scrollbar-width:none]`, `[&::-webkit-scrollbar]:hidden`) ; à `sm:` et plus,
   le flux historique est inchangé.
+  **Correction (2026-12-28, demande utilisateur — gabarit unique et hauteur limitée)** :
+  le profil une ligne à `sm:` et plus, conservé jusqu'ici, est remplacé par le
+  **gabarit deux lignes à toutes les largeurs** (mobile et desktop) : avatar rond à
+  gauche sur les deux lignes, avec liseré (disque 42 px en mobile, 52 px à partir de
+  `640 px`) ; ligne 1 à gauche = nom et Elo, **sans bouton (i)** (les champs
+  `subtitle`/`description` de `PlayerDetails` sont retirés) ; ligne 1 à droite =
+  horloge ou badge « réflexion » ; ligne 2 à gauche = captures et pastille
+  d'avantage matériel ; ligne 2 à droite = **badge du moteur dégradé** (rouge
+  `FALLBACK`, orange `RUST` réservé au futur moteur), visible dès que le kind
+  verrouillé est dégradé, entre les tours compris. Hauteurs verrouillées : **56 px**
+  en mobile (lignes 20 px), **66 px** en desktop (lignes 24 px). En paysage à
+  hauteur limitée (`max-height: 900px` : téléphone et tablette tournés, fenêtres
+  desktop basses), les deux compartiments quittent le haut/bas du plateau pour une
+  **colonne à sa droite** (`XiangqiBoard compartmentsLayout="side"` piloté par
+  `useIsHeightLimitedLandscape` dans `BoardWorkspace`) afin de laisser toute la
+  hauteur du stage au plateau ; `computeAndApplyBoardStageFit` soustrait alors la
+  largeur de la colonne au lieu de la hauteur des compartiments. Fiche design
+  system §6.5.26 (`#comp-joueur`) et démo mises à jour dans le même lot.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
   hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons

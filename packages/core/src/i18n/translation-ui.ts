@@ -17,6 +17,8 @@ export interface UiDictionary {
     pgn: string;
     replay: string;
     thinking: string;
+    engineFallback: string;
+    engineRust: string;
     openMenu: string;
     current: string;
     undo: string;

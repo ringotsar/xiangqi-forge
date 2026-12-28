@@ -9,8 +9,6 @@
  */
 import { useMemo } from 'react';
 import { useI18n } from '../i18n';
-import type { BotDifficulty } from '../solo-game';
-import { isSoloMode } from '@xiangqi-forge/core/game-mode';
 import {
   derivePlayerViews,
   type PlayerDisplayInput,
@@ -18,10 +16,8 @@ import {
   type PlayerViews,
 } from '@xiangqi-forge/core/game-mode';
 
-/** Display inputs plus the difficulty used to look up the bot's localized copy. */
-export type UsePlayerDisplayOptions = Omit<PlayerDisplayInput, 'labels'> & {
-  readonly botDifficulty: BotDifficulty;
-};
+/** Display inputs; localized labels are resolved inside the hook. */
+export type UsePlayerDisplayOptions = Omit<PlayerDisplayInput, 'labels'>;
 
 /** Supplies localized player names, badges and clock details to the app shell. */
 export function usePlayerDisplay({
@@ -31,7 +27,6 @@ export function usePlayerDisplay({
   botName,
   difficulty,
   persona,
-  botDifficulty,
   isBotThinking,
   botEngineKind,
   currentTurn,
@@ -41,7 +36,6 @@ export function usePlayerDisplay({
   const { t } = useI18n();
 
   return useMemo(() => {
-    const isSolo = isSoloMode(gameMode);
     const labels: PlayerDisplayLabels = {
       human: t('playerRow.human'),
       localRed: t('playerRow.localRed'),
@@ -50,9 +44,6 @@ export function usePlayerDisplay({
       blackCamp: t('playerRow.blackCamp'),
       sideRed: t('moveHistory.red'),
       sideBlack: t('moveHistory.black'),
-      botTitle: isSolo ? t(`soloGame.bots.${botDifficulty}.title`) : '',
-      botDescription: isSolo ? t(`soloGame.bots.${botDifficulty}.description`) : '',
-      depthLabel: isSolo ? t('engineBanner.depth') : '',
     };
     return derivePlayerViews({
       gameMode,
@@ -75,7 +66,6 @@ export function usePlayerDisplay({
     botName,
     difficulty,
     persona,
-    botDifficulty,
     isBotThinking,
     botEngineKind,
     currentTurn,
