@@ -34,7 +34,7 @@ export interface ParityEntry {
 }
 
 /**
- * Complete parity catalog for §6.4 (`#echiquier`) and component sheets §6.5.1–§6.5.25.
+ * Complete parity catalog for §6.4 (`#echiquier`) and component sheets §6.5.1–§6.5.26.
  * Every path in `appFiles` is verified to exist on disk by unit tests.
  */
 export const PARITY_REGISTRY: readonly ParityEntry[] = [
@@ -319,6 +319,20 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     ],
     divergences: [
       'Rendus cible (barre, bande compacte, courbe) alignés sur la palette chaude de la refonte.',
+    ],
+  },
+  {
+    id: 'comp-joueur',
+    section: '6.5.26',
+    title: 'Compartiment joueur (identité, horloge, captures)',
+    status: 'target',
+    appFiles: [
+      'src/modules/board-ui/PlayerCompartment.tsx',
+      'src/modules/engine/opponent-engine.ts',
+      'packages/core/src/game-mode/player-display.ts',
+    ],
+    divergences: [
+      'La démonstration cible couvre les états du badge « réflexion » et son verrouillage fallback (rouge persistant pendant les tentatives de redémarrage du worker, retour au vert à la poignée de main réussie) ; le gabarit ≥640 px de l’application conserve le profil historique une ligne, seul le portrait <640 px est en deux lignes verrouillées.',
     ],
   },
 ];

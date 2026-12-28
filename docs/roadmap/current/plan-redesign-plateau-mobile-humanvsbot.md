@@ -424,7 +424,14 @@ complète de validation et la clôture.
   l'évaluateur fallback, **orange réservé au futur moteur Rust** — même code
   couleur pour le CPU tournant et le liseré de l'horloge en cadence chronométrée.
   Le statut (`PlayerDetails.engineStatus`) est dérivé dans
-  `derivePlayerViews` depuis `isEngineFallback` (`engineAnalysis.isFallbackActive`).
+  `derivePlayerViews` depuis `isEngineFallback` — corrigé le 2026-12-28 : le signal
+  vient d'`OpponentEngine` (moteur du bot, pas celui de l'analyse), **verrouillé**
+  tant que le dernier coup du bot a été calculé par le fallback, pendant les
+  tentatives de redémarrage du worker aux tours suivants, et repassant au vert dès
+  que la poignée de main `uciok` → `readyok` réussit en plein tour
+  (`OpponentEngine.wasLastMoveFromFallback()` →
+  `gameModeController.isBotMoveFromFallback`). Comportement documenté dans le
+  design system, fiche **§6.5.26 « Compartiment joueur »** (`#comp-joueur`).
   **Correctif captures (2026-12-28, retour capture `image-3`)** : la scrollbar propre
   de la liste des captures (conteneur à défilement horizontal interne) se dessinait
   par-dessus le bas des jetons, et le centrage vertical dans ce conteneur poussait

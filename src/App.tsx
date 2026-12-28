@@ -256,7 +256,9 @@ const XiangqiForgeAppContent: React.FC = () => {
     persona: gameModeController.currentBotPersona,
     botDifficulty: gameModeController.botDifficulty,
     isBotThinking: gameModeController.isBotThinking,
-    isEngineFallback: engineAnalysis.isFallbackActive,
+    // Colour signal of the *bot* engine (latched by OpponentEngine), not the
+    // analysis engine's fallback state.
+    isEngineFallback: gameModeController.isBotMoveFromFallback,
     currentTurn: gameSession.currentTurn,
     matchStatus: gameModeController.matchStatus,
     clock:

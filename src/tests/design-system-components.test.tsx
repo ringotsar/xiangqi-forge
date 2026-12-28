@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Contract and self-compliance tests for Lot 4 component usage sheets
- * (`§6.5.1`–`§6.5.25`) and the 13-state command lab (`#etats`).
+ * (`§6.5.1`–`§6.5.26`) and the 13-state command lab (`#etats`).
  *
  * @packageDocumentation
  */
@@ -50,9 +50,9 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     });
     host.remove();
   });
-  it('renders exactly 25 numbered sheets with .comp-mini-demo before .comp-sheet-cols', () => {
+  it('renders exactly 26 numbered sheets with .comp-mini-demo before .comp-sheet-cols', () => {
     const sheets = [...host.querySelectorAll('#reference .comp-sheet')];
-    expect(sheets).toHaveLength(25);
+    expect(sheets).toHaveLength(26);
     expect(host.querySelectorAll('#reference .example')).toHaveLength(9);
 
     sheets.forEach((sheet, idx) => {
@@ -430,7 +430,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
   it('wires all 25 TOC links inside collapsed #toc-sub-6-5 with zero broken anchors', () => {
     const subList = host.querySelector<HTMLElement>('#toc-sub-6-5');
     expect(subList?.hidden).toBe(true);
-    expect(subList?.querySelectorAll('a')).toHaveLength(25);
+    expect(subList?.querySelectorAll('a')).toHaveLength(26);
 
     const broken = [...host.querySelectorAll('#charter-toc a[href^="#"]')]
       .map((link) => link.getAttribute('href') ?? '')

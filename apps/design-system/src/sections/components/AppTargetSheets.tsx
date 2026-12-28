@@ -1,7 +1,7 @@
 /**
  * Component usage sheets §6.5.20 (Replay Toolbar), §6.5.21 (Engine Banner),
  * §6.5.22 (PGN Dropzone), §6.5.23 (Sidebar Nav), §6.5.24 (Mobile Board Sheet),
- * and §6.5.25 (Evaluation Visualizations).
+ * §6.5.25 (Evaluation Visualizations), and §6.5.26 (Player Compartment).
  *
  * @packageDocumentation
  */
@@ -9,13 +9,14 @@ import React from 'react';
 import { ComponentSheet } from '../../components/ComponentSheet';
 import { HexSwatch } from '../../components/HexSwatch';
 import { EngineBannerDemo } from '../../targets/EngineBannerDemo';
+import { PlayerCompartmentDemo } from '../../targets/PlayerCompartmentDemo';
 import { EvaluationVizDemo } from '../../targets/EvaluationVizDemo';
 import { MobileSheetDemo } from '../../targets/MobileSheetDemo';
 import { PgnDropzoneDemo } from '../../targets/PgnDropzoneDemo';
 import { ReplayToolbarDemo } from '../../targets/ReplayToolbarDemo';
 import { SidebarNavDemo } from '../../targets/SidebarNavDemo';
 
-/** Renders §6.5.20 through §6.5.25. */
+/** Renders §6.5.20 through §6.5.26. */
 export const AppTargetSheets: React.FC = () => (
   <>
     <ComponentSheet
@@ -241,6 +242,57 @@ export const AppTargetSheets: React.FC = () => (
         <>
           Employer <HexSwatch hex="#56799C" /> comme texte courant sur fond clair.
         </>,
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-joueur"
+      number="6.5.26"
+      title="Compartiment joueur (identité, horloge, captures)"
+      demo={<PlayerCompartmentDemo />}
+      whenToUse={
+        <p>
+          Pour le bloc d&apos;un camp autour du plateau (<code>PlayerCompartment.tsx</code>) :
+          avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées et avantage matériel.
+          Un seul composant, instancié en haut et en bas pour les deux camps.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            <strong>Deux gabarits selon la largeur.</strong> Portrait &lt;640 px : grille deux
+            lignes verrouillée à <code>56 px</code> identiques pour les deux camps (disque avatar{' '}
+            <code>42 px</code>, lignes de <code>20 px</code>, captures sur une seule ligne à
+            défilement interne) ; ≥640 px : profil historique une ligne.
+          </p>
+          <p>
+            <strong>Badge « réflexion » à la place de l&apos;horloge.</strong> En partie sans
+            horloge, il occupe le même emplacement que l&apos;horloge en cadence (haut à droite,
+            aussi sur desktop). En cadence, c&apos;est le CPU tournant et le liseré de
+            l&apos;horloge qui portent la couleur.
+          </p>
+          <p>
+            <strong>Code couleur du moteur qui calcule, verrouillé.</strong> Vert{' '}
+            <HexSwatch hex="#059669" /> moteur standard, rouge <HexSwatch hex="#DC2626" />{' '}
+            évaluateur fallback, orange <HexSwatch hex="#EA580C" /> réservé au futur moteur Rust. Le
+            statut vient du moteur <em>du bot</em> (
+            <code>OpponentEngine.wasLastMoveFromFallback()</code>), jamais de celui d&apos;analyse.
+            Après un échec du worker, le rouge est <strong>verrouillé</strong> : il persiste pendant
+            les tentatives de redémarrage aux tours suivants, et ne repasse au vert que lorsque la
+            poignée de main <code>uciok</code> → <code>readyok</code> réussit (en plein tour) ou
+            qu&apos;un coup est joué par le worker.
+          </p>
+        </>
+      }
+      doItems={[
+        'Ne jamais modifier la bordure du compartiment au trait : seul l’anneau rotatif de l’avatar signale le tour.',
+        'Conserver la même hauteur portrait pour les deux camps, horloge et badge compris.',
+        'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',
+      ]}
+      dontItems={[
+        'Piloter la couleur du badge par l’état du moteur d’analyse.',
+        'Centrer verticalement les jetons dans un conteneur défilant (clipping de la scrollbar).',
+        'Afficher une mention « aucune prise » quand la liste est vide.',
       ]}
     />
   </>

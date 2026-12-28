@@ -11,6 +11,7 @@
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type Dispatch,
@@ -51,6 +52,14 @@ export function useBotRequestGate() {
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdResolveRef = useRef<(() => void) | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
+  // Latched state of the opponent engine: true while the bot's last played
+  // move came from the fallback evaluator (clears when a worker handshake
+  // succeeds mid-turn). Drives the red/green thinking indicators.
+  const [isBotMoveFromFallback, setIsBotMoveFromFallback] = useState<boolean>(() =>
+    opponentEngine.wasLastMoveFromFallback(),
+  );
+
+  useEffect(() => opponentEngine.onMoveFromFallbackChange(setIsBotMoveFromFallback), []);
 
   /** Settles the presentation wait in progress, if any, and clears its timer. */
   const releaseHold = useCallback(() => {
@@ -99,6 +108,7 @@ export function useBotRequestGate() {
     botRequestIdRef,
     botInFlightRef,
     isBotThinking,
+    isBotMoveFromFallback,
     setIsBotThinking,
     waitForHold,
     releaseHold,

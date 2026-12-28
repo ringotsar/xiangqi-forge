@@ -83,6 +83,8 @@ export interface GameModeController {
   readonly gameResult: GameResult | null;
   readonly setGameResult: (result: GameResult | null) => void;
   readonly isBotThinking: boolean;
+  /** Latched: the bot's last played move came from the fallback evaluator. */
+  readonly isBotMoveFromFallback: boolean;
   readonly isBotVsBotPaused: boolean;
   readonly toggleBotVsBotPause: () => void;
   readonly drawOfferNotification: string | null;

@@ -53,6 +53,20 @@ export class OpponentEngine {
   private current: Search | null = null;
   private nextSearchId = 0;
   private readonly random: () => number;
+  /**
+   * Whether the bot's last played move came from the fallback evaluator.
+   *
+   * @remarks
+   * Latched across turns on purpose: after a worker failure the slot is
+   * discarded and the next turn retries a fresh worker, which can take
+   * seconds (load timeout) before failing again. Colouring the thinking
+   * indicators from this latch keeps the red fallback colour visible for
+   * the whole retry instead of flashing it for the fraction of a second
+   * the fallback itself computes. It clears as soon as a worker handshake
+   * completes (`uciok` → `readyok`) or a worker move is played.
+   */
+  private lastMoveFromFallback = false;
+  private readonly fallbackListeners = new Set<(fromFallback: boolean) => void>();
 
   /**
    * Creates an opponent engine. No worker is started until a move is requested
@@ -72,6 +86,35 @@ export class OpponentEngine {
    */
   public isSearching(): boolean {
     return this.current !== null;
+  }
+
+  /**
+   * Tells whether the bot's last played move came from the fallback evaluator.
+   *
+   * @returns `true` from the moment a fallback move settles until a worker
+   * handshake succeeds or a worker move is played.
+   */
+  public wasLastMoveFromFallback(): boolean {
+    return this.lastMoveFromFallback;
+  }
+
+  /**
+   * Subscribes to changes of {@link OpponentEngine.wasLastMoveFromFallback}.
+   *
+   * @param listener Called with the new value on every latch change.
+   * @returns Unsubscribe function.
+   */
+  public onMoveFromFallbackChange(listener: (fromFallback: boolean) => void): () => void {
+    this.fallbackListeners.add(listener);
+    return () => {
+      this.fallbackListeners.delete(listener);
+    };
+  }
+
+  private setMoveFromFallback(fromFallback: boolean): void {
+    if (this.lastMoveFromFallback === fromFallback) return;
+    this.lastMoveFromFallback = fromFallback;
+    for (const listener of this.fallbackListeners) listener(fromFallback);
   }
 
   /**
@@ -252,6 +295,7 @@ export class OpponentEngine {
         () => {},
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
+          this.setMoveFromFallback(true);
           this.settle(search, {
             uci: parsed?.bestMove ?? '',
             // The built-in evaluator judges material: a bot that loses the
@@ -458,6 +502,10 @@ export class OpponentEngine {
 
     if (line === 'readyok' && slot.phase === 'waiting-readyok') {
       slot.phase = 'ready';
+      // The handshake succeeded: the worker is usable again, so the
+      // fallback latch clears mid-turn (indicators turn green) instead of
+      // waiting for the move itself to be played by the worker.
+      if (this.slot === slot) this.setMoveFromFallback(false);
       if (slot.loadTimer !== null) {
         clearTimeout(slot.loadTimer);
         slot.loadTimer = null;
@@ -504,6 +552,9 @@ export class OpponentEngine {
       return;
     }
 
+    // A worker move was played: clear any latched fallback state (e.g. from
+    // a previous request settled by the fallback on a discarded slot).
+    this.setMoveFromFallback(false);
     const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {

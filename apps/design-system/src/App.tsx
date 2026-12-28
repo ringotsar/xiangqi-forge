@@ -5,7 +5,7 @@
  * Renders the complete editorial foundations (§1–§5, §6.1–§6.3, §7, §8),
  * palette driven by `@xiangqi-forge/design`, interactive layout/motion/comparison
  * labs, the live App ↔ Charter parity registry, the target board lab
- * (`§6.4 #echiquier`), and the 25 component usage sheets (§6.5.1–§6.5.25)
+ * (`§6.4 #echiquier`), and the 26 component usage sheets (§6.5.1–§6.5.26)
  * (`ADR-030`).
  *
  * @packageDocumentation
@@ -128,6 +128,7 @@ const TOC_GROUPS: readonly TocGroup[] = [
           { id: 'comp-navigation', label: '6.5.23 Navigation' },
           { id: 'comp-feuille-mobile', label: '6.5.24 Feuille mobile' },
           { id: 'comp-evaluation', label: '6.5.25 Évaluation' },
+          { id: 'comp-joueur', label: '6.5.26 Compartiment joueur' },
         ],
       },
     ],

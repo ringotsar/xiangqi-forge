@@ -61,7 +61,7 @@ describe('design system foundation metadata', () => {
     }
 
     expect(missing).toEqual([]);
-    expect(PARITY_REGISTRY).toHaveLength(26);
+    expect(PARITY_REGISTRY).toHaveLength(27);
   });
 
   it('references only existing repository files in direct repoFileUrl(...) calls', () => {
