@@ -327,12 +327,15 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     title: 'Compartiment joueur (identité, horloge, captures)',
     status: 'aligned',
     appFiles: [
-      'src/modules/board-ui/PlayerCompartment.tsx',
+      'packages/ui/src/PlayerCompartment.tsx',
+      'packages/ui/src/PieceArtwork.tsx',
+      'packages/ui/src/PieceIcon.tsx',
       'src/modules/board-ui/XiangqiBoard.tsx',
       'src/modules/board-ui/useBoardViewport.ts',
       'src/modules/engine/opponent-engine.ts',
       'packages/core/src/game-mode/player-display.ts',
     ],
+    sharedPackage: '@xiangqi-forge/ui',
     divergences: [],
   },
 ];

@@ -120,7 +120,7 @@ export const TypographySection: React.FC = () => (
       </a>
       ,{' '}
       <a
-        href={repoFileUrl('src/modules/board-ui/PieceArtwork.tsx')}
+        href={repoFileUrl('packages/ui/src/PieceArtwork.tsx')}
         target="_blank"
         rel="noreferrer"
       >

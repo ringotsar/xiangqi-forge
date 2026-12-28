@@ -1052,7 +1052,7 @@ rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `ADR-011
 | `src/modules/i18n/` (hors contextes) | `packages/core/i18n` | déplacement |
 | `src/modules/board-ui/themes.ts` (+ tokens sémantiques d'overlays) | `packages/design/themes.ts` | déplacement + extension |
 | Géométrie de `XiangqiBoard.tsx`, `BoardGrid.tsx`, `board-drawing.tsx`, `pv-arrow.ts` | `packages/design/geometry` | extraction |
-| `src/modules/board-ui/PieceIcon.tsx` | `packages/design/icons` + renderers | conversion |
+| `packages/ui/src/PieceIcon.tsx` | `packages/design/icons` + renderers | conversion |
 | `src/modules/board-ui/LicenseModal.tsx` | `apps/web/...` + équivalent `apps/mobile/...` | contenu filtré par plateforme (MIT partout ; GPLv3 Web + Android uniquement) |
 | `src/modules/board-ui/` (composants) | `apps/web/modules/board-ui` | déplacement |
 | `src/App.tsx`, `index.html`, `vite.config.ts`, `public/` | `apps/web/` | déplacement (C-15) |

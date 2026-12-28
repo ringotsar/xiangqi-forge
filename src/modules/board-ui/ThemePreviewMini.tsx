@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { BoardTheme, PieceTheme } from './themes';
-import { PieceIcon } from './PieceIcon';
+import { PieceIcon } from '@xiangqi-forge/ui';
 
 interface ThemePreviewMiniProps {
   boardTheme: BoardTheme;

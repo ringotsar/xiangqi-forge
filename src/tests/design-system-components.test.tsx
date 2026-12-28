@@ -96,8 +96,8 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(() => parityStatusForId('comp-inconnu')).toThrow('Unknown parity registry entry');
 
     // Every entry marked `aligned` must render its shared component directly:
-    // SegmentedControl from `@xiangqi-forge/ui`, and for comp-joueur the REAL
-    // app PlayerCompartment (§6.5.26 imports src/modules/board-ui directly).
+    // SegmentedControl and PlayerCompartment from `@xiangqi-forge/ui`
+    // (§6.5.26 mounts the shared compartment with French labels).
     const alignedIds = PARITY_REGISTRY.filter((entry) => entry.status === 'aligned').map(
       (entry) => entry.id,
     );

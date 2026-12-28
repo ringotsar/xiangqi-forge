@@ -531,7 +531,7 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps @xiangqi-forge/ui a web React leaf package every web app may depend on', () => {
+  it('keeps @xiangqi-forge/ui host-agnostic: shared packages and icons only, never a host app module', () => {
     const folder = path.resolve(cwd, 'packages/ui/src');
     const files = getSourceFiles(folder);
     expect(files.length).toBeGreaterThan(0);
@@ -546,8 +546,16 @@ describe('Module architecture boundaries', () => {
           }
           continue;
         }
+        // Host-agnostic leaf: React, icons and the shared packages only.
+        // `@xiangqi-forge/core` contributes presentation data (piece names,
+        // clock formatting, captured-group types) — never app modules, and
+        // localized strings stay caller-supplied props.
         const allowed =
-          spec === 'react' || spec === 'react-dom' || spec.startsWith('@xiangqi-forge/design');
+          spec === 'react' ||
+          spec === 'react-dom' ||
+          spec === 'lucide-react' ||
+          spec.startsWith('@xiangqi-forge/design') ||
+          spec.startsWith('@xiangqi-forge/core');
         if (!allowed) {
           violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }
@@ -574,18 +582,11 @@ describe('Module architecture boundaries', () => {
     const designFiles = getSourceFiles(designRoot);
     expect(designFiles.length).toBeGreaterThan(0);
     const designViolations: string[] = [];
-    // Sole deliberate exception (user request, 2026-12-28): sheet §6.5.26 mounts the
-    // REAL app PlayerCompartment so the charter and the app cannot drift apart.
-    const allowedExternalTarget = path.resolve(cwd, 'src/modules/board-ui/PlayerCompartment.tsx');
     for (const file of designFiles) {
       for (const spec of extractImportSpecifiers(fs.readFileSync(file, 'utf-8'))) {
         if (spec.startsWith('.')) {
           const target = resolveModuleFile(file, spec);
-          if (
-            target &&
-            target !== allowedExternalTarget &&
-            !target.startsWith(`${designRoot}${path.sep}`)
-          ) {
+          if (target && !target.startsWith(`${designRoot}${path.sep}`)) {
             designViolations.push(`${path.relative(cwd, file)} -> ${spec}`);
           }
           continue;

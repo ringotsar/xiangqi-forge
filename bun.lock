@@ -59,7 +59,9 @@
       "name": "@xiangqi-forge/ui",
       "version": "1.0.0",
       "dependencies": {
+        "@xiangqi-forge/core": "workspace:*",
         "@xiangqi-forge/design": "workspace:*",
+        "lucide-react": "^1.94.0",
       },
       "peerDependencies": {
         "react": "^19.0.0",

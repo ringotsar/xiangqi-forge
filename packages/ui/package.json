@@ -13,7 +13,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xiangqi-forge/design": "workspace:*"
+    "@xiangqi-forge/core": "workspace:*",
+    "@xiangqi-forge/design": "workspace:*",
+    "lucide-react": "^1.94.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

@@ -256,9 +256,10 @@ export const AppTargetSheets: React.FC = () => (
           avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées, avantage matériel et
           badge du moteur dégradé. Un seul composant, instancié en haut et en bas pour les deux
           camps — ou en colonne de droite quand la hauteur est limitée. La démonstration ci-dessus
-          monte le <strong>vrai composant de l&apos;application</strong> (
-          <code>PlayerCompartment.tsx</code> importé directement) : charte et app partagent le même
-          rendu, seuls les scénarios du sélecteur sont locaux à la charte.
+          monte le <strong>composant partagé</strong> <code>@xiangqi-forge/ui</code> (
+          <code>PlayerCompartment.tsx</code>) : l&apos;application le rend via son wrapper i18n de{' '}
+          <code>board-ui</code>, la charte fournit des libellés français — même rendu des deux
+          côtés, seuls les scénarios du sélecteur sont locaux à la charte.
         </p>
       }
       howToUse={

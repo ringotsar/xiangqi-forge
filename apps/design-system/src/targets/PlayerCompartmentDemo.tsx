@@ -2,28 +2,31 @@
  * Player-compartment demo (`§6.5.26 #comp-joueur`).
  *
  * @remarks
- * Mounts the **real** application compartment
- * (`src/modules/board-ui/PlayerCompartment.tsx`, imported directly) so the
- * charter and the app cannot drift: only the scenario selector above it is
- * design-system-local harness. Scenarios drive the compartment's own props
- * (`engineStatus`, `isThinking`) exactly as `derivePlayerViews` does in the
- * app — including the latched fallback colour: red persists while the next
- * turn retries the worker and clears the moment the `uciok` → `readyok`
- * handshake succeeds. The orange `rust` state is the reserved future colour
- * (no producer yet). The row-2 engine badge is shown here via the default
- * (`showEngineBadge` unset); in the app it is hidden in `humanVsBot`.
+ * Mounts the shared `@xiangqi-forge/ui` `PlayerCompartment` — the very
+ * component the application renders through its i18n wrapper
+ * (`src/modules/board-ui/PlayerCompartment.tsx`) — so the charter and the app
+ * cannot drift: only the scenario selector above it, and the French labels
+ * supplied below, are design-system-local. Scenarios drive the component's
+ * own props (`engineStatus`, `isThinking`) exactly as `derivePlayerViews`
+ * does in the app — including the latched fallback colour: red persists
+ * while the next turn retries the worker and clears the moment the
+ * `uciok` → `readyok` handshake succeeds. The orange `rust` state is the
+ * reserved future colour (no producer yet). The row-2 engine badge is shown
+ * here via the default (`showEngineBadge` unset); in the app it is hidden in
+ * `humanVsBot`.
  *
  * @packageDocumentation
  */
 import React, { useState } from 'react';
 import {
   PlayerCompartment,
+  type PlayerCompartmentLabels,
   type PlayerEngineStatus,
-} from '../../../../src/modules/board-ui/PlayerCompartment';
+} from '@xiangqi-forge/ui';
 
 type EngineScenario = 'worker' | 'fallback' | 'retry' | 'readyok' | 'rust';
 
-/** Engine kind fed to the real compartment for each scenario. */
+/** Engine kind fed to the shared compartment for each scenario. */
 const SCENARIO_KINDS: Record<EngineScenario, PlayerEngineStatus> = {
   worker: 'ok',
   fallback: 'fallback',
@@ -72,7 +75,43 @@ const CAPTIONS: Record<EngineScenario, string> = Object.fromEntries(
   SCENARIO_CHIPS.map((chip) => [chip.key, chip.caption]),
 ) as Record<EngineScenario, string>;
 
-/** Renders the real player compartment in its thinking-colour scenarios. */
+/** French piece names for the demo tooltip (dictionary `ui.pieces.*`). */
+const PIECE_NAMES_FR: Record<string, string> = {
+  k: 'Général',
+  r: 'Char',
+  c: 'Canon',
+  h: 'Cavalier',
+  e: 'Éléphant',
+  a: 'Conseiller',
+  p: 'Soldat',
+};
+
+/** Signed French point differential, mirroring `formatMaterialDiff(val, 'fr')`. */
+function formatDiffFr(value: number): string {
+  return new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' }).format(value);
+}
+
+/** French labels for one demo compartment, mirroring the app dictionary. */
+function demoLabels(camp: 'red' | 'black', advantageValue: number): PlayerCompartmentLabels {
+  const campWord = camp === 'red' ? 'Rouge' : 'Noir';
+  const diff = formatDiffFr(advantageValue);
+  return {
+    redCamp: 'Camp Rouge',
+    blackCamp: 'Camp Noir',
+    toMove: 'Au trait',
+    thinking: 'RÉFLEXION...',
+    clockAria: 'Temps restant',
+    advantageTitle: `${diff} pour ${campWord}`,
+    materialDiffLabel: diff,
+    engineFallback: 'FALLBACK',
+    engineRust: 'RUST',
+    fallbackAlertTitle: 'Moteur de secours actif (~500 Elo)',
+    pieceTooltip: (group) =>
+      `${group.count}× ${PIECE_NAMES_FR[group.type] ?? group.type} (${group.color === 'red' ? 'Rouge' : 'Noir'}) — ${new Intl.NumberFormat('fr-FR').format(group.value)} pt`,
+  };
+}
+
+/** Renders the shared player compartment in its thinking-colour scenarios. */
 export const PlayerCompartmentDemo: React.FC = () => {
   const [scenario, setScenario] = useState<EngineScenario>('worker');
 
@@ -97,6 +136,7 @@ export const PlayerCompartmentDemo: React.FC = () => {
         <PlayerCompartment
           position="top"
           camp="black"
+          labels={demoLabels('black', 4)}
           player={{
             name: 'Novice Li',
             elo: '1200',
@@ -116,6 +156,7 @@ export const PlayerCompartmentDemo: React.FC = () => {
         <PlayerCompartment
           position="bottom"
           camp="red"
+          labels={demoLabels('red', 0)}
           player={{ name: 'Joueur Humain' }}
           clock={{ remainingMs: 1147000, active: false, flagged: false, low: false }}
           pieces={[{ type: 'c', color: 'black', count: 1, value: 6, totalValue: 6 }]}
