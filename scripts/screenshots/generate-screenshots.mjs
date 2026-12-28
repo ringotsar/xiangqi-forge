@@ -211,6 +211,17 @@ async function playIntersectionMove(page, fromCol, fromRow, toCol, toRow, isMobi
   }
 }
 
+/**
+ * Pick a time control in the setup screen's custom combobox (not a native
+ * `<select>` element, so Playwright's option picker cannot drive it). Opens
+ * the menu (popover on desktop, bottom-sheet drawer below 640px) and clicks
+ * the option carrying the requested `data-value` (`blitz`, `rapid`, ...).
+ */
+async function selectTimeControl(page, value) {
+  await page.locator('#time-control').click();
+  await page.locator(`[role="option"][data-value="${value}"]`).click();
+}
+
 async function runFullSuite(page, baseUrl, outDir, suffix, theme, isMobile, recorded) {
   // 1. Home & Home "More" sheet/modal
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -361,7 +372,7 @@ async function runFullSuite(page, baseUrl, outDir, suffix, theme, isMobile, reco
   await page
     .locator('[data-testid="setup-screen"][data-mode="humanVsHumanLocal"]')
     .waitFor({ state: 'visible' });
-  await page.locator('#time-control').selectOption('blitz');
+  await selectTimeControl(page, 'blitz');
   await page.getByTestId('human-vs-human-local-start-btn').click();
   await page.getByTestId('xiangqi-board-svg').waitFor({ state: 'visible' });
   await playIntersectionMove(page, 1, 2, 4, 2, isMobile);
@@ -374,7 +385,7 @@ async function runFullSuite(page, baseUrl, outDir, suffix, theme, isMobile, reco
   await page.locator('[data-testid="setup-screen"][data-mode="lab"]').waitFor({ state: 'visible' });
   await page.getByTestId('lab-aid-evaluationBar').click();
   await page.getByTestId('lab-aid-bestMoveArrow').click();
-  await page.locator('#time-control').selectOption('rapid');
+  await selectTimeControl(page, 'rapid');
   await page.getByTestId('solo-start-btn').click();
   await page.getByTestId('xiangqi-board-svg').waitFor({ state: 'visible' });
   if (isMobile) {
@@ -421,7 +432,7 @@ async function runFullSuite(page, baseUrl, outDir, suffix, theme, isMobile, reco
     .waitFor({ state: 'visible' });
   await page.getByTestId('solo-difficulty-easy').click();
   await page.getByTestId('solo-side-red').click();
-  await page.locator('#time-control').selectOption('blitz');
+  await selectTimeControl(page, 'blitz');
   await page.getByTestId('solo-start-btn').click();
   await page.getByTestId('xiangqi-board-svg').waitFor({ state: 'visible' });
   await playIntersectionMove(page, 1, 2, 4, 2, isMobile);
@@ -507,7 +518,7 @@ async function runLandscapeSuite(page, baseUrl, outDir, suffix, theme, recorded)
     .waitFor({ state: 'visible' });
   await page.getByTestId('solo-difficulty-easy').click();
   await page.getByTestId('solo-side-red').click();
-  await page.locator('#time-control').selectOption('blitz');
+  await selectTimeControl(page, 'blitz');
   await page.getByTestId('solo-start-btn').click();
   await page.getByTestId('xiangqi-board-svg').waitFor({ state: 'visible' });
   await playIntersectionMove(page, 1, 2, 4, 2, true);
