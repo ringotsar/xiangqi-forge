@@ -21,11 +21,7 @@ import { CLASSIC_WOOD_BOARD, resolveBoardOverlayTokens } from './themes';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { computeMaterialAnalysis } from './captured-pieces';
-import {
-  CapturedPiecesCompartment,
-  PlayerDetails,
-  CompartmentClockProps,
-} from './CapturedPiecesCompartment';
+import { PlayerCompartment, PlayerDetails, CompartmentClockProps } from './PlayerCompartment';
 import { BoardGrid } from './BoardGrid';
 import { useBoardDrag } from './useBoardDrag';
 import { BoardCoordinates } from './BoardCoordinates';
@@ -36,7 +32,7 @@ import { BoardDragPreviews } from './BoardDragPreviews';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
-export { CapturedPiecesCompartment };
+export { PlayerCompartment };
 export { computePvArrow } from './pv-arrow';
 export type { PvArrowGeometry, PvArrowType } from './pv-arrow';
 /** Re-exports the player and clock property shapes used by the board compartments. */
@@ -213,7 +209,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     >
       {/* Top Peripheral Compartment (Haut) */}
       {showCapturedPieces && (
-        <CapturedPiecesCompartment
+        <PlayerCompartment
           position="top"
           camp={topCamp}
           player={topPlayer}
@@ -522,7 +518,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
       {/* Bottom Peripheral Compartment (Bas) */}
       {showCapturedPieces && (
-        <CapturedPiecesCompartment
+        <PlayerCompartment
           position="bottom"
           camp={bottomCamp}
           player={bottomPlayer}

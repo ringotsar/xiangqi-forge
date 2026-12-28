@@ -10,7 +10,7 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
-import { CapturedPiecesCompartment } from '../modules/board-ui/CapturedPiecesCompartment';
+import { PlayerCompartment } from '../modules/board-ui/PlayerCompartment';
 import { LanguageProvider } from '../modules/i18n';
 
 /** Renders under the interface-language provider: these assertions read the French UI. */
@@ -176,8 +176,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      expect(html).toContain('data-testid="captured-pieces-top"');
-      expect(html).toContain('data-testid="captured-pieces-bottom"');
+      expect(html).toContain('data-testid="player-compartment-top"');
+      expect(html).toContain('data-testid="player-compartment-bottom"');
       expect(html).toContain('data-testid="xiangqi-board-container"');
     });
 
@@ -191,9 +191,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is Black
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="black"/);
       // Bottom is Red
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="red"/);
     });
 
     it('should position Rouge at top and Noir at bottom when flipped (isFlipped = true)', () => {
@@ -206,9 +206,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is Red
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="red"/);
       // Bottom is Black
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="black"/);
     });
 
     it('should render the material advantage badge (+3) for Rouge when Red is ahead', () => {
@@ -297,8 +297,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      expect(html).not.toContain('data-testid="captured-pieces-top"');
-      expect(html).not.toContain('data-testid="captured-pieces-bottom"');
+      expect(html).not.toContain('data-testid="player-compartment-top"');
+      expect(html).not.toContain('data-testid="player-compartment-bottom"');
       // Board SVG still rendered
       expect(html).toContain('data-testid="xiangqi-board-svg"');
     });
@@ -337,9 +337,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is now Red (Li Laiqun)
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="red"/);
       // Bottom is now Black (Hu Ronghua)
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="black"/);
     });
 
     it('should not render clickable mode toggle button "prises" in captured pieces compartment', () => {
@@ -536,7 +536,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('renders the same 42px avatar disc for both camps, rotating turn ring on the active camp only', () => {
         const humanHtml = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'bottom',
             camp: 'red',
             player: { name: 'Joueur Humain' },
@@ -568,7 +568,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(humanHtml).not.toContain('ring-amber-400/60');
 
         const botHtml = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'top',
             camp: 'black',
             player: { name: 'Maître Zhang', isBot: true },
@@ -588,7 +588,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(botHtml).not.toContain('ring-amber-400/60');
 
         const botIdleHtml = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'top',
             camp: 'black',
             player: { name: 'Maître Zhang', isBot: true },
@@ -610,7 +610,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         // ~44px. The trigger is exempted and both camps share the locked
         // 20px rows, so the human structure is copied exactly.
         const html = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'top',
             camp: 'black',
             player: {
@@ -640,7 +640,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {
         const html = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'bottom',
             camp: 'red',
             player: { name: 'Joueur Humain' },
@@ -658,7 +658,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('keeps the clock after the name in row 1 and puts the rotating ring around the disc (user improvement)', () => {
         const html = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'bottom',
             camp: 'red',
             player: { name: 'Joueur Humain' },
@@ -688,7 +688,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('places the material badge right after the captures list (user capture report)', () => {
         const html = renderWithLanguage(
-          React.createElement(CapturedPiecesCompartment, {
+          React.createElement(PlayerCompartment, {
             position: 'top',
             camp: 'black',
             player: { name: 'Novice Li', isBot: true },
@@ -717,7 +717,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       });
     });
 
-    describe('Player Info Tooltip in CapturedPiecesCompartment', () => {
+    describe('Player Info Tooltip in PlayerCompartment', () => {
       it('should position tooltip downwards when position is top and not render native title', () => {
         const game = new XiangqiGame();
         const html = renderWithLanguage(

@@ -413,6 +413,10 @@ complète de validation et la clôture.
   ne puisse plus faire croître la carte ; à `sm:` et plus, le flux historique avec
   retour à la ligne est inchangé. Un seul composant, une seule structure : seuls
   les contenus diffèrent (nom, Elo, info, horloge), jamais les hauteurs.
+  **Renommage (2026-12-28, demande utilisateur)** : `CapturedPiecesCompartment`
+  devient `PlayerCompartment` (fichier, props et testids de racine
+  `player-compartment-top/bottom`) — l'ancien nom ne décrivait que la ligne 2
+  (les captures) alors que le composant rend tout le bloc du joueur.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
   hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons

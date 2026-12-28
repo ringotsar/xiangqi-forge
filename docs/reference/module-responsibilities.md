@@ -178,7 +178,8 @@ et animée ; `PieceArtwork.tsx` partage disque, bord, lettres et icônes avec `M
 mode d'icône ne se déduit pas de l'option facultative `iconSet` : les icônes d'échecs par défaut
 n'ont pas de jeu explicite.
 
-`CapturedPiecesCompartment.tsx` dispose identités, horloges, pièces prises et multiplicateurs dans
+`PlayerCompartment.tsx` (anciennement `CapturedPiecesCompartment.tsx`, renommé le 2026-12-28
+car il rend tout le bloc du joueur, pas seulement les captures) dispose identités, horloges, pièces prises et multiplicateurs dans
 la largeur disponible. Il ne faut pas masquer le débordement de page pour cacher des prises
 coupées ; `mobile-layout.spec.ts` contrôle leur contenu et la largeur du document après des
 prises, avec des noms longs et les deux orientations du plateau. Les identités et horloges sont

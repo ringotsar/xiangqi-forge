@@ -111,7 +111,7 @@ export function useIsDesktopViewport(): boolean {
 
 /**
  * Computes and writes `--board-svg-max-w` and `--board-svg-h` onto `stageRef` from its
- * measured inner dimensions and the live heights of both captured-pieces compartments.
+ * measured inner dimensions and the live heights of both player compartments.
  *
  * Because compartment widths depend only on `.board-frame` width (never on
  * `--board-svg-max-w`), the calculation converges in a single pass with no feedback loop.
@@ -143,9 +143,9 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   const boardContainer = stage.querySelector<HTMLElement>(
     '[data-testid="xiangqi-board-container"]',
   );
-  const topCompartment = stage.querySelector<HTMLElement>('[data-testid="captured-pieces-top"]');
+  const topCompartment = stage.querySelector<HTMLElement>('[data-testid="player-compartment-top"]');
   const bottomCompartment = stage.querySelector<HTMLElement>(
-    '[data-testid="captured-pieces-bottom"]',
+    '[data-testid="player-compartment-bottom"]',
   );
 
   const topH = topCompartment?.offsetHeight ?? 0;
@@ -176,7 +176,7 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
 
 /**
  * Keeps the Xiangqi board SVG and vertical evaluation bar fitted inside `stageRef`
- * whenever the viewport rotates/resizes or captured-pieces compartments wrap.
+ * whenever the viewport rotates/resizes or player compartments wrap.
  */
 export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layoutKey: string): void {
   useLayoutEffect(() => {
@@ -192,9 +192,11 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
     update();
 
     const frame = stage.querySelector<HTMLElement>('.board-frame');
-    const topCompartment = stage.querySelector<HTMLElement>('[data-testid="captured-pieces-top"]');
+    const topCompartment = stage.querySelector<HTMLElement>(
+      '[data-testid="player-compartment-top"]',
+    );
     const bottomCompartment = stage.querySelector<HTMLElement>(
-      '[data-testid="captured-pieces-bottom"]',
+      '[data-testid="player-compartment-bottom"]',
     );
 
     const observer =

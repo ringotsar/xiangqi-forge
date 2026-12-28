@@ -1,5 +1,6 @@
 /**
- * Renders captured-piece and player details beside the Xiangqi board.
+ * Renders one player's board-side compartment: identity, clock, captured
+ * pieces and material balance beside the Xiangqi board.
  *
  * @remarks
  * This presentation component receives game and clock state through props; it
@@ -103,7 +104,7 @@ export interface CompartmentClockProps {
 }
 
 /** Inputs for rendering one player's captured pieces and board-side details. */
-export interface CapturedPiecesCompartmentProps {
+export interface PlayerCompartmentProps {
   position: 'top' | 'bottom';
   camp: PieceColor;
   player?: PlayerDetails | undefined;
@@ -119,8 +120,8 @@ export interface CapturedPiecesCompartmentProps {
   isActiveTurn?: boolean | undefined;
 }
 
-/** Displays a player's captured pieces, material balance, and optional clock. */
-export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps> = ({
+/** Displays one player's identity, clock, captured pieces and material balance. */
+export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
   position,
   camp,
   player,
@@ -149,7 +150,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
 
   return (
     <div
-      data-testid={`captured-pieces-${position}`}
+      data-testid={`player-compartment-${position}`}
       data-camp={camp}
       data-position={position}
       className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid h-14 w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] grid-rows-[20px_20px] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:flex sm:h-auto sm:min-h-[44px] sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:py-2`}

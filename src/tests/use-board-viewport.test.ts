@@ -37,11 +37,11 @@ describe('computeAndApplyBoardStageFit', () => {
     board.setAttribute('data-testid', 'xiangqi-board-container');
 
     const top = document.createElement('div');
-    top.setAttribute('data-testid', 'captured-pieces-top');
+    top.setAttribute('data-testid', 'player-compartment-top');
     Object.defineProperty(top, 'offsetHeight', { value: topH, configurable: true });
 
     const bottom = document.createElement('div');
-    bottom.setAttribute('data-testid', 'captured-pieces-bottom');
+    bottom.setAttribute('data-testid', 'player-compartment-bottom');
     Object.defineProperty(bottom, 'offsetHeight', { value: bottomH, configurable: true });
 
     stage.append(frame, board, top, bottom);
@@ -117,10 +117,10 @@ describe('computeAndApplyBoardStageFit', () => {
             frame.className = 'board-frame';
             Object.defineProperty(frame, 'clientWidth', { value: 320, configurable: true });
             const top = document.createElement('div');
-            top.setAttribute('data-testid', 'captured-pieces-top');
+            top.setAttribute('data-testid', 'player-compartment-top');
             Object.defineProperty(top, 'offsetHeight', { value: 56, configurable: true });
             const bottom = document.createElement('div');
-            bottom.setAttribute('data-testid', 'captured-pieces-bottom');
+            bottom.setAttribute('data-testid', 'player-compartment-bottom');
             Object.defineProperty(bottom, 'offsetHeight', { value: 56, configurable: true });
             el.append(frame, top, bottom);
           }
