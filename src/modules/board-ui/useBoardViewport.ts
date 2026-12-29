@@ -287,10 +287,20 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
         : null;
 
     const sideColumn = stage.querySelector<HTMLElement>('[data-testid="player-compartments-side"]');
+    // The eval bar is an INPUT to the fit (its width + row gap are
+    // subtracted from the board), so it must be observed too: if it mounts
+    // or resizes after the first pass (aid toggled mid-game, CSS hiding it
+    // at <=359px, engine aid enabled late), the fit re-runs instead of
+    // leaving a stale --board-svg-max-w that pushes the board past the
+    // viewport (mobile botVsBot regression, 2026-12-29). Its height derives
+    // from --board-svg-h, so one refit can resize it once; the follow-up
+    // pass recomputes identical vars and settles.
+    const evalBar = stage.querySelector<HTMLElement>('.board-eval-bar');
     if (observer) {
       observer.observe(stage);
       if (frame) observer.observe(frame);
       if (sideColumn) observer.observe(sideColumn);
+      if (evalBar) observer.observe(evalBar);
       if (topCompartment) observer.observe(topCompartment);
       if (bottomCompartment) observer.observe(bottomCompartment);
       stage

@@ -4,6 +4,7 @@
  *
  * @packageDocumentation
  */
+import { readFileSync } from 'node:fs';
 import { act, createElement, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, afterEach } from 'bun:test';
@@ -117,6 +118,48 @@ describe('computeAndApplyBoardStageFit', () => {
     const tallMaxW = Number.parseFloat(tall.style.getPropertyValue('--board-svg-max-w') || '0');
     expect(tallMaxW).toBeLessThanOrEqual(400); // 600 - 200 side (- gap if any)
     expect(tallMaxW).toBeGreaterThan(300);
+  });
+
+  it('subtracts a visible eval bar (width + row gap) from the fitted board width', () => {
+    // Mobile portrait, tall stage: the width bound rules. Frame 400px, eval
+    // bar 32px + row gap: board + eval extra must add back up to the frame
+    // width exactly, so the row can never spill past the viewport.
+    const stage = buildStage(400, 2000, 0, 0);
+    const container = stage.querySelector<HTMLElement>('[data-testid="xiangqi-board-container"]')!;
+    const row = document.createElement('div');
+    row.setAttribute('data-testid', 'board-row');
+    row.style.columnGap = '8px';
+    const evalBar = document.createElement('div');
+    evalBar.className = 'board-eval-bar';
+    Object.defineProperty(evalBar, 'offsetWidth', { value: 32, configurable: true });
+    row.appendChild(evalBar);
+    container.appendChild(row);
+
+    computeAndApplyBoardStageFit(stage);
+
+    const extra = Number.parseFloat(stage.style.getPropertyValue('--board-eval-extra') || '0');
+    const maxW = Number.parseFloat(stage.style.getPropertyValue('--board-svg-max-w') || '0');
+    expect(extra).toBeGreaterThanOrEqual(32);
+    expect(maxW + extra).toBeLessThanOrEqual(400);
+    // Width-bound case: the subtraction is exact, not approximate.
+    expect(maxW).toBe(400 - extra);
+  });
+
+  it('costs nothing when the eval bar is hidden (offsetWidth 0)', () => {
+    const stage = buildStage(400, 2000, 0, 0);
+    const container = stage.querySelector<HTMLElement>('[data-testid="xiangqi-board-container"]')!;
+    const row = document.createElement('div');
+    row.setAttribute('data-testid', 'board-row');
+    const evalBar = document.createElement('div');
+    evalBar.className = 'board-eval-bar';
+    Object.defineProperty(evalBar, 'offsetWidth', { value: 0, configurable: true });
+    row.appendChild(evalBar);
+    container.appendChild(row);
+
+    computeAndApplyBoardStageFit(stage);
+
+    expect(stage.style.getPropertyValue('--board-eval-extra')).toBe('');
+    expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe('400px');
   });
 
   it('exports the desktop breakpoint used to switch shells', () => {
@@ -243,5 +286,27 @@ describe('computeAndApplyBoardStageFit', () => {
       root.unmount();
     });
     host.remove();
+  });
+});
+
+/**
+ * Containment contract for the board row (mobile botVsBot regression,
+ * 2026-12-29): the board block must be able to shrink into the row width
+ * left by the eval bar. The rule is keyed on the row's data-testid — the
+ * same hook the stage fit queries — so a className change on the row
+ * cannot silently orphan it again (the dropped `.board-row` class did
+ * exactly that, leaving `.board-block { flex-shrink: 0 }` in force and
+ * the board spilling right of the viewport).
+ */
+describe('board row containment CSS contract', () => {
+  it('shrinks the board block into the board row via the data-testid selector', () => {
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const match = css.match(/\[data-testid='board-row'\] > \.board-block\s*\{([^}]*)\}/);
+    expect(match).not.toBeNull();
+    expect(match?.[1]).toContain('flex-shrink: 1');
+    expect(match?.[1]).toContain('flex-basis: 0%');
+    expect(match?.[1]).toContain('min-width: 0');
+    // The orphaned class-based selector must not come back.
+    expect(css).not.toContain('.board-row > .board-block');
   });
 });

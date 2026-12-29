@@ -426,9 +426,16 @@ html.dark .home-more-sheet {
 }
 
 /* The board block itself flexes inside the board row (no extra wrapper):
-   it grows to the row width left by the optional eval bar. Placed after
-   .board-block so grow/shrink win over its flex-shrink: 0. */
-.board-row > .board-block {
+   it grows to the row width left by the optional eval bar, and — key
+   containment guarantee — it always shrinks back into the row instead of
+   overflowing past the viewport when the stage fit lags the eval bar.
+   Placed after .board-block so grow/shrink win over its flex-shrink: 0.
+   Keyed on the row's data-testid (the same hook the stage fit uses)
+   rather than a .board-row class: the class was dropped from the markup
+   on 2026-12-29 and orphaned the previous selector, which let the board
+   spill right of the viewport in mobile botVsBot (regression report of
+   the same day). A className change can no longer orphan this rule. */
+.board-stage [data-testid='board-row'] > .board-block {
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: 0%;
