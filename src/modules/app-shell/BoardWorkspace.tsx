@@ -407,7 +407,7 @@ export function BoardWorkspace({
 
               {/* Interactive Move List Table */}
               <div className="flex flex-col gap-1.5 shrink-0">
-                <div className="flex items-center justify-between px-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
+                <div className="flex items-center justify-between px-1 text-xs text-text-secondary font-semibold">
                   <div className="flex items-center gap-2">
                     <span>{t('moveHistory.title')}</span>
                     {gameSession.totalPlies > 0 && (
@@ -415,15 +415,15 @@ export function BoardWorkspace({
                         onClick={gameReviewSession.startGameReview}
                         data-testid="btn-start-game-review-table"
                         aria-label={t('ui.app.reviewTitle')}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-600 dark:text-blue-400 shadow-2xs transition-all active:scale-95"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-badge-warm hover:bg-surface-card-hover border border-border-badge-warm text-[11px] font-bold text-text-primary shadow-2xs transition-all active:scale-95"
                         title={t('ui.app.reviewTooltip')}
                       >
-                        <Sparkles className="w-3 h-3 text-blue-500" />
+                        <Sparkles className="w-3 h-3 text-brand-cinnabar" />
                         <span>{t('ui.app.review')}</span>
                       </button>
                     )}
                   </div>
-                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                  <span className="text-[11px] font-mono text-text-secondary">
                     {gameSession.totalPlies} {t('moveHistory.halfMoves')}
                   </span>
                 </div>

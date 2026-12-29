@@ -67,7 +67,13 @@ export const FeedbackListSheets: React.FC = () => {
         }
         howToUse={
           <p>
-            Capsule compacte (≥ <code>4,5 : 1</code>). Une puce est un{' '}
+            Capsule compacte (≥ <code>4,5 : 1</code>). Tons jetonisés : <code>neutral</code> (
+            <code>surface.card.muted</code>), <code>warm</code>/<code>accent</code> (
+            <code>surface.badge.warm</code>, texte encre ou cinabre), <code>success</code> (
+            <code>surface.success</code> / <code>border.success</code> / <code>text.success</code>)
+            et <code>danger</code> (<code>surface.danger</code> / <code>border.danger</code> /{' '}
+            <code>text.danger</code>) — aucun <code>slate</code>/<code>amber</code>/
+            <code>emerald</code> codé en dur. Une puce est un{' '}
             <code>&lt;button aria-pressed&gt;</code> avec coche réservée et largeur fixe pour éviter
             tout décalage.
           </p>

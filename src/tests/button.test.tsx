@@ -64,6 +64,25 @@ describe('Button', () => {
     expect(btn.className).toContain('gap-5');
   });
 
+  it('supports the danger variant and the compact shape', () => {
+    act(() => {
+      root.render(
+        <Button variant="danger" shape="compact">
+          Abandon
+        </Button>,
+      );
+    });
+    const btn = host.querySelector('button')!;
+    expect(btn.className).toContain('ui-btn-danger');
+    expect(btn.className).toContain('bg-surface-danger');
+    expect(btn.className).toContain('text-text-danger');
+    expect(btn.className).not.toContain('red-');
+    // Compact bars keep the 44 px target with a stacked icon+label column.
+    expect(btn.className).toContain('min-h-11');
+    expect(btn.className).toContain('flex-col');
+    expect(btn.className).toContain('text-[10px]');
+  });
+
   it('handles disabled state and click events', () => {
     const onClick = vi.fn();
     act(() => {

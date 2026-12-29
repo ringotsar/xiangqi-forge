@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 import React, { useState } from 'react';
-import { Bot, Settings, Star, Trash2, X } from 'lucide-react';
+import { Bot, Flag, Settings, Star, Trash2, Undo2, X } from 'lucide-react';
 import { ComponentSheet } from '../../components/ComponentSheet';
 import { HexSwatch } from '../../components/HexSwatch';
 import { repoFileUrl } from '../../lib/repo-links';
@@ -23,7 +23,7 @@ export const ActionsSheets: React.FC = () => {
       <ComponentSheet
         id="comp-bouton"
         number="6.6"
-        title="Bouton (principal, secondaire, discret, icône)"
+        title="Bouton (principal, secondaire, discret, danger, compact, icône)"
         stackedDemo
         demo={
           <>
@@ -63,6 +63,31 @@ export const ActionsSheets: React.FC = () => {
                   </button>
                   <button className="sample-button discreet" type="button">
                     Action discrète
+                  </button>
+                  <button
+                    className="sample-button danger"
+                    type="button"
+                    onClick={() => setButtonState('Exemple : abandon simulé.')}
+                  >
+                    Abandon
+                  </button>
+                </div>
+                <div className="buttons" aria-label="Forme compacte de barre">
+                  <button
+                    className="sample-button compact"
+                    type="button"
+                    onClick={() => setButtonState('Exemple : annulation simulée.')}
+                  >
+                    <Undo2 aria-hidden="true" />
+                    <span>Annuler</span>
+                  </button>
+                  <button
+                    className="sample-button compact danger"
+                    type="button"
+                    onClick={() => setButtonState('Exemple : abandon simulé.')}
+                  >
+                    <Flag aria-hidden="true" />
+                    <span>Abandon</span>
                   </button>
                 </div>
                 <div className="demo-icon-btn-row" aria-label="Variantes IconButton">
@@ -159,11 +184,29 @@ export const ActionsSheets: React.FC = () => {
                 ) :
               </strong>{' '}
               cible <code>44 × 44 px</code>, variantes <code>neutral</code> (
-              <HexSwatch hex="#F1F5F9" /> / <HexSwatch hex="#1E293B" />
-              ), <code>ghost</code>, <code>danger</code> (<HexSwatch hex="#FEF2F2" /> /{' '}
-              <HexSwatch hex="#B91C1C" /> / <HexSwatch hex="#FCA5A5" />) et <code>accent</code> (
-              <HexSwatch hex="#F59E0B" /> / <HexSwatch hex="#020617" />
-              ).
+              <HexSwatch hex="#FFFDF9" /> bordure <HexSwatch hex="#E6DDD0" /> / sombre{' '}
+              <HexSwatch hex="#141C2B" /> bordure <HexSwatch hex="#263145" />
+              ), <code>ghost</code>, <code>danger</code> (<HexSwatch hex="#FEF2F2" /> bordure{' '}
+              <HexSwatch hex="#FECACA" /> texte <HexSwatch hex="#B91C1C" /> / sombre fond{' '}
+              <HexSwatch hex="#33161A" /> texte <HexSwatch hex="#FCA5A5" />) et <code>accent</code>{' '}
+              (<HexSwatch hex="#C81D24" /> / <HexSwatch hex="#EF4444" /> au survol, texte blanc).
+            </p>
+            <p>
+              <strong>
+                Variante <code>danger</code>
+              </strong>{' '}
+              (bouton Abandon) : ce n&apos;est pas un second bouton principal — fond teinté{' '}
+              <HexSwatch hex="#FEF2F2" /> (sombre <HexSwatch hex="#33161A" />
+              ), bordure <HexSwatch hex="#FECACA" /> et texte <HexSwatch hex="#B91C1C" /> (sombre{' '}
+              <HexSwatch hex="#FCA5A5" />
+              ), jetons <code>surface.danger</code> / <code>border.danger</code> /{' '}
+              <code>text.danger</code> de <code>packages/design</code>.{' '}
+              <strong>
+                Forme <code>compact</code>
+              </strong>{' '}
+              (barres mobiles denses) : hauteur minimale <code>44 px</code>, icône au-dessus du
+              libellé en <code>10 px</code>, marges <code>6 px</code> — la cible tactile reste
+              entière.
             </p>
           </>
         }

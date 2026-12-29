@@ -7,7 +7,7 @@ import type { PieceStyleMode } from './types';
 
 const CHIP_CLASS = 'shrink-0 whitespace-nowrap';
 const LAST_BUTTON_CLASS =
-  'grid h-11 min-w-11 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring';
+  'grid h-11 min-w-11 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-card-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring';
 
 /**
  * One move chip of the strip.
@@ -91,7 +91,7 @@ export function MobileMoveStrip({
     <nav
       data-testid="mobile-move-strip"
       aria-label={t('ui.board.movesTab')}
-      className="flex min-w-0 shrink-0 items-center gap-1 rounded-xl bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+      className="flex min-w-0 shrink-0 items-center gap-1 rounded-xl border border-border-warm bg-surface-card-muted/60 text-text-primary"
     >
       {onOpenMoveList && (
         <IconButton

@@ -41,6 +41,12 @@
     "usage": "Bordure de la pastille d’icône des cartes secondaires",
     "source": "§3.2 / §3.3"
   },
+  "border.danger": {
+    "light": "#fecaca",
+    "dark": "#7f1d1d",
+    "usage": "Bordure des surfaces danger (bouton Abandon, badge erreur, alerte) — teinte du cinabre de marque",
+    "source": "§6.6 / PMB-05"
+  },
   "border.warm": {
     "light": "#e6ddd0",
     "dark": "#263145",
@@ -89,6 +95,36 @@
     "usage": "Fond au survol du bouton tertiaire (••• Plus)",
     "source": "§3.2 / §3.3"
   },
+  "surface.danger": {
+    "light": "#fef2f2",
+    "dark": "#33161a",
+    "usage": "Fond au repos des surfaces danger (bouton Abandon, badge erreur, alerte) — teinte du cinabre de marque",
+    "source": "§6.6 / PMB-05"
+  },
+  "surface.danger.hover": {
+    "light": "#fee2e2",
+    "dark": "#401b21",
+    "usage": "Fond au survol des surfaces danger",
+    "source": "§6.6 / PMB-05"
+  },
+  "surface.success": {
+    "light": "#ecfdf5",
+    "dark": "#052e22",
+    "usage": "Fond au repos des surfaces de réussite (badge, alerte)",
+    "source": "§6.6 / PMB-05"
+  },
+  "surface.success.hover": {
+    "light": "#d1fae5",
+    "dark": "#064e3b",
+    "usage": "Fond au survol des surfaces de réussite",
+    "source": "§6.6 / PMB-05"
+  },
+  "border.success": {
+    "light": "#a7f3d0",
+    "dark": "#065f46",
+    "usage": "Bordure des surfaces de réussite (badge, alerte)",
+    "source": "§6.6 / PMB-05"
+  },
   "surface.canvas": {
     "light": "#faf6ee",
     "dark": "#1e293b",
@@ -130,6 +166,18 @@
     "dark": "#cbd5e1",
     "usage": "Accroche sous le nom de marque (slate-300 en sombre)",
     "source": "§3.2 / §3.3"
+  },
+  "text.danger": {
+    "light": "#b91c1c",
+    "dark": "#fca5a5",
+    "usage": "Texte des surfaces danger sur surface.danger (contraste ≥ 4,5:1)",
+    "source": "§6.6 / PMB-05"
+  },
+  "text.success": {
+    "light": "#047857",
+    "dark": "#6ee7b7",
+    "usage": "Texte des surfaces de réussite sur surface.success (contraste ≥ 4,5:1)",
+    "source": "§6.6 / PMB-05"
   },
   "text.primary": {
     "light": "#0f172a",
