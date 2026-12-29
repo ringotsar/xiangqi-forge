@@ -680,6 +680,15 @@ test('places examples beside their rules and shows the previous comparisons', as
         .filter((href) => document.getElementById(href.slice(1)) === null),
     );
   expect(brokenTocTargets).toEqual([]);
+  // The §6 panel tracks the scrollspy: with the §6 heading in view it is
+  // auto-expanded, so the toggle first collapses it, then reopens it
+  // (2026-12-29 ready run: a blind click left it hidden).
+  await page
+    .locator('#6-composants-hierarchie-dinterface')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
+  await page.locator('button[aria-controls="toc-sub-6"]').click();
+  await expect(page.locator('#toc-sub-6')).toBeHidden();
   await page.locator('button[aria-controls="toc-sub-6"]').click();
   await expect(page.locator('#toc-sub-6')).toBeVisible();
   await page.locator('#charter-toc a[href="#comp-vide"]').click();
