@@ -25,6 +25,8 @@ interface BarFacts {
   canClaim60MovesDraw?: boolean;
   canResign?: boolean;
   isReviewLoading?: boolean;
+  isSoloPaused?: boolean;
+  canLeave?: boolean;
 }
 
 /** Builds the props of the bar, with the command list derived from game facts. */
@@ -42,6 +44,8 @@ function defaultProps(
     canClaim60MovesDraw = false,
     canResign = false,
     isReviewLoading = false,
+    isSoloPaused = false,
+    canLeave = true,
     ...props
   } = overrides;
 
@@ -60,8 +64,11 @@ function defaultProps(
       canClaimDraw60: canClaim60MovesDraw,
       canResign,
       isReviewLoading,
+      isSoloPaused,
+      canLeave,
     }),
     isReviewLoading,
+    isSoloPaused,
     activeLabAidCount: 0,
     onFirst: vi.fn(),
     onPrev: vi.fn(),
@@ -374,5 +381,76 @@ describe('MobileBoardActionBar', () => {
 
     expect(onPrev).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  // PMB-06: the solo pause toggle sits right after undo in a live
+  // human-vs-bot match; while paused it reads "resume" and stays pressed.
+  it('exposes the solo pause toggle in a live human-vs-bot match', () => {
+    const onPauseToggle = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        onPauseToggle,
+      }),
+    );
+    const pause = host.querySelector('[data-testid="btn-solo-pause"]');
+    expect(pause).not.toBeNull();
+    expect(pause?.getAttribute('aria-pressed')).toBe('false');
+    expect(pause?.textContent).toContain('Pause');
+
+    act(() => {
+      pause?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onPauseToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads resume while the solo match is paused', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        isSoloPaused: true,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    const pause = host.querySelector('[data-testid="btn-solo-pause"]');
+    expect(pause?.getAttribute('aria-pressed')).toBe('true');
+    expect(pause?.textContent).toContain('Reprendre');
+  });
+
+  it('keeps hardware keyboard shortcuts inert while the solo match is paused', () => {
+    const onPrev = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        currentPly: 2,
+        totalPlies: 4,
+        isSoloPaused: true,
+        onPauseToggle: vi.fn(),
+        onPrev,
+      }),
+    );
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+      );
+    });
+    expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  it('exposes no solo pause toggle outside human-vs-bot', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'playing',
+        canUndo: true,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    expect(host.querySelector('[data-testid="btn-solo-pause"]')).toBeNull();
   });
 });

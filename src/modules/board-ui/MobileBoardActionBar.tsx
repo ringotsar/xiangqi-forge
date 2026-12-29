@@ -49,6 +49,10 @@ export interface MobileBoardActionBarProps {
   onLast: () => void;
   onTogglePlay: () => void;
   onUndo: () => void;
+  /** Toggles the solo pause (human-vs-bot only, PMB-06); the pause button renders only when offered. */
+  onPauseToggle?: () => void;
+  /** True while the solo match is paused: the board is inert and the button reads "resume". */
+  isSoloPaused?: boolean;
   onOfferDraw: () => void;
   onClaim60MovesDraw: () => void;
   onResign: () => void;
@@ -89,6 +93,8 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   onLast,
   onTogglePlay,
   onUndo,
+  onPauseToggle,
+  isSoloPaused = false,
   onOfferDraw,
   onClaim60MovesDraw,
   onResign,
@@ -114,6 +120,11 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A paused solo match is inert, hardware keyboard included (PMB-06);
+      // resuming happens through the veil or the bar's own button.
+      if (isSoloPaused) {
+        return;
+      }
       if (isShortcutUnavailable(event)) {
         return;
       }
@@ -140,6 +151,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     return () => globalThis.window.removeEventListener('keydown', handleKeyDown);
   }, [
     commands,
+    isSoloPaused,
     canGoBack,
     canGoForward,
     playDisabled,
@@ -447,6 +459,26 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           >
             <Undo2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">{t('ui.board.shortUndo')}</span>
+          </button>
+        )}
+        {offers('pause') && onPauseToggle && (
+          <button
+            type="button"
+            data-testid="btn-solo-pause"
+            onClick={onPauseToggle}
+            aria-pressed={isSoloPaused}
+            className={ACTION_BTN_NEUTRAL}
+            aria-label={isSoloPaused ? t('ui.board.shortResume') : t('ui.board.shortPause')}
+            title={isSoloPaused ? t('ui.board.shortResume') : t('ui.board.shortPause')}
+          >
+            {isSoloPaused ? (
+              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="max-w-full truncate">
+              {isSoloPaused ? t('ui.board.shortResume') : t('ui.board.shortPause')}
+            </span>
           </button>
         )}
         {gameMode === 'lab' && labAidsButton()}

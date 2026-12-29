@@ -88,6 +88,12 @@ export interface GameModeController {
   readonly botMoveEngineKinds: Record<PieceColor, OpponentEngineKind>;
   readonly isBotVsBotPaused: boolean;
   readonly toggleBotVsBotPause: () => void;
+  /** True while the live solo match is paused (clock frozen, board inert, PMB-06). */
+  readonly isSoloPaused: boolean;
+  /** Pauses or resumes the live solo match: freezes/unfreezes the clock and cancels/re-arms the bot. */
+  readonly toggleSoloPause: () => void;
+  /** Invalidates any bot search in flight (used before cutting a solo snapshot). */
+  readonly cancelPendingBot: () => void;
   readonly drawOfferNotification: string | null;
   readonly setDrawOfferNotification: (notification: string | null) => void;
   readonly clearGameOverModalTimer: () => void;

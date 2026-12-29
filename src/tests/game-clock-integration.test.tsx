@@ -1442,4 +1442,89 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
     await advance(1);
     expect(session.totalPlies).toBe(1);
   });
+
+  // PMB-06: the solo pause is a true clock freeze, not the simulation's
+  // capture + stop + resume patron (which resets the clock history).
+  describe('solo pause (PMB-06)', () => {
+    it('freezes the clock, cancels the bot, blocks input and undo, then resumes and re-arms', async () => {
+      const requestMove = vi.mocked(opponentEngine.requestMove);
+      const cancel = vi.mocked(opponentEngine.cancel);
+      choose({ id: 'custom', initialSeconds: 60, incrementSeconds: 0 });
+      act(() => controller.startSoloGame('red'));
+      playRed();
+      expect(session.totalPlies).toBe(1);
+      expect(controller.isBotThinking).toBe(true);
+      await advance(2_000);
+
+      const cancelsBeforePause = cancel.mock.calls.length;
+      act(() => controller.toggleSoloPause());
+      expect(controller.isSoloPaused).toBe(true);
+      expect(controller.matchStatus).toBe('playing');
+      expect(controller.isBotThinking).toBe(false);
+      expect(cancel.mock.calls.length).toBeGreaterThan(cancelsBeforePause);
+
+      const frozenRemaining = controller.clock.remainingMs;
+      await advance(10_000);
+      expect(controller.clock.remainingMs).toEqual(frozenRemaining);
+      expect(controller.gameResult).toBeNull();
+
+      playBlack();
+      expect(session.totalPlies).toBe(1);
+      act(() => controller.handleUndo());
+      expect(session.totalPlies).toBe(1);
+
+      const requestsBeforeResume = requestMove.mock.calls.length;
+      act(() => controller.toggleSoloPause());
+      expect(controller.isSoloPaused).toBe(false);
+      await advance(5_000);
+      expect(requestMove.mock.calls.length).toBeGreaterThan(requestsBeforeResume);
+      expect(controller.isBotThinking).toBe(true);
+
+      // Undo reaches back across the pause: the freeze kept the clock history.
+      act(() => controller.handleUndo());
+      expect(session.totalPlies).toBe(0);
+    });
+
+    it('discards a late bot answer received while paused and replays the move on resume', async () => {
+      const resolvers: Array<(move: { uci: string }) => void> = [];
+      vi.mocked(opponentEngine.requestMove).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolvers.push(resolve);
+          }),
+      );
+      act(() => controller.setSoloResponsePaceMs(0));
+      choose({ id: 'custom', initialSeconds: 60, incrementSeconds: 0 });
+      act(() => controller.startSoloGame('red'));
+      playRed();
+      await advance(100);
+      expect(controller.isBotThinking).toBe(true);
+      expect(resolvers).toHaveLength(1);
+
+      act(() => controller.toggleSoloPause());
+      await act(async () => {
+        resolvers[0]!({ uci: 'b3e3' });
+      });
+      expect(session.totalPlies).toBe(1);
+      expect(controller.isSoloPaused).toBe(true);
+
+      act(() => controller.toggleSoloPause());
+      await advance(100);
+      expect(resolvers).toHaveLength(2);
+      await act(async () => {
+        resolvers[1]!({ uci: 'b3e3' });
+      });
+      expect(session.totalPlies).toBe(2);
+      expect(controller.isSoloPaused).toBe(false);
+    });
+
+    it('refuses to pause outside a live human-vs-bot match', () => {
+      act(() => controller.startHumanVsHumanLocalGame());
+      act(() => controller.toggleSoloPause());
+      expect(controller.isSoloPaused).toBe(false);
+      act(() => controller.resetModeState());
+      act(() => controller.toggleSoloPause());
+      expect(controller.isSoloPaused).toBe(false);
+    });
+  });
 });

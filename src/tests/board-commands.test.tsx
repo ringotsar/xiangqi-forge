@@ -78,6 +78,8 @@ function commandState(
     canClaimDraw60: false,
     canResign: false,
     isReviewLoading: false,
+    isSoloPaused: false,
+    canLeave: true,
     ...overrides,
   };
 }
@@ -169,6 +171,35 @@ describe('boardCommandsFor', () => {
     expect(isBoardCommandEnabled(readyMatch, 'undo')).toBe(true);
     expect(isBoardCommandEnabled(readyMatch, 'resign')).toBe(true);
     expect(isBoardCommandEnabled(readyMatch, 'claimDraw')).toBe(true);
+  });
+
+  it('offers the solo pause toggle only in a live human-vs-bot match (PMB-06)', () => {
+    expect(ids('humanVsBot')).toContain('pause');
+    expect(
+      isBoardCommandEnabled(
+        boardCommandsFor(commandState('humanVsBot', { isSoloPaused: true })),
+        'pause',
+      ),
+    ).toBe(true);
+    for (const mode of ['humanVsHumanLocal', 'lab', 'analysis', 'botVsBot'] as const) {
+      expect(ids(mode)).not.toContain('pause');
+    }
+    expect(ids('humanVsBot', { matchStatus: 'ended' })).not.toContain('pause');
+  });
+
+  it('offers leave only in a live human-vs-bot match, disabled without a savable persona (PMB-07)', () => {
+    expect(ids('humanVsBot')).toContain('leave');
+    expect(isBoardCommandEnabled(boardCommandsFor(commandState('humanVsBot')), 'leave')).toBe(true);
+    expect(
+      isBoardCommandEnabled(
+        boardCommandsFor(commandState('humanVsBot', { canLeave: false })),
+        'leave',
+      ),
+    ).toBe(false);
+    for (const mode of ['humanVsHumanLocal', 'lab', 'analysis', 'botVsBot'] as const) {
+      expect(ids(mode)).not.toContain('leave');
+    }
+    expect(ids('humanVsBot', { matchStatus: 'ended' })).not.toContain('leave');
   });
 
   it('hides the review command while a review is loading, or without moves', () => {

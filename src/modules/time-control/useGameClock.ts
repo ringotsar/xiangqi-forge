@@ -29,6 +29,7 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     onTimeoutRef.current = onTimeout;
   }, [onTimeout]);
   const notifiedRef = useRef(false);
+  const [frozen, setFrozen] = useState(false);
   const [snapshot, setSnapshot] = useState(() => clockRef.current.snapshot(Date.now()));
 
   const refresh = useCallback(() => {
@@ -45,6 +46,7 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
   const start = useCallback((control: TimeControl) => {
     notifiedRef.current = false;
     clockRef.current.start(control, Date.now());
+    setFrozen(false);
     setSnapshot(clockRef.current.snapshot(Date.now()));
   }, []);
 
@@ -52,6 +54,7 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     const now = Date.now();
     clockRef.current.resume(saved, turn, ply, now);
     notifiedRef.current = false;
+    setFrozen(false);
     setSnapshot(clockRef.current.snapshot(now));
   }, []);
 
@@ -61,12 +64,39 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
   const reset = useCallback((control: TimeControl) => {
     clockRef.current.reset(control);
     notifiedRef.current = false;
+    setFrozen(false);
     setSnapshot(clockRef.current.snapshot(Date.now()));
   }, []);
 
   const stop = useCallback(() => {
     clockRef.current.stop(Date.now());
+    setFrozen(false);
     setSnapshot(clockRef.current.snapshot(Date.now()));
+  }, []);
+
+  /**
+   * Freezes the running clock in place (solo pause, PMB-06).
+   *
+   * @remarks
+   * The settled balances stay readable and `capture()` keeps answering, so a
+   * suspended solo snapshot can be cut from the frozen state; undo checkpoints
+   * survive the freeze, unlike the simulation's `stop`/`resume` patron.
+   */
+  const freeze = useCallback((): boolean => {
+    const now = Date.now();
+    if (!clockRef.current.freeze(now)) return false;
+    setFrozen(true);
+    setSnapshot(clockRef.current.snapshot(now));
+    return true;
+  }, []);
+
+  /** Resumes a clock frozen by {@link freeze}, keeping its undo history intact. */
+  const unfreeze = useCallback((): boolean => {
+    const now = Date.now();
+    if (!clockRef.current.unfreeze(now)) return false;
+    setFrozen(false);
+    setSnapshot(clockRef.current.snapshot(now));
+    return true;
   }, []);
 
   const completeMove = useCallback(
@@ -110,11 +140,14 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
 
   return {
     snapshot,
+    frozen,
     start,
     resume,
     capture,
     reset,
     stop,
+    freeze,
+    unfreeze,
     refresh,
     completeMove,
     undoToPly,

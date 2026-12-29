@@ -97,6 +97,8 @@ export class MatchClock {
   private startedAt = 0;
   private firstHistoryPly = 0;
   private history: { remainingMs: Record<PieceColor, number>; turn: PieceColor }[] = [];
+  private frozen = false;
+  private frozenActiveColor: PieceColor | null = null;
 
   constructor(control: TimeControl = DEFAULT_TIME_CONTROL) {
     this.control = TimeControlSchema.parse(control);
@@ -117,6 +119,8 @@ export class MatchClock {
     this.startedAt = now;
     this.firstHistoryPly = 0;
     this.history = [{ remainingMs: { ...this.remainingMs }, turn: 'red' }];
+    this.frozen = false;
+    this.frozenActiveColor = null;
   }
 
   /** Start ticking from a frozen position. Earlier plies have no clock checkpoints. */
@@ -135,11 +139,17 @@ export class MatchClock {
     this.startedAt = now;
     this.firstHistoryPly = ply;
     this.history = [{ remainingMs: { ...remainingMs }, turn }];
+    this.frozen = false;
+    this.frozenActiveColor = null;
   }
 
   /** Reads a fresh frozen state without altering the active clock. */
   capture(now: number): ResumableClock | null {
-    const { activeColor, flaggedColor, control, remainingMs } = this.snapshot(now);
+    const snapshot = this.snapshot(now);
+    const { flaggedColor, control, remainingMs } = snapshot;
+    // A frozen clock has no running side, but its settled balances are still
+    // capturable: the side remembered at the freeze is the active one here.
+    const activeColor = this.frozen ? this.frozenActiveColor : snapshot.activeColor;
     if (isUnlimitedTimeControl(control)) {
       return this.unlimitedActive && !flaggedColor
         ? { control, remainingMs: { red: 0, black: 0 } }
@@ -172,6 +182,9 @@ export class MatchClock {
     if (isUnlimitedTimeControl(this.control)) {
       return null;
     }
+    if (this.frozen) {
+      return this.flaggedColor;
+    }
     if (this.activeColor && this.snapshot(now).remainingMs[this.activeColor] <= 0) {
       this.flaggedColor = this.activeColor;
       this.remainingMs[this.activeColor] = 0;
@@ -181,6 +194,7 @@ export class MatchClock {
   }
 
   completeMove(color: PieceColor, now: number): boolean {
+    if (this.frozen) return false;
     if (isUnlimitedTimeControl(this.control)) {
       return this.unlimitedActive;
     }
@@ -197,6 +211,58 @@ export class MatchClock {
     this.remainingMs = this.snapshot(now).remainingMs;
     this.activeColor = null;
     this.unlimitedActive = false;
+    this.frozen = false;
+    this.frozenActiveColor = null;
+  }
+
+  /**
+   * Freezes the running clock without touching its history (solo pause, PMB-06).
+   *
+   * @remarks
+   * Elapsed time is settled, the active colour is remembered, and no deduction
+   * accrues while frozen. Unlike `stop()` + `resume()`, the undo checkpoints
+   * and `firstHistoryPly` survive, so `undoToPly` keeps reaching plies played
+   * before the pause once unfrozen. `capture()` still answers on the settled
+   * balances. Returns `false` when there is nothing running to freeze.
+   */
+  freeze(now: number): boolean {
+    if (this.frozen) return false;
+    if (isUnlimitedTimeControl(this.control)) {
+      if (!this.unlimitedActive || this.flaggedColor) return false;
+      this.frozen = true;
+      this.frozenActiveColor = null;
+      return true;
+    }
+    if (!this.activeColor || this.checkTimeout(now)) return false;
+    this.remainingMs = this.snapshot(now).remainingMs;
+    this.frozenActiveColor = this.activeColor;
+    this.activeColor = null;
+    this.frozen = true;
+    return true;
+  }
+
+  /**
+   * Resumes a clock frozen by {@link freeze}, keeping every undo checkpoint.
+   *
+   * @remarks
+   * Only the running side and its start timestamp change; history,
+   * `firstHistoryPly` and balances are exactly as frozen. Returns `false`
+   * when the clock is not frozen.
+   */
+  unfreeze(now: number): boolean {
+    if (!this.frozen) return false;
+    this.frozen = false;
+    if (!isUnlimitedTimeControl(this.control)) {
+      this.activeColor = this.frozenActiveColor;
+      this.startedAt = now;
+    }
+    this.frozenActiveColor = null;
+    return true;
+  }
+
+  /** True while the clock is frozen by {@link freeze} (solo pause). */
+  isFrozen(): boolean {
+    return this.frozen;
   }
 
   /**
@@ -220,10 +286,13 @@ export class MatchClock {
     this.startedAt = 0;
     this.firstHistoryPly = 0;
     this.history = [];
+    this.frozen = false;
+    this.frozenActiveColor = null;
   }
 
   /** Restore the clock at the beginning of the undone turn; increments cannot accumulate. */
   undoToPly(ply: number, now: number): boolean {
+    if (this.frozen) return false;
     if (isUnlimitedTimeControl(this.control)) {
       if (!this.unlimitedActive || ply < this.firstHistoryPly) return false;
       this.activeColor = null;

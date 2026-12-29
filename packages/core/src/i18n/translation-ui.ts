@@ -52,6 +52,10 @@ export interface UiDictionary {
     moreTitle: string;
     resumeSolo: string;
     resumeSoloError: string;
+    resumeChoiceTitle: string;
+    resumeChoiceContinue: string;
+    resumeChoiceNewGame: string;
+    resumeChoiceSavedLabel: string;
     moreSubtitle: string;
     databaseHint: string;
     importHint: string;
@@ -90,6 +94,15 @@ export interface UiDictionary {
     shortDraw: string;
     shortClaimDraw: string;
     shortResign: string;
+    shortPause: string;
+    shortResume: string;
+    shortQuit: string;
+    shortSettings: string;
+    pauseTitle: string;
+    pauseSettingsLocked: string;
+    quitCustomUnavailable: string;
+    savedNotice: string;
+    savedUndo: string;
     shortReplay: string;
     shortSetup: string;
     shortRestart: string;

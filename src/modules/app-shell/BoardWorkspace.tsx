@@ -22,6 +22,7 @@ import { GameContextBar } from '../board-ui/GameContextBar';
 import { EngineBanner } from '../board-ui/EngineBanner';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
 import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
+import { MobilePauseVeil } from '../board-ui/MobilePauseVeil';
 import { MobileMoveStrip } from '../board-ui/MobileMoveStrip';
 import { MobileBoardSheet } from './MobileBoardSheet';
 import { boardCommandsFor } from '../board-ui/board-commands';
@@ -143,6 +144,8 @@ export function BoardWorkspace({
       onLast={gameSession.goToLast}
       onTogglePlay={togglePlay}
       onUndo={gameModeController.handleUndo}
+      onPauseToggle={gameModeController.toggleSoloPause}
+      isSoloPaused={gameModeController.isSoloPaused}
       onOfferDraw={gameModeController.handleOfferDraw}
       onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
       onResign={gameModeController.requestResign}
@@ -243,8 +246,15 @@ export function BoardWorkspace({
               data-fen={gameSession.currentGame.getFen()}
               data-ply={gameSession.currentPly}
               ref={boardStageRef}
-              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3"
+              className={`board-stage relative flex flex-1 min-h-0 items-center justify-center gap-2 sm:gap-3 ${
+                gameModeController.isSoloPaused ? 'pointer-events-none' : ''
+              }`}
             >
+              {gameModeController.isSoloPaused &&
+                gameModeController.gameMode === 'humanVsBot' &&
+                gameModeController.matchStatus === 'playing' && (
+                  <MobilePauseVeil onResume={gameModeController.toggleSoloPause} />
+                )}
               {/* Responsive Vector Xiangqi Board (the eval bar now rides
                   beside the board inside XiangqiBoard, so stacked
                   compartments span its width too — 2026-12-29). */}

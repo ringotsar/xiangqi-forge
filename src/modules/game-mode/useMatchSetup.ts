@@ -75,6 +75,7 @@ interface UseMatchSetupOptions {
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
   resetSimulationPause: () => void;
+  resetSoloPause: () => void;
   /** Presentation pace chosen for the next solo game; `null` plays the persona's own. */
   soloResponsePaceRef: MutableRefObject<number | null>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
@@ -120,6 +121,7 @@ export function useMatchSetup({
   setDrawOfferNotification,
   setIsPlaying,
   resetSimulationPause,
+  resetSoloPause,
   soloResponsePaceRef,
   simulationRef,
   soloOpponentRef,
@@ -176,6 +178,7 @@ export function useMatchSetup({
     (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing', restoring = false) => {
       cancelPendingBot();
       resetSimulationPause();
+      resetSoloPause();
       soloOpponentRef.current = null;
       soloResourcesRef.current = null;
       setResumePly(0);
@@ -203,6 +206,7 @@ export function useMatchSetup({
     [
       cancelPendingBot,
       resetSimulationPause,
+      resetSoloPause,
       soloOpponentRef,
       soloResourcesRef,
       setResumePly,

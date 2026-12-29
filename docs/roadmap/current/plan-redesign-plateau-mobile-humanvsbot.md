@@ -605,7 +605,7 @@ complète de validation et la clôture.
   (zones distinctes, aucun conflit attendu) ; baselines visuelles des surfaces touchées mises
   à jour dans ce lot.
 
-### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées
+### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées — **fait au 2026-12-29** (code des primitives + fiches de charte, commit `2287c1a` ; les captures/baselines visuelles avant-après restent à régénérer hors sandbox en PMB-08, et la tokenisation des classes de base de `MobileBoardActionBar` est poursuivie dans la réécriture de PMB-07)
 
 - [ ] Code — baselines d'abord : régénérer et archiver les baselines visuelles de **toutes**
   les surfaces consommatrices des primitives touchées (`IconButton`, `Badge`, `Button`) avant
@@ -626,7 +626,7 @@ complète de validation et la clôture.
   primitives ; le camp rouge se distingue par une bordure `brand.cinnabar` atténuée plutôt que par
   un fond rouge ; l'anneau de tour disparaît au profit de la pastille verte seule (un signal, un
   sens) ; parité clair/sombre partout, sur le patron de `HomeScreen`/`SetupScreen`.
-- [ ] Code — fiches de la charte dans `apps/design-system/` mises à jour dans le même lot pour
+- [x] Code — fiches de la charte dans `apps/design-system/` mises à jour dans le même lot pour
   chaque primitive touchée (`comp-bouton` pour `danger`/`compact`, `comp-badge`, bouton icône),
   captures de la charte relues.
 - [ ] Tests — `design-tokens.test.ts`, `button.test.tsx` et suites des primitives
@@ -639,13 +639,13 @@ complète de validation et la clôture.
   (contraste des pastilles, du badge d'écart et des puces), planche de la charte comparée au rendu
   réel de l'app.
 
-### PMB-06 — Pause en partie contre l'ordinateur
+### PMB-06 — Pause en partie contre l'ordinateur — **fait au 2026-12-29** (gel d'horloge préservant l'historique `freeze`/`unfreeze`, voile non-modal limité à la zone plateau, garde planificateur/entrées ; tests cœur + intégration pause → reprise → Annuler verts — Paramètres pendant la pause et E2E assignés à PMB-07/PMB-08, validation appareil réel hors sandbox)
 
-- [ ] Code — modèle de commandes : `pause` et `leave` ajoutés à `BoardCommandId`
+- [x] Code — modèle de commandes : `pause` et `leave` ajoutés à `BoardCommandId`
   (`board-commands.ts`, groupes `match` et `session`), émission en `humanVsBot` jouée, état
   `isSoloPaused` propagé par `useBoardCommandModel` ; le bureau ignore les deux ids tant que ses
   surfaces ne les dessinent pas (le test d'accord des surfaces doit rester vert).
-- [ ] Code — **gel d'horloge préservant l'historique (cœur, `MatchClock`)** : nouvelles
+- [x] Code — **gel d'horloge préservant l'historique (cœur, `MatchClock`)** : nouvelles
   primitives `freeze(now)` / `unfreeze(now)` (+ exposition dans `useGameClock`) — `freeze` solde
   le temps écoulé, mémorise la couleur active et marque l'horloge gelée (snapshot sans déduction,
   `capture()` possible sur l'état gelé) ; `unfreeze` reprend à `startedAt = now` **sans toucher**
@@ -656,13 +656,13 @@ complète de validation et la clôture.
   Tests cœur du gel : temps inchangé pendant le gel (horloge limitée **et** illimitée),
   `undoToPly` vers un ply d'avant la pause fonctionne après `unfreeze`, `capture()` pendant le gel
   retourne l'état soldé.
-- [ ] Code — contrôleur : `toggleSoloPause` dans le contrôleur de mode (nouveau hook extrait sur
+- [x] Code — contrôleur : `toggleSoloPause` dans le contrôleur de mode (nouveau hook extrait sur
   le patron de `useSimulationPauseState`) : pause = `freeze` horloge + `cancelPendingBot` +
   garde « partie en pause » dans le planificateur et dans la réception des coups ; reprise =
   `unfreeze` + réarmement du bot si son tour. `captureSoloMatch` accepte l'état gelé (lecture de
   l'horloge gelée en priorité, §4) — le câblage complet de la sauvegarde en pause est à `PMB-07`,
   mais le crochet `capture`-sur-gel est livré ici avec ses tests.
-- [ ] Code — présentation : voile **non-modal limité à la zone plateau** dans
+- [x] Code — présentation : voile **non-modal limité à la zone plateau** dans
   `BoardWorkspace.tsx` (panneau en jetons `surface.sheet`/`border.border-warm`, patron des
   tiroirs jetonisés de `HomeScreen`) : titre « Partie en pause », Reprendre en `Button primary`
   (focus déplacé dessus), Quitter en `Button secondary` ; plateau inerte (`pointer-events-none`

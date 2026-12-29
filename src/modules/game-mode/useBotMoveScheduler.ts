@@ -138,6 +138,8 @@ interface UseBotMoveSchedulerOptions {
   gameResultRef: RefObject<GameResult | null>;
   /** Synchronous pause flag of the simulation, readable in the same tick as its toggle. */
   isSimulationPausedRef: RefObject<boolean>;
+  /** Synchronous pause flag of the solo match (PMB-06), same-tick like the simulation's. */
+  isSoloPausedRef: RefObject<boolean>;
   latestPlyRef: RefObject<number>;
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
@@ -419,6 +421,7 @@ export function useBotMoveScheduler({
   modeRef,
   gameResultRef,
   isSimulationPausedRef,
+  isSoloPausedRef,
   latestPlyRef,
   pickedDifficulty,
   customBotSettings,
@@ -445,6 +448,9 @@ export function useBotMoveScheduler({
   const triggerBotMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
       // The mode may have changed in the same tick as this call (a game that starts).
+      // A paused solo match never starts a search (PMB-06): the pause toggle
+      // also cancels the search in flight, this guard covers re-triggers.
+      if (isSoloPausedRef.current) return;
       const simulation = modeRef.current === 'botVsBot' ? simulationRef.current : null;
       const untimed = isUntimedBotTurn(modeRef.current, simulation, timeControlRef.current);
       const isClockValid = () => untimed || checkClock();
@@ -475,7 +481,7 @@ export function useBotMoveScheduler({
       const requestId = ++botRequestIdRef.current;
       botInFlightRef.current = requestId;
       const isCurrentRequest = () =>
-        requestId === botRequestIdRef.current && !gameResultRef.current;
+        requestId === botRequestIdRef.current && !gameResultRef.current && !isSoloPausedRef.current;
       setIsBotThinking(true);
       try {
         const diffConfig = resolveBotSearchConfig(
@@ -567,6 +573,7 @@ export function useBotMoveScheduler({
       modeRef,
       gameResultRef,
       isSimulationPausedRef,
+      isSoloPausedRef,
       latestPlyRef,
       botInFlightRef,
       botRequestIdRef,
