@@ -202,7 +202,7 @@ export const LayoutMotionSection: React.FC = () => {
           </strong>{' '}
           : toute liste déroulante comportant de <strong>3 à 15 options</strong> passe
           automatiquement en tiroir ancré en bas d&apos;écran sur mobile (
-          <a href="#comp-liste">§6.5.5</a>
+          <a href="#comp-liste">§6.10</a>
           ).
         </li>
       </ul>

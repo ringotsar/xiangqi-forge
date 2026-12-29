@@ -1,6 +1,6 @@
 /**
- * Component usage sheets §6.5.4 (Input/Search/Textarea/Readonly), §6.5.5
- * (Dropdown), §6.5.6 (Segmented Control), §6.5.7 (Switch), and §6.5.8 (Slider).
+ * Component usage sheets §6.9 (Input/Search/Textarea/Readonly), §6.10
+ * (Dropdown), §6.11 (Segmented Control), §6.12 (Switch), and §6.13 (Slider).
  *
  * @packageDocumentation
  */
@@ -21,7 +21,7 @@ const SAMPLE_TITLES = [
 type SideChoice = 'red' | 'random' | 'black';
 type ThemeChoice = 'system' | 'light' | 'dark';
 
-/** Renders §6.5.4 through §6.5.8. */
+/** Renders §6.9 through §6.13. */
 export const FormSheets: React.FC = () => {
   const [fieldVal, setFieldVal] = useState('Finale de championnat');
   const [searchVal, setSearchVal] = useState('Wang Tianyi');
@@ -52,7 +52,7 @@ export const FormSheets: React.FC = () => {
     <>
       <ComponentSheet
         id="comp-champ"
-        number="6.5.4"
+        number="6.9"
         title="Champ de saisie"
         demo={
           <div className="demo-field-grid">
@@ -170,7 +170,7 @@ export const FormSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-liste"
-        number="6.5.5"
+        number="6.10"
         title="Liste déroulante"
         demo={
           <>
@@ -235,7 +235,7 @@ export const FormSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-segmente"
-        number="6.5.6"
+        number="6.11"
         title="Sélecteur segmenté / groupe de choix exclusif (radio)"
         demo={
           <>
@@ -319,7 +319,7 @@ export const FormSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-interrupteur"
-        number="6.5.7"
+        number="6.12"
         title="Interrupteur (role=switch)"
         demo={
           <>
@@ -365,7 +365,7 @@ export const FormSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-curseur"
-        number="6.5.8"
+        number="6.13"
         title='Curseur de réglage (input[type="range"])'
         demo={
           <>

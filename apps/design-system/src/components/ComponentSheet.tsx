@@ -23,7 +23,7 @@ export interface ComponentSheetProps {
 }
 
 /**
- * Renders one numbered §6.5 component usage sheet.
+ * Renders one numbered component usage sheet (§6.6–§6.31).
  *
  * @remarks
  * The parity badge is derived from `PARITY_REGISTRY` by `id` (the single source of truth),

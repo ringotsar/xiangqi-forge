@@ -1,4 +1,4 @@
-/* Target app prototype styles (§6.5.2 theme selector, §6.5.10 progress, §6.5.19–§6.5.25). */
+/* Target app prototype styles (§6.7 theme selector, §6.15 progress, §6.24–§6.30). */
 
 .demo-progress-wrap {
   flex: 1 1 200px;
@@ -196,7 +196,7 @@ html.dark .demo-progress-fill-indeterminate {
   flex: 1 1 100%;
 }
 
-/* Move table (§6.5.19) */
+/* Move table (§6.24) */
 .demo-table-shell {
   width: min(100%, 440px);
   border: 1px solid #e6ddd0;
@@ -346,7 +346,7 @@ html.dark .demo-move-btn[aria-current='step'] {
   visibility: visible;
 }
 
-/* Replay toolbar (§6.5.20) */
+/* Replay toolbar (§6.25) */
 .demo-toolbar {
   position: relative;
   display: inline-flex;
@@ -509,7 +509,7 @@ html.dark .demo-toolbar-btn-play[aria-pressed='true'] {
   display: inline-flex;
 }
 
-/* Engine banner (§6.5.21) */
+/* Engine banner (§6.26) */
 .demo-banner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -644,7 +644,7 @@ html.dark .demo-banner[data-banner-state='error'] {
   visibility: visible;
 }
 
-/* Dropzone (§6.5.22) */
+/* Dropzone (§6.27) */
 .demo-dropzone {
   display: flex;
   flex-direction: column;
@@ -771,7 +771,7 @@ html.dark .demo-dropzone[data-drop-state='success'] {
   visibility: visible;
 }
 
-/* Sidebar nav (§6.5.23), mobile sheet (§6.5.24), theme selector (§6.5.2), eval (§6.5.25) */
+/* Sidebar nav (§6.28), mobile sheet (§6.29), theme selector (§6.7), eval (§6.30) */
 .demo-nav {
   display: flex;
   flex-direction: column;
@@ -1582,7 +1582,7 @@ html.dark .demo-eval-cursor-dot[data-eval-tone='black'] {
   }
 }
 
-/* §6.5.26 Player compartment: the demo mounts the REAL app component
+/* §6.31 Player compartment: the demo mounts the REAL app component
    (src/modules/board-ui/PlayerCompartment.tsx); only the scenario
    selector chips, stack width and caption below are design-system-local. */
 .demo-player-controls {
@@ -1630,11 +1630,13 @@ html.dark .demo-player-chip[aria-pressed='true'] {
   max-width: 430px;
 }
 
-/* Worst-case endgame at phone width: 320px frame so overflow behaviour of
-   the captures row (internal scroll, advantage + engine badges) is testable
-   in the charter without a device (2026-12-29). */
+/* Worst-case endgame at phone width: 360px frame so the full captures row
+   plus advantage and engine badges fit on row 2 without clipping the last
+   token — at both viewport metric sets (desktop sm: 52px avatar; phone:
+   42px). Below this width row 2 scrolls internally instead of clipping the
+   layout (2026-12-29). */
 .demo-player-stack[data-engine-scenario='worst-case'] {
-  max-width: 320px;
+  max-width: 360px;
 }
 
 .demo-player-caption {

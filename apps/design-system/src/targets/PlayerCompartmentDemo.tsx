@@ -1,5 +1,5 @@
 /**
- * Player-compartment demo (`§6.5.26 #comp-joueur`).
+ * Player-compartment demo (`§6.31 #comp-joueur`).
  *
  * @remarks
  * Mounts the shared `@xiangqi-forge/ui` `PlayerCompartment` — the very
@@ -69,7 +69,7 @@ const SCENARIO_CHIPS: readonly {
     key: 'worst-case',
     label: 'Pire cas',
     caption:
-      'Fin de partie au format 320 px : 15 captures par camp, avantage +24, nom long, horloge basse en réflexion fallback et badge moteur visible (masqué en humanVsBot dans l’app) — la ligne 2 défile en interne sans rogner la dernière pièce hors débordement assumé, consultable au scroll jusqu’au bout.',
+      'Fin de partie au format 360 px : 15 captures par camp, avantage +24, nom long, horloge basse en réflexion fallback et badge moteur visible (masqué en humanVsBot dans l’app) — captures, pastille d’avantage et badge moteur tiennent sur la ligne 2 sans rogner la dernière pièce ; en dessous de cette largeur, la ligne 2 défile en interne plutôt que de couper le layout.',
   },
   {
     key: 'rust',

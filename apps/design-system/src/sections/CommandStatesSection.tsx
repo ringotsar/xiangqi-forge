@@ -1,6 +1,6 @@
 /**
- * `§6.5` common command rules, 13-row `#command-states-table`, and interactive
- * `#etats` state preview lab.
+ * `§6.5` États des commandes: common command rules, 13-row
+ * `#command-states-table`, and interactive `#etats` state preview lab.
  *
  * @packageDocumentation
  */
@@ -59,12 +59,11 @@ export const CommandStatesSection: React.FC = () => {
 
   return (
     <>
-      <h3 id="65-fiches-usage-composants">6.5 Fiches d&apos;usage des composants</h3>
+      <h3 id="65-etats-des-commandes">6.5 États des commandes</h3>
       <p>
-        Chaque fiche décrit un composant du système, indépendamment de son implémentation :{' '}
-        <strong>quand l&apos;utiliser</strong>, <strong>comment l&apos;utiliser</strong>, puis les
-        règles <strong>à faire</strong> et <strong>à ne pas faire</strong>. Les dimensions sont en
-        pixels CSS ; les couleurs d&apos;état renvoient au tableau §3.5.
+        Les règles suivantes s&apos;appliquent à <strong>toutes les commandes</strong> des fiches
+        composants (§6.6–§6.31), par-dessus les règles propres à chaque composant : stabilité des
+        dimensions, apparence des treize états et aperçu interactif.
       </p>
 
       <h4>Règles communes des commandes</h4>

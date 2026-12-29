@@ -1,6 +1,6 @@
 /**
  * Accessible icon-only button primitive with a guaranteed 44×44 px touch target
- * and mandatory `aria-label` (§6.5.1 / `comp-bouton`).
+ * and mandatory `aria-label` (§6.6 / `comp-bouton`).
  *
  * @packageDocumentation
  */

@@ -1,5 +1,5 @@
 /**
- * Target evaluation visualization prototype (`§6.5.25 #comp-evaluation`):
+ * Target evaluation visualization prototype (`§6.30 #comp-evaluation`):
  * vertical bar, compact strip, and history graph synchronized in state.
  *
  * @packageDocumentation

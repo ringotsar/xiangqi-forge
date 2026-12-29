@@ -198,7 +198,7 @@ export const DarkPaletteSubsection: React.FC = () => (
           <tr>
             <td>Fenêtre « Plus »</td>
             <td>
-              Panneau dégradé <a href="#comp-panneau">§6.5.3</a> avec entrées <code>Button</code> et
+              Panneau dégradé <a href="#comp-panneau">§6.8</a> avec entrées <code>Button</code> et
               fermeture <code>IconButton</code>. Jetons historiques :{' '}
               <HexSwatch hex={tokenHex('surface.sheet', 'dark')} />, bordure{' '}
               <HexSwatch hex={tokenHex('border.warm', 'dark')} />, élément{' '}
@@ -238,8 +238,9 @@ export const DarkPaletteSubsection: React.FC = () => (
       </li>
       <li>
         <strong>États et composants :</strong> détaillés dans les{' '}
-        <a href="#65-fiches-usage-composants">fiches §6.5</a> (<a href="#comp-bouton">boutons</a>,{' '}
-        <a href="#comp-carte">cartes</a> et <a href="#comp-panneau">panneaux de contenu</a>).
+        <a href="#comp-bouton">fiches composants (§6.6–§6.31)</a> — à commencer par les{' '}
+        <a href="#comp-carte">cartes</a> et <a href="#comp-panneau">panneaux de contenu</a> — et les
+        règles d&apos;état communes en <a href="#65-etats-des-commandes">§6.5</a>.
       </li>
       <li>
         <strong>Lisibilité :</strong> appliquer les seuils et le contour clavier de{' '}

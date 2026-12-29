@@ -1,5 +1,5 @@
 /**
- * Target icon replay toolbar prototype (`§6.5.20 #comp-barre-outils`).
+ * Target icon replay toolbar prototype (`§6.25 #comp-barre-outils`).
  *
  * @packageDocumentation
  */

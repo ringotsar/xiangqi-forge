@@ -6,7 +6,7 @@
  * Shared presentation primitive (`@xiangqi-forge/ui`): the application binds
  * it through `src/modules/board-ui/PlayerCompartment.tsx`, which supplies the
  * localized `labels` from the app i18n context, while the design system
- * (§6.5.26) mounts this very component with French labels — one rendering,
+ * (§6.31) mounts this very component with French labels — one rendering,
  * no drift. This component receives game and clock state through props; it
  * must not own move rules or mutate the game model.
  *

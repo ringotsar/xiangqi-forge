@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Contract and self-compliance tests for Lot 4 component usage sheets
- * (`§6.5.1`–`§6.5.26`) and the 13-state command lab (`#etats`).
+ * (`§6.6`–`§6.31`) and the 13-state command lab (`#etats`).
  *
  * @packageDocumentation
  */
@@ -31,7 +31,7 @@ function requireElement<T extends Element>(parent: ParentNode, selector: string)
   return element;
 }
 
-describe('Design system component sheets (§6.5, Lot 4)', () => {
+describe('Design system component sheets (§6.6–§6.31, Lot 4)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -57,7 +57,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
 
     sheets.forEach((sheet, idx) => {
       const heading = sheet.querySelector('.comp-sheet-head h4')?.textContent?.trim() ?? '';
-      expect(heading.startsWith(`6.5.${idx + 1} `), `Sheet ${idx + 1} heading: ${heading}`).toBe(
+      expect(heading.startsWith(`6.${idx + 6} `), `Sheet ${idx + 1} heading: ${heading}`).toBe(
         true,
       );
       const demo = sheet.querySelector('.comp-mini-demo');
@@ -97,7 +97,7 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
 
     // Every entry marked `aligned` must render its shared component directly:
     // SegmentedControl and PlayerCompartment from `@xiangqi-forge/ui`
-    // (§6.5.26 mounts the shared compartment with French labels).
+    // (§6.31 mounts the shared compartment with French labels).
     const alignedIds = PARITY_REGISTRY.filter((entry) => entry.status === 'aligned').map(
       (entry) => entry.id,
     );
@@ -438,10 +438,13 @@ describe('Design system component sheets (§6.5, Lot 4)', () => {
     expect(closedCount).toBe(1);
   });
 
-  it('wires all 25 TOC links inside collapsed #toc-sub-6-5 with zero broken anchors', () => {
-    const subList = host.querySelector<HTMLElement>('#toc-sub-6-5');
+  it('wires all 31 TOC links inside collapsed #toc-sub-6 with zero broken anchors', () => {
+    // §6 children are flat since the 2026-12-29 renumbering: 6.1–6.5
+    // (Accueil, Iconographie, Ombres, Échiquier, États des commandes) plus
+    // the 26 component sheets §6.6–§6.31 — no intermediate panel.
+    const subList = host.querySelector<HTMLElement>('#toc-sub-6');
     expect(subList?.hidden).toBe(true);
-    expect(subList?.querySelectorAll('a')).toHaveLength(26);
+    expect(subList?.querySelectorAll('a')).toHaveLength(31);
 
     const broken = [...host.querySelectorAll('#charter-toc a[href^="#"]')]
       .map((link) => link.getAttribute('href') ?? '')

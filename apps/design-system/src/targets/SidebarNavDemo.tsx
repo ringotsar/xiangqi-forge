@@ -1,5 +1,5 @@
 /**
- * Target sidebar navigation prototype (`§6.5.23 #comp-navigation`).
+ * Target sidebar navigation prototype (`§6.28 #comp-navigation`).
  *
  * @packageDocumentation
  */

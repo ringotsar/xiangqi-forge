@@ -1,5 +1,5 @@
 /**
- * Target tabbed mobile board sheet prototype (`§6.5.24 #comp-feuille-mobile`).
+ * Target tabbed mobile board sheet prototype (`§6.29 #comp-feuille-mobile`).
  *
  * @packageDocumentation
  */

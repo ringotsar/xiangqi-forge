@@ -1,5 +1,5 @@
 /**
- * Dual-variant checkbox prototype (`§6.5.12 #comp-checkbox`): short labels
+ * Dual-variant checkbox prototype (`§6.17 #comp-checkbox`): short labels
  * and card descriptions with full keyboard accessibility.
  *
  * @packageDocumentation

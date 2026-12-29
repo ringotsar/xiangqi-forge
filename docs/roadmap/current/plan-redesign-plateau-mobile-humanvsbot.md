@@ -432,7 +432,7 @@ complète de validation et la clôture.
   statut typé extensible (`OpponentEngine.lastMoveEngineKind()` :
   `'ok' | 'fallback' | 'rust'`, jamais un booléen, pour le futur moteur Rust) →
   `gameModeController.botMoveEngineKind`. Comportement documenté dans le
-  design system, fiche **§6.5.26 « Compartiment joueur »** (`#comp-joueur`).
+  design system, fiche **§6.31 « Compartiment joueur »** (`#comp-joueur`).
   **Correctif captures (2026-12-28, retour capture `image-3`)** : la scrollbar propre
   de la liste des captures (conteneur à défilement horizontal interne) se dessinait
   par-dessus le bas des jetons, et le centrage vertical dans ce conteneur poussait
@@ -467,7 +467,7 @@ complète de validation et la clôture.
   `useIsHeightLimitedLandscape` dans `BoardWorkspace`) afin de laisser toute la
   hauteur du stage au plateau ; `computeAndApplyBoardStageFit` soustrait alors la
   largeur de la colonne au lieu de la hauteur des compartiments. Fiche design
-  system §6.5.26 (`#comp-joueur`) et démo mises à jour dans le même lot.
+  system §6.31 (`#comp-joueur`) et démo mises à jour dans le même lot.
 - [ ] Validation — capture avant/après à 390×844 et 320×568 : compartiment ~56 px au repos ;
   **pire cas fin de partie mesuré** (15 pièces capturées + horloge + badge d'écart) : la
   hauteur doit rester 56 px dans les deux compartiments ; en portrait, les jetons
@@ -911,7 +911,7 @@ dans la rangée du plateau (`XiangqiBoard.evaluationBar`) : les compartiments
 empilés occupent plateau + eval, le fit soustrait la largeur de l'eval du
 plateau seul (`--board-eval-extra`, la barre cachée ne coûte rien). Le pire
 cas (320 px, 15 captures par camp, +24, nom long, horloge basse, badge moteur
-visible) est testable en charte §6.5.26, scénario « Pire cas ».
+visible) est testable en charte §6.31, scénario « Pire cas ».
 
 ## Annexe B — Correspondance demande → lots
 

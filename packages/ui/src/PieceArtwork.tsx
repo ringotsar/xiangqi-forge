@@ -6,7 +6,7 @@
  * component owns no pointer handlers, move animation, board state or storage;
  * PieceView supplies interaction and MiniPieceToken supplies a compact viewport.
  * Shared by the app (`PieceView`, captured-piece tokens) and the design
- * system (§6.5.26 mounts the compartment that renders these tokens).
+ * system (§6.31 mounts the compartment that renders these tokens).
  *
  * @packageDocumentation
  */

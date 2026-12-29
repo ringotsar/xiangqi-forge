@@ -1,7 +1,7 @@
 /**
- * Component usage sheets §6.5.20 (Replay Toolbar), §6.5.21 (Engine Banner),
- * §6.5.22 (PGN Dropzone), §6.5.23 (Sidebar Nav), §6.5.24 (Mobile Board Sheet),
- * §6.5.25 (Evaluation Visualizations), and §6.5.26 (Player Compartment).
+ * Component usage sheets §6.25 (Replay Toolbar), §6.26 (Engine Banner),
+ * §6.27 (PGN Dropzone), §6.28 (Sidebar Nav), §6.29 (Mobile Board Sheet),
+ * §6.30 (Evaluation Visualizations), and §6.31 (Player Compartment).
  *
  * @packageDocumentation
  */
@@ -16,12 +16,12 @@ import { PgnDropzoneDemo } from '../../targets/PgnDropzoneDemo';
 import { ReplayToolbarDemo } from '../../targets/ReplayToolbarDemo';
 import { SidebarNavDemo } from '../../targets/SidebarNavDemo';
 
-/** Renders §6.5.20 through §6.5.26. */
+/** Renders §6.25 through §6.31. */
 export const AppTargetSheets: React.FC = () => (
   <>
     <ComponentSheet
       id="comp-barre-outils"
-      number="6.5.20"
+      number="6.25"
       title="Barre d'outils d'icônes (transport de relecture, barre d'actions du plateau)"
       demo={<ReplayToolbarDemo />}
       whenToUse={
@@ -58,7 +58,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-bandeau"
-      number="6.5.21"
+      number="6.26"
       title="Bandeau d'état persistant (moteur d'analyse)"
       demo={<EngineBannerDemo />}
       whenToUse={
@@ -96,7 +96,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-depot"
-      number="6.5.22"
+      number="6.27"
       title="Zone de dépôt de fichier (import PGN)"
       demo={<PgnDropzoneDemo />}
       whenToUse={
@@ -133,7 +133,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-navigation"
-      number="6.5.23"
+      number="6.28"
       title="Élément de navigation (barre latérale et tiroir mobile)"
       demo={<SidebarNavDemo />}
       whenToUse={
@@ -171,7 +171,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-feuille-mobile"
-      number="6.5.24"
+      number="6.29"
       title="Feuille mobile à onglets (MobileBoardSheet)"
       demo={<MobileSheetDemo />}
       whenToUse={
@@ -206,7 +206,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-evaluation"
-      number="6.5.25"
+      number="6.30"
       title="Visualisations d'évaluation (barre latérale, bande compacte et graphe)"
       demo={<EvaluationVizDemo />}
       whenToUse={
@@ -247,7 +247,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-joueur"
-      number="6.5.26"
+      number="6.31"
       title="Compartiment joueur (identité, horloge, captures)"
       demo={<PlayerCompartmentDemo />}
       whenToUse={
@@ -311,7 +311,7 @@ export const AppTargetSheets: React.FC = () => (
         'Conserver les mêmes hauteurs verrouillées pour les deux camps à chaque largeur (56 px mobile, 66 px desktop), horloge et badges compris.',
         'En paysage à hauteur limitée, placer les compartiments en colonne à droite du plateau.',
         'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',
-        'Tester le pire cas de fin de partie avec le scénario « Pire cas » de la démonstration (320 px, captures complètes, horloge basse, badge moteur visible) : la dernière pièce capturée ne doit jamais apparaître rognée hors débordement défilant assumé.',
+        'Tester le pire cas de fin de partie avec le scénario « Pire cas » de la démonstration (360 px, captures complètes des deux camps, avantage +24, horloge basse, badge moteur visible) : captures, avantage et badge moteur tiennent sur la ligne 2 sans rogner la dernière pièce ; en dessous de cette largeur, la ligne 2 défile en interne plutôt que de couper le layout.',
       ]}
       dontItems={[
         'Piloter la couleur du badge par l’état du moteur d’analyse.',

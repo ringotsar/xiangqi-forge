@@ -144,7 +144,7 @@
   }
 }
 
-/* Shared buttons aligned with the graphic charter (§6.5.1 / §6.5.2). */
+/* Shared buttons aligned with the graphic charter (§6.6 / §6.7). */
 .ui-btn:focus:not(:focus-visible) {
   outline: none;
 }
@@ -325,7 +325,7 @@ html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active::after,
   }
 }
 
-/* Shared segmented control (@xiangqi-forge/ui SegmentedControl, §6.1 / §6.5.6 / §7.3). */
+/* Shared segmented control (@xiangqi-forge/ui SegmentedControl, §6.1 / §6.11 / §7.3). */
 .ui-segmented {
   position: relative;
   isolation: isolate;
@@ -618,7 +618,7 @@ html.dark
 }
 
 /* Rotating turn ring around the player avatar (shared by the app and the
-   design system, which mounts the real PlayerCompartment — §6.5.26): a
+   design system, which mounts the real PlayerCompartment — §6.31): a
    bright arc rotates on a discrete permanent ring (radial crown mask).
    Under prefers-reduced-motion the rotation stops and the ring is solid. */
 .avatar-turn-ring {
