@@ -119,11 +119,7 @@ export const TypographySection: React.FC = () => (
         <code>packages/design/src/themes.ts</code>
       </a>
       ,{' '}
-      <a
-        href={repoFileUrl('packages/ui/src/PieceArtwork.tsx')}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a href={repoFileUrl('packages/ui/src/PieceArtwork.tsx')} target="_blank" rel="noreferrer">
         <code>PieceArtwork.tsx</code>
       </a>{' '}
       et{' '}
