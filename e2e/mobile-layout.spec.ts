@@ -241,6 +241,34 @@ test.describe('Mobile layout', () => {
     );
   }
 
+  test('desktop tall viewport keeps the stacked compartment layout', async ({ page }) => {
+    // 1440x950 clears the 900px height gate of the merged landscape rail:
+    // desktop windows this tall use the stacked template (compartments above
+    // and below the board), unlike the 1280x720 Desktop Chrome default,
+    // which only ever exercises the side layout (review #336, point 11).
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
+    await xiangqi.humanVsHumanLocalStartBtn.tap();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    // No merged side rail: the compartments stack around the board instead.
+    await expect(page.getByTestId('player-compartments-side')).toBeHidden();
+    const top = await xiangqi.capturedPieces('top').boundingBox();
+    const bottom = await xiangqi.capturedPieces('bottom').boundingBox();
+    const board = await xiangqi.boardSvg.boundingBox();
+    if (!top || !bottom || !board) {
+      throw new Error('stacked layout boxes must be measurable');
+    }
+    expect(top.y + top.height).toBeLessThanOrEqual(board.y + 1);
+    expect(bottom.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    // The board fits the tall desktop viewport entirely.
+    expect(board.x).toBeGreaterThanOrEqual(0);
+    expect(board.x + board.width).toBeLessThanOrEqual(1440);
+    expect(board.y + board.height).toBeLessThanOrEqual(950);
+    await xiangqi.expectNoViewportScroll();
+  });
+
   test(
     'wraps all six captured piece groups, counts and long player names without overflow',
     { tag: '@webkit' },
