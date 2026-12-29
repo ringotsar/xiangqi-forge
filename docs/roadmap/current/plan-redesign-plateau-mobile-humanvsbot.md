@@ -853,7 +853,7 @@ Résultats qui amendent le plan :
    confortée.
 
 
-### Re-mesure du chantier 1 livré (2026-12-27, suivi issue #335)
+### Re-mesure du chantier 1 livré (2026-12-29, suivi issue #335)
 
 Recalcul depuis la formule de fit livrée et les constantes des classes (même méthode
 que ci-dessus ; sandbox sans navigateur, contrôle navigateur/appareil via le snippet
@@ -861,7 +861,7 @@ console de l'issue) : cellule **41,8 px à 390×844** (liée par la largeur, ≥
 36,9 px à 360×740, **20,1 px à 320×568 (liée par la hauteur — critère ≥ 30 non tenu** :
 le budget vertical livré de 360 px inclut la bande permanente PMB-04 et les gouttières
 HTML, postérieurs à l'estimation B36 ci-dessus), 26,0 px à 844×390 en paysage latéral
-(avant ~16), 52,9 px à 1440×810 (hauteur liée). Décision sur le critère 320×568 alors à arbitrer — tranchée le 2026-12-27 (nice-to-have,
+(avant ~16), 52,9 px à 1440×810 (hauteur liée). Décision sur le critère 320×568 alors à arbitrer — tranchée le 2026-12-29 (nice-to-have,
 voir la note de mesures console ci-dessous) ; détail, protocole
 `mesurerPMB()` et critères cochés dans l'issue #335.
 
@@ -874,7 +874,7 @@ paddings retirés (16 px en portrait, 24 px en paysage, 32 px au bureau) plus la
 320×568 (critère ≥ 30 toujours non tenu)**, 28,2 px en paysage 844×390, **56,0 px à
 1440×810** (plafond viewBox 520 atteint). Détail dans l'issue #335.
 
-### Mesures console utilisateur (2026-12-27) et sort du critère 320×568
+### Mesures console utilisateur (2026-12-29) et sort du critère 320×568
 
 Snippet `mesurerPMB()` exécuté par l'utilisateur en émulation DevTools des formats
 viewport (partie humain contre bot, exports CSV joints au suivi #335) — géométrie
@@ -890,7 +890,7 @@ mode latéral : la colonne droite est soustraite de la largeur du cadre (section
 56,0 ne vaut qu'en fenêtre de plus de 900 px de haut, hors mode latéral.
 Comparaison bureau avant/après toujours ouverte (captures).
 
-**Décision (utilisateur, 2026-12-27) : le critère cellule ≥ 30 px à 320×568 est
+**Décision (utilisateur, 2026-12-29) : le critère cellule ≥ 30 px à 320×568 est
 déclassé en nice-to-have (non-critère).** Justification : le parc des 320×568
 natifs (iPhone 5/5c/5s, SE 1re gén.) pèse moins de ~0,2 % du trafic mobile
 mondial en 2026 (hors top 20 des résolutions StatCounter ; tous les appareils
