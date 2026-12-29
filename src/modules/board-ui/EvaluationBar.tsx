@@ -88,7 +88,7 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({ evaluation, isFlip
       <div className="mt-1.5 text-center">
         <span
           style={!isRedFavored ? BLACK_PLAYER_COLOR.activeStyle : undefined}
-          className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${
+          className={`text-[11px] font-mono font-bold px-1 py-0.5 rounded ${
             isRedFavored
               ? 'text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950/40 border border-red-300 dark:border-red-800/30'
               : 'text-slate-900 dark:text-slate-100 border'

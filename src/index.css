@@ -395,6 +395,18 @@ html.dark .home-more-sheet {
   flex-shrink: 0;
 }
 
+/* Fixed eval column width (2026-12-29): the stage fit subtracts this
+   width from the board, so it must never vary mid-game. The score label
+   under the bar changes length with the evaluation ("0,00" -> "+1,45" ->
+   "-12,30", mate scores), and a content-sized column made the board
+   visibly breathe by a few pixels on every engine update in botVsBot
+   (desktop and mobile alike). 52px fits the widest label at 11px mono
+   (~50px); rare longer strings overflow symmetrically without resizing
+   anything. */
+.board-eval-bar {
+  width: 3.25rem;
+}
+
 /* Below 360 px the evaluation bar would shrink a board cell under 24 px. */
 @media (max-width: 359px) {
   .board-eval-bar {

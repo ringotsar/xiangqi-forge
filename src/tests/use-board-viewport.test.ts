@@ -309,4 +309,14 @@ describe('board row containment CSS contract', () => {
     // The orphaned class-based selector must not come back.
     expect(css).not.toContain('.board-row > .board-block');
   });
+
+  it('fixes the eval bar column width so score label length cannot resize the board', () => {
+    // The fit subtracts the measured eval bar width from the board. If the
+    // column were content-sized, the under-bar score label ("0,00" ->
+    // "+1,45" -> "-12,30" as the engine streams evaluations in botVsBot)
+    // would resize the board by a few pixels on every update. The column
+    // width is therefore a constant in CSS, not derived from content.
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.board-eval-bar\s*\{[^}]*width:\s*3\.25rem/);
+  });
 });
