@@ -681,7 +681,10 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await expect(strip).toBeVisible();
 
     // Read the strip at its end, where the active chip sits inside the frame.
-    await xiangqi.btnLastMove.click();
+    // At the live end "last move" is disabled by design (board-commands:
+    // hasNext = currentPly < totalPlies) — lock that contract instead of
+    // clicking through it (exercised by the 2026-12-29 review ready run).
+    await expect(xiangqi.btnLastMove).toBeDisabled();
     await track.evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
     });
@@ -978,9 +981,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(cadence).toBeVisible();
     await expect(cadence).toHaveAttribute('role', 'combobox');
     await cadence.click();
-    await expect(
-      page.locator('[role="option"][data-value=""][aria-selected="true"]'),
-    ).toBeVisible();
+    await expect(xiangqi.selectedOption('')).toBeVisible();
     await page.keyboard.press('Escape');
     await xiangqi.expectNoViewportScroll();
     await page.getByTestId('simulation-start').click();

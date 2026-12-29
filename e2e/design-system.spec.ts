@@ -580,11 +580,12 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(bestMoveRatio).toHaveText(ratioWithCasing ?? '');
 
   // Dropdown menus overlay content below instead of pushing layout down
+  // (position: fixed — the popover anchors to its trigger since 2026-12-29)
   const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
   await page.locator('#board-lab-board-theme button[role="combobox"]').click();
   await expect(page.locator('#board-lab-board-theme .dropdown-popover')).toHaveCSS(
     'position',
-    'absolute',
+    'fixed',
   );
   const sourceYWhileOpen = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
   expect(sourceYWhileOpen).toBeCloseTo(sourceYBefore, 1);
