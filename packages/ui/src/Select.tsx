@@ -1,7 +1,10 @@
 /**
  * Charter-compliant custom dropdown select (`comp-champ` / `comp-liste`) with a
  * rotating chevron, animated popover, keyboard navigation, and an adaptive
- * mobile bottom-sheet drawer below `640px` (`apps/design-system/`).
+ * mobile bottom-sheet drawer below `640px` (`apps/design-system/`). The
+ * popover is fixed-positioned from the trigger rect (flipping up near the
+ * viewport bottom) so scroll containers neither clip it nor gain a
+ * scrollbar when it opens (2026-12-29).
  *
  * @packageDocumentation
  */
@@ -77,6 +80,17 @@ export interface SelectProps<T extends string = string> {
   readonly 'data-testid'?: string;
   /** Extra utility classes appended to the outer container. */
   readonly className?: string;
+}
+
+/** Viewport anchor measured from the trigger when the popover opens. */
+interface SelectAnchor {
+  readonly left: number;
+  readonly width: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly viewportHeight: number;
+  /** Mobile bottom-drawer presentation (CSS owns its placement). */
+  readonly isDrawer: boolean;
 }
 
 const TRIGGER_BASE_CLASS = `w-full min-h-11 rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card hover:bg-surface-sheet-item-hover px-3 py-2 text-sm font-medium text-text-primary cursor-pointer transition-[color,background-color,border-color,box-shadow] flex items-center justify-between gap-3 text-left ${FOCUS_OUTLINE_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`;
@@ -292,6 +306,7 @@ export function Select<T extends string = string>({
 }: SelectProps<T>): React.ReactElement {
   const [isOpen, setIsOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
+  const [anchor, setAnchor] = useState<SelectAnchor | null>(null);
   const { shouldRender, isShown } = useAnimatedPresence(isOpen);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -322,13 +337,46 @@ export function Select<T extends string = string>({
     }
   }, []);
 
+  const measureAnchor = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger || typeof window === 'undefined') return;
+    const rect = trigger.getBoundingClientRect();
+    setAnchor({
+      left: rect.left,
+      width: rect.width,
+      top: rect.top,
+      bottom: rect.bottom,
+      viewportHeight: window.innerHeight,
+      isDrawer: isMobileDrawer && window.innerWidth < 640,
+    });
+  }, [isMobileDrawer]);
+
   const openMenu = useCallback(() => {
     if (disabled) return;
+    measureAnchor();
     const currentIndex = options.findIndex((opt) => opt.value === value && !opt.disabled);
     const fallbackIndex = options.findIndex((opt) => !opt.disabled);
     setFocusedIndex(currentIndex >= 0 ? currentIndex : fallbackIndex);
     setIsOpen(true);
-  }, [disabled, options, value]);
+  }, [disabled, measureAnchor, options, value]);
+
+  // Keep the fixed popover glued to its trigger while any ancestor scrolls
+  // (scrolling the popover list itself is exempted), and on viewport resize.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && listRef.current?.contains(target)) return;
+      measureAnchor();
+    };
+    const onResize = () => measureAnchor();
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [isOpen, measureAnchor]);
 
   const commitOption = useCallback(
     (option: SelectOption<T> | undefined) => {
@@ -370,7 +418,27 @@ export function Select<T extends string = string>({
     [closeMenu, commitOption, disabled, focusedIndex, isMobileDrawer, isOpen, openMenu, options],
   );
 
-  const dropdownPositionClass = dropDirection === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5';
+  // Auto-flip upward when the estimated popover height does not fit below
+  // the trigger (callers may still force 'up' via dropDirection).
+  const estimatedHeight = Math.min(options.length * 41 + 10, 266);
+  const effectiveDirection =
+    dropDirection === 'up' ||
+    (anchor !== null &&
+      !anchor.isDrawer &&
+      anchor.bottom + 6 + estimatedHeight > anchor.viewportHeight - 8 &&
+      anchor.top - 6 - estimatedHeight >= 8)
+      ? 'up'
+      : 'down';
+  const popoverStyle: React.CSSProperties | undefined =
+    anchor !== null && !anchor.isDrawer
+      ? {
+          left: anchor.left,
+          width: anchor.width,
+          ...(effectiveDirection === 'up'
+            ? { bottom: anchor.viewportHeight - anchor.top + 6 }
+            : { top: anchor.bottom + 6 }),
+        }
+      : undefined;
   const zIndexClass = resolveZIndexClass(shouldRender, isMobileDrawer);
   const triggerAriaProps = buildTriggerAriaProps(
     id,
@@ -417,10 +485,11 @@ export function Select<T extends string = string>({
         {shouldRender && (
           <div
             data-open={isShown ? 'true' : 'false'}
-            data-drop-direction={dropDirection}
+            data-drop-direction={effectiveDirection}
             {...(isMobileDrawer ? { 'data-mobile-drawer': 'true' } : {})}
             aria-hidden={!isOpen || undefined}
-            className={`dropdown-popover absolute left-0 right-0 ${dropdownPositionClass} rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card shadow-xl dark:shadow-2xl z-50 overflow-hidden ${popoverStateClass}`.trim()}
+            className={`dropdown-popover fixed z-[60] rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card shadow-xl dark:shadow-2xl overflow-hidden ${popoverStateClass}`.trim()}
+            style={popoverStyle}
           >
             <ul
               ref={listRef}
