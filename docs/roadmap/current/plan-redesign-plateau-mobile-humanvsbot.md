@@ -861,8 +861,8 @@ console de l'issue) : cellule **41,8 px à 390×844** (liée par la largeur, ≥
 36,9 px à 360×740, **20,1 px à 320×568 (liée par la hauteur — critère ≥ 30 non tenu** :
 le budget vertical livré de 360 px inclut la bande permanente PMB-04 et les gouttières
 HTML, postérieurs à l'estimation B36 ci-dessus), 26,0 px à 844×390 en paysage latéral
-(avant ~16), 52,9 px à 1440×810 (hauteur liée). Décision sur le critère 320×568 à
-arbitrer (amendement ou compaction hauteur courte au chantier 2) ; détail, protocole
+(avant ~16), 52,9 px à 1440×810 (hauteur liée). Décision sur le critère 320×568 alors à arbitrer — tranchée le 2026-12-27 (nice-to-have,
+voir la note de mesures console ci-dessous) ; détail, protocole
 `mesurerPMB()` et critères cochés dans l'issue #335.
 
 
@@ -873,6 +873,32 @@ paddings retirés (16 px en portrait, 24 px en paysage, 32 px au bureau) plus la
 (2 px) : cellules recalculées **42,0 px à 390×844**, 38,4 px à 360×740, **21,8 px à
 320×568 (critère ≥ 30 toujours non tenu)**, 28,2 px en paysage 844×390, **56,0 px à
 1440×810** (plafond viewBox 520 atteint). Détail dans l'issue #335.
+
+### Mesures console utilisateur (2026-12-27) et sort du critère 320×568
+
+Snippet `mesurerPMB()` exécuté par l'utilisateur en émulation DevTools des formats
+viewport (partie humain contre bot, exports CSV joints au suivi #335) — géométrie
+CSS du navigateur, pas l'appareil physique : cellule **42,0 px à 390×844**,
+**38,4 px à 360×740**, **28,2 px en paysage 844×390** (concordance à 0,1 px près
+avec le recalcul ci-dessus) ; compartiments 56/56 px en portrait, 66/66 px en
+paysage ; avatars 42/42 et 52/52 px ; fichiers haut 1→9, bas 9→1, 0 rang ; bande
+44 px en portrait, absente en paysage ; aucun scroll de page aux 4 formats. Au
+bureau 1440×810 : **42,0 px mesurés** (SVG 390 px) contre 56,0 px analytiques —
+la fenêtre (810 px de haut) tombe en paysage hauteur limitée (≤ 900 px), donc en
+mode latéral : la colonne droite est soustraite de la largeur du cadre (section
+7/12 desktop) et le plafond viewBox 520 n'est pas la borne active ; l'analytique
+56,0 ne vaut qu'en fenêtre de plus de 900 px de haut, hors mode latéral.
+Comparaison bureau avant/après toujours ouverte (captures).
+
+**Décision (utilisateur, 2026-12-27) : le critère cellule ≥ 30 px à 320×568 est
+déclassé en nice-to-have (non-critère).** Justification : le parc des 320×568
+natifs (iPhone 5/5c/5s, SE 1re gén.) pèse moins de ~0,2 % du trafic mobile
+mondial en 2026 (hors top 20 des résolutions StatCounter ; tous les appareils
+limités à iOS ≤ 15 — 6s/7/SE 1 inclus — cumulent < 0,7 % du trafic iOS), alors
+que la largeur 320 reste vivante (~7 % du trafic mobile) via le Display Zoom des
+téléphones modernes, avec des hauteurs ~690 px qui redonnent ~34 px de cellule.
+Objectif résiduel sur le format fossile : rester jouable et non cassé (~21,8 px
+actuels) ; aucune compaction hauteur courte n'est requise par ce point.
 
 ## Annexe B — Correspondance demande → lots
 
