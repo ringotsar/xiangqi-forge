@@ -234,12 +234,15 @@ export function BoardWorkspace({
               />
             )}
 
+            {/* No stage card (user request, 2026-12-27): board and compartments
+                are drawn directly on the app background — the padding and border
+                it carried now go to the fitted SVG height. */}
             <div
               data-testid="board-area"
               data-fen={gameSession.currentGame.getFen()}
               data-ply={gameSession.currentPly}
               ref={boardStageRef}
-              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 px-0 py-2 sm:px-0 sm:py-3 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
+              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3"
             >
               {/* Dynamic Vertical Eval Bar */}
               {aids.evaluationBar && (

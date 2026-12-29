@@ -865,6 +865,15 @@ HTML, postérieurs à l'estimation B36 ci-dessus), 26,0 px à 844×390 en paysag
 arbitrer (amendement ou compaction hauteur courte au chantier 2) ; détail, protocole
 `mesurerPMB()` et critères cochés dans l'issue #335.
 
+
+Correctif du même jour (retour utilisateur) : **suppression de la carte de stage**
+(fond, bordure, coins arrondis, ombre et paddings verticaux) — plateau et compartiments
+dessinés directement sur le fond de l'application. La hauteur utile du SVG gagne les
+paddings retirés (16 px en portrait, 24 px en paysage, 32 px au bureau) plus la bordure
+(2 px) : cellules recalculées **42,0 px à 390×844**, 38,4 px à 360×740, **21,8 px à
+320×568 (critère ≥ 30 toujours non tenu)**, 28,2 px en paysage 844×390, **56,0 px à
+1440×810** (plafond viewBox 520 atteint). Détail dans l'issue #335.
+
 ## Annexe B — Correspondance demande → lots
 
 | Demande d'origine | Lot(s) |
