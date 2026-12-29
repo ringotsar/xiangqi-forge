@@ -973,7 +973,15 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.openModeFromHome('botVsBot');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'botVsBot');
     await expect(xiangqi.boardSvg).toHaveCount(0);
-    await expect(page.getByTestId('simulation-cadence')).toHaveValue('');
+    // Shared dropdown combobox (charter §6.10), defaulting to "no clock".
+    const cadence = page.getByTestId('simulation-cadence');
+    await expect(cadence).toBeVisible();
+    await expect(cadence).toHaveAttribute('role', 'combobox');
+    await cadence.click();
+    await expect(
+      page.locator('[role="option"][data-value=""][aria-selected="true"]'),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
     await xiangqi.expectNoViewportScroll();
     await page.getByTestId('simulation-start').click();
     await expect(xiangqi.boardSvg).toBeVisible();
