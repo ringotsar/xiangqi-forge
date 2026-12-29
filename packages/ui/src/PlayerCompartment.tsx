@@ -266,15 +266,16 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
       {/* Thinking badge (untimed only): pinned where the clock would sit in a
           timed game — row 1, right (grid column 3) at every width (user
           request, 2026-12-28). Colour-coded by engine: green standard
-          engine, red fallback, orange reserved for the future Rust engine. */}
+          engine, red fallback, orange reserved for the future Rust engine. Uppercase
+          micro-labels: leading-none + a 1px optical nudge centres the cap height. */}
       {!clock && thinkingTone && (
         <span
           data-testid={`active-turn-badge-${camp}`}
           data-engine-status={thinkingTone}
-          className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
+          className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
         >
           <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
-          <span className="hidden sm:inline">{labels.thinking}</span>
+          <span className="hidden translate-y-px leading-none sm:inline">{labels.thinking}</span>
           <span className="sr-only">{labels.thinking}</span>
         </span>
       )}
@@ -340,7 +341,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
       <div className="col-start-2 row-start-2 flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:h-6">
         <div
           data-testid={`captured-pieces-list-${position}`}
-          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {/* No "aucune prise" mention (user request, 2026-12-28): an empty
               list simply renders nothing in its reserved row. */}
@@ -375,9 +376,11 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           data-testid={`engine-kind-badge-${camp}`}
           data-engine-status={engineBadgeTone}
           title={engineBadgeTone === 'fallback' ? labels.fallbackAlertTitle : undefined}
-          className={`col-start-3 row-start-2 flex h-5 items-center justify-self-end self-center rounded border px-1.5 text-[9px] font-black uppercase tracking-wider shadow-xs sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[engineBadgeTone]}`}
+          className={`col-start-3 row-start-2 flex h-5 items-center justify-self-end self-center rounded border px-1.5 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[engineBadgeTone]}`}
         >
-          {engineBadgeTone === 'rust' ? labels.engineRust : labels.engineFallback}
+          <span className="translate-y-px leading-none">
+            {engineBadgeTone === 'rust' ? labels.engineRust : labels.engineFallback}
+          </span>
         </span>
       )}
     </div>

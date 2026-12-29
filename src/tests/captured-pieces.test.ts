@@ -934,7 +934,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(sideThinkingHtml).toContain('data-testid="active-turn-badge-black"');
-        expect(sideThinkingHtml).toContain('hidden sm:inline');
+        expect(sideThinkingHtml).toContain('hidden translate-y-px leading-none sm:inline');
 
         // Workspace rail content (landscape phones) renders between the two
         // compartments inside the single right-hand column.
