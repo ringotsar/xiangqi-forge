@@ -684,7 +684,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   // auto-expanded, so the toggle first collapses it, then reopens it
   // (2026-12-29 ready run: a blind click left it hidden).
   await page
-    .locator('#6-composants-hierarchie-dinterface')
+    .locator('[id="6-composants-hierarchie-dinterface"]')
     .evaluate((element) => element.scrollIntoView({ block: 'start' }));
   await expect(page.locator('#toc-sub-6')).toBeVisible();
   await page.locator('button[aria-controls="toc-sub-6"]').click();
