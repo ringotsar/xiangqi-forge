@@ -262,6 +262,21 @@ test.describe('Mobile layout', () => {
       await expect(xiangqi.pgnModal).toBeHidden();
       await expect(xiangqi.capturedTokens('top')).toHaveCount(6);
       await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
+      // Locked geometry (second review, point B): portrait compartments are
+      // 56px tall and equal — the original regression was a bot card
+      // stretched to ~80px by its extra content — and tokens are 22px wide.
+      const topBox = await xiangqi.capturedPieces('top').boundingBox();
+      const bottomBox = await xiangqi.capturedPieces('bottom').boundingBox();
+      if (!topBox || !bottomBox) {
+        throw new Error('compartment boxes must be measurable');
+      }
+      expect(topBox.height).toBeCloseTo(56, 0);
+      expect(bottomBox.height).toBe(topBox.height);
+      const tokenBox = await xiangqi.capturedToken('black', 'h').boundingBox();
+      if (!tokenBox) {
+        throw new Error('captured token box must be measurable');
+      }
+      expect(tokenBox.width).toBeCloseTo(22, 0);
       await expect(xiangqi.materialDiff('black')).toHaveText('+1');
       for (const viewport of [
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),
