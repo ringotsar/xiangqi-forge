@@ -1,5 +1,5 @@
 /**
- * Target theme preset card selector (`§6.5.2`, `ThemeSelector.tsx`).
+ * Target theme preset card selector (`§6.7`, `ThemeSelector.tsx`).
  *
  * @packageDocumentation
  */

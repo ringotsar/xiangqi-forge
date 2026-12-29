@@ -13,14 +13,15 @@ import {
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { createBoardGeometry } from '../modules/board-ui/use-board-geometry';
 
 describe('board drawing geometry', () => {
   it('draws four stable organic segments between the requested endpoints', () => {
-    const path = getHandDrawnLinePath(68, 516, 516, 516, 22);
-    expect(path).toBe(getHandDrawnLinePath(68, 516, 516, 516, 22));
-    expect(path).toMatch(/^M 68\.0 516\.0(?: Q [\d.-]+ [\d.-]+, [\d.-]+ [\d.-]+){4}$/);
-    expect(path.endsWith('516.0 516.0')).toBe(true);
-    expect(path).not.toBe(getHandDrawnLinePath(68, 516, 516, 516, 23));
+    const path = getHandDrawnLinePath(36, 484, 484, 484, 22);
+    expect(path).toBe(getHandDrawnLinePath(36, 484, 484, 484, 22));
+    expect(path).toMatch(/^M 36\.0 484\.0(?: Q [\d.-]+ [\d.-]+, [\d.-]+ [\d.-]+){4}$/);
+    expect(path.endsWith('484.0 484.0')).toBe(true);
+    expect(path).not.toBe(getHandDrawnLinePath(36, 484, 484, 484, 23));
   });
 
   it('keeps the zero-length path and the default seed behavior', () => {
@@ -51,21 +52,27 @@ describe('child drawing SVG decorations', () => {
     expect(html).not.toContain('<text'); // The label is drawn from paths, not a font.
   });
 
-  it('positions right-margin doodles from the board width', () => {
-    const draw = (width: number) =>
+  it('centres doodles inside grid cells (PMB-03/D5), in both perspectives', () => {
+    const draw = (isFlipped: boolean) =>
       ReactDOMServer.renderToStaticMarkup(
         <svg>
-          <ChildDrawingDoodles width={width} marginX={68} />
+          <ChildDrawingDoodles posToCoords={createBoardGeometry(isFlipped).posToCoords} />
         </svg>,
       );
-    const normal = draw(584);
+    const normal = draw(false);
     expect(normal).toContain('filter="url(#handDrawnFilter)"');
     expect(normal).toContain('pointer-events-none');
-    expect(normal).toContain('transform="translate(32, 22)"');
-    expect(normal).toContain('transform="translate(552, 22)"');
+    // Top-left sun: centre of cell (0,8), between intersections (36,92) and (92,36).
+    expect(normal).toContain('transform="translate(64, 64) scale(0.8)"');
+    // Top-right sun: centre of cell (7,8) is (456, 64); rays reach 11.2 units out.
+    expect(normal).toContain('transform="translate(456, 64) scale(0.8)"');
     expect(normal.match(/stroke="#f59e0b" stroke-width="1.8"/g)).toHaveLength(16); // Eight rays per sun.
-    expect(normal).toContain('transform="translate(44, 0)"');
-    expect(draw(600)).toContain('transform="translate(60, 0)"');
+    // Top cloud: centre of cell (2,8) is (176, 64), motif scaled to the gap.
+    expect(normal).toContain('transform="translate(176, 64) scale(0.85)"');
+    // Flipping rotates the whole decoration 180 degrees with the board:
+    // both suns land on the far edge cells (456, 512) and (64, 512).
+    expect(draw(true)).toContain('transform="translate(456, 512) scale(0.8)"');
+    expect(draw(true)).toContain('transform="translate(64, 512) scale(0.8)"');
   });
 
   it('keeps decorations on the child board and not on the classic board, without changing hit areas', () => {
@@ -77,7 +84,7 @@ describe('child drawing SVG decorations', () => {
     const child = draw(BOARD_THEMES['child-drawing-board']);
     const classic = draw(BOARD_THEMES['classic-wood']);
     expect(child).toContain('filter="url(#handDrawnFilter)"');
-    expect(child).toContain(`d="${getHandDrawnLinePath(68, 516, 516, 516, 22)}"`);
+    expect(child).toContain(`d="${getHandDrawnLinePath(36, 484, 484, 484, 22)}"`);
     expect(classic).not.toContain('filter="url(#handDrawnFilter)"');
     for (const html of [child, classic]) {
       expect(html).toContain('data-testid="xiangqi-board-svg"');

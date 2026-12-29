@@ -373,6 +373,36 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect((byTestId('simulation-black-minMoveDelayMs') as HTMLInputElement).value).toBe('2000');
   });
 
+  it('uses the shared dropdown for the simulation engine and cadence selects', async () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-botVsBot');
+
+    // Both per-side engine dropdowns and the cadence dropdown are the
+    // shared Select combobox (charter §6.10), like the pace dropdown —
+    // no native <select> left in the simulation setup (2026-12-29).
+    const engineRed = byTestId('simulation-engine-red')!;
+    expect(engineRed.getAttribute('role')).toBe('combobox');
+    expect(engineRed.textContent).toContain('fairy-stockfish HCE');
+    await selectDropdownOption(engineRed, 'fairy-stockfish-nnue');
+    expect(byTestId('simulation-engine-red')?.textContent).toContain('fairy-stockfish NNUE');
+    expect(byTestId('simulation-engine-black')?.getAttribute('role')).toBe('combobox');
+
+    const cadence = byTestId('simulation-cadence')!;
+    expect(cadence.getAttribute('role')).toBe('combobox');
+    const untimedLabel = cadence.textContent?.trim() ?? '';
+    expect(untimedLabel.length).toBeGreaterThan(0);
+    await selectDropdownOption(cadence, TIME_CONTROLS[1]!.id);
+    const chosenLabel = byTestId('simulation-cadence')?.textContent?.trim() ?? '';
+    expect(chosenLabel.length).toBeGreaterThan(0);
+    expect(chosenLabel).not.toBe(untimedLabel);
+
+    expect(host.querySelectorAll('#setup-screen select')).toHaveLength(0);
+  });
+
   it('validates and edits custom cadence in a modal on humanVsHumanLocal and reconfigures after end', async () => {
     act(() => {
       root.render(<App />);

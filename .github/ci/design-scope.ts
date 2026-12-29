@@ -26,6 +26,12 @@ const designSystemPaths: readonly RegExp[] = [
   /^apps\/design-system\//,
   /^packages\/ui\//,
   /^packages\/design\//,
+  // §6.31 mounts the shared @xiangqi-forge/ui PlayerCompartment (covered by
+  // packages/ui above); its @xiangqi-forge/core/xiangqi-core presentation
+  // data (piece names, captured-group types) is part of the design-system
+  // graph (kept in lockstep by the test). The clock label reaches the shared
+  // compartment pre-formatted by the app, so time-control code stays
+  // app-side only and out of this graph (2026-12-29).
   /^packages\/core\/(?:package\.json|tsconfig\.json|src\/xiangqi-core\/)/,
   /^public\/fonts\//,
   /^public\/_headers$/,

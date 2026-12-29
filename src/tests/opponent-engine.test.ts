@@ -215,6 +215,53 @@ describe("OpponentEngine: the bot's own draw judgement", () => {
     expect(typeof answer.scoreRed).toBe('number');
   });
 
+  it('latches the fallback colour per camp after a failed worker and clears it when the next handshake succeeds', async () => {
+    const latchEvents: string[] = [];
+    opponent.onMoveEngineKindChange((color, kind) => latchEvents.push(`${color}:${kind}`));
+
+    // First request (Red to move in the fixture): the worker never answers
+    // the handshake, the load timeout discards it and the fallback plays.
+    const firstMove = opponent.requestMove(request());
+    await advance(10_000 + 30);
+    const firstAnswer = await firstMove;
+    expect(firstAnswer.uci).not.toBe('');
+    expect(opponent.lastMoveEngineKind('red')).toBe('fallback');
+    // The other camp is untouched: in botVsBot its badge stays green.
+    expect(opponent.lastMoveEngineKind('black')).toBe('ok');
+
+    // Next Red turn: a fresh worker is attempted (latch still red while it
+    // loads), and completing `uciok` -> `readyok` clears it mid-turn,
+    // before any move is played by the worker.
+    const secondMove = opponent.requestMove(request());
+    const secondWorker = MockWorker.opponents().at(-1)!;
+    expect(opponent.lastMoveEngineKind('red')).toBe('fallback');
+    secondWorker.becomeReady();
+    expect(opponent.lastMoveEngineKind('red')).toBe('ok');
+
+    await advance(0);
+    secondWorker.emit(line(6, 1, 100, 'h3e3'));
+    await advance(0);
+    secondWorker.emit('bestmove h3e3');
+    const secondAnswer = await secondMove;
+    expect(secondAnswer.uci).toBe('h3e3');
+    expect(opponent.lastMoveEngineKind('red')).toBe('ok');
+    expect(latchEvents).toEqual(['red:fallback', 'red:ok']);
+  });
+
+  it('resets both camps to ok when the engine is released at match end', async () => {
+    const latchEvents: string[] = [];
+    opponent.onMoveEngineKindChange((color, kind) => latchEvents.push(`${color}:${kind}`));
+    const move = opponent.requestMove(request());
+    await advance(10_000 + 30);
+    await move;
+    expect(opponent.lastMoveEngineKind('red')).toBe('fallback');
+
+    opponent.releaseIdle();
+    expect(opponent.lastMoveEngineKind('red')).toBe('ok');
+    expect(opponent.lastMoveEngineKind('black')).toBe('ok');
+    expect(latchEvents).toEqual(['red:fallback', 'red:ok']);
+  });
+
   it('reports no score when the answer is cancelled', async () => {
     const { move } = await startSearch();
     opponent.cancel();

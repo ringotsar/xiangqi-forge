@@ -1,7 +1,7 @@
 /**
- * Component usage sheets §6.5.9 (Accordion), §6.5.10 (Progress/Loading),
- * §6.5.11 (Dialog/ModalShell), §6.5.12 (Checkbox), §6.5.13 (Tabs), and
- * §6.5.14 (Alert & Toast).
+ * Component usage sheets §6.14 (Accordion), §6.15 (Progress/Loading),
+ * §6.16 (Dialog/ModalShell), §6.17 (Checkbox), §6.18 (Tabs), and
+ * §6.19 (Alert & Toast).
  *
  * @packageDocumentation
  */
@@ -23,7 +23,7 @@ const TAB_ITEMS = [
   },
 ] as const;
 
-/** Renders §6.5.9 through §6.5.14. */
+/** Renders §6.14 through §6.19. */
 export const OverlayDisclosureSheets: React.FC = () => {
   const [progressMode, setProgressMode] = useState<'determinate' | 'indeterminate'>('determinate');
   const [progressVal, setProgressVal] = useState(65);
@@ -39,7 +39,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
     <>
       <ComponentSheet
         id="comp-accordeon"
-        number="6.5.9"
+        number="6.14"
         title="Accordéon / bloc dépliable (<details>)"
         demo={
           <details id="demo-component-accordion">
@@ -72,7 +72,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-progression"
-        number="6.5.10"
+        number="6.15"
         title="Barre de progression et état de chargement"
         demo={
           <>
@@ -202,7 +202,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-dialogue"
-        number="6.5.11"
+        number="6.16"
         title="Fenêtre de dialogue et feuille mobile (ModalShell)"
         demo={
           <>
@@ -295,7 +295,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-checkbox"
-        number="6.5.12"
+        number="6.17"
         title="Case à cocher"
         demo={<CheckboxDemo />}
         whenToUse={
@@ -325,7 +325,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-onglets"
-        number="6.5.13"
+        number="6.18"
         title="Onglets (role=tablist)"
         demo={
           <>
@@ -402,7 +402,7 @@ export const OverlayDisclosureSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-alerte"
-        number="6.5.14"
+        number="6.19"
         title="Bandeau d'alerte et notification temporaire (toast)"
         demo={
           <>

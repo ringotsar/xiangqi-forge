@@ -8,6 +8,10 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import {
+  PlayerCompartment,
+  type PlayerCompartmentProps,
+} from '../modules/board-ui/PlayerCompartment';
 import { LanguageProvider } from '../modules/i18n';
 
 /** Renders under the interface-language provider: these assertions read the French UI. */
@@ -173,8 +177,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      expect(html).toContain('data-testid="captured-pieces-top"');
-      expect(html).toContain('data-testid="captured-pieces-bottom"');
+      expect(html).toContain('data-testid="player-compartment-top"');
+      expect(html).toContain('data-testid="player-compartment-bottom"');
       expect(html).toContain('data-testid="xiangqi-board-container"');
     });
 
@@ -188,9 +192,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is Black
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="black"/);
       // Bottom is Red
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="red"/);
     });
 
     it('should position Rouge at top and Noir at bottom when flipped (isFlipped = true)', () => {
@@ -203,9 +207,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is Red
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="red"/);
       // Bottom is Black
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="black"/);
     });
 
     it('should render the material advantage badge (+3) for Rouge when Red is ahead', () => {
@@ -294,8 +298,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
 
-      expect(html).not.toContain('data-testid="captured-pieces-top"');
-      expect(html).not.toContain('data-testid="captured-pieces-bottom"');
+      expect(html).not.toContain('data-testid="player-compartment-top"');
+      expect(html).not.toContain('data-testid="player-compartment-bottom"');
       // Board SVG still rendered
       expect(html).toContain('data-testid="xiangqi-board-svg"');
     });
@@ -334,9 +338,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
 
       // Top is now Red (Li Laiqun)
-      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      expect(html).toMatch(/data-testid="player-compartment-top"[^>]*data-camp="red"/);
       // Bottom is now Black (Hu Ronghua)
-      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+      expect(html).toMatch(/data-testid="player-compartment-bottom"[^>]*data-camp="black"/);
     });
 
     it('should not render clickable mode toggle button "prises" in captured pieces compartment', () => {
@@ -351,21 +355,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).not.toContain('data-testid="captured-mode-toggle-bottom"');
       expect(html).not.toContain('>Prises<');
       expect(html).not.toContain('>PRISES<');
-    });
-
-    it('should display full height with min-h-[44px] and no overflow scroll container', () => {
-      const game = new XiangqiGame();
-      const html = renderWithLanguage(
-        React.createElement(XiangqiBoard, {
-          board: game.getBoard(),
-        }),
-      );
-
-      // Full height container without scrollable overflow
-      expect(html).toContain('min-h-[44px]');
-      expect(html).not.toContain('overflow-x-auto');
-      expect(html).not.toContain('overflow-y-auto');
-      expect(html).not.toContain('overflow-y-hidden');
     });
 
     it('should render GameContextBar with event, site, round, date, and result tag', async () => {
@@ -456,7 +445,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('00:50');
     });
 
-    it('should display "Au trait" when untimed (no clock) and suppress it when clock is present', () => {
+    it('should not display a visible "Au trait" badge (PMB-02) but announce the turn in the DOM', () => {
       const game = new XiangqiGame();
 
       // 1. Untimed board (activeTurn = 'red', no clocks) -> renders "Au trait" badge
@@ -468,6 +457,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           blackPlayer: { name: 'Maître Zhang' },
         }),
       );
+      // PMB-02: no visible badge any more — the rotating avatar ring carries it, the announcement text remains in the DOM.
+      expect(untimedHtml).not.toContain('data-testid="active-turn-badge-red"');
       expect(untimedHtml).toContain('Au trait');
 
       // 2. Timed board (activeTurn = 'red', redClock provided) -> suppresses "Au trait" badge
@@ -492,7 +483,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         }),
       );
       expect(timedHtml).toContain('data-testid="clock-red"');
-      expect(timedHtml).not.toContain('Au trait');
+      expect(timedHtml).not.toContain('data-testid="active-turn-badge-red"');
+      expect(timedHtml).toContain('Au trait'); // announcement text, no visible badge
 
       // 3. Timed board where bot is thinking -> renders "RÉFLEXION"
       const botThinkingHtml = renderWithLanguage(
@@ -519,66 +511,376 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(botThinkingHtml).not.toContain('Au trait');
     });
 
-    describe('Player Info Tooltip in CapturedPiecesCompartment', () => {
-      it('should position tooltip downwards when position is top and not render native title', () => {
-        const game = new XiangqiGame();
+    describe('PMB-02 two-row compartments', () => {
+      const horseGroup = { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 } as const;
+
+      it('renders an avatar disc for both camps, with the turn ring on the active camp only', () => {
+        const humanHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+          }),
+        );
+        expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
+        expect(humanHtml).toContain('data-testid="player-compartment-row-1"');
+        expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
+        // Untimed portrait rows are explicit: identity row 1, captures row 2.
+        // (Without this, the captures wrapper auto-placed on row 1 when no
+        // clock occupied row 1 col 3, collapsing the human block height.)
+        expect(humanHtml).toContain('data-testid="player-compartment-row-2"');
+
+        const botHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Maître Zhang', isBot: true },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+          }),
+        );
+        expect(botHtml).toContain('data-testid="player-avatar-disc-black"');
+        expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
+        expect(botHtml).toContain('data-testid="player-compartment-row-2"');
+
+        const botIdleHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Maître Zhang', isBot: true },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: false,
+          }),
+        );
+        expect(botIdleHtml).not.toContain('avatar-turn-ring');
+        expect(botIdleHtml).not.toContain('Au trait');
+      });
+
+      it('renders no info button in the identity row (user request, 2026-12-28)', () => {
+        // The (i) button is gone at every width: row 1 left carries only the
+        // name and Elo. (Historically its 44px coarse-pointer minimum also
+        // stretched the bot card to ~80px; the trigger and its CSS exemption
+        // were removed together.)
         const html = renderWithLanguage(
-          React.createElement(XiangqiBoard, {
-            board: game.getBoard(),
-            blackPlayer: {
-              name: 'Fairy-Stockfish 14',
-              subtitle: 'Grand Maître NNUE',
-              description:
-                '~2400 Elo · Prof 20\nPuissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: {
+              name: 'Novice Li',
+              elo: '1200',
+              avatar: '🌱',
               isBot: true,
+            },
+            pieces: [horseGroup],
+            hasAdvantage: true,
+            advantageValue: 4,
+            isActiveTurn: true,
+            clock: { remainingMs: 93000, active: true, flagged: false, low: false },
+          }),
+        );
+        expect(html).not.toContain('player-info-trigger');
+        expect(html).not.toContain('player-info-tooltip');
+        expect(html).toContain('player-name-black');
+      });
+
+      it('renders nothing in the captures row when there is no capture (no "Aucune prise")', () => {
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [],
+            hasAdvantage: false,
+            advantageValue: 0,
+          }),
+        );
+        expect(html).not.toContain('Aucune prise');
+        expect(html).toContain('data-testid="captured-pieces-list-bottom"');
+      });
+
+      it('pins the thinking badge in the clock slot, colour-coded by engine status', () => {
+        const base: Omit<PlayerCompartmentProps, 'player' | 'clock'> = {
+          position: 'top',
+          camp: 'black',
+          pieces: [horseGroup],
+          hasAdvantage: false,
+          advantageValue: 0,
+          isActiveTurn: true,
+        };
+
+        // Untimed, standard engine -> badge in the clock slot,
+        // after the name and before the captures.
+        const okHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: { name: 'Novice Li', isBot: true, isThinking: true },
+          }),
+        );
+        expect(okHtml).toContain('data-testid="active-turn-badge-black"');
+        expect(okHtml).toContain('data-engine-status="ok"');
+        const okNameIdx = okHtml.indexOf('data-testid="player-name-black"');
+        const okBadgeIdx = okHtml.indexOf('data-testid="active-turn-badge-black"');
+        const okListIdx = okHtml.indexOf('data-testid="captured-pieces-list-top"');
+        expect(okBadgeIdx).toBeGreaterThan(okNameIdx);
+        expect(okBadgeIdx).toBeLessThan(okListIdx);
+        // Standard engine: no persistent engine badge in row 2.
+        expect(okHtml).not.toContain('engine-kind-badge-black');
+
+        // Untimed, fallback evaluator -> fallback badge.
+        const fallbackHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
             },
           }),
         );
+        expect(fallbackHtml).toContain('data-engine-status="fallback"');
+        // Persistent fallback badge pinned at row 2, right (user request,
+        // 2026-12-28), after the captures list.
+        expect(fallbackHtml).toContain('data-testid="engine-kind-badge-black"');
+        const fbListIdx = fallbackHtml.indexOf('data-testid="captured-pieces-list-top"');
+        const fbBadgeIdx = fallbackHtml.indexOf('data-testid="engine-kind-badge-black"');
+        expect(fbBadgeIdx).toBeGreaterThan(fbListIdx);
 
-        // Info trigger must exist
-        expect(html).toContain('data-testid="player-info-trigger-black"');
-        // Must NOT have native title attribute on the trigger (which would cause a duplicate browser tooltip)
-        expect(html).not.toMatch(/data-testid="player-info-trigger-black"[^>]*title=/);
-        // Tooltip must have downward placement (top-full mt-1.5) for top position
-        expect(html).toContain('top-full mt-1.5');
-        // Subtitle and description must be rendered inside tooltip
-        expect(html).toContain('Grand Maître NNUE');
-        expect(html).toContain('~2400 Elo · Prof 20');
-        expect(html).toContain('Puissance maximale du réseau neuronal Fairy-Stockfish NNUE.');
+        // Timed: no badge; the clock CPU + border carry the engine colour.
+        const timedHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
+            },
+            clock: { remainingMs: 93000, active: true, flagged: false, low: false },
+          }),
+        );
+        expect(timedHtml).not.toContain('data-testid="active-turn-badge-black"');
+        expect(timedHtml).toContain('data-testid="clock-black"');
+        expect(timedHtml).toContain('data-engine-status="fallback"');
+        // The persistent fallback badge stays at row 2 right in timed games too.
+        expect(timedHtml).toContain('data-testid="engine-kind-badge-black"');
       });
 
-      it('should position tooltip upwards when position is bottom', () => {
-        const game = new XiangqiGame();
-        const html = renderWithLanguage(
-          React.createElement(XiangqiBoard, {
-            board: game.getBoard(),
-            redPlayer: {
-              name: 'Fairy-Stockfish 14',
-              subtitle: 'Grand Maître NNUE',
-              description: '~2400 Elo · Prof 20',
+      it('keeps the fallback badge visible between turns and shows orange for the future Rust engine', () => {
+        const base: Omit<PlayerCompartmentProps, 'player' | 'clock'> = {
+          position: 'top',
+          camp: 'black',
+          pieces: [horseGroup],
+          hasAdvantage: false,
+          advantageValue: 0,
+          isActiveTurn: false,
+        };
+
+        // Latched fallback, bot not thinking (human to move): the red badge
+        // remains pinned at row 2 right until the next handshake succeeds.
+        const idleHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: { name: 'Novice Li', isBot: true, engineStatus: 'fallback' },
+          }),
+        );
+        expect(idleHtml).toContain('data-testid="engine-kind-badge-black"');
+        expect(idleHtml).toContain('data-engine-status="fallback"');
+        expect(idleHtml).not.toContain('data-testid="active-turn-badge-black"');
+
+        // Future Rust engine: badge present (no producer yet).
+        const rustHtml = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            ...base,
+            player: {
+              name: 'Novice Li',
               isBot: true,
+              isThinking: true,
+              engineStatus: 'rust',
+            },
+            isActiveTurn: true,
+          }),
+        );
+        expect(rustHtml).toContain('data-testid="engine-kind-badge-black"');
+        expect(rustHtml).toContain('data-engine-status="rust"');
+      });
+
+      it('hides the row-2 engine badge in humanVsBot but keeps the red thinking badge', () => {
+        // User correction (2026-12-28): in humanVsBot the persistent engine
+        // badge must not render (derivePlayerViews sets showEngineBadge
+        // false). It used to widen the former grid's right column (auto-sized to its widest
+        // item), squeezing the thinking badge and the name on mobile.
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+            player: {
+              name: 'Novice Li',
+              isBot: true,
+              isThinking: true,
+              engineStatus: 'fallback',
+              showEngineBadge: false,
             },
           }),
         );
-
-        expect(html).toContain('data-testid="player-info-trigger-red"');
-        expect(html).not.toMatch(/data-testid="player-info-trigger-red"[^>]*title=/);
-        // Tooltip must have upward placement (bottom-full mb-1.5) for bottom position
-        expect(html).toContain('bottom-full mb-1.5');
+        expect(html).toContain('data-testid="active-turn-badge-black"');
+        expect(html).toContain('data-engine-status="fallback"');
+        expect(html).not.toContain('engine-kind-badge-black');
       });
 
-      it('should not render info trigger when player has no description', () => {
-        const game = new XiangqiGame();
+      it('renders captured tokens with a count badge and no "Pièces : N" mention', () => {
         const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: false,
+          }),
+        );
+        expect(html).toContain('data-testid="captured-piece-token-black-h"');
+        expect(html).not.toContain('Pièces :');
+      });
+
+      it('keeps the clock after the name in row 1 and puts the rotating ring around the disc (user improvement)', () => {
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'bottom',
+            camp: 'red',
+            player: { name: 'Joueur Humain' },
+            pieces: [horseGroup],
+            hasAdvantage: false,
+            advantageValue: 0,
+            isActiveTurn: true,
+            clock: { remainingMs: 300000, active: true, flagged: false, low: false },
+          }),
+        );
+        const clockIdx = html.indexOf('data-testid="clock-red"');
+        const capturesIdx = html.indexOf('data-testid="captured-pieces-list-bottom"');
+        expect(clockIdx).toBeGreaterThan(-1);
+        expect(clockIdx).toBeLessThan(capturesIdx);
+        expect(html).toContain('data-testid="player-compartment-row-2"'); // captures row 2
+        expect(html).toContain('avatar-turn-ring'); // rotating green ring around the disc
+      });
+
+      it('places the material badge right after the captures list (user capture report)', () => {
+        const html = renderWithLanguage(
+          React.createElement(PlayerCompartment, {
+            position: 'top',
+            camp: 'black',
+            player: { name: 'Novice Li', isBot: true },
+            pieces: [horseGroup],
+            hasAdvantage: true,
+            advantageValue: 4,
+            isActiveTurn: false,
+          }),
+        );
+        const listIdx = html.indexOf('data-testid="captured-pieces-list-top"');
+        const badgeIdx = html.indexOf('data-testid="material-diff-black"');
+        expect(listIdx).toBeGreaterThan(-1);
+        expect(badgeIdx).toBeGreaterThan(listIdx);
+      });
+
+      it('places both compartments in a right-hand column in side layout (height-limited landscape)', () => {
+        const game = new XiangqiGame();
+        const sideHtml = renderWithLanguage(
           React.createElement(XiangqiBoard, {
             board: game.getBoard(),
+            compartmentsLayout: 'side',
+            blackPlayer: { name: 'Fairy-Stockfish 14', isBot: true },
             redPlayer: { name: 'Joueur Humain' },
-            blackPlayer: { name: 'Adversaire' },
+          }),
+        );
+        expect(sideHtml).toContain('data-compartments-layout="side"');
+        expect(sideHtml).toContain('data-testid="player-compartments-side"');
+        // Both compartments render after the board SVG, inside the side
+        // column (top camp first), freeing the full height for the board.
+        const svgIdx = sideHtml.indexOf('data-testid="xiangqi-board-svg"');
+        const sideIdx = sideHtml.indexOf('data-testid="player-compartments-side"');
+        const topIdx = sideHtml.indexOf('data-testid="player-compartment-top"');
+        const bottomIdx = sideHtml.indexOf('data-testid="player-compartment-bottom"');
+        expect(svgIdx).toBeGreaterThan(-1);
+        expect(sideIdx).toBeGreaterThan(svgIdx);
+        expect(topIdx).toBeGreaterThan(sideIdx);
+        expect(bottomIdx).toBeGreaterThan(topIdx);
+
+        // Default stacked layout: top compartment above the board.
+        const stackedHtml = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            blackPlayer: { name: 'Fairy-Stockfish 14', isBot: true },
+          }),
+        );
+        expect(stackedHtml).toContain('data-compartments-layout="stacked"');
+        expect(stackedHtml).not.toContain('player-compartments-side');
+        expect(stackedHtml.indexOf('data-testid="player-compartment-top"')).toBeLessThan(
+          stackedHtml.indexOf('data-testid="xiangqi-board-svg"'),
+        );
+
+        // The thinking badge still renders in the side column too.
+        const thinkingPlayer = { name: 'Novice Li', isBot: true, isThinking: true } as const;
+        const sideThinkingHtml = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            compartmentsLayout: 'side',
+            activeTurn: 'black',
+            blackPlayer: thinkingPlayer,
+          }),
+        );
+        expect(sideThinkingHtml).toContain('data-testid="active-turn-badge-black"');
+
+        // Workspace rail content (landscape phones) renders between the two
+        // compartments inside the single right-hand column.
+        const mergedHtml = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            compartmentsLayout: 'side',
+            blackPlayer: { name: 'Fairy-Stockfish 14', isBot: true },
+            redPlayer: { name: 'Joueur Humain' },
+            sideColumnContent: React.createElement(
+              'div',
+              { 'data-testid': 'side-rail-marker' },
+              'rail',
+            ),
+          }),
+        );
+        const mergedTopIdx = mergedHtml.indexOf('data-testid="player-compartment-top"');
+        const mergedRailIdx = mergedHtml.indexOf('data-testid="side-rail-marker"');
+        const mergedBottomIdx = mergedHtml.indexOf('data-testid="player-compartment-bottom"');
+        expect(mergedRailIdx).toBeGreaterThan(mergedTopIdx);
+        expect(mergedRailIdx).toBeLessThan(mergedBottomIdx);
+      });
+    });
+
+    describe('no info button or tooltip in the compartment (user request, 2026-12-28)', () => {
+      it('render neither trigger nor tooltip for bot players, top or bottom', () => {
+        const game = new XiangqiGame();
+        const html = renderWithLanguage(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            blackPlayer: { name: 'Fairy-Stockfish 14', isBot: true },
+            redPlayer: { name: 'Novice Li', elo: '1200', isBot: true },
           }),
         );
 
-        expect(html).not.toContain('data-testid="player-info-trigger-red"');
-        expect(html).not.toContain('data-testid="player-info-trigger-black"');
+        expect(html).not.toContain('player-info-trigger');
+        expect(html).not.toContain('player-info-tooltip');
+        expect(html).toContain('Fairy-Stockfish 14');
+        expect(html).toContain('Novice Li');
       });
     });
   });

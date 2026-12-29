@@ -13,10 +13,17 @@ import { repoFileUrl } from '../lib/repo-links';
 export const IconsShadowsSection: React.FC = () => (
   <>
     <h2 id="6-composants-hierarchie-dinterface">6. Composants &amp; Hiérarchie d&apos;interface</h2>
+    <p>
+      Chaque fiche de composant (§6.6–§6.31) décrit un composant du système, indépendamment de son
+      implémentation : <strong>quand l&apos;utiliser</strong>,{' '}
+      <strong>comment l&apos;utiliser</strong>, puis les règles <strong>à faire</strong> et{' '}
+      <strong>à ne pas faire</strong>. Les dimensions sont en pixels CSS ; les couleurs d&apos;état
+      renvoient au tableau §3.5 et les règles communes des commandes à la section §6.5.
+    </p>
     <h3 id="61-accueil-existant">6.1 Accueil — existant</h3>
     <p>
       L&apos;en-tête contient <strong>deux commandes en pilule alignées à droite</strong>, espacées
-      de <code>8 px</code> : d&apos;abord le sélecteur segmenté de thème (norme §6.5.6 en pilule
+      de <code>8 px</code> : d&apos;abord le sélecteur segmenté de thème (norme §6.11 en pilule
       complète <code>9999 px</code>), puis la capsule de langue. Le sélecteur de thème mesure{' '}
       <code>44 px</code> de haut et regroupe trois boutons radio en icônes (Système, Clair, Sombre)
       de cible <code>44 × 44 px</code> avec infobulle localisée, couleurs sobres sans accent rouge
@@ -57,7 +64,7 @@ export const IconsShadowsSection: React.FC = () => (
       <code>44 px</code> et un texte centré.
     </p>
     <p>
-      Le menu « Plus » applique le panneau dégradé de <a href="#comp-panneau">§6.5.3</a> avec des
+      Le menu « Plus » applique le panneau dégradé de <a href="#comp-panneau">§6.8</a> avec des
       entrées{' '}
       <a href={repoFileUrl('packages/ui/src/Button.tsx')} target="_blank" rel="noreferrer">
         <code>Button.tsx</code>
@@ -103,8 +110,8 @@ export const IconsShadowsSection: React.FC = () => (
         </div>
       </div>
       <p className="small">
-        L’ombre de fenêtre est visible dans la fiche dialogue (§6.5.11). Une icône décorative ne
-        doit pas être annoncée comme une commande.
+        L’ombre de fenêtre est visible dans la fiche dialogue (§6.16). Une icône décorative ne doit
+        pas être annoncée comme une commande.
       </p>
     </section>
 

@@ -25,7 +25,7 @@
   - Mettre à jour [`module-responsibilities.md`](../../reference/module-responsibilities.md) et [`AGENTS.md`](../../../AGENTS.md) pour refléter `packages/design`.
 - **Tests :**
   - Étendre [`module-boundaries.test.ts`](../../../src/tests/module-boundaries.test.ts) : vérifier que `packages/design/src` ne contient aucun `.tsx`, aucun import React/DOM/React Native/`preferences`/empaqueteur propriétaire (`import.meta.*`, `require.context`), aucune référence aux tests, et que `packages/design/tsconfig.json` n'inclut pas `DOM`.
-  - Maintenir au vert [`board-piece-theme.test.ts`](../../../src/tests/board-piece-theme.test.ts), [`piece-theme.test.ts`](../../../src/tests/piece-theme.test.ts), [`captured-piece-theme.test.tsx`](../../../src/tests/captured-piece-theme.test.tsx) et [`preferences.test.ts`](../../../src/tests/preferences.test.ts).
+  - Maintenir au vert [`board-piece-theme.test.ts`](../../../src/tests/board-piece-theme.test.ts), [`piece-icon.test.tsx`](../../../src/tests/piece-icon.test.tsx), [`captured-piece-theme.test.tsx`](../../../src/tests/captured-piece-theme.test.tsx) et [`preferences.test.ts`](../../../src/tests/preferences.test.ts).
 
 ---
 

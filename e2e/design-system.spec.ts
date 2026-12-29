@@ -580,11 +580,12 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(bestMoveRatio).toHaveText(ratioWithCasing ?? '');
 
   // Dropdown menus overlay content below instead of pushing layout down
+  // (position: fixed — the popover anchors to its trigger since 2026-12-29)
   const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
   await page.locator('#board-lab-board-theme button[role="combobox"]').click();
   await expect(page.locator('#board-lab-board-theme .dropdown-popover')).toHaveCSS(
     'position',
-    'absolute',
+    'fixed',
   );
   const sourceYWhileOpen = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
   expect(sourceYWhileOpen).toBeCloseTo(sourceYBefore, 1);
@@ -657,20 +658,20 @@ test('places examples beside their rules and shows the previous comparisons', as
     .toBe('rgb(71, 85, 105)');
   await page.locator('#theme-fab').click();
 
-  // Component usage sheets (§6.5) are numbered 6.5.1..6.5.25 and have one example before each description.
-  await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
+  // Component usage sheets (§6.6–§6.31 after the flattening) have one example before each description.
+  await expect(page.locator('[id="6-composants-hierarchie-dinterface"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
-  await expect(componentSheets).toHaveCount(25);
-  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(25);
+  await expect(componentSheets).toHaveCount(26);
+  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(26);
   const numberedSubsections = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet, index) => {
       const heading = sheet.querySelector('.comp-sheet-head h4')?.textContent?.trim() ?? '';
-      return heading.startsWith(`6.5.${index + 1} `);
+      return heading.startsWith(`6.${index + 6} `);
     }),
   );
   expect(numberedSubsections).toBe(true);
   await expect(page.locator('#toc-sub-6-5')).toBeHidden();
-  await expect(page.locator('#toc-sub-6-5 a')).toHaveCount(25);
+  await expect(page.locator('#toc-sub-6 a')).toHaveCount(31);
   const brokenTocTargets = await page
     .locator('#charter-toc a[href^="#"]')
     .evaluateAll((links) =>
@@ -679,23 +680,30 @@ test('places examples beside their rules and shows the previous comparisons', as
         .filter((href) => document.getElementById(href.slice(1)) === null),
     );
   expect(brokenTocTargets).toEqual([]);
-  await page.locator('button[aria-controls="toc-sub-6-5"]').click();
-  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  // The §6 panel tracks the scrollspy: with the §6 heading in view it is
+  // auto-expanded, so the toggle first collapses it, then reopens it
+  // (2026-12-29 ready run: a blind click left it hidden).
+  await page
+    .locator('[id="6-composants-hierarchie-dinterface"]')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
+  await page.locator('button[aria-controls="toc-sub-6"]').click();
+  await expect(page.locator('#toc-sub-6')).toBeHidden();
+  await page.locator('button[aria-controls="toc-sub-6"]').click();
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
   await page.locator('#charter-toc a[href="#comp-vide"]').click();
   await expect(page.locator('#comp-vide')).toBeInViewport();
   await page
     .locator('#comp-bouton')
     .evaluate((element) => element.scrollIntoView({ block: 'start' }));
   await expect(page.locator('#toc-sub-6')).toBeVisible();
-  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
   await expect(page.locator('#charter-toc a[href="#comp-bouton"]')).toHaveAttribute(
     'aria-current',
     'location',
   );
-  await expect(page.locator('#charter-toc a[href="#65-fiches-usage-composants"]')).toHaveAttribute(
-    'data-active-branch',
-    'true',
-  );
+  await expect(
+    page.locator('#charter-toc a[href="#6-composants-hierarchie-dinterface"]'),
+  ).toHaveAttribute('data-active-branch', 'true');
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');

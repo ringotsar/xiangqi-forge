@@ -13,7 +13,7 @@ import type { PgnMetadata, PieceColor } from '../xiangqi-core';
 import type { BotDifficultyConfig, BotPersona } from '../solo-game';
 import { isSoloMode, type GameMode, type MatchStatus } from './types';
 
-/** Localized copy used by the player compartments and bot subtitle. */
+/** Localized copy used by the player compartments. */
 export interface PlayerDisplayLabels {
   readonly human: string;
   readonly localRed: string;
@@ -22,10 +22,14 @@ export interface PlayerDisplayLabels {
   readonly blackCamp: string;
   readonly sideRed: string;
   readonly sideBlack: string;
-  readonly botTitle: string;
-  readonly botDescription: string;
-  readonly depthLabel: string;
 }
+
+/**
+ * Which engine computes a bot's moves, colour-coded by the board UI:
+ * `ok` standard engine, `fallback` degraded evaluator, `rust` reserved
+ * for the future Rust engine (orange, not produced yet).
+ */
+export type PlayerEngineStatus = 'ok' | 'fallback' | 'rust';
 
 /** Inputs that affect the board-side representation, independent of React. */
 export interface PlayerDisplayInput {
@@ -39,6 +43,14 @@ export interface PlayerDisplayInput {
   readonly difficulty: Pick<BotDifficultyConfig, 'elo' | 'depth'>;
   readonly persona: Pick<BotPersona, 'avatar'>;
   readonly isBotThinking: boolean;
+  /**
+   * Latched kind of motor per camp that supplied the bots' last played
+   * moves: `'fallback'` while it came from the degraded evaluator, `'rust'`
+   * reserved for the future Rust engine, absent/`'ok'` = standard worker.
+   * Per camp on purpose: in `botVsBot` one degraded bot must not redden the
+   * other camp's badge.
+   */
+  readonly botEngineKinds?: Partial<Record<PieceColor, PlayerEngineStatus>> | undefined;
   readonly currentTurn: PieceColor;
   readonly matchStatus: MatchStatus;
   readonly clock: {
@@ -58,6 +70,7 @@ export function derivePlayerViews({
   difficulty,
   persona,
   isBotThinking,
+  botEngineKinds,
   currentTurn,
   matchStatus,
   clock,
@@ -65,16 +78,6 @@ export function derivePlayerViews({
 }: PlayerDisplayInput) {
   const isSolo = isSoloMode(gameMode);
   const botColor = humanColor === 'red' ? 'black' : 'red';
-  let botInfo: { title: string; description: string } | undefined;
-  if (isSolo) {
-    const depthLabel = labels.depthLabel.replace(':', '').trim();
-    const meta = `~${difficulty.elo} Elo · ${depthLabel} ${difficulty.depth}`;
-    botInfo = {
-      title: labels.botTitle,
-      description: labels.botDescription ? `${meta}\n${labels.botDescription}` : meta,
-    };
-  }
-
   const displayName = (color: PieceColor): string => {
     if (isSolo) return botColor === color ? botName : labels.human;
     if (gameMode === 'humanVsHumanLocal') {
@@ -94,14 +97,22 @@ export function derivePlayerViews({
   const playerFor = (color: PieceColor) => {
     const soloBot = isSolo && botColor === color;
     const isBot = soloBot || gameMode === 'botVsBot';
+    const engineStatus: PlayerEngineStatus | undefined = isBot
+      ? (botEngineKinds?.[color] ?? 'ok')
+      : undefined;
     return {
       name: displayName(color),
       avatar: soloBot ? persona.avatar : undefined,
       elo: soloBot ? difficulty.elo : metadata[color === 'red' ? 'redElo' : 'blackElo'],
-      subtitle: soloBot ? botInfo?.title : undefined,
-      description: soloBot ? botInfo?.description : undefined,
       isBot,
+      // Persistent row-2 engine badge: hidden in humanVsBot (user correction,
+      // 2026-12-28) — there the thinking badge/clock already carry the colour.
+      showEngineBadge: isBot && gameMode !== 'humanVsBot',
       isThinking: isBot && currentTurn === color && isBotThinking,
+      // Engine colour code for the thinking badge/clock and the persistent
+      // row-2 engine badge: green standard engine, red fallback evaluator
+      // (orange = future Rust engine).
+      engineStatus,
     };
   };
 

@@ -57,6 +57,16 @@ export const OPPONENT_SEARCH_MIN_TIMEOUT_MS = 2500;
  */
 export const FALLBACK_START_DELAY_MS = 30;
 
+/**
+ * Which motor actually supplied the bot's moves, as an extensible status
+ * rather than a boolean: `ok` is a standard Fairy-Stockfish worker,
+ * `fallback` the built-in degraded evaluator, and `rust` is reserved for
+ * the future Rust engine (orange in the UI, not produced yet). Worker
+ * moves map to their kind where the handshake lands and where a worker
+ * move settles (`opponent-engine.ts`); every current build is `ok`.
+ */
+export type OpponentEngineKind = 'ok' | 'fallback' | 'rust';
+
 /** What the bot opponent needs to know to choose a move. */
 export interface OpponentMoveRequest {
   /** Position to play from. */

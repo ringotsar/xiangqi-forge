@@ -19,7 +19,7 @@ export type ParityStatus = 'aligned' | 'partial' | 'target';
 export interface ParityEntry {
   /** HTML anchor matching the charter section or component sheet (`#comp-*`, `#echiquier`). */
   readonly id: string;
-  /** Numbered section identifier (e.g. `6.4`, `6.5.1`). */
+  /** Numbered section identifier (e.g. `6.4`, `6.6`). */
   readonly section: string;
   /** French display title shown in the charter and governance table. */
   readonly title: string;
@@ -34,7 +34,7 @@ export interface ParityEntry {
 }
 
 /**
- * Complete parity catalog for §6.4 (`#echiquier`) and component sheets §6.5.1–§6.5.25.
+ * Complete parity catalog for §6.4 (`#echiquier`) and component sheets §6.6–§6.31.
  * Every path in `appFiles` is verified to exist on disk by unit tests.
  */
 export const PARITY_REGISTRY: readonly ParityEntry[] = [
@@ -52,19 +52,19 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-bouton',
-    section: '6.5.1',
+    section: '6.6',
     title: 'Bouton (principal, secondaire, discret, icône)',
     status: 'partial',
     appFiles: ['packages/ui/src/Button.tsx', 'packages/ui/src/IconButton.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Button (primary, secondary, discreet) est aligné via .ui-btn-* ; IconButton utilise encore des classes slate/amber héritées de l’app actuelle.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement la primitive @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche rend une démonstration locale de la cible graphique plutôt que de monter directement la primitive @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
     id: 'comp-carte',
-    section: '6.5.2',
+    section: '6.7',
     title: "Carte d'action et sélecteur de thème",
     status: 'target',
     appFiles: ['src/modules/app-shell/HomeScreen.tsx', 'src/modules/board-ui/ThemeSelector.tsx'],
@@ -74,7 +74,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-panneau',
-    section: '6.5.3',
+    section: '6.8',
     title: 'Panneau de contenu',
     status: 'target',
     appFiles: ['src/modules/app-shell/HomeScreen.tsx'],
@@ -84,7 +84,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-champ',
-    section: '6.5.4',
+    section: '6.9',
     title: 'Champ de saisie',
     status: 'partial',
     appFiles: [
@@ -95,12 +95,12 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Les variantes recherche avec effacement rapide et lecture seule annotée restent des propositions cibles.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Field/Input/Textarea depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche rend une démonstration locale de la cible graphique plutôt que de monter directement Field/Input/Textarea depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
     id: 'comp-liste',
-    section: '6.5.5',
+    section: '6.10',
     title: 'Liste déroulante',
     status: 'partial',
     appFiles: ['packages/ui/src/Select.tsx'],
@@ -111,7 +111,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-segmente',
-    section: '6.5.6',
+    section: '6.11',
     title: 'Sélecteur segmenté / groupe radio',
     status: 'aligned',
     appFiles: [
@@ -123,19 +123,19 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-interrupteur',
-    section: '6.5.7',
+    section: '6.12',
     title: 'Interrupteur (role="switch")',
     status: 'partial',
     appFiles: ['packages/ui/src/Switch.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'Switch partagé en palette slate/red existante ; la palette chaude cible reste à appliquer lors de la refonte.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Switch depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche rend une démonstration locale de la cible graphique plutôt que de monter directement Switch depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
     id: 'comp-curseur',
-    section: '6.5.8',
+    section: '6.13',
     title: 'Curseur de réglage (input[type="range"])',
     status: 'target',
     appFiles: [
@@ -148,7 +148,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-accordeon',
-    section: '6.5.9',
+    section: '6.14',
     title: 'Accordéon / bloc dépliable',
     status: 'target',
     appFiles: ['src/modules/board-ui/EngineAdvancedSettings.tsx'],
@@ -156,7 +156,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-progression',
-    section: '6.5.10',
+    section: '6.15',
     title: 'Barre de progression et état de chargement',
     status: 'target',
     appFiles: ['src/modules/app-shell/ScreenFallback.tsx'],
@@ -166,7 +166,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-dialogue',
-    section: '6.5.11',
+    section: '6.16',
     title: 'Fenêtre de dialogue et feuille mobile (ModalShell)',
     status: 'partial',
     appFiles: ['packages/ui/src/ModalShell.tsx'],
@@ -177,7 +177,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-checkbox',
-    section: '6.5.12',
+    section: '6.17',
     title: 'Case à cocher',
     status: 'target',
     appFiles: ['src/modules/app-shell/PgnDatabaseBrowser.tsx'],
@@ -187,7 +187,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-onglets',
-    section: '6.5.13',
+    section: '6.18',
     title: 'Onglets (role="tablist")',
     status: 'target',
     appFiles: ['src/modules/board-ui/ThemeSelector.tsx'],
@@ -195,31 +195,31 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-alerte',
-    section: '6.5.14',
+    section: '6.19',
     title: "Bandeau d'alerte et notification temporaire (toast)",
     status: 'partial',
     appFiles: ['packages/ui/src/Alert.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'La notification temporaire (toast) est une cible non implémentée dans l’application.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Alert depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche rend une démonstration locale de la cible graphique plutôt que de monter directement Alert depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
     id: 'comp-badge',
-    section: '6.5.15',
+    section: '6.20',
     title: 'Badge de statut et puce de filtre',
     status: 'partial',
     appFiles: ['packages/ui/src/Badge.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'La puce de filtre cliquable (aria-pressed) n’est pas encore portée par Badge.',
-      'La fiche §6.5 rend une démonstration locale de la cible graphique plutôt que de monter directement Badge depuis @xiangqi-forge/ui (seule comp-segmente monte SegmentedControl directement).',
+      'La fiche rend une démonstration locale de la cible graphique plutôt que de monter directement Badge depuis @xiangqi-forge/ui (comp-segmente et comp-joueur montent directement le composant réel).',
     ],
   },
   {
     id: 'comp-infobulle',
-    section: '6.5.16',
+    section: '6.21',
     title: 'Infobulle (tooltip)',
     status: 'partial',
     appFiles: ['packages/ui/src/Tooltip.tsx'],
@@ -230,7 +230,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-vide',
-    section: '6.5.17',
+    section: '6.22',
     title: 'État vide',
     status: 'target',
     appFiles: ['src/modules/app-shell/PgnDatabaseBrowser.tsx'],
@@ -238,7 +238,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-pagination',
-    section: '6.5.18',
+    section: '6.23',
     title: 'Pagination et chargement progressif',
     status: 'target',
     appFiles: ['src/modules/app-shell/PgnDatabaseBrowser.tsx'],
@@ -246,7 +246,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-tableau',
-    section: '6.5.19',
+    section: '6.24',
     title: 'Tableau et liste de lignes',
     status: 'target',
     appFiles: ['src/modules/board-ui/MoveHistoryTable.tsx'],
@@ -256,7 +256,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-barre-outils',
-    section: '6.5.20',
+    section: '6.25',
     title: "Barre d'outils d'icônes",
     status: 'target',
     appFiles: [
@@ -269,7 +269,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-bandeau',
-    section: '6.5.21',
+    section: '6.26',
     title: "Bandeau d'état persistant (moteur d'analyse)",
     status: 'target',
     appFiles: ['src/modules/board-ui/EngineBanner.tsx'],
@@ -279,7 +279,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-depot',
-    section: '6.5.22',
+    section: '6.27',
     title: 'Zone de dépôt de fichier (import PGN)',
     status: 'target',
     appFiles: ['src/modules/board-ui/PgnImportTab.tsx'],
@@ -289,7 +289,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-navigation',
-    section: '6.5.23',
+    section: '6.28',
     title: 'Élément de navigation (barre latérale et tiroir)',
     status: 'target',
     appFiles: ['src/modules/app-shell/Sidebar.tsx'],
@@ -299,7 +299,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-feuille-mobile',
-    section: '6.5.24',
+    section: '6.29',
     title: 'Feuille mobile à onglets (MobileBoardSheet)',
     status: 'target',
     appFiles: ['src/modules/app-shell/MobileBoardSheet.tsx'],
@@ -309,7 +309,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
   },
   {
     id: 'comp-evaluation',
-    section: '6.5.25',
+    section: '6.30',
     title: "Visualisations d'évaluation",
     status: 'target',
     appFiles: [
@@ -320,6 +320,23 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     divergences: [
       'Rendus cible (barre, bande compacte, courbe) alignés sur la palette chaude de la refonte.',
     ],
+  },
+  {
+    id: 'comp-joueur',
+    section: '6.31',
+    title: 'Compartiment joueur (identité, horloge, captures)',
+    status: 'aligned',
+    appFiles: [
+      'packages/ui/src/PlayerCompartment.tsx',
+      'packages/ui/src/PieceArtwork.tsx',
+      'packages/ui/src/PieceIcon.tsx',
+      'src/modules/board-ui/XiangqiBoard.tsx',
+      'src/modules/board-ui/useBoardViewport.ts',
+      'src/modules/engine/opponent-engine.ts',
+      'packages/core/src/game-mode/player-display.ts',
+    ],
+    sharedPackage: '@xiangqi-forge/ui',
+    divergences: [],
   },
 ];
 

@@ -1,6 +1,6 @@
 /**
- * Component usage sheets §6.5.1 (Button/IconButton), §6.5.2 (Action Card & Theme
- * Selector), and §6.5.3 (Content Panel).
+ * Component usage sheets §6.6 (Button/IconButton), §6.7 (Action Card & Theme
+ * Selector), and §6.8 (Content Panel).
  *
  * @packageDocumentation
  */
@@ -12,7 +12,7 @@ import { repoFileUrl } from '../../lib/repo-links';
 import { DarkHomeCardsDemo } from '../../targets/DarkHomeCardsDemo';
 import { ThemeSelectorDemo } from '../../targets/ThemeSelectorDemo';
 
-/** Renders §6.5.1 through §6.5.3. */
+/** Renders §6.6 through §6.8. */
 export const ActionsSheets: React.FC = () => {
   const [buttonTheme, setButtonTheme] = useState<'light' | 'dark'>('light');
   const [buttonState, setButtonState] = useState('Action prête.');
@@ -22,7 +22,7 @@ export const ActionsSheets: React.FC = () => {
     <>
       <ComponentSheet
         id="comp-bouton"
-        number="6.5.1"
+        number="6.6"
         title="Bouton (principal, secondaire, discret, icône)"
         stackedDemo
         demo={
@@ -179,7 +179,7 @@ export const ActionsSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-carte"
-        number="6.5.2"
+        number="6.7"
         title="Carte d'action et sélecteur de thème"
         stackedDemo
         demo={
@@ -260,7 +260,7 @@ export const ActionsSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-panneau"
-        number="6.5.3"
+        number="6.8"
         title="Panneau de contenu"
         demo={
           <div className="panel-preview-pair">

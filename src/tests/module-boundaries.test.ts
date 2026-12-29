@@ -8,6 +8,7 @@ import { describe, it, expect } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import ts from 'typescript';
+import { isAllowedUiPackageImport } from './ui-import-policy';
 
 function getSourceFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -531,7 +532,7 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps @xiangqi-forge/ui a web React leaf package every web app may depend on', () => {
+  it('keeps @xiangqi-forge/ui host-agnostic: shared packages and icons only, never a host app module', () => {
     const folder = path.resolve(cwd, 'packages/ui/src');
     const files = getSourceFiles(folder);
     expect(files.length).toBeGreaterThan(0);
@@ -546,8 +547,7 @@ describe('Module architecture boundaries', () => {
           }
           continue;
         }
-        const allowed =
-          spec === 'react' || spec === 'react-dom' || spec.startsWith('@xiangqi-forge/design');
+        const allowed = isAllowedUiPackageImport(spec);
         if (!allowed) {
           violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }

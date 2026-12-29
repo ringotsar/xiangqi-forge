@@ -1,5 +1,5 @@
 /**
- * Target move history list prototype (`§6.5.19 #comp-tableau`).
+ * Target move history list prototype (`§6.24 #comp-tableau`).
  *
  * @packageDocumentation
  */

@@ -50,34 +50,25 @@ export const BoardGrid = memo(function BoardGrid({
       {/* Board Background */}
       <rect x="0" y="0" width={width} height={height} fill="url(#boardWoodGradient)" rx="12" />
 
-      {/* Outer Frame (Traditional wood boards only) */}
+      {/* Outer Frame (Traditional wood boards only) : single rule at inset 28
+          since the 2026-12-28 user corrections — about 4 CSS px at the 390 px
+          reference between the stroke edges and the outer grid lines (margin
+          36; 5.5 SVG units edge-to-edge). Edge piece discs are drawn above. */}
       {!boardTheme.isChildDrawing && (
-        <>
-          <rect
-            x="12"
-            y="12"
-            width={width - 24}
-            height={height - 24}
-            fill="none"
-            stroke={boardTheme.boardBorder}
-            strokeWidth="3.5"
-            rx="8"
-          />
-          <rect
-            x="18"
-            y="18"
-            width={width - 36}
-            height={height - 36}
-            fill="none"
-            stroke={boardTheme.borderTrim || boardTheme.boardBorder}
-            strokeWidth="1"
-            rx="6"
-          />
-        </>
+        <rect
+          x="28"
+          y="28"
+          width={width - 56}
+          height={height - 56}
+          fill="none"
+          stroke={boardTheme.boardBorder}
+          strokeWidth="3.5"
+          rx="6"
+        />
       )}
 
-      {/* Child Drawing Board Margin Doodles */}
-      {boardTheme.isChildDrawing && <ChildDrawingDoodles width={width} marginX={marginX} />}
+      {/* Child Drawing cell doodles (PMB-03/D5) */}
+      {boardTheme.isChildDrawing && <ChildDrawingDoodles posToCoords={posToCoords} />}
 
       {/* Horizontal Traverse Lines (10 lines) */}
       {Array.from({ length: 10 }).map((_, r) => {

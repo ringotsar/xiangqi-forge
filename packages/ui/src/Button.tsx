@@ -1,6 +1,6 @@
 /**
  * Shared button primitive implementing the design charter variants and
- * interaction states (§6.5.1 / §6.5.2).
+ * interaction states (§6.6 / §6.7).
  *
  * @packageDocumentation
  */
@@ -10,7 +10,7 @@ import { FOCUS_OUTLINE_CLASS } from './focus-outline';
 /** Visual hierarchy of a design-system button. */
 export type ButtonVariant = 'primary' | 'secondary' | 'discreet';
 
-/** Geometry preset matching standard buttons (§6.5.1), home capsules, and action cards (§6.5.2). */
+/** Geometry preset matching standard buttons (§6.6), home capsules, and action cards (§6.7). */
 export type ButtonShape = 'default' | 'card' | 'pill';
 
 /** Props accepted by {@link Button}. */

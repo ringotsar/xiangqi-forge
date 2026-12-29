@@ -5,17 +5,18 @@
  * Theme colours, discs, lettering and vector icons have a single renderer. This
  * component owns no pointer handlers, move animation, board state or storage;
  * PieceView supplies interaction and MiniPieceToken supplies a compact viewport.
+ * Shared by the app (`PieceView`, captured-piece tokens) and the design
+ * system (§6.31 mounts the compartment that renders these tokens).
  *
  * @packageDocumentation
  */
 import React from 'react';
 import type { Piece } from '@xiangqi-forge/core/xiangqi-core';
 import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '@xiangqi-forge/core/xiangqi-core';
-import type { PieceStyleMode } from './types';
-import type { PieceTheme } from './themes';
+import type { PieceStyleMode, PieceTheme } from '@xiangqi-forge/design/themes';
 import { PieceIcon } from './PieceIcon';
 
-interface PieceArtworkProps {
+export interface PieceArtworkProps {
   piece: Piece;
   radius: number;
   styleMode?: PieceStyleMode | undefined;

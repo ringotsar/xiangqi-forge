@@ -638,12 +638,12 @@ jobs:
           E2E_UI_SPECS: ${{ needs.checks.outputs.app-catchup == 'true' && '' || needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
-      - name: Upload Playwright Report on Failure
+      - name: Upload Playwright test results on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-ui
-          path: playwright-report/
+          name: playwright-test-results-ui
+          path: test-results/
           retention-days: 7
 
   e2e-engine:
@@ -732,12 +732,12 @@ jobs:
       - name: E2E Tests (Playwright engine)
         run: bun run test:e2e:chromium-engine
 
-      - name: Upload Playwright Report on Failure
+      - name: Upload Playwright test results on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-engine
-          path: playwright-report/
+          name: playwright-test-results-engine
+          path: test-results/
           retention-days: 7
 
   e2e-mobile-chrome:
@@ -823,12 +823,12 @@ jobs:
       - name: E2E Mobile Tests (mobile-chrome)
         run: bun run test:e2e:mobile-chrome
 
-      - name: Upload Playwright Report on Failure
+      - name: Upload Playwright test results on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-mobile-chrome
-          path: playwright-report/
+          name: playwright-test-results-mobile-chrome
+          path: test-results/
           retention-days: 7
 
   e2e-mobile-safari:
@@ -903,12 +903,12 @@ jobs:
       - name: E2E Mobile Tests (mobile-safari)
         run: bun run test:e2e:mobile-safari
 
-      - name: Upload Playwright Report on Failure
+      - name: Upload Playwright test results on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-mobile-safari
-          path: playwright-report/
+          name: playwright-test-results-mobile-safari
+          path: test-results/
           retention-days: 7
 
   e2e-design:
@@ -993,12 +993,12 @@ jobs:
           E2E_TARGET: design
         run: bun run test:e2e:design
 
-      - name: Upload Playwright Report on Failure
+      - name: Upload Playwright test results on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-design
-          path: playwright-report/
+          name: playwright-test-results-design
+          path: test-results/
           retention-days: 7
 
   deploy-alpha:

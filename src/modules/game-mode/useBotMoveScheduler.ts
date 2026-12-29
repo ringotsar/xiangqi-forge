@@ -11,6 +11,7 @@
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type Dispatch,
@@ -20,7 +21,11 @@ import {
 import type { PieceColor, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import { engineService } from '../engine/engine-service';
-import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
+import {
+  opponentEngine,
+  opponentResourcesFrom,
+  type OpponentEngineKind,
+} from '../engine/opponent-engine';
 import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
@@ -51,6 +56,26 @@ export function useBotRequestGate() {
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdResolveRef = useRef<(() => void) | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
+  // Latched engine kind per camp: 'fallback' while that camp's last played
+  // move came from the fallback evaluator (clears when a worker handshake
+  // succeeds mid-turn), 'rust' reserved for the future Rust engine. Drives
+  // the thinking-indicator colours camp by camp (botVsBot independence).
+  const [botMoveEngineKinds, setBotMoveEngineKinds] = useState<
+    Record<PieceColor, OpponentEngineKind>
+  >(() => ({
+    red: opponentEngine.lastMoveEngineKind('red'),
+    black: opponentEngine.lastMoveEngineKind('black'),
+  }));
+
+  useEffect(
+    () =>
+      opponentEngine.onMoveEngineKindChange((color, kind) =>
+        setBotMoveEngineKinds((previous) =>
+          previous[color] === kind ? previous : { ...previous, [color]: kind },
+        ),
+      ),
+    [],
+  );
 
   /** Settles the presentation wait in progress, if any, and clears its timer. */
   const releaseHold = useCallback(() => {
@@ -99,6 +124,7 @@ export function useBotRequestGate() {
     botRequestIdRef,
     botInFlightRef,
     isBotThinking,
+    botMoveEngineKinds,
     setIsBotThinking,
     waitForHold,
     releaseHold,

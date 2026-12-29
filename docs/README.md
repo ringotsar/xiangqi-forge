@@ -67,6 +67,7 @@ docs/
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
+│   │   ├── plan-redesign-plateau-mobile-humanvsbot.md # redesign plateau mobile humanVsBot (PMB-01→08)
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
 │   ├── deferred/        # Chantiers ajournés
 │   │   ├── architecture-improvement-plans.md
@@ -333,6 +334,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
+| [`plan-redesign-plateau-mobile-humanvsbot.md`](./roadmap/current/plan-redesign-plateau-mobile-humanvsbot.md) | Plan du redesign du plateau mobile en partie contre l'ordinateur (`humanVsBot`), consigné le 2026-12-27 : mesures Forge/Xiangqi One (cellule 87 vs 108 px physiques), budget de hauteur, bande de coups permanente, barre à six boutons (Annuler · Pause · Quitter · Nulle · Abandon · Paramètres) et huit lots `PMB-01` à `PMB-08` — chantier 1 (`PMB-01`→`PMB-04`) livré, chantier 2 restant |
 | [`plan-bibliotheque-composants.md`](./roadmap/archive/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), clos le 2026-12-02 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
 
 ### Ajournée (`roadmap/deferred/`)

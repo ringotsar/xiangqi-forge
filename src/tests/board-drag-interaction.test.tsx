@@ -19,8 +19,10 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const FROM = { col: 1, row: 2 }; // Red cannon
 const TO = { col: 4, row: 2 }; // The central file
-const source = { x: 124, y: 460 };
-const destination = { x: 292, y: 460 };
+// PMB-03: default margin is 36, so board points sit 32 units closer to the
+// origin than under the former margin of 68 (col x = 36 + col*56, row y = 36 + (9-row)*56).
+const source = { x: 92, y: 428 };
+const destination = { x: 260, y: 428 };
 
 type BoardOptions = Partial<ComponentProps<typeof XiangqiBoard>>;
 let host: HTMLDivElement;
@@ -100,7 +102,7 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
       legalDestinations: [TO],
     });
     pointer(cannon, 'pointerdown', source);
-    pointer(svg, 'pointermove', { x: 128, y: 460 }); // Below the 5px mouse threshold.
+    pointer(svg, 'pointermove', { x: 96, y: 428 }); // Below the 5px mouse threshold.
     expect(capture).not.toHaveBeenCalled();
     expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
 
@@ -123,14 +125,14 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
   it('protects a touch tap from tremor and lifts the piece 44px above the finger while dragging', () => {
     const { svg, cannon, onSquareClick, onPieceDrop, capture } = mount({ legalDestinations: [TO] });
     pointer(cannon, 'pointerdown', source, { pointerType: 'touch' });
-    pointer(svg, 'pointermove', { x: 124, y: 468 }, { pointerType: 'touch' }); // 8 < 10px.
+    pointer(svg, 'pointermove', { x: 92, y: 436 }, { pointerType: 'touch' }); // 8 < 10px.
     expect(capture).not.toHaveBeenCalled();
 
-    const fingerPosition = { x: 292, y: 488 };
+    const fingerPosition = { x: 260, y: 456 };
     pointer(svg, 'pointermove', fingerPosition, { pointerType: 'touch' });
     expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
     expect(get<SVGGElement>('[data-testid="suspended-drag-piece"]').style.transform).toBe(
-      'translate(292px, 444px)',
+      'translate(260px, 412px)',
     );
     pointer(svg, 'pointerup', fingerPosition, { pointerType: 'touch' });
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
@@ -165,9 +167,9 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
   it('keeps a piece selected on an origin drop, and cleans up after pointer cancellation', () => {
     const { svg, cannon, onSquareClick, onPieceDrop, release } = mount({ legalDestinations: [TO] });
     pointer(cannon, 'pointerdown', source);
-    pointer(svg, 'pointermove', { x: 139, y: 460 });
+    pointer(svg, 'pointermove', { x: 107, y: 428 });
     expect(get('[data-testid="magnetic-target-home"]')).toBeTruthy();
-    pointer(svg, 'pointerup', { x: 139, y: 460 });
+    pointer(svg, 'pointerup', { x: 107, y: 428 });
     expect(onPieceDrop).not.toHaveBeenCalled();
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
 
@@ -186,7 +188,7 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     const blackHorseId = board[9]?.[1]?.id;
     if (!blackHorseId) throw new Error('black horse missing');
     const blackHorse = get<SVGGElement>(`[data-piece-id="${blackHorseId}"]`);
-    pointer(blackHorse, 'pointerdown', { x: 124, y: 68 });
+    pointer(blackHorse, 'pointerdown', { x: 92, y: 36 });
     pointer(svg, 'pointermove', destination);
     expect(capture).not.toHaveBeenCalled();
     expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
@@ -229,7 +231,10 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     }
     act(() => root.render(<Harness />));
     const svg = get<SVGSVGElement>('[data-testid="xiangqi-board-svg"]');
-    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 584, 640));
+    const viewBox = svg.viewBox.baseVal;
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, viewBox.width, viewBox.height),
+    );
     const cannon = get<SVGGElement>(`[data-piece-id="${board[FROM.row]![FROM.col]!.id}"]`);
     pointer(cannon, 'pointerdown', source);
     pointer(svg, 'pointermove', destination);
@@ -321,15 +326,15 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     const movedNode = get<SVGGElement>(`[data-piece-id="${horseId}"]`);
     expect(movedNode).toBe(initialNode);
     expect(movedNode.classList.contains('xiangqi-piece-horse-l-b')).toBe(true);
-    expect(movedNode.style.getPropertyValue('--horse-from-x')).toBe('124px');
-    expect(movedNode.style.getPropertyValue('--horse-from-y')).toBe('572px');
-    expect(movedNode.style.getPropertyValue('--horse-pivot-x')).toBe('124px');
-    expect(movedNode.style.getPropertyValue('--horse-pivot-y')).toBe('516px');
-    expect(movedNode.style.getPropertyValue('--horse-to-x')).toBe('180px');
-    expect(movedNode.style.getPropertyValue('--horse-to-y')).toBe('460px');
+    expect(movedNode.style.getPropertyValue('--horse-from-x')).toBe('92px');
+    expect(movedNode.style.getPropertyValue('--horse-from-y')).toBe('540px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-x')).toBe('92px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-y')).toBe('484px');
+    expect(movedNode.style.getPropertyValue('--horse-to-x')).toBe('148px');
+    expect(movedNode.style.getPropertyValue('--horse-to-y')).toBe('428px');
 
-    pointer(movedNode, 'pointerdown', { x: 180, y: 460 });
-    pointer(svg, 'pointerup', { x: 180, y: 460 });
+    pointer(movedNode, 'pointerdown', { x: 148, y: 428 });
+    pointer(svg, 'pointerup', { x: 148, y: 428 });
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
   });
 
@@ -361,17 +366,17 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
 
     const moved = get<SVGGElement>(`[data-piece-id="${cannon.id}"]`);
     pointer(moved, 'pointerdown', destination);
-    pointer(svg, 'pointermove', { x: 348, y: 460 }); // One file to the right: column 5.
+    pointer(svg, 'pointermove', { x: 316, y: 428 }); // One file to the right: column 5.
     expect(capture).toHaveBeenCalledExactlyOnceWith(7);
     expect(
       get<SVGCircleElement>('[data-testid="drag-origin-indicator"] circle').getAttribute('cx'),
-    ).toBe('292');
+    ).toBe('260');
     expect(
       get('[data-testid="suspended-drag-piece"]').querySelector(`[data-piece-id="${cannon.id}"]`),
     ).not.toBeNull();
     expect(moved.style.opacity).toBe('0.32');
 
-    pointer(svg, 'pointerup', { x: 348, y: 460 });
+    pointer(svg, 'pointerup', { x: 316, y: 428 });
     // The drag preselected its origin square (TO, where the cannon now stands) and dropped there.
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(TO);
     expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(TO, { col: 5, row: 2 });

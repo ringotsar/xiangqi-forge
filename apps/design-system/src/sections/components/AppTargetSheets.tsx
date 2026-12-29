@@ -1,7 +1,7 @@
 /**
- * Component usage sheets §6.5.20 (Replay Toolbar), §6.5.21 (Engine Banner),
- * §6.5.22 (PGN Dropzone), §6.5.23 (Sidebar Nav), §6.5.24 (Mobile Board Sheet),
- * and §6.5.25 (Evaluation Visualizations).
+ * Component usage sheets §6.25 (Replay Toolbar), §6.26 (Engine Banner),
+ * §6.27 (PGN Dropzone), §6.28 (Sidebar Nav), §6.29 (Mobile Board Sheet),
+ * §6.30 (Evaluation Visualizations), and §6.31 (Player Compartment).
  *
  * @packageDocumentation
  */
@@ -9,18 +9,19 @@ import React from 'react';
 import { ComponentSheet } from '../../components/ComponentSheet';
 import { HexSwatch } from '../../components/HexSwatch';
 import { EngineBannerDemo } from '../../targets/EngineBannerDemo';
+import { PlayerCompartmentDemo } from '../../targets/PlayerCompartmentDemo';
 import { EvaluationVizDemo } from '../../targets/EvaluationVizDemo';
 import { MobileSheetDemo } from '../../targets/MobileSheetDemo';
 import { PgnDropzoneDemo } from '../../targets/PgnDropzoneDemo';
 import { ReplayToolbarDemo } from '../../targets/ReplayToolbarDemo';
 import { SidebarNavDemo } from '../../targets/SidebarNavDemo';
 
-/** Renders §6.5.20 through §6.5.25. */
+/** Renders §6.25 through §6.31. */
 export const AppTargetSheets: React.FC = () => (
   <>
     <ComponentSheet
       id="comp-barre-outils"
-      number="6.5.20"
+      number="6.25"
       title="Barre d'outils d'icônes (transport de relecture, barre d'actions du plateau)"
       demo={<ReplayToolbarDemo />}
       whenToUse={
@@ -57,7 +58,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-bandeau"
-      number="6.5.21"
+      number="6.26"
       title="Bandeau d'état persistant (moteur d'analyse)"
       demo={<EngineBannerDemo />}
       whenToUse={
@@ -95,7 +96,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-depot"
-      number="6.5.22"
+      number="6.27"
       title="Zone de dépôt de fichier (import PGN)"
       demo={<PgnDropzoneDemo />}
       whenToUse={
@@ -132,7 +133,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-navigation"
-      number="6.5.23"
+      number="6.28"
       title="Élément de navigation (barre latérale et tiroir mobile)"
       demo={<SidebarNavDemo />}
       whenToUse={
@@ -170,7 +171,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-feuille-mobile"
-      number="6.5.24"
+      number="6.29"
       title="Feuille mobile à onglets (MobileBoardSheet)"
       demo={<MobileSheetDemo />}
       whenToUse={
@@ -205,7 +206,7 @@ export const AppTargetSheets: React.FC = () => (
 
     <ComponentSheet
       id="comp-evaluation"
-      number="6.5.25"
+      number="6.30"
       title="Visualisations d'évaluation (barre latérale, bande compacte et graphe)"
       demo={<EvaluationVizDemo />}
       whenToUse={
@@ -241,6 +242,84 @@ export const AppTargetSheets: React.FC = () => (
         <>
           Employer <HexSwatch hex="#56799C" /> comme texte courant sur fond clair.
         </>,
+      ]}
+    />
+
+    <ComponentSheet
+      id="comp-joueur"
+      number="6.31"
+      title="Compartiment joueur (identité, horloge, captures)"
+      demo={<PlayerCompartmentDemo />}
+      whenToUse={
+        <p>
+          Pour le bloc d&apos;un camp autour du plateau (<code>PlayerCompartment.tsx</code>) :
+          avatar, nom et Elo, horloge ou badge « réflexion », pièces capturées, avantage matériel et
+          badge du moteur dégradé. Un seul composant, instancié en haut et en bas pour les deux
+          camps — ou en colonne de droite quand la hauteur est limitée. La démonstration ci-dessus
+          monte le <strong>composant partagé</strong> <code>@xiangqi-forge/ui</code> (
+          <code>PlayerCompartment.tsx</code>) : l&apos;application le rend via son wrapper i18n de{' '}
+          <code>board-ui</code>, la charte fournit des libellés français — même rendu des deux
+          côtés, seuls les scénarios du sélecteur sont locaux à la charte.
+        </p>
+      }
+      howToUse={
+        <>
+          <p>
+            <strong>Un gabarit deux lignes à toutes les largeurs</strong> (mobile et desktop) :
+            avatar rond à gauche sur les deux lignes, avec liseré ; ligne 1 à gauche = nom et Elo
+            (sans bouton ⓘ) ; ligne 1 à droite = horloge ou badge « réflexion » ; ligne 2 à gauche =
+            captures et pastille d&apos;avantage matériel ; ligne 2 à droite = badge du moteur
+            dégradé. Hauteurs verrouillées identiques pour les deux camps : <code>56 px</code> en
+            mobile (disque <code>42 px</code>, lignes de <code>20 px</code>), <code>66 px</code> à
+            partir de <code>640 px</code> (disque <code>52 px</code>, lignes de <code>24 px</code>)
+            ; captures sur une seule ligne à défilement interne masqué.
+          </p>
+          <p>
+            <strong>Hauteur limitée : compartiments à droite.</strong> En paysage à hauteur limitée
+            (téléphone ou tablette tournés, fenêtre desktop basse — <code>max-height: 900px</code>),
+            les deux compartiments quittent le haut et le bas du plateau pour une colonne à sa
+            droite (camp du haut en haut de colonne) : le plateau garde toute la hauteur du stage,
+            le fit ne soustrait plus que la largeur de la colonne. Sur téléphone paysage, cette même
+            colonne accueille aussi la barre d&apos;actions mobile et la bande d&apos;évaluation
+            compacte : tout ce qui n&apos;est pas le plateau tient dans la seule colonne de droite
+            (capture utilisateur, 2026-12-28), et le badge réflexion y garde son libellé.
+          </p>
+          <p>
+            <strong>Badge « réflexion » à la place de l&apos;horloge.</strong> En partie sans
+            horloge, il occupe le même emplacement que l&apos;horloge en cadence (ligne 1 à droite,
+            à toutes les largeurs). En cadence, c&apos;est le CPU tournant et le liseré de
+            l&apos;horloge qui portent la couleur pendant la réflexion du bot.
+          </p>
+          <p>
+            <strong>Code couleur du moteur qui calcule, verrouillé.</strong> Vert{' '}
+            <HexSwatch hex="#059669" /> moteur standard, rouge <HexSwatch hex="#DC2626" />{' '}
+            évaluateur fallback, orange <HexSwatch hex="#EA580C" /> réservé au futur moteur Rust. Le
+            statut vient du moteur <em>du bot du camp</em> (
+            <code>OpponentEngine.lastMoveEngineKind(camp)</code> ('ok' | 'fallback' | 'rust'),
+            verrouillé par camp, jamais de celui d&apos;analyse. Le badge « SECOURS » (rouge) ou «
+            RUST » (orange) de la ligne 2 à droite signale en permanence le kind dégradé verrouillé
+            — <strong>sauf en humanVsBot, où il est masqué</strong> (le badge réflexion et
+            l&apos;horloge y portent déjà la couleur) ; en flex (2026-12-29) ses deux lignes ont des
+            largeurs indépendantes, il ne taxe que la ligne 2. Après un échec du worker, il persiste
+            entre les tours et pendant les tentatives de redémarrage aux tours suivants, et ne
+            disparaît que lorsque la poignée de main <code>uciok</code> → <code>readyok</code>{' '}
+            réussit (en plein tour) ou qu&apos;un coup est joué par le worker.
+          </p>
+        </>
+      }
+      doItems={[
+        'Ne jamais modifier la bordure du compartiment au trait : seul l’anneau rotatif de l’avatar signale le tour — et il disparaît dès que la partie est terminée, quand plus aucun camp n’est au trait.',
+        'Conserver les mêmes hauteurs verrouillées pour les deux camps à chaque largeur (56 px mobile, 66 px desktop), horloge et badges compris.',
+        'En paysage à hauteur limitée, placer les compartiments en colonne à droite du plateau.',
+        'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',
+        'Tester le pire cas de fin de partie avec le scénario « Pire cas » de la démonstration (360 px, captures complètes des deux camps, avantage +24, horloge basse, badge moteur visible) : captures, avantage et badge moteur tiennent sur la ligne 2 sans rogner la dernière pièce ; en dessous de cette largeur, la ligne 2 défile en interne plutôt que de couper le layout.',
+      ]}
+      dontItems={[
+        'Piloter la couleur du badge par l’état du moteur d’analyse.',
+        'Réintroduire le bouton ⓘ dans la ligne d’identité, ou un profil une ligne sur desktop : le gabarit deux lignes est unique.',
+        'Afficher le badge moteur de ligne 2 en humanVsBot.',
+        'Centrer verticalement les jetons dans un conteneur défilant (clipping de la scrollbar).',
+        'Afficher une mention « aucune prise » quand la liste est vide.',
       ]}
     />
   </>

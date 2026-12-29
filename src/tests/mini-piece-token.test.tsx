@@ -8,7 +8,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { MiniPieceToken } from '../modules/board-ui/CapturedPiecesCompartment';
+import { MiniPieceToken } from '../modules/board-ui/PlayerCompartment';
 import { PIECE_THEMES } from '../modules/board-ui/themes';
 import type { PieceTheme } from '../modules/board-ui/themes';
 import { LanguageProvider } from '../modules/i18n';

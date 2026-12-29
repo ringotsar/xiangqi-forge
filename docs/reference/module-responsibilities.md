@@ -12,7 +12,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 ## 1. Principes de découpage
 
 - **Le domaine pur va dans `packages/core` et les jetons visuels purs dans `packages/design`.** Pas de DOM, React, Node, Worker ni stockage dans `packages/core/src/**` ni `packages/design/src/**`.
-- **`packages/ui` (`@xiangqi-forge/ui`) est une feuille web React partagée.** Elle importe uniquement `react`, `react-dom` et `@xiangqi-forge/design`, fournit les primitives UI communes, la constante `LOGO_SVG_URL` (`brand-assets.ts`) et la feuille `packages/ui/src/styles.css` (jetons Tailwind v4 et classes `.ui-*`), et n'importe aucun module de `src/`.
+- **`packages/ui` (`@xiangqi-forge/ui`) est une feuille web React partagée.** Elle importe `react`, `react-dom`, `lucide-react`, `@xiangqi-forge/design` et les données de présentation d'`@xiangqi-forge/core` (noms de pièces, types de groupes capturés) — jamais `time-control` : les chaînes localisées et l'heure d'horloge formatée lui sont fournies en props par l'appelant ; fournit les primitives UI communes, la constante `LOGO_SVG_URL` (`brand-assets.ts`) et la feuille `packages/ui/src/styles.css` (jetons Tailwind v4 et classes `.ui-*`), et n'importe aucun module de `src/`.
 - **`apps/design-system/` est l'application compilée de la charte graphique.** Elle consomme exclusivement `@xiangqi-forge/core/*`, `@xiangqi-forge/design` et `@xiangqi-forge/ui` (jamais `src/`), héberge les prototypes cibles non encore refondus dans `apps/design-system/src/targets/`, et exclut `public/engine/` via une liste blanche d'actifs de marque dans `apps/design-system/vite.config.ts`.
 - **La couche web va dans `src/modules`.** UI React, hooks navigateur, workers, `localStorage`,
   audio, intégration DOM.
@@ -178,7 +178,8 @@ et animée ; `PieceArtwork.tsx` partage disque, bord, lettres et icônes avec `M
 mode d'icône ne se déduit pas de l'option facultative `iconSet` : les icônes d'échecs par défaut
 n'ont pas de jeu explicite.
 
-`CapturedPiecesCompartment.tsx` dispose identités, horloges, pièces prises et multiplicateurs dans
+`PlayerCompartment.tsx` (anciennement `CapturedPiecesCompartment.tsx`, renommé le 2026-12-28
+car il rend tout le bloc du joueur, pas seulement les captures) dispose identités, horloges, pièces prises et multiplicateurs dans
 la largeur disponible. Il ne faut pas masquer le débordement de page pour cacher des prises
 coupées ; `mobile-layout.spec.ts` contrôle leur contenu et la largeur du document après des
 prises, avec des noms longs et les deux orientations du plateau. Les identités et horloges sont

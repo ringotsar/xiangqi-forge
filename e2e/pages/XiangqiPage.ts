@@ -415,9 +415,14 @@ export class XiangqiPage {
     await option.click();
   }
 
-  /** One player's captures and identity row, independent of board orientation. */
+  /**
+   * One player's compartment root, independent of board orientation. The
+   * shared compartment was renamed `captured-pieces-*` -> `player-compartment-*`
+   * when it moved to `@xiangqi-forge/ui`; the root carries `data-camp` and
+   * `data-position`, and the capture tokens live inside it.
+   */
   capturedPieces(position: 'top' | 'bottom'): Locator {
-    return this.page.getByTestId(`captured-pieces-${position}`);
+    return this.page.getByTestId(`player-compartment-${position}`);
   }
 
   capturedTokens(position: 'top' | 'bottom'): Locator {
@@ -426,6 +431,11 @@ export class XiangqiPage {
 
   capturedToken(color: 'red' | 'black', type: string): Locator {
     return this.page.getByTestId(`captured-piece-token-${color}-${type}`);
+  }
+
+  /** The selected option of the open shared dropdown, for one `data-value`. */
+  selectedOption(value: string): Locator {
+    return this.page.locator(`[role="option"][data-value="${value}"][aria-selected="true"]`);
   }
 
   clock(color: 'red' | 'black'): Locator {

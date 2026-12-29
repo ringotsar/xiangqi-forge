@@ -262,6 +262,21 @@ test.describe('Mobile layout', () => {
       await expect(xiangqi.pgnModal).toBeHidden();
       await expect(xiangqi.capturedTokens('top')).toHaveCount(6);
       await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
+      // Locked geometry (second review, point B): portrait compartments are
+      // 56px tall and equal — the original regression was a bot card
+      // stretched to ~80px by its extra content — and tokens are 22px wide.
+      const topBox = await xiangqi.capturedPieces('top').boundingBox();
+      const bottomBox = await xiangqi.capturedPieces('bottom').boundingBox();
+      if (!topBox || !bottomBox) {
+        throw new Error('compartment boxes must be measurable');
+      }
+      expect(topBox.height).toBeCloseTo(56, 0);
+      expect(bottomBox.height).toBe(topBox.height);
+      const tokenBox = await xiangqi.capturedToken('black', 'h').boundingBox();
+      if (!tokenBox) {
+        throw new Error('captured token box must be measurable');
+      }
+      expect(tokenBox.width).toBeCloseTo(22, 0);
       await expect(xiangqi.materialDiff('black')).toHaveText('+1');
       for (const viewport of [
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),
@@ -664,21 +679,35 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
 
-    const strip = page.getByTestId('mobile-move-strip');
-    if ((await strip.count()) === 0) {
-      // Short screens and short games hide the strip in favour of the moves sheet.
-      test.skip(true, 'no room for the portrait move strip at this size');
-      return;
+    // PMB-04: the portrait strip is permanent, even at zero moves and on
+    // short screens. Play eight legal plies so the track can actually
+    // overflow (the former cannon pushes were blocked by their own
+    // soldiers and silently never played — 2026-12-29 ready runs).
+    for (const [fromCol, fromRow, toCol, toRow] of [
+      [1, 2, 4, 2],
+      [1, 9, 2, 7],
+      [1, 0, 2, 2],
+      [8, 9, 7, 7],
+      [4, 3, 4, 4],
+      [4, 6, 4, 5],
+      [2, 0, 0, 2],
+      [6, 9, 8, 7],
+    ] as const) {
+      await xiangqi.playMove(fromCol, fromRow, toCol, toRow);
     }
+    const strip = page.getByTestId('mobile-move-strip');
     const track = page.getByTestId('mobile-move-strip-track');
     await expect(strip).toBeVisible();
 
     // Read the strip at its end, where the active chip sits inside the frame.
-    await xiangqi.btnLastMove.click();
-    await track.evaluate((element) => {
+    // At the live end "last move" is disabled by design (board-commands:
+    // hasNext = currentPly < totalPlies) — lock that contract instead of
+    // clicking through it (exercised by the 2026-12-29 review ready run).
+    await expect(xiangqi.btnLastMove).toBeDisabled();
+    const settled = await track.evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
+      return element.scrollLeft;
     });
-    const settled = await track.evaluate((element) => element.scrollLeft);
     expect(settled, 'the strip must have room to scroll').toBeGreaterThan(0);
 
     const scrollLeft = () => track.evaluate((element) => element.scrollLeft);
@@ -769,7 +798,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     }
   });
 
-  test('portrait move strip navigates history and falls back to the drawer on short screens', async ({
+  test('portrait move strip navigates history, stays on short screens, hides in landscape', async ({
     page,
   }) => {
     await page.setViewportSize(PORTRAIT_VIEWPORT);
@@ -778,21 +807,28 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     const strip = page.getByTestId('mobile-move-strip');
     await expect(strip).toBeVisible();
     await expect(strip.locator('[aria-current="step"]')).toHaveCount(1);
-    await strip.getByRole('button').first().click();
+    await page.getByTestId('mobile-move-strip-start').click();
     await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '0');
     await page.getByTestId('mobile-move-strip-last').click();
     await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '1');
     await xiangqi.expectNoViewportScroll();
     await expectNoHorizontalOverflow(page);
 
-    for (const viewport of [{ width: 320, height: 568 }, LANDSCAPE_VIEWPORT]) {
-      await page.setViewportSize(viewport);
-      await expect(strip).toBeHidden();
-      await page.getByTestId('btn-mobile-sheet-moves').click();
-      await expect(page.getByTestId('move-history-table')).toBeVisible();
-      await page.getByTestId('btn-close-mobile-sheet').click();
-      await xiangqi.expectNoViewportScroll();
-    }
+    // PMB-04: permanent on short portrait screens too...
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(strip).toBeVisible();
+    await page.getByTestId('mobile-move-strip-list').click();
+    await expect(page.getByTestId('move-history-table')).toBeVisible();
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await xiangqi.expectNoViewportScroll();
+
+    // ...but never mounted in landscape (D2): navigation falls back to the sheet.
+    await page.setViewportSize(LANDSCAPE_VIEWPORT);
+    await expect(strip).toBeHidden();
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    await expect(page.getByTestId('move-history-table')).toBeVisible();
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await xiangqi.expectNoViewportScroll();
   });
 
   test(
@@ -959,7 +995,13 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.openModeFromHome('botVsBot');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'botVsBot');
     await expect(xiangqi.boardSvg).toHaveCount(0);
-    await expect(page.getByTestId('simulation-cadence')).toHaveValue('');
+    // Shared dropdown combobox (charter §6.10), defaulting to "no clock".
+    const cadence = page.getByTestId('simulation-cadence');
+    await expect(cadence).toBeVisible();
+    await expect(cadence).toHaveAttribute('role', 'combobox');
+    await cadence.click();
+    await expect(xiangqi.selectedOption('')).toBeVisible();
+    await page.keyboard.press('Escape');
     await xiangqi.expectNoViewportScroll();
     await page.getByTestId('simulation-start').click();
     await expect(xiangqi.boardSvg).toBeVisible();

@@ -31,15 +31,24 @@ export interface BoardGeometry {
 
 const CELL_SIZE = 56;
 const PIECE_RADIUS = 24;
-const DEFAULT_MARGIN = 68;
+/**
+ * Default picture margin (PMB-03, decision D1 = B) : 36 SVG units around the
+ * 8x9 grid, coordinates rendered OUTSIDE the SVG in HTML gutters. The piece
+ * disc has radius 24 (~25 with its stroke) and the single board frame sits at
+ * inset 28, ~5.5 units from the outer grid lines edge-to-edge (~4 CSS px at
+ * the 390 px reference, user correction 2026-12-28). The former margin of 68
+ * only existed to host
+ * the SVG coordinate labels.
+ */
+const DEFAULT_MARGIN = 36;
 
 /**
  * Builds the geometry of a board picture.
  *
  * @param isFlipped When true, the board is seen from the black side: every
  * conversion mirrors the column and the row.
- * @param propMarginX Lateral margin override; generous by default (68) for
- * piece breathing room and coordinate labels.
+ * @param propMarginX Lateral margin override; 36 by default (PMB-03): the
+ * coordinate labels live in HTML gutters outside the SVG, not in this margin.
  * @param propMarginY Vertical margin override.
  */
 export function createBoardGeometry(
@@ -50,8 +59,8 @@ export function createBoardGeometry(
   const marginX = propMarginX ?? DEFAULT_MARGIN;
   const marginY = propMarginY ?? DEFAULT_MARGIN;
   const cellSize = CELL_SIZE;
-  const width = marginX * 2 + 8 * cellSize; // 136 + 448 = 584
-  const height = marginY * 2 + 9 * cellSize; // 136 + 504 = 640
+  const width = marginX * 2 + 8 * cellSize; // 72 + 448 = 520 at the default margin
+  const height = marginY * 2 + 9 * cellSize; // 72 + 504 = 576 at the default margin
   const pieceRadius = PIECE_RADIUS;
 
   // Convert (col: 0..8, row: 0..9) to SVG (x, y)

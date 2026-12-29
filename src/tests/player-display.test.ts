@@ -10,17 +10,13 @@ import {
   type PlayerDisplayInput,
   type PlayerDisplayLabels,
 } from '../modules/game-mode';
-import type { BotDifficulty } from '../modules/solo-game';
 import type { PieceColor } from '../modules/xiangqi-core';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 const MODES: GameMode[] = ['analysis', 'humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab'];
 const COLORS: PieceColor[] = ['red', 'black'];
 
-function labelsFor(
-  language: 'fr' | 'en',
-  difficulty: BotDifficulty = 'medium',
-): PlayerDisplayLabels {
+function labelsFor(language: 'fr' | 'en'): PlayerDisplayLabels {
   const dictionary = TRANSLATIONS[language];
   return {
     human: dictionary.playerRow.human,
@@ -30,9 +26,6 @@ function labelsFor(
     blackCamp: dictionary.playerRow.blackCamp,
     sideRed: dictionary.moveHistory.red,
     sideBlack: dictionary.moveHistory.black,
-    botTitle: dictionary.soloGame.bots[difficulty].title,
-    botDescription: dictionary.soloGame.bots[difficulty].description,
-    depthLabel: dictionary.engineBanner.depth,
   };
 }
 
@@ -121,7 +114,7 @@ describe.each(MODES)('%s player views', (gameMode) => {
 
 describe('solo bot presentation', () => {
   it.each(['fr', 'en'] as const)(
-    'uses the %s labels, avatar and estimated depth/Elo for the solo bot only',
+    'uses the %s labels, avatar and estimated Elo for the solo bot only',
     (language) => {
       const labels = labelsFor(language);
       for (const gameMode of ['humanVsBot', 'lab'] as const) {
@@ -133,45 +126,35 @@ describe('solo bot presentation', () => {
             name: BOT_NAME,
             avatar: '🤖',
             elo: 1450,
-            subtitle: labels.botTitle,
-            description: `~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8\n${labels.botDescription}`,
             isBot: true,
+            // Row-2 engine badge hidden in humanVsBot (user correction,
+            // 2026-12-28), still shown in lab.
+            showEngineBadge: gameMode !== 'humanVsBot',
           });
           expect(human).toMatchObject({
             name: labels.human,
             avatar: undefined,
-            subtitle: undefined,
-            description: undefined,
             isBot: false,
+            showEngineBadge: false,
           });
         }
       }
     },
   );
 
-  it('shows only the Elo/depth line when the localized bot description is empty', () => {
-    const labels = labelsFor('en');
-    const result = views({ gameMode: 'lab' }, { ...labels, botDescription: '' });
-    expect(result.blackPlayer.description).toBe(
-      `~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8`,
-    );
-  });
-
-  it('keeps both bot-vs-bot avatars and subtitles empty and preserves PGN Elo values', () => {
+  it('keeps both bot-vs-bot avatars empty and preserves PGN Elo values', () => {
     const result = views({ gameMode: 'botVsBot', isBotThinking: true });
     expect(result.redPlayer).toMatchObject({
       elo: '2100',
       avatar: undefined,
-      subtitle: undefined,
-      description: undefined,
       isThinking: true,
+      showEngineBadge: true,
     });
     expect(result.blackPlayer).toMatchObject({
       elo: '2200',
       avatar: undefined,
-      subtitle: undefined,
-      description: undefined,
       isThinking: false,
+      showEngineBadge: true,
     });
   });
 });
@@ -189,6 +172,34 @@ describe('turn and clock indicators', () => {
       expect(result.redPlayer.isThinking).toBe(botColor === 'red' && currentTurn === 'red');
       expect(result.blackPlayer.isThinking).toBe(botColor === 'black' && currentTurn === 'black');
     }
+  });
+
+  it('colour-codes bot players by engine: ok normally, fallback when degraded', () => {
+    const ok = views({ gameMode: 'humanVsBot', humanColor: 'red', currentTurn: 'black' });
+    expect(ok.blackPlayer.engineStatus).toBe('ok');
+    expect(ok.redPlayer.engineStatus).toBeUndefined();
+
+    const fallback = views({
+      gameMode: 'humanVsBot',
+      humanColor: 'red',
+      currentTurn: 'black',
+      botEngineKinds: { black: 'fallback' },
+    });
+    expect(fallback.blackPlayer.engineStatus).toBe('fallback');
+    expect(fallback.redPlayer.engineStatus).toBeUndefined();
+
+    // Bot-vs-bot: both camps compute with the same engine service.
+    const duel = views({
+      gameMode: 'botVsBot',
+      botEngineKinds: { red: 'fallback', black: 'fallback' },
+    });
+    expect(duel.redPlayer.engineStatus).toBe('fallback');
+    expect(duel.blackPlayer.engineStatus).toBe('fallback');
+
+    // Per-camp independence: one degraded camp does not redden the other.
+    const mixed = views({ gameMode: 'botVsBot', botEngineKinds: { red: 'fallback' } });
+    expect(mixed.redPlayer.engineStatus).toBe('fallback');
+    expect(mixed.blackPlayer.engineStatus).toBe('ok');
   });
 
   it('never marks a human or an analysis player as thinking', () => {

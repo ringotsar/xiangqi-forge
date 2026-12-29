@@ -6,7 +6,23 @@
  * including the horse animation from main. They were refreshed on the mobile
  * pass (intersection hit circles r=28), on C-09 lot 2 when semantic
  * WCAG >= 3:1 board overlay tokens replaced hardcoded highlight colors, and
- * for PR #327 review arbitration #4 (piece hover/hit circles aligned to r=28).
+ * for PR #327 review arbitration #4 (piece hover/hit circles aligned to r=28),
+ * and on PMB-03, which reduced the picture margin 68 -> 36 (520x576 viewBox),
+ * moved coordinates out of the SVG into HTML gutters, single-traced the outer
+ * frame (inset 6) and centred the child doodles inside board cells (D5); the
+ * frame inset later moved 6 -> 16 after the first captures (2026-12-27) and
+ * 16 -> 28 on 2026-12-28, when the file numbers were set player-relative
+ * (WXF: top edge 1->9, bottom edge 9->1) and the rank numbers were removed
+ * on both sides (gutters included), leaving file numbers only. Refreshed on
+ * 2026-12-28 for the unified two-row compartment and its side layout: the
+ * board block gained a wrapper div and the container a
+ * `data-compartments-layout` marker (+62 chars in every baseline). Refreshed
+ * on 2026-12-29 for the flex two-row compartment (grid -> flex rows, row
+ * testids) and the board-row wrapper hosting the optional evaluation bar
+ * beside the board — explicit Tailwind flex utilities after a custom CSS
+ * class left the desktop eval bar stacked above the board in botVsBot
+ * (+77 chars in every baseline vs the pre-flex baselines); no SVG geometry or
+ * piece content changed.
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
@@ -36,8 +52,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 71_254,
-    sha256: '839e45a8037028d414fc6c787270acc0e75dfbbae10f73999c31a7a9627d00f2',
+    length: 70_773,
+    sha256: '27bf04c94a9efe32b637d0895134091da2404efaa9ae33458c874d3bf90b1567',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -49,14 +65,14 @@ it.each([
     },
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
-    length: 94_694,
-    sha256: '71ca4c9c9450b7bd504d2883a7afd31c81dea3b0402596fc0aeea1050c12bb34',
+    length: 92_888,
+    sha256: '98270179671e0171a253003f53c55cb06690d9620f7c4ca5a671088eca64cda9',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 66_028,
-    sha256: 'e2f551df4340a16e4c47b808bc596d3723dffdf20ffbe453afe4e91cb87e77a3',
+    length: 66_034,
+    sha256: 'cc9057bd4e9841718b149d5ea2a4a02ab4c9ad0b186082605be042b3fb4f43d6',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',
@@ -66,3 +82,17 @@ it.each([
     expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
   },
 );
+
+it('shows the avatar turn ring only while the game is live', () => {
+  // Once the match has ended nobody is to move: gameEnded suppresses the
+  // rotating trait ring on both compartments (user report, 2026-12-29).
+  const live = ReactDOMServer.renderToStaticMarkup(
+    <XiangqiBoard {...shared} showCapturedPieces={true} />,
+  );
+  expect(live).toContain('avatar-turn-ring');
+
+  const ended = ReactDOMServer.renderToStaticMarkup(
+    <XiangqiBoard {...shared} showCapturedPieces={true} gameEnded={true} />,
+  );
+  expect(ended).not.toContain('avatar-turn-ring');
+});

@@ -107,7 +107,13 @@ export default defineConfig({
     // Annotates failing tests on the pull request, including mobile jobs whose
     // raw logs are not always retrievable.
     ['github'],
-    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    // No HTML reporter by default: it was generated on every run (green
+    // included) but only uploaded on failure in CI — produced then thrown
+    // away. Failure diagnostics use the `github` annotations above plus the
+    // raw `test-results/` artifacts uploaded by the workflow on failure
+    // (traces/videos on first retry, screenshots and error contexts on
+    // failure). Generate the HTML report on demand with
+    // `playwright test --reporter=html` (output in `playwright-report/`).
   ],
   timeout: 45_000,
   // Comparisons must fail when references are absent. Only the explicit

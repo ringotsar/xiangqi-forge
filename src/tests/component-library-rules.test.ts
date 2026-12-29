@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
+import { isAllowedUiPackageImport } from './ui-import-policy';
 
 const PRIMITIVES_DIR = path.resolve(__dirname, '../../packages/ui/src');
 const MODULES_DIR = path.resolve(__dirname, '../modules');
@@ -29,26 +30,33 @@ describe('@xiangqi-forge/ui component library rules', () => {
 
   it('forbids literal hex or rgb(a) colours in @xiangqi-forge/ui components', () => {
     const colorLiteral = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
+    // Piece artwork is illustration, not component chrome: its SVG fills are
+    // theme-driven with literal fallbacks, and child-drawing-palette.ts is a
+    // colour palette module (like player-colors.ts).
+    const artworkFiles = new Set([
+      'PieceArtwork.tsx',
+      'PieceIcon.tsx',
+      'ChildDrawingArmyPieces.tsx',
+      'ChildDrawingCourtPieces.tsx',
+      'ChildDrawingPieceIcon.tsx',
+      'child-drawing-palette.ts',
+    ]);
     for (const file of files) {
-      if (file === 'player-colors.ts' || file === 'Button.tsx') continue;
+      if (file === 'player-colors.ts' || file === 'Button.tsx' || artworkFiles.has(file)) continue;
       const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
       const matches = content.match(colorLiteral);
       expect(matches, `${file} should not contain literal hex/rgb(a) colours`).toBeNull();
     }
   });
 
-  it('enforces leaf-module boundary: @xiangqi-forge/ui imports only React, @xiangqi-forge/design, or siblings', () => {
+  it('enforces leaf-module boundary: @xiangqi-forge/ui imports only shared packages, icons, or siblings', () => {
     const importRe = /from\s+['"]([^'"]+)['"]/g;
     for (const file of files) {
       const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
       let match: RegExpExecArray | null;
       while ((match = importRe.exec(content)) !== null) {
         const spec = match[1];
-        const allowed =
-          spec === 'react' ||
-          spec === 'react-dom' ||
-          spec.startsWith('@xiangqi-forge/design') ||
-          spec.startsWith('./');
+        const allowed = isAllowedUiPackageImport(spec) || spec.startsWith('./');
         expect(allowed, `${file} has disallowed import "${spec}"`).toBe(true);
       }
     }

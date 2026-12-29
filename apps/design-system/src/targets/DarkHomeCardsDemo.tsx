@@ -1,5 +1,5 @@
 /**
- * Target dark/light home action cards preview (`§6.5.2`).
+ * Target dark/light home action cards preview (`§6.7`).
  *
  * @packageDocumentation
  */

@@ -1,5 +1,5 @@
 /**
- * Target PGN dropzone prototype (`§6.5.22 #comp-depot`) with full keyboard
+ * Target PGN dropzone prototype (`§6.27 #comp-depot`) with full keyboard
  * alternatives and strict file type/size validation.
  *
  * @packageDocumentation

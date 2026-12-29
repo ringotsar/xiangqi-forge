@@ -10,6 +10,7 @@
  *
  * @packageDocumentation
  */
+import { MatchStatus } from '@xiangqi-forge/core/game-mode';
 import { Sparkles } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
@@ -57,6 +58,7 @@ export interface BoardWorkspaceProps {
   onSoloSideChange: (side: PlayerSideChoice) => void;
   isDesktopViewport: boolean;
   isLandscapeMobile: boolean;
+  isHeightLimitedLandscape: boolean;
   isSolo: boolean;
   isLab: boolean;
   canShowDetailedBanner: boolean;
@@ -90,6 +92,7 @@ export function BoardWorkspace({
   onSoloSideChange,
   isDesktopViewport,
   isLandscapeMobile,
+  isHeightLimitedLandscape,
   isSolo,
   isLab,
   canShowDetailedBanner,
@@ -157,12 +160,38 @@ export function BoardWorkspace({
     />
   );
 
+  // Landscape phone: compartments, compact eval strip and action rail share
+  // ONE right-hand column beside the board (user capture, 2026-12-28) — no
+  // separate rail column next to the compartments anymore. The strip/bar
+  // travel into XiangqiBoard's side column via `sideColumnContent`.
+  const landscapeEvalStrip = aids.engineBanner ? (
+    <CompactEvalStrip
+      evaluation={engineAnalysis.displayedEvaluation}
+      engineStatus={engineAnalysis.engineStatus}
+      onOpenDetails={() => {
+        setMobileSheetTab('analysis');
+        setMobileSheetOpen(true);
+      }}
+      onOpenSettings={() => {
+        setMobileSheetOpen(false);
+        setIsGeneralSettingsOpen(true);
+      }}
+    />
+  ) : null;
+  const landscapeRailContent = (
+    <div className="flex min-h-0 flex-col gap-2">
+      {landscapeEvalStrip}
+      {mobileActionBar}
+    </div>
+  );
+  const isMergedLandscapeRail = isLandscapeMobile && isHeightLimitedLandscape;
+
   return (
     <>
       {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <main
-          className={`flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
+          className={`flex-1 max-w-7xl w-full mx-auto px-0 py-2 sm:px-0 sm:py-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
             isLandscapeMobile ? 'flex flex-row' : 'flex flex-col lg:grid lg:grid-cols-12'
           }`}
         >
@@ -206,28 +235,25 @@ export function BoardWorkspace({
               />
             )}
 
+            {/* No stage card (user request, 2026-12-27): board and compartments
+                are drawn directly on the app background — the padding and border
+                it carried now go to the fitted SVG height. */}
             <div
               data-testid="board-area"
               data-fen={gameSession.currentGame.getFen()}
               data-ply={gameSession.currentPly}
               ref={boardStageRef}
-              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-3 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
+              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3"
             >
-              {/* Dynamic Vertical Eval Bar */}
-              {aids.evaluationBar && (
-                <div
-                  className="board-eval-bar shrink-0"
-                  style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
-                >
-                  <EvaluationBar
-                    evaluation={engineAnalysis.displayedEvaluation}
-                    isFlipped={isFlipped}
-                  />
-                </div>
-              )}
-
-              {/* Responsive Vector Xiangqi Board */}
-              <div className="board-frame min-w-0 flex-1 min-h-0">
+              {/* Responsive Vector Xiangqi Board (the eval bar now rides
+                  beside the board inside XiangqiBoard, so stacked
+                  compartments span its width too — 2026-12-29). */}
+              <div
+                className="board-frame min-w-0 flex-1 min-h-0"
+                // Side layout: the frame must also hold the right-hand
+                // compartments column, beyond the usual 520px board cap.
+                style={isHeightLimitedLandscape ? { maxWidth: '800px' } : undefined}
+              >
                 <XiangqiBoard
                   board={gameSession.currentGame.getBoard()}
                   isFlipped={isFlipped}
@@ -239,6 +265,21 @@ export function BoardWorkspace({
                   boardTheme={currentBoardTheme}
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
+                  compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
+                  sideColumnContent={isMergedLandscapeRail ? landscapeRailContent : undefined}
+                  evaluationBar={
+                    aids.evaluationBar ? (
+                      <div
+                        className="board-eval-bar shrink-0"
+                        style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
+                      >
+                        <EvaluationBar
+                          evaluation={engineAnalysis.displayedEvaluation}
+                          isFlipped={isFlipped}
+                        />
+                      </div>
+                    ) : undefined
+                  }
                   lastMove={gameSession.lastMove}
                   pvMove={
                     aids.bestMoveArrow
@@ -247,6 +288,7 @@ export function BoardWorkspace({
                   }
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
+                  gameEnded={gameModeController.matchStatus === MatchStatus.ENDED}
                   selectedPos={gameSession.selectedSquare}
                   legalDestinations={gameSession.legalDestinations}
                   animated={!gameSession.isJump}
@@ -416,31 +458,22 @@ export function BoardWorkspace({
           {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
           {!isDesktopViewport && (
             <>
-              {isLandscapeMobile ? (
+              {isLandscapeMobile && !isMergedLandscapeRail ? (
                 <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
-                  {aids.engineBanner && (
-                    <CompactEvalStrip
-                      evaluation={engineAnalysis.displayedEvaluation}
-                      engineStatus={engineAnalysis.engineStatus}
-                      onOpenDetails={() => {
-                        setMobileSheetTab('analysis');
-                        setMobileSheetOpen(true);
-                      }}
-                      onOpenSettings={() => {
-                        setMobileSheetOpen(false);
-                        setIsGeneralSettingsOpen(true);
-                      }}
-                    />
-                  )}
+                  {landscapeEvalStrip}
                   {mobileActionBar}
                 </div>
-              ) : (
+              ) : isLandscapeMobile ? null : (
                 <>
                   <MobileMoveStrip
                     mainLine={gameSession.parsedPgn.mainLine}
                     currentPly={gameSession.currentPly}
                     styleMode={styleMode}
                     onSelectPly={gameSession.goToPly}
+                    onOpenMoveList={() => {
+                      setMobileSheetTab('moves');
+                      setMobileSheetOpen(true);
+                    }}
                   />
                   {mobileActionBar}
                 </>

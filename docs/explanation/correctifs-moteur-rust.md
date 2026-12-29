@@ -228,3 +228,7 @@ Plusieurs limites ou hypothèses peuvent poser problème : un compteur interne p
 ### D. Pourquoi c'est important ?
 
 **En Analyse :** une position importée ou créée dans l'éditeur doit être vérifiée et analysée sans faire planter le moteur. **En Partie :** un chronométrage fiable et des compteurs protégés limitent les comportements inattendus. Les tests `perft` renforcent la confiance dans la génération des coups, sans remplacer tous les autres tests du moteur.
+
+## À noter côté affichage : le moteur Rust s'affiche en orange
+
+Quand le moteur Rust calcule réellement un coup (en mode choisi directement, ou en secours automatique quand le moteur habituel ne démarre pas), l'application l'indiquera en **orange** : le badge « réflexion » (en partie sans horloge), l'icône animée et le contour de l'horloge du bot (en partie chronométrée) passeront à l'orange. C'est un code couleur simple pour savoir qui calcule : **vert** = moteur habituel, **rouge** = moteur de secours simplifié, **orange** = moteur Rust. Le détail de cette exigence est dans la feuille de route multiplateforme (§2.5.1 et tâche `C-17`).

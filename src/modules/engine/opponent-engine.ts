@@ -16,6 +16,7 @@
  * @packageDocumentation
  */
 import { parseBestmoveLine, parseUciInfoLine, runFallbackSearch } from '@xiangqi-forge/core/engine';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { LocalEngineType } from './engine-service';
 import { uciDebugLog } from './uci-debug-log';
 import {
@@ -33,6 +34,7 @@ import {
   scoreRedOf,
   staticScoreRed,
   turnOf,
+  type OpponentEngineKind,
   type OpponentEngineOptions,
   type OpponentMove,
   type OpponentMoveRequest,
@@ -46,13 +48,33 @@ export {
   OPPONENT_SEARCH_MIN_TIMEOUT_MS,
   opponentResourcesFrom,
 };
-export type { OpponentEngineOptions, OpponentMove, OpponentMoveRequest };
+export type { OpponentEngineKind, OpponentEngineOptions, OpponentMove, OpponentMoveRequest };
 
 export class OpponentEngine {
   private slot: WorkerSlot | null = null;
   private current: Search | null = null;
   private nextSearchId = 0;
   private readonly random: () => number;
+  /**
+   * Which motor supplied each camp's last played move — one latch per camp,
+   * so in `botVsBot` a single degraded bot does not redden the other camp's
+   * badge — kept as an extensible
+   * status (`ok` | `fallback` | `rust`) rather than a boolean, so the
+   * future Rust engine joins without an API change.
+   *
+   * @remarks
+   * Latched across turns on purpose: after a worker failure the slot is
+   * discarded and the next turn retries a fresh worker, which can take
+   * seconds (load timeout) before failing again. Colouring the thinking
+   * indicators from this latch keeps the red fallback colour visible for
+   * the whole retry instead of flashing it for the fraction of a second
+   * the fallback itself computes. It returns to the worker's kind as soon
+   * as a handshake completes (`uciok` → `readyok`) or a worker move plays.
+   */
+  private engineKindLatch: Record<PieceColor, OpponentEngineKind> = { red: 'ok', black: 'ok' };
+  private readonly engineKindListeners = new Set<
+    (color: PieceColor, kind: OpponentEngineKind) => void
+  >();
 
   /**
    * Creates an opponent engine. No worker is started until a move is requested
@@ -72,6 +94,52 @@ export class OpponentEngine {
    */
   public isSearching(): boolean {
     return this.current !== null;
+  }
+
+  /**
+   * Tells which motor supplied one camp's last played move.
+   *
+   * @param color Camp whose bot move is being reported.
+   * @returns `'ok'` for a standard worker, `'fallback'` from the moment a
+   * fallback move settles until a worker handshake succeeds or a worker
+   * move is played, and `'rust'` once the future Rust engine produces moves.
+   */
+  public lastMoveEngineKind(color: PieceColor): OpponentEngineKind {
+    return this.engineKindLatch[color];
+  }
+
+  /**
+   * Subscribes to changes of {@link OpponentEngine.lastMoveEngineKind}.
+   *
+   * @param listener Called with the camp and its new kind on every latch change.
+   * @returns Unsubscribe function.
+   */
+  public onMoveEngineKindChange(
+    listener: (color: PieceColor, kind: OpponentEngineKind) => void,
+  ): () => void {
+    this.engineKindListeners.add(listener);
+    return () => {
+      this.engineKindListeners.delete(listener);
+    };
+  }
+
+  private setMoveEngineKind(color: PieceColor, kind: OpponentEngineKind): void {
+    if (this.engineKindLatch[color] === kind) return;
+    this.engineKindLatch[color] = kind;
+    for (const listener of this.engineKindListeners) listener(color, kind);
+  }
+
+  /**
+   * Clears both camps' latched kinds back to `'ok'`.
+   *
+   * @remarks
+   * Called when a match ends and its worker is released, so the next match
+   * starts green instead of inheriting the previous match's fallback colour
+   * until the first successful handshake of the new game.
+   */
+  public resetMoveEngineKinds(): void {
+    this.setMoveEngineKind('red', 'ok');
+    this.setMoveEngineKind('black', 'ok');
   }
 
   /**
@@ -151,6 +219,7 @@ export class OpponentEngine {
   /** Cancels the pending request and releases the worker and its memory. */
   public terminate(): void {
     this.cancel();
+    this.resetMoveEngineKinds();
     if (this.slot) this.discardSlot(this.slot);
   }
 
@@ -170,6 +239,7 @@ export class OpponentEngine {
    * the next one, so no late message can reach a replacement.
    */
   public releaseIdle(): void {
+    this.resetMoveEngineKinds();
     if (this.current) {
       this.terminate();
       return;
@@ -252,6 +322,7 @@ export class OpponentEngine {
         () => {},
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
+          this.setMoveEngineKind(search.turn, 'fallback');
           this.settle(search, {
             uci: parsed?.bestMove ?? '',
             // The built-in evaluator judges material: a bot that loses the
@@ -458,6 +529,14 @@ export class OpponentEngine {
 
     if (line === 'readyok' && slot.phase === 'waiting-readyok') {
       slot.phase = 'ready';
+      // The handshake succeeded: the worker is usable again, so the
+      // fallback latch clears mid-turn (indicators turn green) instead of
+      // waiting for the move itself to be played by the worker. Every
+      // current build maps to 'ok'; the future Rust build maps to 'rust'
+      // at this site (and in `conclude`) when it lands.
+      if (this.slot === slot && this.current) {
+        this.setMoveEngineKind(this.current.turn, 'ok');
+      }
       if (slot.loadTimer !== null) {
         clearTimeout(slot.loadTimer);
         slot.loadTimer = null;
@@ -504,6 +583,9 @@ export class OpponentEngine {
       return;
     }
 
+    // A worker move was played: clear any latched fallback state (e.g. from
+    // a previous request settled by the fallback on a discarded slot).
+    if (this.slot) this.setMoveEngineKind(search.turn, 'ok');
     const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {

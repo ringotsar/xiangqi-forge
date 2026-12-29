@@ -51,6 +51,7 @@
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
   --color-focus-ring: #b91c1c;
+  --color-turn-ring: #059669;
 }
 
 .dark {
@@ -79,6 +80,7 @@
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
   --color-focus-ring: #f87171;
+  --color-turn-ring: #10b981;
 }
 
 :root {
@@ -144,7 +146,7 @@
   }
 }
 
-/* Shared buttons aligned with the graphic charter (§6.5.1 / §6.5.2). */
+/* Shared buttons aligned with the graphic charter (§6.6 / §6.7). */
 .ui-btn:focus:not(:focus-visible) {
   outline: none;
 }
@@ -325,7 +327,7 @@ html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active::after,
   }
 }
 
-/* Shared segmented control (@xiangqi-forge/ui SegmentedControl, §6.1 / §6.5.6 / §7.3). */
+/* Shared segmented control (@xiangqi-forge/ui SegmentedControl, §6.1 / §6.11 / §7.3). */
 .ui-segmented {
   position: relative;
   isolation: isolate;
@@ -614,5 +616,58 @@ html.dark
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Rotating turn ring around the player avatar (shared by the app and the
+   design system, which mounts the real PlayerCompartment — §6.31): a
+   bright arc rotates on a discrete permanent ring (radial crown mask).
+   Under prefers-reduced-motion the rotation stops and the ring is solid. */
+.avatar-turn-ring {
+  --avatar-turn-ring-width: 3px;
+  --avatar-turn-ring: var(--color-turn-ring);
+  --avatar-turn-ring-soft: color-mix(in srgb, var(--color-turn-ring) 32%, transparent);
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      var(--avatar-turn-ring-soft) 70deg,
+      var(--avatar-turn-ring) 165deg,
+      transparent 255deg
+    ),
+    var(--avatar-turn-ring-soft);
+  -webkit-mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--avatar-turn-ring-width)),
+    #000 calc(100% - var(--avatar-turn-ring-width) + 1px)
+  );
+  mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--avatar-turn-ring-width)),
+    #000 calc(100% - var(--avatar-turn-ring-width) + 1px)
+  );
+  animation: avatar-turn-ring-spin 2.8s linear infinite;
+  will-change: transform;
+}
+
+html.dark .avatar-turn-ring {
+  --avatar-turn-ring-soft: color-mix(in srgb, var(--color-turn-ring) 38%, transparent);
+}
+
+@keyframes avatar-turn-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-turn-ring {
+    animation: none !important;
+    background: var(--avatar-turn-ring);
+    will-change: auto;
   }
 }

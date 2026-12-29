@@ -1,5 +1,5 @@
 /**
- * Target persistent engine status banner prototype (`§6.5.21 #comp-bandeau`).
+ * Target persistent engine status banner prototype (`§6.26 #comp-bandeau`).
  *
  * @packageDocumentation
  */

@@ -40,7 +40,7 @@ describe('BoardGrid', () => {
       </svg>,
     );
     expect(html).toContain('fill="url(#boardWoodGradient)"');
-    expect(html).toContain('width="560" height="616"');
+    expect(html).toContain('width="528" height="584"'); // Single inset-28 frame (correction 2026-12-28).
     expect(html).toContain(`stroke="${BOARD_THEMES['classic-wood']?.palaceLine}"`);
     expect(html).toContain('>楚 河<');
     expect(html).toContain('>漢 界<');
@@ -56,33 +56,43 @@ describe('BoardGrid', () => {
       </svg>,
     );
     expect(html).toContain('filter="url(#handDrawnFilter)"');
-    expect(html).toContain('transform="translate(576, 22)"'); // Right sun moves with board width 608.
+    expect(html).toContain('transform="translate(108, 548) scale(0.8)"'); // Sun centred in its cell (flipped geometry).
     expect(html).toContain(`d="${getHandDrawnLinePath(76, 68, 532, 68, 101)}"`);
     expect(html).not.toContain('>楚 河<'); // The child river uses vector strokes instead of text.
   });
 });
 
 describe('BoardCoordinates', () => {
-  it('keeps coordinates above pieces and reverses column numbering on flip', () => {
-    const render = (isFlipped: boolean) =>
-      ReactDOMServer.renderToStaticMarkup(
-        <svg>
-          <BoardCoordinates
-            {...geometry(isFlipped)}
-            cellSize={56}
-            isFlipped={isFlipped}
-            boardTheme={BOARD_THEMES['classic-wood']}
-          />
-        </svg>,
+  // PMB-03 (D1 = B): coordinates are HTML gutters around the SVG, not an SVG
+  // layer above the pieces. Legacy testids survive on the top files; the
+  // bottom file copies carry the `-bottom` suffix. Rank numbers were removed
+  // on both sides by user request (2026-12-28): files only, no side gutters.
+  it('renders HTML file gutters with legacy testids and WXF numbering on flip', () => {
+    const render = (isFlipped: boolean) => {
+      const g = geometry(isFlipped);
+      return ReactDOMServer.renderToStaticMarkup(
+        <BoardCoordinates
+          width={g.width}
+          marginX={g.marginX}
+          cellSize={56}
+          boardTheme={BOARD_THEMES['classic-wood']}
+        >
+          <svg />
+        </BoardCoordinates>,
       );
+    };
     const red = render(false);
     const black = render(true);
-    expect(red.match(/data-testid="coord-col-/g)).toHaveLength(9);
-    expect(red.match(/data-testid="coord-row-/g)).toHaveLength(10);
+    expect(red.match(/data-testid="coord-col-\d+"/g)).toHaveLength(9);
+    expect(red.match(/data-testid="coord-row-\d+"/g) ?? []).toHaveLength(0);
     expect(red).toContain('data-testid="coord-col-0"');
-    expect(red).toContain('>1</text>');
-    expect(black).toContain('>9</text>');
-    expect(black).toContain('data-testid="coord-row-9"');
+    expect(red).toContain('>1</span>');
+    expect(black).toContain('>9</span>');
+    expect(black).not.toContain('data-testid="coord-row-');
+    expect(red).toContain('data-testid="board-coord-files-top"');
+    expect(red).not.toContain('board-coord-ranks-');
+    expect(black).not.toContain('board-coord-ranks-');
+    expect(red).toContain('aria-hidden="true"');
   });
 });
 
@@ -199,8 +209,10 @@ describe('board layer composition', () => {
       'data-testid="selected-square-highlight"',
       'data-testid="intersection-0-0"',
       'data-piece-id=',
-      'data-testid="board-coordinates"',
     ].map((marker) => html.indexOf(marker));
+    // Coordinate gutters (PMB-03) wrap the SVG, so their testid opens before
+    // it; presence is asserted separately from the layering order.
+    expect(html).toContain('data-testid="board-coordinates"');
     expect(indices.every((index) => index >= 0)).toBe(true);
     expect(indices).toEqual([...indices].sort((a, b) => a - b));
   });

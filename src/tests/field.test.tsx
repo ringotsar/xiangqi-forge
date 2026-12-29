@@ -51,6 +51,95 @@ describe('Field + Input / Select / Textarea', () => {
     expect(err.textContent).toBe('Champ requis');
   });
 
+  it('anchors the popover fixed to the trigger so scroll containers neither clip it nor scroll', () => {
+    // Regression (2026-12-29, botVsBot setup screen on desktop): the
+    // absolute popover lived inside an overflow-y-auto container, so it
+    // was clipped at the container edge, painted under following
+    // components, and its overflow CREATED a scrollbar (shifting the
+    // whole column). The popover is now fixed-positioned from the
+    // trigger rect, escaping every scroll container.
+    const options = [
+      { value: 'a', label: 'Alpha' },
+      { value: 'b', label: 'Beta' },
+      { value: 'c', label: 'Gamma' },
+      { value: 'd', label: 'Delta' },
+      { value: 'e', label: 'Epsilon' },
+      { value: 'f', label: 'Zeta' },
+    ];
+    act(() => {
+      root.render(
+        <div style={{ overflowY: 'auto', maxHeight: '80px' }}>
+          <Select
+            data-testid="anchored-select"
+            options={options}
+            value="a"
+            onValueChange={vi.fn()}
+          />
+        </div>,
+      );
+    });
+
+    const trigger = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
+    trigger.getBoundingClientRect = () =>
+      ({
+        x: 24,
+        y: 100,
+        left: 24,
+        top: 100,
+        right: 224,
+        bottom: 144,
+        width: 200,
+        height: 44,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    act(() => {
+      trigger.click();
+    });
+
+    const popover = requireElement(host, '.dropdown-popover') as HTMLElement;
+    expect(popover.classList.contains('fixed')).toBe(true);
+    expect(popover.style.left).toBe('24px');
+    expect(popover.style.width).toBe('200px');
+    expect(popover.style.top).toBe('150px');
+    expect(popover.getAttribute('data-drop-direction')).toBe('down');
+  });
+
+  it('flips the popover upward when the trigger sits near the viewport bottom', () => {
+    const options = [
+      { value: 'a', label: 'Alpha' },
+      { value: 'b', label: 'Beta' },
+      { value: 'c', label: 'Gamma' },
+      { value: 'd', label: 'Delta' },
+      { value: 'e', label: 'Epsilon' },
+      { value: 'f', label: 'Zeta' },
+    ];
+    act(() => {
+      root.render(<Select options={options} value="a" onValueChange={vi.fn()} />);
+    });
+
+    const trigger = requireElement<HTMLButtonElement>(host, 'button[role="combobox"]');
+    trigger.getBoundingClientRect = () =>
+      ({
+        x: 24,
+        y: 700,
+        left: 24,
+        top: 700,
+        right: 224,
+        bottom: 744,
+        width: 200,
+        height: 44,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    act(() => {
+      trigger.click();
+    });
+
+    const popover = requireElement(host, '.dropdown-popover') as HTMLElement;
+    expect(popover.getAttribute('data-drop-direction')).toBe('up');
+    expect(popover.style.bottom).toBe(`${window.innerHeight - 700 + 6}px`);
+    expect(popover.style.top).toBe('');
+  });
+
   it('supports Select and Textarea with disabled state', () => {
     act(() => {
       root.render(

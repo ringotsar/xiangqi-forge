@@ -17,6 +17,8 @@ export interface UiDictionary {
     pgn: string;
     replay: string;
     thinking: string;
+    engineFallback: string;
+    engineRust: string;
     openMenu: string;
     current: string;
     undo: string;
@@ -354,10 +356,7 @@ export interface UiDictionary {
     tooltip: string;
   };
   captured: {
-    emptyCaptured: string;
-    emptyEliminated: string;
     advantageText: string;
     clockAria: string;
-    pieceCount: string;
   };
 }

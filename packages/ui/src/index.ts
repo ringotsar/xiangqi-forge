@@ -3,8 +3,11 @@
  * shell, controls, feedback primitives, and player colour tokens.
  *
  * @remarks
- * A leaf web package (`@xiangqi-forge/ui`): it imports React, React DOM, and
- * `@xiangqi-forge/design` only — never any host application module.
+ * A leaf web package (`@xiangqi-forge/ui`): it imports React, React DOM,
+ * `@xiangqi-forge/design`, presentation data from `@xiangqi-forge/core`, and
+ * `lucide-react` icons only — never any host application module. Localized
+ * strings — and the formatted clock label — are always caller-supplied
+ * props (see `PlayerCompartmentLabels`).
  *
  * @packageDocumentation
  */
@@ -36,6 +39,17 @@ export {
 } from './segmented-control-behavior';
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
+export {
+  PlayerCompartment,
+  MiniPieceToken,
+  type PlayerCompartmentLabels,
+  type PlayerCompartmentProps,
+  type PlayerDetails,
+  type PlayerEngineStatus,
+  type CompartmentClockProps,
+} from './PlayerCompartment';
+export { PieceArtwork, type PieceArtworkProps } from './PieceArtwork';
+export { PieceIcon, ChildDrawingPieceIcon, type PieceIconProps } from './PieceIcon';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
 export { LOGO_SVG_URL } from './brand-assets';
 export {

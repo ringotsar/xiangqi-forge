@@ -1,6 +1,6 @@
 /**
- * Component usage sheets §6.5.15 (Badge/Chip), §6.5.16 (Tooltip), §6.5.17
- * (Empty State), §6.5.18 (Pagination), and §6.5.19 (Move History Table).
+ * Component usage sheets §6.20 (Badge/Chip), §6.21 (Tooltip), §6.22
+ * (Empty State), §6.23 (Pagination), and §6.24 (Move History Table).
  *
  * @packageDocumentation
  */
@@ -9,7 +9,7 @@ import { ComponentSheet } from '../../components/ComponentSheet';
 import { HexSwatch } from '../../components/HexSwatch';
 import { MoveTableDemo } from '../../targets/MoveTableDemo';
 
-/** Renders §6.5.15 through §6.5.19. */
+/** Renders §6.20 through §6.24. */
 export const FeedbackListSheets: React.FC = () => {
   const [badgeActive, setBadgeActive] = useState(false);
   const [emptyResetDone, setEmptyResetDone] = useState(false);
@@ -40,7 +40,7 @@ export const FeedbackListSheets: React.FC = () => {
     <>
       <ComponentSheet
         id="comp-badge"
-        number="6.5.15"
+        number="6.20"
         title="Badge de statut et puce de filtre"
         demo={
           <>
@@ -84,7 +84,7 @@ export const FeedbackListSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-infobulle"
-        number="6.5.16"
+        number="6.21"
         title="Infobulle (tooltip)"
         demo={
           <>
@@ -145,7 +145,7 @@ export const FeedbackListSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-vide"
-        number="6.5.17"
+        number="6.22"
         title="État vide"
         demo={
           <>
@@ -195,7 +195,7 @@ export const FeedbackListSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-pagination"
-        number="6.5.18"
+        number="6.23"
         title="Pagination et chargement progressif"
         demo={
           <>
@@ -257,7 +257,7 @@ export const FeedbackListSheets: React.FC = () => {
 
       <ComponentSheet
         id="comp-tableau"
-        number="6.5.19"
+        number="6.24"
         title="Tableau et liste de lignes (historique des coups, liste de parties)"
         demo={<MoveTableDemo />}
         whenToUse={

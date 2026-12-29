@@ -1,3 +1,17 @@
+/**
+ * botVsBot simulation setup fields: per-side engine dropdowns, shared
+ * minimum-delay dropdown, advanced numeric tuning, and next-game cadence.
+ *
+ * @remarks
+ * Every dropdown and field uses the shared `@xiangqi-forge/ui` primitives
+ * (`Select`/`Field`/`Input` — charter §6.10/§6.9) exactly like
+ * `ResponsePaceSelect`, so the whole setup screen shares one look, one
+ * keyboard behaviour, and one mobile bottom-sheet drawer. Native
+ * `<select>`/`<input>` elements are deliberately not used here (2026-12-29
+ * alignment request: only the delay dropdown used the common component).
+ *
+ * @packageDocumentation
+ */
 import { LOCAL_ENGINE_NAMES } from '@xiangqi-forge/core/engine';
 import {
   copySimulationBot,
@@ -9,6 +23,7 @@ import {
   isUnlimitedTimeControl,
   TIME_CONTROLS,
 } from '@xiangqi-forge/core/time-control';
+import { Field, Input, Select, type SelectOption } from '@xiangqi-forge/ui';
 import { useI18n } from '../i18n';
 import { ResponsePaceSelect } from './ResponsePaceSelect';
 
@@ -20,8 +35,11 @@ const numberFields = [
   ['multiPv', 'candidateLines', 1, 5],
   ['skillLevel', 'skillLevel', 0, 20],
 ] as const;
-const fieldClass =
-  'min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-2 dark:border-slate-700 dark:bg-slate-950';
+
+const ENGINE_OPTIONS: readonly SelectOption[] = [
+  { value: 'fairy-stockfish-hce', label: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'] },
+  { value: 'fairy-stockfish-nnue', label: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'] },
+];
 
 export function SimulationSetupFields({
   draft,
@@ -34,6 +52,13 @@ export function SimulationSetupFields({
   const redDelayMs = draft.bots.red.minMoveDelayMs;
   const blackDelayMs = draft.bots.black.minMoveDelayMs;
   const sharedDelayMs = redDelayMs === blackDelayMs ? redDelayMs : null;
+  const cadenceOptions: SelectOption[] = [
+    { value: '', label: t('ui.setup.simulationUntimed') },
+    ...TIME_CONTROLS.filter((control) => !isUnlimitedTimeControl(control)).map((control) => ({
+      value: control.id,
+      label: describeLocalizedControl(control, t),
+    })),
+  ];
   return (
     <div className="grid gap-2" data-testid="simulation-setup-fields">
       <div className="grid gap-2 min-[520px]:grid-cols-2">
@@ -47,24 +72,17 @@ export function SimulationSetupFields({
               className="min-w-0 rounded-2xl border border-slate-300 px-3 pb-2 dark:border-slate-700"
             >
               <legend className="px-1 text-sm font-bold">{t(`moveHistory.${side}`)}</legend>
-              <select
+              <Select
                 aria-label={t(`moveHistory.${side}`)}
                 data-testid={`simulation-engine-${side}`}
-                className={fieldClass}
+                options={ENGINE_OPTIONS}
                 value={bot.engine}
-                onChange={(event) => {
-                  const engine = event.target.value;
+                onValueChange={(engine) => {
                   if (engine === 'fairy-stockfish-hce' || engine === 'fairy-stockfish-nnue')
                     update({ engine });
                 }}
-              >
-                <option value="fairy-stockfish-hce">
-                  {LOCAL_ENGINE_NAMES['fairy-stockfish-hce']}
-                </option>
-                <option value="fairy-stockfish-nnue">
-                  {LOCAL_ENGINE_NAMES['fairy-stockfish-nnue']}
-                </option>
-              </select>
+                className="font-semibold"
+              />
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -80,11 +98,14 @@ export function SimulationSetupFields({
                   </summary>
                   <div className="col-span-2 grid grid-cols-2 gap-2">
                     {numberFields.map(([key, label, min, max]) => (
-                      <label key={key} className="min-w-0 text-xs">
-                        {t(`ui.customDifficulty.${label}`)}
-                        {key.endsWith('Ms') ? ' (ms)' : ''}
-                        <input
-                          className={fieldClass}
+                      <Field
+                        key={key}
+                        className="min-w-0"
+                        label={`${t(`ui.customDifficulty.${label}`)}${
+                          key.endsWith('Ms') ? ' (ms)' : ''
+                        }`}
+                      >
+                        <Input
                           data-testid={`simulation-${side}-${key}`}
                           type="number"
                           min={min}
@@ -96,7 +117,7 @@ export function SimulationSetupFields({
                               update({ [key]: Math.min(max, Math.max(min, Math.trunc(value))) });
                           }}
                         />
-                      </label>
+                      </Field>
                     ))}
                   </div>
                 </details>
@@ -123,27 +144,20 @@ export function SimulationSetupFields({
         }}
         hint={t('ui.setup.simulationPaceHint')}
       />
-      <label className="text-xs font-bold">
-        {t('ui.timeControl.nextGameLabel')}
-        <select
+      <Field label={t('ui.timeControl.nextGameLabel')}>
+        <Select
           data-testid="simulation-cadence"
-          className={fieldClass}
+          options={cadenceOptions}
           value={draft.timeControl?.id ?? ''}
-          onChange={(event) =>
+          onValueChange={(id) =>
             onChange({
               ...draft,
-              timeControl: TIME_CONTROLS.find(({ id }) => id === event.target.value) ?? null,
+              timeControl: TIME_CONTROLS.find(({ id: controlId }) => controlId === id) ?? null,
             })
           }
-        >
-          <option value="">{t('ui.setup.simulationUntimed')}</option>
-          {TIME_CONTROLS.filter((control) => !isUnlimitedTimeControl(control)).map((control) => (
-            <option key={control.id} value={control.id}>
-              {describeLocalizedControl(control, t)}
-            </option>
-          ))}
-        </select>
-      </label>
+          className="font-semibold"
+        />
+      </Field>
     </div>
   );
 }

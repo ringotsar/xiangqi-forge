@@ -28,6 +28,7 @@ import { useGameReviewSession } from './modules/game-review/useGameReviewSession
 import {
   useIsDesktopViewport,
   useIsLandscapeMobile,
+  useIsHeightLimitedLandscape,
   useBoardStageFit,
 } from './modules/board-ui/useBoardViewport';
 import { LanguageProvider } from './modules/i18n';
@@ -254,8 +255,10 @@ const XiangqiForgeAppContent: React.FC = () => {
     botName: gameModeController.currentBotName,
     difficulty: gameModeController.currentDiffConfig,
     persona: gameModeController.currentBotPersona,
-    botDifficulty: gameModeController.botDifficulty,
     isBotThinking: gameModeController.isBotThinking,
+    // Colour signal of the *bot* engine kind (latched by OpponentEngine:
+    // 'ok' | 'fallback' | 'rust'), not the analysis engine's fallback state.
+    botEngineKinds: gameModeController.botMoveEngineKinds,
     currentTurn: gameSession.currentTurn,
     matchStatus: gameModeController.matchStatus,
     clock:
@@ -272,6 +275,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const canShowDetailedBanner =
     appScreen === 'board' && isDesktopViewport && gameModeController.gameMode === 'analysis';
   const isLandscapeMobile = useIsLandscapeMobile();
+  const isHeightLimitedLandscape = useIsHeightLimitedLandscape();
   let viewportVariant = 'portrait';
   if (isDesktopViewport) {
     viewportVariant = 'desktop';
@@ -282,12 +286,14 @@ const XiangqiForgeAppContent: React.FC = () => {
   const gameModeKey = [
     appScreen,
     viewportVariant,
+    isHeightLimitedLandscape ? 'side' : 'stacked',
     gameModeController.gameMode,
     gameSession.totalPlies,
     gameSession.currentPly,
     gameModeController.matchStatus,
     bannerVisible ? 1 : 0,
     aids.evaluationBar ? 1 : 0,
+    showCoordinates ? 1 : 0,
     gameReviewSession.isGameReviewBannerVisible ? 1 : 0,
   ].join(':');
   useBoardStageFit(boardStageRef, gameModeKey);
@@ -412,6 +418,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onSoloSideChange={handleSoloSideChange}
           isDesktopViewport={isDesktopViewport}
           isLandscapeMobile={isLandscapeMobile}
+          isHeightLimitedLandscape={isHeightLimitedLandscape}
           isSolo={isSolo}
           isLab={isLab}
           canShowDetailedBanner={canShowDetailedBanner}

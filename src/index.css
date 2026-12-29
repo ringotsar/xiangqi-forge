@@ -133,6 +133,14 @@ html.dark .home-more-sheet {
     align-items: center;
   }
 
+  /* La colonne de réglages (1er enfant) doit remplir la hauteur de la carte et
+     défiler en interne : centrée à sa hauteur de contenu, elle débordait vers
+     le haut sous l'en-tête z-20 (boutons de difficulté inatteignables en paysage). */
+  .setup-screen .setup-card > div:first-child {
+    align-self: stretch;
+    min-height: 0;
+  }
+
   .setup-screen .setup-optional-hint,
   .setup-screen .setup-compact-label {
     display: none;
@@ -381,9 +389,22 @@ html.dark .home-more-sheet {
 /* Keep the whole board inside the dynamic viewport, including in landscape. */
 .board-frame {
   width: 100%;
-  max-width: 584px;
+  /* 520px SVG, no side gutters (rank numbers removed on both sides) */
+  max-width: 520px;
   margin-inline: auto;
   flex-shrink: 0;
+}
+
+/* Fixed eval column width (2026-12-29): the stage fit subtracts this
+   width from the board, so it must never vary mid-game. The score label
+   under the bar changes length with the evaluation ("0,00" -> "+1,45" ->
+   "-12,30", mate scores), and a content-sized column made the board
+   visibly breathe by a few pixels on every engine update in botVsBot
+   (desktop and mobile alike). 52px fits the widest label at 11px mono
+   (~50px); rare longer strings overflow symmetrically without resizing
+   anything. */
+.board-eval-bar {
+  width: 3.25rem;
 }
 
 /* Below 360 px the evaluation bar would shrink a board cell under 24 px. */
@@ -393,6 +414,14 @@ html.dark .home-more-sheet {
   }
 }
 
+/* Board row (2026-12-29): optional eval bar beside the board only, so
+   stacked compartments span board + eval widths instead of wasting the
+   eval column. The stacked container cap widens by the same eval extra
+   the stage fit publishes (--board-eval-extra). */
+.board-container-stacked {
+  max-width: calc(var(--board-svg-max-w, 520px) + var(--board-eval-extra, 0px));
+}
+
 /* The stage sizes the board SVG by both width and remaining height.
    Layout direction is supplied by Tailwind classes on the board-area. */
 .board-stage {
@@ -400,13 +429,29 @@ html.dark .home-more-sheet {
   min-width: 0;
 }
 
-.board-stage
-  [data-testid='xiangqi-board-container']
-  > div:has(> [data-testid='xiangqi-board-svg']) {
+.board-stage .board-block {
   margin-inline: auto;
-  max-width: var(--board-svg-max-w, 584px);
+  /* Block width (the SVG) written by the stage fit */
+  max-width: var(--board-svg-max-w, 520px);
   width: 100%;
   flex-shrink: 0;
+}
+
+/* The board block itself flexes inside the board row (no extra wrapper):
+   it grows to the row width left by the optional eval bar, and — key
+   containment guarantee — it always shrinks back into the row instead of
+   overflowing past the viewport when the stage fit lags the eval bar.
+   Placed after .board-block so grow/shrink win over its flex-shrink: 0.
+   Keyed on the row's data-testid (the same hook the stage fit uses)
+   rather than a .board-row class: the class was dropped from the markup
+   on 2026-12-29 and orphaned the previous selector, which let the board
+   spill right of the viewport in mobile botVsBot (regression report of
+   the same day). A className change can no longer orphan this rule. */
+.board-stage [data-testid='board-row'] > .board-block {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0%;
+  min-width: 0;
 }
 
 /* Fixed compact eval strip and action bar heights for mobile shells. */
