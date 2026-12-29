@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Tests the non-modal pause veil of a paused solo match (PMB-06).
+ * Tests the non-modal pause veil of a paused humanVsBot match (PMB-06).
  *
  * @packageDocumentation
  */

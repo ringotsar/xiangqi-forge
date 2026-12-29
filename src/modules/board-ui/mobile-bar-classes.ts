@@ -3,7 +3,7 @@
  *
  * @remarks
  * The legacy branches of `MobileBoardActionBar` and the extracted solo
- * buttons share these token-based classes; the solo branch itself renders
+ * buttons share these token-based classes; the humanVsBot branch itself renders
  * `Button shape="compact"` primitives and only borrows the label-hiding
  * helper. Tokens flip light/dark through the CSS variables, so no `dark:`
  * variants are needed.

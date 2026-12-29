@@ -3,12 +3,12 @@
  *
  * @remarks
  * Extracted from `useGameModeController`, which owns the pause flag (see
- * `useSoloPauseState`) and passes every dependency in. Pausing cancels the
+ * `useHumanVsBotPauseState`) and passes every dependency in. Pausing cancels the
  * pending bot search and freezes the clock in place; resuming unfreezes it
  * and re-arms the bot when it is the bot's turn. The freeze preserves the
  * clock history, so undo keeps reaching plies played before the pause —
  * the simulation's `capture` + `stop` + `resume` patron is deliberately not
- * reused here. Match status never changes: a paused solo match is still
+ * reused here. Match status never changes: a paused humanVsBot match is still
  * `playing`, only inert.
  *
  * @packageDocumentation
@@ -19,12 +19,15 @@ import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 import type { GameResult } from '../solo-game';
 import type { useGameClock } from '../time-control/useGameClock';
-import type { SoloPauseState } from './useSoloPauseState';
+import type { HumanVsBotPauseState } from './useHumanVsBotPauseState';
 
 type ClockControls = ReturnType<typeof useGameClock>;
 
-/** Session state and callbacks the solo pause toggle reads and drives. */
-export interface SoloPauseControlsOptions extends Omit<SoloPauseState, 'resetSoloPause'> {
+/** Session state and callbacks the humanVsBot pause toggle reads and drives. */
+export interface HumanVsBotPauseControlsOptions extends Omit<
+  HumanVsBotPauseState,
+  'resetHumanVsBotPause'
+> {
   currentGame: XiangqiGame;
   parsedPgn: ParsedPgn;
   modeRef: MutableRefObject<GameMode>;
@@ -39,8 +42,8 @@ export interface SoloPauseControlsOptions extends Omit<SoloPauseState, 'resetSol
 }
 
 /** The solo match's pause toggle. */
-export function useSoloPauseControls(options: SoloPauseControlsOptions): {
-  toggleSoloPause: () => void;
+export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptions): {
+  toggleHumanVsBotPause: () => void;
 } {
   const {
     currentGame,
@@ -49,8 +52,8 @@ export function useSoloPauseControls(options: SoloPauseControlsOptions): {
     matchStatusRef,
     gameResultRef,
     humanColorRef,
-    isSoloPausedRef,
-    setSoloPaused,
+    isHumanVsBotPausedRef,
+    setHumanVsBotPaused,
     freezeClock,
     unfreezeClock,
     cancelPendingBot,
@@ -59,7 +62,7 @@ export function useSoloPauseControls(options: SoloPauseControlsOptions): {
   } = options;
 
   /**
-   * Pauses or resumes the live solo match.
+   * Pauses or resumes the live humanVsBot match.
    *
    * @remarks
    * Pausing cancels the bot search in flight (its token is invalidated, so a
@@ -68,13 +71,13 @@ export function useSoloPauseControls(options: SoloPauseControlsOptions): {
    * set. Resuming unfreezes the clock and, when the bot is to move, asks it
    * for its move again from the unchanged position.
    */
-  const toggleSoloPause = useCallback(() => {
+  const toggleHumanVsBotPause = useCallback(() => {
     if (modeRef.current !== 'humanVsBot' || matchStatusRef.current !== 'playing') return;
     if (gameResultRef.current) return;
 
-    if (isSoloPausedRef.current) {
+    if (isHumanVsBotPausedRef.current) {
       unfreezeClock();
-      setSoloPaused(false);
+      setHumanVsBotPaused(false);
       if (currentGame.getTurn() !== humanColorRef.current) {
         void triggerBotMove(currentGame, parsedPgn.mainLine);
       }
@@ -84,22 +87,22 @@ export function useSoloPauseControls(options: SoloPauseControlsOptions): {
     cancelPendingBot();
     setIsBotThinking(false);
     if (!freezeClock()) return;
-    setSoloPaused(true);
+    setHumanVsBotPaused(true);
   }, [
     modeRef,
     matchStatusRef,
     gameResultRef,
-    isSoloPausedRef,
+    isHumanVsBotPausedRef,
     currentGame,
     parsedPgn.mainLine,
     humanColorRef,
     unfreezeClock,
-    setSoloPaused,
+    setHumanVsBotPaused,
     triggerBotMove,
     cancelPendingBot,
     setIsBotThinking,
     freezeClock,
   ]);
 
-  return { toggleSoloPause };
+  return { toggleHumanVsBotPause };
 }

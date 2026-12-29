@@ -2,7 +2,7 @@
  * Start-of-game choice against a bot that already holds a saved game (PMB-07, D4).
  *
  * @remarks
- * Shown when a new solo game is about to start against a preset persona with a
+ * Shown when a new humanVsBot game is about to start against a preset persona with a
  * suspended match in its slot: the player either resumes that game (same
  * position, same remaining time) or starts fresh, which replaces only that
  * bot's save. The details line up the bot's name, the player's camp, the move
@@ -14,10 +14,10 @@
 import React from 'react';
 import { Button, ModalShell } from '@xiangqi-forge/ui';
 import { useI18n } from '../i18n';
-import type { SuspendedSoloMatch } from '../solo-game/solo-match-storage';
+import type { SuspendedHumanVsBotMatch } from '../solo-game/human-vs-bot-match-storage';
 
-export interface SoloResumeChoiceDialogProps {
-  suspended: SuspendedSoloMatch;
+export interface HumanVsBotResumeChoiceDialogProps {
+  suspended: SuspendedHumanVsBotMatch;
   onContinue: () => void;
   onNewGame: () => void;
   onCancel: () => void;
@@ -32,7 +32,7 @@ function formatSavedAt(savedAt: number, language: string): string | null {
 }
 
 /** Choice dialog between resuming the saved game and starting a new one. */
-export const SoloResumeChoiceDialog: React.FC<SoloResumeChoiceDialogProps> = ({
+export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialogProps> = ({
   suspended,
   onContinue,
   onNewGame,
@@ -47,12 +47,12 @@ export const SoloResumeChoiceDialog: React.FC<SoloResumeChoiceDialogProps> = ({
     <ModalShell
       isOpen
       onClose={onCancel}
-      testId="solo-resume-choice-dialog"
-      labelledBy="solo-resume-choice-title"
+      testId="humanVsBot-resume-choice-dialog"
+      labelledBy="humanVsBot-resume-choice-title"
       panelClassName="w-full max-w-sm rounded-2xl bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
     >
       <div className="flex flex-col gap-4">
-        <h2 id="solo-resume-choice-title" className="text-base font-bold text-text-primary">
+        <h2 id="humanVsBot-resume-choice-title" className="text-base font-bold text-text-primary">
           {t('ui.home.resumeChoiceTitle')}
         </h2>
         <p className="text-sm font-bold text-text-primary">{t(`soloGame.bots.${persona}.name`)}</p>
@@ -79,7 +79,7 @@ export const SoloResumeChoiceDialog: React.FC<SoloResumeChoiceDialogProps> = ({
             type="button"
             variant="primary"
             autoFocus
-            data-testid="solo-resume-choice-continue"
+            data-testid="humanVsBot-resume-choice-continue"
             onClick={onContinue}
             className="w-full"
           >
@@ -88,7 +88,7 @@ export const SoloResumeChoiceDialog: React.FC<SoloResumeChoiceDialogProps> = ({
           <Button
             type="button"
             variant="secondary"
-            data-testid="solo-resume-choice-new"
+            data-testid="humanVsBot-resume-choice-new"
             onClick={onNewGame}
             className="w-full"
           >

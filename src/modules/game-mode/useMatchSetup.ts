@@ -37,10 +37,10 @@ import {
   botVsBotGameRecord,
   soloGameRecord,
   twoPlayerGameRecord,
-  restoreSoloMatch,
+  restoreHumanVsBotMatch,
   lockSimulationSetup,
   type SimulationSetup,
-  type SoloMatchSnapshot,
+  type HumanVsBotMatchSnapshot,
   type RecordedBot,
   type RecordLabels,
 } from '@xiangqi-forge/core/game-mode';
@@ -75,7 +75,7 @@ interface UseMatchSetupOptions {
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
   resetSimulationPause: () => void;
-  resetSoloPause: () => void;
+  resetHumanVsBotPause: () => void;
   /** Presentation pace chosen for the next solo game; `null` plays the persona's own. */
   soloResponsePaceRef: MutableRefObject<number | null>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
@@ -121,7 +121,7 @@ export function useMatchSetup({
   setDrawOfferNotification,
   setIsPlaying,
   resetSimulationPause,
-  resetSoloPause,
+  resetHumanVsBotPause,
   soloResponsePaceRef,
   simulationRef,
   soloOpponentRef,
@@ -178,7 +178,7 @@ export function useMatchSetup({
     (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing', restoring = false) => {
       cancelPendingBot();
       resetSimulationPause();
-      resetSoloPause();
+      resetHumanVsBotPause();
       soloOpponentRef.current = null;
       soloResourcesRef.current = null;
       setResumePly(0);
@@ -206,7 +206,7 @@ export function useMatchSetup({
     [
       cancelPendingBot,
       resetSimulationPause,
-      resetSoloPause,
+      resetHumanVsBotPause,
       soloOpponentRef,
       soloResourcesRef,
       setResumePly,
@@ -229,9 +229,9 @@ export function useMatchSetup({
     ],
   );
 
-  const resumeSoloGame = useCallback(
-    (value: SoloMatchSnapshot): boolean => {
-      const restored = restoreSoloMatch(value, {
+  const resumeHumanVsBotGame = useCallback(
+    (value: HumanVsBotMatchSnapshot): boolean => {
+      const restored = restoreHumanVsBotMatch(value, {
         labels: recordLabels(),
         describeBot: recordedBot,
         now: new Date(),
@@ -515,7 +515,7 @@ export function useMatchSetup({
   ]);
 
   return {
-    resumeSoloGame,
+    resumeHumanVsBotGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,

@@ -53,8 +53,8 @@ export const en = {
       analysis: 'Analysis',
       analysisHint: 'Explore positions freely with the engine',
       more: 'More',
-      resumeSolo: 'Resume solo game',
-      resumeSoloError: 'Could not resume the saved game.',
+      resumeHumanVsBot: 'Resume solo game',
+      resumeHumanVsBotError: 'Could not resume the saved game.',
       resumeChoiceTitle: 'Saved game against this bot',
       resumeChoiceContinue: 'Continue the saved game',
       resumeChoiceNewGame: 'New game against this bot',
@@ -80,7 +80,7 @@ export const en = {
       paceNone: 'None',
       paceHint:
         'The bot never plays before this delay; it shortens it when the clock requires and never blocks your turn.',
-      cancelSoloDraft: 'Back to the game',
+      cancelHumanVsBotDraft: 'Back to the game',
       customCadenceTitle: 'Custom time control',
       editCustomCadence: 'Edit custom time control',
       localSummary: 'Play face to face on this device with an individual clock for each side.',
@@ -818,11 +818,12 @@ export const en = {
     cancelButton: 'Keep playing',
   },
   interruptModal: {
-    prepareSolo:
+    prepareHumanVsBot:
       'The game and its clock keep running during setup. Cancel to return to the current game.',
-    suspendSolo: 'This game will be saved on this device.',
-    replaceSuspendedSolo: 'This game will replace the solo game already saved on this device.',
-    suspendSoloError: 'Could not save the game. Your current game is still open.',
+    suspendHumanVsBot: 'This game will be saved on this device.',
+    replaceSuspendedHumanVsBot:
+      'This game will replace the solo game already saved on this device.',
+    suspendHumanVsBotError: 'Could not save the game. Your current game is still open.',
     title: 'Interrupt the current game?',
     description:
       'A game is currently in progress. If you switch game modes, the current game will be interrupted and your progress will be lost.',

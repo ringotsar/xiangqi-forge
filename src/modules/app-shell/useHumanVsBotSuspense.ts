@@ -1,12 +1,12 @@
 /**
- * Drafting and suspension of solo matches across shell routes (PMB-07).
+ * Drafting and suspension of humanVsBot matches across shell routes (PMB-07).
  *
  * @remarks
  * Extracted from `App.tsx` (lot 10), extended for the per-persona slots (D4):
  * leaving a live human-vs-bot match suspends it into its bot's slot so it can
  * be resumed later; the "configure a new solo match" transition instead
  * drafts the next match and keeps the current one on screen until it starts.
- * `suspendCurrentSolo` never reports success on a null snapshot while a game
+ * `suspendCurrentHumanVsBot` never reports success on a null snapshot while a game
  * is in progress — leaving must never navigate away from an unsaved match
  * (the frozen clock answers `capture()` during a pause, PMB-06, so Quitter
  * works there too). A custom-difficulty game is never saved under its
@@ -18,117 +18,121 @@ import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import type { GameModeController } from '../game-mode';
 import type { BotDifficulty, BotPresetDifficulty, PlayerSideChoice } from '../solo-game';
 import {
-  clearSuspendedSoloMatch,
-  loadAllSuspendedSoloMatches,
-  loadSuspendedSoloMatch,
-  saveSuspendedSoloMatch,
-  type SuspendedSoloMatch,
-  type SuspendedSoloPersona,
-} from '../solo-game/solo-match-storage';
+  clearSuspendedHumanVsBotMatch,
+  loadAllSuspendedHumanVsBotMatches,
+  loadSuspendedHumanVsBotMatch,
+  saveSuspendedHumanVsBotMatch,
+  type SuspendedHumanVsBotMatch,
+  type SuspendedHumanVsBotPersona,
+} from '../solo-game/human-vs-bot-match-storage';
 
-/** A solo match drafted on the setup screen but not started yet. */
-export interface SoloMatchDraft {
+/** A humanVsBot match drafted on the setup screen but not started yet. */
+export interface HumanVsBotMatchDraft {
   side: PlayerSideChoice;
   difficulty: BotPresetDifficulty;
   control: TimeControl;
 }
 
-/** Inputs of {@link useSoloSuspense}. */
-export interface SoloSuspenseInput {
+/** Inputs of {@link useHumanVsBotSuspense}. */
+export interface HumanVsBotSuspenseInput {
   gameModeController: GameModeController;
   setIsAtHome: (atHome: boolean) => void;
   setMobileSheetOpen: (open: boolean) => void;
 }
 
 /** The saved game a start-of-game choice is pending for. */
-export interface SoloResumeChoiceRequest {
-  suspended: SuspendedSoloMatch;
+export interface HumanVsBotResumeChoiceRequest {
+  suspended: SuspendedHumanVsBotMatch;
 }
 
 const PRESET_PERSONAS: readonly string[] = ['easy', 'medium', 'hard', 'expert'];
 
-/** Draft, suspend and resume state of the solo matches. */
-export function useSoloSuspense({
+/** Draft, suspend and resume state of the humanVsBot matches. */
+export function useHumanVsBotSuspense({
   gameModeController,
   setIsAtHome,
   setMobileSheetOpen,
-}: SoloSuspenseInput): {
-  soloDraft: SoloMatchDraft | null;
-  setSoloDraft: (draft: SoloMatchDraft | null) => void;
-  suspendedSolos: SuspendedSoloMatch[];
-  findSuspendedSolo: (persona: SuspendedSoloPersona) => SuspendedSoloMatch | null;
-  soloSaveFailed: boolean;
-  setSoloSaveFailed: (failed: boolean) => void;
-  savedNoticePersona: SuspendedSoloPersona | null;
-  setSavedNoticePersona: (persona: SuspendedSoloPersona | null) => void;
-  willSuspendSolo: boolean;
-  willPrepareSolo: boolean;
-  suspendCurrentSolo: () => boolean;
-  leaveSoloMatch: () => boolean;
+}: HumanVsBotSuspenseInput): {
+  humanVsBotDraft: HumanVsBotMatchDraft | null;
+  setHumanVsBotDraft: (draft: HumanVsBotMatchDraft | null) => void;
+  suspendedHumanVsBotMatches: SuspendedHumanVsBotMatch[];
+  findSuspendedHumanVsBot: (persona: SuspendedHumanVsBotPersona) => SuspendedHumanVsBotMatch | null;
+  humanVsBotSaveFailed: boolean;
+  setHumanVsBotSaveFailed: (failed: boolean) => void;
+  savedNoticePersona: SuspendedHumanVsBotPersona | null;
+  setSavedNoticePersona: (persona: SuspendedHumanVsBotPersona | null) => void;
+  willSuspendHumanVsBot: boolean;
+  willPrepareHumanVsBot: boolean;
+  suspendCurrentHumanVsBot: () => boolean;
+  leaveHumanVsBotMatch: () => boolean;
   confirmMatchTransition: () => void;
-  resumeSuspendedSolo: (persona: SuspendedSoloPersona) => boolean;
-  startSoloGameWithChoice: (
+  resumeSuspendedHumanVsBot: (persona: SuspendedHumanVsBotPersona) => boolean;
+  startHumanVsBotGameWithChoice: (
     persona: BotDifficulty,
     startNewGame: () => void,
-    skipPersona?: SuspendedSoloPersona | undefined,
+    skipPersona?: SuspendedHumanVsBotPersona | undefined,
   ) => void;
-  resumeChoiceRequest: SoloResumeChoiceRequest | null;
+  resumeChoiceRequest: HumanVsBotResumeChoiceRequest | null;
   chooseResumeChoiceContinue: () => void;
   chooseResumeChoiceNewGame: () => void;
   cancelResumeChoice: () => void;
 } {
-  const [soloDraft, setSoloDraft] = useState<SoloMatchDraft | null>(null);
-  const [suspendedSolos, setSuspendedSolos] = useState<SuspendedSoloMatch[]>(
-    loadAllSuspendedSoloMatches,
-  );
-  const [soloSaveFailed, setSoloSaveFailed] = useState(false);
-  const [savedNoticePersona, setSavedNoticePersona] = useState<SuspendedSoloPersona | null>(null);
-  const [resumeChoiceRequest, setResumeChoiceRequest] = useState<SoloResumeChoiceRequest | null>(
+  const [humanVsBotDraft, setHumanVsBotDraft] = useState<HumanVsBotMatchDraft | null>(null);
+  const [suspendedHumanVsBotMatches, setSuspendedHumanVsBotMatches] = useState<
+    SuspendedHumanVsBotMatch[]
+  >(loadAllSuspendedHumanVsBotMatches);
+  const [humanVsBotSaveFailed, setHumanVsBotSaveFailed] = useState(false);
+  const [savedNoticePersona, setSavedNoticePersona] = useState<SuspendedHumanVsBotPersona | null>(
     null,
   );
+  const [resumeChoiceRequest, setResumeChoiceRequest] =
+    useState<HumanVsBotResumeChoiceRequest | null>(null);
   const pendingStartRef = useRef<(() => void) | null>(null);
 
-  const willSuspendSolo =
+  const willSuspendHumanVsBot =
     gameModeController.gameMode === 'humanVsBot' && gameModeController.pendingModeChange === 'home';
-  const willPrepareSolo =
+  const willPrepareHumanVsBot =
     gameModeController.gameMode === 'humanVsBot' &&
     gameModeController.pendingModeChange === 'humanVsBot';
 
-  const refreshSuspendedSolos = () => setSuspendedSolos(loadAllSuspendedSoloMatches());
+  const refreshSuspendedHumanVsBotMatches = () =>
+    setSuspendedHumanVsBotMatches(loadAllSuspendedHumanVsBotMatches());
 
-  const findSuspendedSolo = (persona: SuspendedSoloPersona): SuspendedSoloMatch | null =>
-    suspendedSolos.find((match) => match.snapshot.opponent.persona === persona) ?? null;
+  const findSuspendedHumanVsBot = (
+    persona: SuspendedHumanVsBotPersona,
+  ): SuspendedHumanVsBotMatch | null =>
+    suspendedHumanVsBotMatches.find((match) => match.snapshot.opponent.persona === persona) ?? null;
 
-  const suspendCurrentSolo = (): boolean => {
-    const snapshot = gameModeController.captureSoloMatch();
+  const suspendCurrentHumanVsBot = (): boolean => {
+    const snapshot = gameModeController.captureHumanVsBotMatch();
     const gameInProgress =
       gameModeController.gameMode === 'humanVsBot' && gameModeController.matchStatus === 'playing';
     // Never claim success on a null snapshot (or a custom game, which must not
     // be stored under its preset persona) while a match is in progress.
     if (!snapshot || gameModeController.botDifficulty === 'custom') {
       if (gameInProgress) {
-        setSoloSaveFailed(true);
+        setHumanVsBotSaveFailed(true);
         return false;
       }
-      setSoloSaveFailed(false);
+      setHumanVsBotSaveFailed(false);
       return true;
     }
-    if (!saveSuspendedSoloMatch(snapshot)) {
-      setSoloSaveFailed(true);
+    if (!saveSuspendedHumanVsBotMatch(snapshot)) {
+      setHumanVsBotSaveFailed(true);
       return false;
     }
     // Capture, save and cancel run in one synchronous block: no engine answer
     // can slip between the snapshot and the cancellation. Cancelling only
     // after a successful save keeps the bot thinking if the save failed.
     gameModeController.cancelPendingBot();
-    setSoloSaveFailed(false);
-    refreshSuspendedSolos();
+    setHumanVsBotSaveFailed(false);
+    refreshSuspendedHumanVsBotMatches();
     return true;
   };
 
-  const leaveSoloMatch = (): boolean => {
-    const snapshot = gameModeController.captureSoloMatch();
-    if (!suspendCurrentSolo()) return false;
+  const leaveHumanVsBotMatch = (): boolean => {
+    const snapshot = gameModeController.captureHumanVsBotMatch();
+    if (!suspendCurrentHumanVsBot()) return false;
     if (snapshot) setSavedNoticePersona(snapshot.opponent.persona);
     gameModeController.resetModeState();
     setMobileSheetOpen(false);
@@ -137,10 +141,10 @@ export function useSoloSuspense({
   };
 
   const confirmMatchTransition = () => {
-    if (willPrepareSolo) {
+    if (willPrepareHumanVsBot) {
       if (gameModeController.botDifficulty === 'custom') return;
       setMobileSheetOpen(false);
-      setSoloDraft({
+      setHumanVsBotDraft({
         side: gameModeController.playerSideChoice,
         difficulty: gameModeController.botDifficulty,
         control: gameModeController.timeControl,
@@ -148,32 +152,33 @@ export function useSoloSuspense({
       gameModeController.cancelPendingModeChange();
       return;
     }
-    if (!willSuspendSolo || suspendCurrentSolo()) gameModeController.confirmPendingModeChange();
+    if (!willSuspendHumanVsBot || suspendCurrentHumanVsBot())
+      gameModeController.confirmPendingModeChange();
   };
 
-  const resumeSuspendedSolo = (persona: SuspendedSoloPersona): boolean => {
-    const suspended = loadSuspendedSoloMatch(persona);
+  const resumeSuspendedHumanVsBot = (persona: SuspendedHumanVsBotPersona): boolean => {
+    const suspended = loadSuspendedHumanVsBotMatch(persona);
     if (!suspended) return false;
-    if (!gameModeController.resumeSoloGame(suspended.snapshot)) return false;
-    clearSuspendedSoloMatch(persona);
-    refreshSuspendedSolos();
-    setSoloDraft(null);
+    if (!gameModeController.resumeHumanVsBotGame(suspended.snapshot)) return false;
+    clearSuspendedHumanVsBotMatch(persona);
+    refreshSuspendedHumanVsBotMatches();
+    setHumanVsBotDraft(null);
     setSavedNoticePersona(null);
     setIsAtHome(false);
     return true;
   };
 
-  const startSoloGameWithChoice = (
+  const startHumanVsBotGameWithChoice = (
     persona: BotDifficulty,
     startNewGame: () => void,
-    skipPersona?: SuspendedSoloPersona | undefined,
+    skipPersona?: SuspendedHumanVsBotPersona | undefined,
   ): void => {
     // `skipPersona` is the bot whose game was suspended by this very start
     // (reconfigure draft): its slot now holds that game, so offering to
     // resume it would only ask about the game just left.
     const saved =
       PRESET_PERSONAS.includes(persona) && persona !== skipPersona
-        ? findSuspendedSolo(persona as SuspendedSoloPersona)
+        ? findSuspendedHumanVsBot(persona as SuspendedHumanVsBotPersona)
         : null;
     if (!saved) {
       startNewGame();
@@ -193,7 +198,7 @@ export function useSoloSuspense({
     const request = resumeChoiceRequest;
     setResumeChoiceRequest(null);
     takePendingStart();
-    if (request) resumeSuspendedSolo(request.suspended.snapshot.opponent.persona);
+    if (request) resumeSuspendedHumanVsBot(request.suspended.snapshot.opponent.persona);
   };
 
   const chooseResumeChoiceNewGame = (): void => {
@@ -201,8 +206,8 @@ export function useSoloSuspense({
     const start = takePendingStart();
     setResumeChoiceRequest(null);
     if (request) {
-      clearSuspendedSoloMatch(request.suspended.snapshot.opponent.persona);
-      refreshSuspendedSolos();
+      clearSuspendedHumanVsBotMatch(request.suspended.snapshot.opponent.persona);
+      refreshSuspendedHumanVsBotMatches();
     }
     start?.();
   };
@@ -213,21 +218,21 @@ export function useSoloSuspense({
   };
 
   return {
-    soloDraft,
-    setSoloDraft,
-    suspendedSolos,
-    findSuspendedSolo,
-    soloSaveFailed,
-    setSoloSaveFailed,
+    humanVsBotDraft,
+    setHumanVsBotDraft,
+    suspendedHumanVsBotMatches,
+    findSuspendedHumanVsBot,
+    humanVsBotSaveFailed,
+    setHumanVsBotSaveFailed,
     savedNoticePersona,
     setSavedNoticePersona,
-    willSuspendSolo,
-    willPrepareSolo,
-    suspendCurrentSolo,
-    leaveSoloMatch,
+    willSuspendHumanVsBot,
+    willPrepareHumanVsBot,
+    suspendCurrentHumanVsBot,
+    leaveHumanVsBotMatch,
     confirmMatchTransition,
-    resumeSuspendedSolo,
-    startSoloGameWithChoice,
+    resumeSuspendedHumanVsBot,
+    startHumanVsBotGameWithChoice,
     resumeChoiceRequest,
     chooseResumeChoiceContinue,
     chooseResumeChoiceNewGame,

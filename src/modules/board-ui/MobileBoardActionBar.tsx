@@ -30,7 +30,11 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './board-commands';
-import { SoloMobileActionBar, MovesButton, BarSettingsButton } from './SoloMobileActionBar';
+import {
+  HumanVsBotMobileActionBar,
+  MovesButton,
+  BarSettingsButton,
+} from './HumanVsBotMobileActionBar';
 import {
   ACTION_BTN_BASE,
   ACTION_BTN_DANGER,
@@ -58,11 +62,11 @@ export interface MobileBoardActionBarProps {
   onLast: () => void;
   onTogglePlay: () => void;
   onUndo: () => void;
-  /** Toggles the solo pause (human-vs-bot only, PMB-06); the pause button renders only when offered. */
+  /** Toggles the humanVsBot pause (human-vs-bot only, PMB-06); the pause button renders only when offered. */
   onPauseToggle?: () => void;
-  /** True while the solo match is paused: the board is inert and the button reads "resume". */
-  isSoloPaused?: boolean;
-  /** Quitter (PMB-07): saves the solo match and returns home; renders only when offered. */
+  /** True while the humanVsBot match is paused: the board is inert and the button reads "resume". */
+  isHumanVsBotPaused?: boolean;
+  /** Quitter (PMB-07): saves the humanVsBot match and returns home; renders only when offered. */
   onLeave?: () => void;
   /** Accessible reason shown when Quitter is disabled (custom difficulty). */
   leaveDisabledReason?: string | undefined;
@@ -95,7 +99,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   onTogglePlay,
   onUndo,
   onPauseToggle,
-  isSoloPaused = false,
+  isHumanVsBotPaused = false,
   onLeave,
   leaveDisabledReason,
   onOfferDraw,
@@ -123,9 +127,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // A paused solo match is inert, hardware keyboard included (PMB-06);
+      // A paused humanVsBot match is inert, hardware keyboard included (PMB-06);
       // resuming happens through the veil or the bar's own button.
-      if (isSoloPaused) {
+      if (isHumanVsBotPaused) {
         return;
       }
       if (isShortcutUnavailable(event)) {
@@ -154,7 +158,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     return () => globalThis.window.removeEventListener('keydown', handleKeyDown);
   }, [
     commands,
-    isSoloPaused,
+    isHumanVsBotPaused,
     canGoBack,
     canGoForward,
     playDisabled,
@@ -378,10 +382,10 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
 
     if (gameMode === 'humanVsBot') {
       return (
-        <SoloMobileActionBar
+        <HumanVsBotMobileActionBar
           gameStatus={isEnded ? 'ended' : 'playing'}
           commands={commands}
-          isSoloPaused={isSoloPaused}
+          isHumanVsBotPaused={isHumanVsBotPaused}
           totalPlies={totalPlies}
           isReviewLoading={isReviewLoading}
           onUndo={onUndo}

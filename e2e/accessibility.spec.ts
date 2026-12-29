@@ -110,7 +110,7 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
     await page.getByTestId('btn-close-mobile-sheet').click();
 
-    // Audit a live solo match action bar (visible text labels + count badge).
+    // Audit a live humanVsBot match action bar (visible text labels + count badge).
     await xiangqi.selectGameMode('lab');
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();

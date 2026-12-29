@@ -78,7 +78,7 @@ function commandState(
     canClaimDraw60: false,
     canResign: false,
     isReviewLoading: false,
-    isSoloPaused: false,
+    isHumanVsBotPaused: false,
     canLeave: true,
     ...overrides,
   };
@@ -173,11 +173,11 @@ describe('boardCommandsFor', () => {
     expect(isBoardCommandEnabled(readyMatch, 'claimDraw')).toBe(true);
   });
 
-  it('offers the solo pause toggle only in a live human-vs-bot match (PMB-06)', () => {
+  it('offers the humanVsBot pause toggle only in a live human-vs-bot match (PMB-06)', () => {
     expect(ids('humanVsBot')).toContain('pause');
     expect(
       isBoardCommandEnabled(
-        boardCommandsFor(commandState('humanVsBot', { isSoloPaused: true })),
+        boardCommandsFor(commandState('humanVsBot', { isHumanVsBotPaused: true })),
         'pause',
       ),
     ).toBe(true);

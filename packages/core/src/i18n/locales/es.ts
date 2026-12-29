@@ -53,8 +53,8 @@ export const es = {
       analysis: 'Análisis',
       analysisHint: 'Explorar posiciones libremente con el motor',
       more: 'Más',
-      resumeSolo: 'Reanudar partida individual',
-      resumeSoloError: 'No se pudo reanudar la partida guardada.',
+      resumeHumanVsBot: 'Reanudar partida individual',
+      resumeHumanVsBotError: 'No se pudo reanudar la partida guardada.',
       resumeChoiceTitle: 'Partida guardada contra este bot',
       resumeChoiceContinue: 'Continuar la partida guardada',
       resumeChoiceNewGame: 'Nueva partida contra este bot',
@@ -80,7 +80,7 @@ export const es = {
       paceNone: 'Ninguno',
       paceHint:
         'El bot no juega antes de este retardo; lo acorta si el reloj lo exige y nunca bloquea tu turno.',
-      cancelSoloDraft: 'Volver a la partida',
+      cancelHumanVsBotDraft: 'Volver a la partida',
       customCadenceTitle: 'Control de tiempo personalizado',
       editCustomCadence: 'Editar tiempo personalizado',
       localSummary: 'Dos personas frente a frente en este dispositivo, con reloj para cada bando.',
@@ -823,12 +823,12 @@ export const es = {
     cancelButton: 'Seguir jugando',
   },
   interruptModal: {
-    prepareSolo:
+    prepareHumanVsBot:
       'La partida y el reloj siguen en marcha durante la preparación. Cancela para volver a la partida.',
-    suspendSolo: 'Esta partida se guardará en este dispositivo.',
-    replaceSuspendedSolo:
+    suspendHumanVsBot: 'Esta partida se guardará en este dispositivo.',
+    replaceSuspendedHumanVsBot:
       'Esta partida sustituirá a la partida individual guardada en este dispositivo.',
-    suspendSoloError: 'No se pudo guardar la partida. La partida actual sigue abierta.',
+    suspendHumanVsBotError: 'No se pudo guardar la partida. La partida actual sigue abierta.',
     title: '¿Interrumpir la partida actual?',
     description:
       'Hay una partida en curso actualmente. Si cambias de modo de juego, la partida actual se interrumpirá y perderás tu progreso.',

@@ -1,5 +1,5 @@
 /**
- * Non-modal pause veil over the board zone of a paused solo match (PMB-06).
+ * Non-modal pause veil over the board zone of a paused humanVsBot match (PMB-06).
  *
  * @remarks
  * Rendered only while a human-vs-bot match is paused (clock frozen by
@@ -31,7 +31,7 @@ export interface MobilePauseVeilProps {
   quitDisabledReason?: string | undefined;
 }
 
-/** Pause veil covering the board zone while a solo match is paused. */
+/** Pause veil covering the board zone while a humanVsBot match is paused. */
 export function MobilePauseVeil({
   onResume,
   onQuit,

@@ -83,7 +83,7 @@ l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche d
 | `player-display.ts` | Calcul pur des libellés/identités joueurs affichés. |
 | `opponent-choice.ts` | Choix/normalisation des options adversaire. |
 | `simulation-setup.ts` | Modèle pur de configuration simulation/bot-vs-bot. |
-| `solo-snapshot.ts` | Instantané sérialisable d'une partie solo. |
+| `human-vs-bot-snapshot.ts` | Instantané sérialisable d'une partie `humanVsBot` (suspension puis reprise). |
 
 ### 2.4 Autres domaines `core`
 
@@ -134,7 +134,7 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 | `useGameOverController.ts` | Gestion de fin de partie et modales associées. |
 | `usePlayerDisplay.ts` | Adaptation des infos joueur domaine → affichage UI. |
 | `useMoveHandlers.ts` | Entrées du plateau : exécution de coup, clic, dépôt. |
-| `useSoloMatchSnapshot.ts` | Capture de reprise d'une partie solo en cours. |
+| `useHumanVsBotMatchSnapshot.ts` | Capture de l'instantané de reprise d'une partie `humanVsBot` en cours. |
 | `useResignationControls.ts` | Offre d'abandon, confirmation et annulation. |
 | `useSimulationControls.ts` | Pause/reprise d'une simulation bot contre bot et continuation après coup engagé. |
 | `useSimulationPauseState.ts` | Drapeau de pause de la simulation, partagé avec l'ordonnanceur bot. |
@@ -191,7 +191,7 @@ après la session de jeu et le contrôleur de mode.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
-| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useHumanVsBotSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |

@@ -30,10 +30,10 @@ import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './boa
 import type { MobileSheetTab } from './MobileBoardActionBar';
 import { ACTION_BTN_NEUTRAL, ICON_BTN_FLUID, LABEL_SMALL_HIDDEN } from './mobile-bar-classes';
 
-export interface SoloMobileActionBarProps {
+export interface HumanVsBotMobileActionBarProps {
   gameStatus: 'playing' | 'ended';
   commands: readonly BoardCommand[];
-  isSoloPaused: boolean;
+  isHumanVsBotPaused: boolean;
   totalPlies: number;
   isReviewLoading: boolean;
   onUndo: () => void;
@@ -52,10 +52,10 @@ export interface SoloMobileActionBarProps {
 }
 
 /** The six human-vs-bot actions (playing) or the ended-match set. */
-export const SoloMobileActionBar: React.FC<SoloMobileActionBarProps> = ({
+export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps> = ({
   gameStatus,
   commands,
-  isSoloPaused,
+  isHumanVsBotPaused,
   totalPlies,
   isReviewLoading,
   onUndo,
@@ -142,7 +142,7 @@ export const SoloMobileActionBar: React.FC<SoloMobileActionBarProps> = ({
   }
 
   const leaveDisabled = !can('leave');
-  const pauseLabel = isSoloPaused ? t('ui.board.shortResume') : t('ui.board.shortPause');
+  const pauseLabel = isHumanVsBotPaused ? t('ui.board.shortResume') : t('ui.board.shortPause');
 
   return (
     <>
@@ -167,14 +167,14 @@ export const SoloMobileActionBar: React.FC<SoloMobileActionBarProps> = ({
           type="button"
           variant="secondary"
           shape="compact"
-          data-testid="btn-solo-pause"
+          data-testid="btn-humanVsBot-pause"
           onClick={onPauseToggle}
-          aria-pressed={isSoloPaused}
+          aria-pressed={isHumanVsBotPaused}
           title={pauseLabel}
           aria-label={pauseLabel}
           className="flex-1"
         >
-          {isSoloPaused ? (
+          {isHumanVsBotPaused ? (
             <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
           ) : (
             <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -187,7 +187,7 @@ export const SoloMobileActionBar: React.FC<SoloMobileActionBarProps> = ({
           type="button"
           variant="discreet"
           shape="compact"
-          data-testid="btn-solo-quit"
+          data-testid="btn-humanVsBot-quit"
           onClick={onLeave}
           disabled={leaveDisabled}
           title={

@@ -12,7 +12,7 @@ const Position = z.object({
 });
 
 /** Version 1 supports active human-vs-bot matches started from the standard position. */
-const SoloSnapshotV1 = z.object({
+const HumanVsBotSnapshotV1 = z.object({
   version: z.literal(1),
   humanColor: Color,
   turn: Color,
@@ -39,12 +39,12 @@ const SoloSnapshotV1 = z.object({
   clock: ResumableClockSchema,
 });
 
-export type SoloMatchSnapshot = z.infer<typeof SoloSnapshotV1>;
+export type HumanVsBotMatchSnapshot = z.infer<typeof HumanVsBotSnapshotV1>;
 
-function replaySoloMatch(
+function replayHumanVsBotMatch(
   value: unknown,
-): { snapshot: SoloMatchSnapshot; game: XiangqiGame } | null {
-  const parsed = SoloSnapshotV1.safeParse(value);
+): { snapshot: HumanVsBotMatchSnapshot; game: XiangqiGame } | null {
+  const parsed = HumanVsBotSnapshotV1.safeParse(value);
   if (!parsed.success) return null;
   const snapshot = parsed.data;
   const game = new XiangqiGame();
@@ -58,20 +58,20 @@ function replaySoloMatch(
 }
 
 /** Validates a saved active match by replaying every move, preserving repetition history. */
-export function decodeSoloMatchSnapshot(value: unknown): SoloMatchSnapshot | null {
-  return replaySoloMatch(value)?.snapshot ?? null;
+export function decodeHumanVsBotMatchSnapshot(value: unknown): HumanVsBotMatchSnapshot | null {
+  return replayHumanVsBotMatch(value)?.snapshot ?? null;
 }
 
 /** Rebuilds the playable board and navigable match record, not a FEN-only position. */
-export function restoreSoloMatch(
+export function restoreHumanVsBotMatch(
   value: unknown,
   context: {
     labels: RecordLabels;
-    describeBot: (persona: SoloMatchSnapshot['opponent']['persona']) => RecordedBot;
+    describeBot: (persona: HumanVsBotMatchSnapshot['opponent']['persona']) => RecordedBot;
     now: Date;
   },
-): { snapshot: SoloMatchSnapshot; game: XiangqiGame; record: ParsedPgn } | null {
-  const restored = replaySoloMatch(value);
+): { snapshot: HumanVsBotMatchSnapshot; game: XiangqiGame; record: ParsedPgn } | null {
+  const restored = replayHumanVsBotMatch(value);
   if (!restored) return null;
   const { snapshot, game } = restored;
   const record = soloGameRecord(

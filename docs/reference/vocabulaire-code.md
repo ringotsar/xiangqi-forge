@@ -8,7 +8,7 @@ ou « AI ». Le rappel des règles est dans [AGENTS.md §5.9](../../AGENTS.md).
 |---|---|---|
 | Joueur machine | `bot` | `BotDifficulty`, `botColor`, `isBotThinking`, `resolveBotMove`, gagnant `'bot'` |
 | Joueur humain | `human` | `humanColor`, gagnant `'human'` |
-| Humain contre un des quatre bots intégrés | `humanVsBot` | `isHumanVsBotMode`, `ui.sidebar.modeHumanVsBot*` |
+| Humain contre un des quatre bots intégrés | `humanVsBot` | `isHumanVsBotMode`, `ui.sidebar.modeHumanVsBot*`, `HumanVsBotMobileActionBar`, `isHumanVsBotPaused`, identifiants `btn-humanVsBot-*` |
 | Humain contre un bot personnalisé avec aides à la demande | `lab` | `isLabMode`, identifiants `lab-*` |
 | Deux humains sur le même écran | `humanVsHumanLocal` | `HumanVsHumanLocalPanel`, identifiants `human-vs-human-local-*` |
 | Deux bots jouent seuls | `botVsBot` | `startBotVsBotGame` |

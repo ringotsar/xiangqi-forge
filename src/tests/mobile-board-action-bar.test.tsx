@@ -25,7 +25,7 @@ interface BarFacts {
   canClaim60MovesDraw?: boolean;
   canResign?: boolean;
   isReviewLoading?: boolean;
-  isSoloPaused?: boolean;
+  isHumanVsBotPaused?: boolean;
   canLeave?: boolean;
 }
 
@@ -44,7 +44,7 @@ function defaultProps(
     canClaim60MovesDraw = false,
     canResign = false,
     isReviewLoading = false,
-    isSoloPaused = false,
+    isHumanVsBotPaused = false,
     canLeave = true,
     ...props
   } = overrides;
@@ -64,11 +64,11 @@ function defaultProps(
       canClaimDraw60: canClaim60MovesDraw,
       canResign,
       isReviewLoading,
-      isSoloPaused,
+      isHumanVsBotPaused,
       canLeave,
     }),
     isReviewLoading,
-    isSoloPaused,
+    isHumanVsBotPaused,
     activeLabAidCount: 0,
     onFirst: vi.fn(),
     onPrev: vi.fn(),
@@ -169,8 +169,8 @@ describe('MobileBoardActionBar', () => {
     );
     expect(ids).toEqual([
       'btn-undo-move',
-      'btn-solo-pause',
-      'btn-solo-quit',
+      'btn-humanVsBot-pause',
+      'btn-humanVsBot-quit',
       'solo-draw-btn',
       'solo-resign-btn',
       'btn-mobile-sheet-options',
@@ -190,7 +190,7 @@ describe('MobileBoardActionBar', () => {
     expect(host.querySelector('[data-testid="solo-draw-btn"]')).toBeNull();
   });
 
-  // PMB-07: ended solo bar is Rejouer · Revue · Réglages · Paramètres.
+  // PMB-07: ended humanVsBot bar is Rejouer · Revue · Réglages · Paramètres.
   it('an ended human-vs-bot match exposes replay, review, reconfigure and settings in order', () => {
     render(
       defaultProps({
@@ -394,9 +394,9 @@ describe('MobileBoardActionBar', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  // PMB-06: the solo pause toggle sits right after undo in a live
+  // PMB-06: the humanVsBot pause toggle sits right after undo in a live
   // human-vs-bot match; while paused it reads "resume" and stays pressed.
-  it('exposes the solo pause toggle in a live human-vs-bot match', () => {
+  it('exposes the humanVsBot pause toggle in a live human-vs-bot match', () => {
     const onPauseToggle = vi.fn();
     render(
       defaultProps({
@@ -406,7 +406,7 @@ describe('MobileBoardActionBar', () => {
         onPauseToggle,
       }),
     );
-    const pause = host.querySelector('[data-testid="btn-solo-pause"]');
+    const pause = host.querySelector('[data-testid="btn-humanVsBot-pause"]');
     expect(pause).not.toBeNull();
     expect(pause?.getAttribute('aria-pressed')).toBe('false');
     expect(pause?.textContent).toContain('Pause');
@@ -417,22 +417,22 @@ describe('MobileBoardActionBar', () => {
     expect(onPauseToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('reads resume while the solo match is paused', () => {
+  it('reads resume while the humanVsBot match is paused', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
         matchStatus: 'playing',
         canUndo: true,
-        isSoloPaused: true,
+        isHumanVsBotPaused: true,
         onPauseToggle: vi.fn(),
       }),
     );
-    const pause = host.querySelector('[data-testid="btn-solo-pause"]');
+    const pause = host.querySelector('[data-testid="btn-humanVsBot-pause"]');
     expect(pause?.getAttribute('aria-pressed')).toBe('true');
     expect(pause?.textContent).toContain('Reprendre');
   });
 
-  it('keeps hardware keyboard shortcuts inert while the solo match is paused', () => {
+  it('keeps hardware keyboard shortcuts inert while the humanVsBot match is paused', () => {
     const onPrev = vi.fn();
     render(
       defaultProps({
@@ -440,7 +440,7 @@ describe('MobileBoardActionBar', () => {
         matchStatus: 'playing',
         currentPly: 2,
         totalPlies: 4,
-        isSoloPaused: true,
+        isHumanVsBotPaused: true,
         onPauseToggle: vi.fn(),
         onPrev,
       }),
@@ -454,7 +454,7 @@ describe('MobileBoardActionBar', () => {
   });
 
   // PMB-07: the landscape rail keeps Coups full-width under the six actions.
-  it('the landscape rail exposes six solo actions plus a full-width moves button', () => {
+  it('the landscape rail exposes six humanVsBot actions plus a full-width moves button', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -474,8 +474,8 @@ describe('MobileBoardActionBar', () => {
     );
     expect(ids).toEqual([
       'btn-undo-move',
-      'btn-solo-pause',
-      'btn-solo-quit',
+      'btn-humanVsBot-pause',
+      'btn-humanVsBot-quit',
       'solo-draw-btn',
       'solo-resign-btn',
       'btn-mobile-sheet-options',
@@ -499,7 +499,7 @@ describe('MobileBoardActionBar', () => {
         onLeave: vi.fn(),
       }),
     );
-    const quit = host.querySelector<HTMLButtonElement>('[data-testid="btn-solo-quit"]');
+    const quit = host.querySelector<HTMLButtonElement>('[data-testid="btn-humanVsBot-quit"]');
     expect(quit).not.toBeNull();
     expect(quit?.disabled).toBe(true);
     expect(quit?.getAttribute('aria-label')).toContain(reason);
@@ -515,7 +515,7 @@ describe('MobileBoardActionBar', () => {
         onLeave,
       }),
     );
-    const quit = host.querySelector('[data-testid="btn-solo-quit"]');
+    const quit = host.querySelector('[data-testid="btn-humanVsBot-quit"]');
     act(() => {
       quit?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -552,8 +552,8 @@ describe('MobileBoardActionBar', () => {
     expect(onOpenSheet).toHaveBeenCalledWith('options');
   });
 
-  // PMB-07: under 400 px the solo labels hide (icon-only) but names stay accessible.
-  it('hides solo labels under 400px while keeping accessible names', () => {
+  // PMB-07: under 400 px the humanVsBot labels hide (icon-only) but names stay accessible.
+  it('hides humanVsBot labels under 400px while keeping accessible names', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -564,7 +564,7 @@ describe('MobileBoardActionBar', () => {
         onLeave: vi.fn(),
       }),
     );
-    for (const id of ['btn-solo-quit', 'btn-mobile-sheet-options', 'solo-resign-btn']) {
+    for (const id of ['btn-humanVsBot-quit', 'btn-mobile-sheet-options', 'solo-resign-btn']) {
       const button = host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
       expect(button?.getAttribute('aria-label'), id).toBeTruthy();
       const label = button?.querySelector('span');
@@ -572,7 +572,7 @@ describe('MobileBoardActionBar', () => {
     }
   });
 
-  it('exposes no solo pause toggle outside human-vs-bot', () => {
+  it('exposes no humanVsBot pause toggle outside human-vs-bot', () => {
     render(
       defaultProps({
         gameMode: 'humanVsHumanLocal',
@@ -581,6 +581,6 @@ describe('MobileBoardActionBar', () => {
         onPauseToggle: vi.fn(),
       }),
     );
-    expect(host.querySelector('[data-testid="btn-solo-pause"]')).toBeNull();
+    expect(host.querySelector('[data-testid="btn-humanVsBot-pause"]')).toBeNull();
   });
 });

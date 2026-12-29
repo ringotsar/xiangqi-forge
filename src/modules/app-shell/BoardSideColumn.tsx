@@ -42,7 +42,7 @@ export interface BoardSideColumnProps {
   isPlaying: boolean;
   togglePlay: () => void;
   onDownloadPgn: () => void;
-  onStartSoloGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
+  onStartHumanVsBotGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
 }
 
 /** Desktop-only right column: tools, mode panels, banner, graph and moves. */
@@ -65,7 +65,7 @@ export function BoardSideColumn({
   isPlaying,
   togglePlay,
   onDownloadPgn,
-  onStartSoloGameWithChoice,
+  onStartHumanVsBotGameWithChoice,
 }: BoardSideColumnProps) {
   const { t } = useI18n();
   const { gameSession, gameModeController, engineAnalysis, gameReviewSession } = sessions;
@@ -102,7 +102,7 @@ export function BoardSideColumn({
           onResign={gameModeController.requestResign}
           onOfferDraw={gameModeController.handleOfferDraw}
           onStartNewGame={() =>
-            onStartSoloGameWithChoice(gameModeController.botDifficulty, () =>
+            onStartHumanVsBotGameWithChoice(gameModeController.botDifficulty, () =>
               gameModeController.startSoloGame(gameModeController.playerSideChoice),
             )
           }

@@ -53,8 +53,8 @@ export const fr = {
       analysis: 'Analyse',
       analysisHint: 'Explorer librement avec le moteur',
       more: 'Plus',
-      resumeSolo: 'Reprendre la partie solo',
-      resumeSoloError: 'Impossible de reprendre la partie sauvegardée.',
+      resumeHumanVsBot: 'Reprendre la partie solo',
+      resumeHumanVsBotError: 'Impossible de reprendre la partie sauvegardée.',
       resumeChoiceTitle: 'Partie sauvegardée contre ce bot',
       resumeChoiceContinue: 'Continuer la partie sauvegardée',
       resumeChoiceNewGame: 'Nouvelle partie contre ce bot',
@@ -80,7 +80,7 @@ export const fr = {
       paceNone: 'Aucun',
       paceHint:
         'Le bot ne joue pas avant ce délai ; il l’écourte si la pendule l’exige et ne bloque jamais votre tour.',
-      cancelSoloDraft: 'Retour à la partie',
+      cancelHumanVsBotDraft: 'Retour à la partie',
       customCadenceTitle: 'Cadence personnalisée',
       editCustomCadence: 'Modifier la cadence personnalisée',
       localSummary: 'Face à face sur le même appareil, avec pendule pour chaque camp.',
@@ -831,12 +831,13 @@ export const fr = {
     cancelButton: 'Continuer la partie',
   },
   interruptModal: {
-    prepareSolo:
+    prepareHumanVsBot:
       'La partie et sa pendule restent actives pendant la préparation. Annuler revient à la partie en cours.',
-    suspendSolo: 'Cette partie sera sauvegardée sur cet appareil.',
-    replaceSuspendedSolo:
+    suspendHumanVsBot: 'Cette partie sera sauvegardée sur cet appareil.',
+    replaceSuspendedHumanVsBot:
       'Cette partie remplacera la partie solo déjà sauvegardée sur cet appareil.',
-    suspendSoloError: 'Impossible de sauvegarder la partie. La partie en cours reste ouverte.',
+    suspendHumanVsBotError:
+      'Impossible de sauvegarder la partie. La partie en cours reste ouverte.',
     title: 'Interrompre la partie en cours ?',
     description:
       'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.',

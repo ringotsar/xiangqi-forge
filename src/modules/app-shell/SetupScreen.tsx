@@ -43,8 +43,8 @@ export interface SetupScreenProps {
   /** Active configurable mode (`humanVsBot`, `humanVsHumanLocal`, or `lab`). */
   readonly mode: SetupMode;
   /** Returns to the landing screen (`home`). */
-  readonly draftingSolo?: boolean;
-  readonly soloSaveNotice?: 'save' | 'replace' | 'failed';
+  readonly draftingHumanVsBot?: boolean;
+  readonly humanVsBotSaveNotice?: 'save' | 'replace' | 'failed';
   readonly onGoHome: () => void;
   /** Current side preference for solo modes. */
   readonly playerSide: PlayerSideChoice;
@@ -83,17 +83,17 @@ export interface SetupScreenProps {
   readonly boardPreview?: React.ReactNode;
 }
 
-const SOLO_SAVE_NOTICE_KEYS = {
-  failed: 'interruptModal.suspendSoloError',
-  replace: 'interruptModal.replaceSuspendedSolo',
-  save: 'interruptModal.suspendSolo',
+const HUMAN_VS_BOT_SAVE_NOTICE_KEYS = {
+  failed: 'interruptModal.suspendHumanVsBotError',
+  replace: 'interruptModal.replaceSuspendedHumanVsBot',
+  save: 'interruptModal.suspendHumanVsBot',
 } as const;
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   mode,
   onGoHome,
-  draftingSolo,
-  soloSaveNotice,
+  draftingHumanVsBot,
+  humanVsBotSaveNotice,
   playerSide,
   onSideChange,
   difficulty,
@@ -180,7 +180,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       type="button"
       variant="primary"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
-      aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
+      aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
       className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 active:scale-[0.99] ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
@@ -340,13 +340,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[44rem] h-[26rem] bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.08)_0%,rgba(239,68,68,0.03)_45%,rgba(239,68,68,0)_75%)] dark:bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.13)_0%,rgba(239,68,68,0.05)_45%,rgba(239,68,68,0)_75%)]" />
       </div>
 
-      {soloSaveNotice && (
+      {humanVsBotSaveNotice && (
         <p
-          id="setup-solo-save-notice"
-          role={soloSaveNotice === 'failed' ? 'alert' : undefined}
+          id="setup-humanVsBot-save-notice"
+          role={humanVsBotSaveNotice === 'failed' ? 'alert' : undefined}
           className="px-3 pb-1 text-center text-xs text-slate-700 dark:text-slate-200"
         >
-          {t(SOLO_SAVE_NOTICE_KEYS[soloSaveNotice])}
+          {t(HUMAN_VS_BOT_SAVE_NOTICE_KEYS[humanVsBotSaveNotice])}
         </p>
       )}
       {/* Compact zero-scroll top bar: ← Home and mode title */}
@@ -355,13 +355,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           data-testid="setup-back-home"
           variant="discreet"
           onClick={onGoHome}
-          aria-label={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
-          title={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
+          aria-label={t(
+            draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.returnToHome',
+          )}
+          title={t(draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.returnToHome')}
           className="min-w-11 min-h-11 px-3 text-xs font-bold gap-1.5 shrink-0"
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
           <span className="hidden min-[400px]:inline truncate max-w-[6rem]">
-            {t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.navLabel')}
+            {t(draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.navLabel')}
           </span>
         </Button>
 

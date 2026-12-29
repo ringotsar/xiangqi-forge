@@ -66,13 +66,13 @@ export interface BoardWorkspaceProps {
   canOfferDraw: boolean;
   canClaim60: boolean;
   activeLabAidCount: number;
-  /** Saves the live solo match into its bot's slot and returns home (PMB-07 Quitter). */
-  onLeaveSolo: () => boolean;
-  /** Starts a solo game, prompting resume-vs-new when that bot holds a saved game. */
-  onStartSoloGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
+  /** Saves the live humanVsBot match into its bot's slot and returns home (PMB-07 Quitter). */
+  onLeaveHumanVsBot: () => boolean;
+  /** Starts a humanVsBot game, prompting resume-vs-new when that bot holds a saved game. */
+  onStartHumanVsBotGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
   /** True after a failed save: the board shows the failure alert until dismissed. */
-  soloSaveFailed: boolean;
-  onClearSoloSaveFailed: () => void;
+  humanVsBotSaveFailed: boolean;
+  onClearHumanVsBotSaveFailed: () => void;
   onDownloadPgn: () => void;
   styleMode: BoardPieceThemeContextValue['styleMode'];
   currentBoardTheme: BoardPieceThemeContextValue['currentBoardTheme'];
@@ -107,10 +107,10 @@ export function BoardWorkspace({
   canOfferDraw,
   canClaim60,
   activeLabAidCount,
-  onLeaveSolo,
-  onStartSoloGameWithChoice,
-  soloSaveFailed,
-  onClearSoloSaveFailed,
+  onLeaveHumanVsBot,
+  onStartHumanVsBotGameWithChoice,
+  humanVsBotSaveFailed,
+  onClearHumanVsBotSaveFailed,
   onDownloadPgn,
   styleMode,
   currentBoardTheme,
@@ -146,10 +146,10 @@ export function BoardWorkspace({
       onLast={gameSession.goToLast}
       onTogglePlay={togglePlay}
       onUndo={gameModeController.handleUndo}
-      onPauseToggle={gameModeController.toggleSoloPause}
-      isSoloPaused={gameModeController.isSoloPaused}
+      onPauseToggle={gameModeController.toggleHumanVsBotPause}
+      isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
       onLeave={() => {
-        onLeaveSolo();
+        onLeaveHumanVsBot();
       }}
       onOfferDraw={gameModeController.handleOfferDraw}
       onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
@@ -186,20 +186,20 @@ export function BoardWorkspace({
       }}
     />
   ) : null;
-  const canLeaveSolo =
+  const canLeaveHumanVsBot =
     gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
 
-  const soloSaveAlert = soloSaveFailed ? (
+  const humanVsBotSaveAlert = humanVsBotSaveFailed ? (
     <div
       role="alert"
-      data-testid="solo-save-failed-alert"
+      data-testid="humanVsBot-save-failed-alert"
       className="flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
     >
-      <span className="flex-1">{t('interruptModal.suspendSoloError')}</span>
+      <span className="flex-1">{t('interruptModal.suspendHumanVsBotError')}</span>
       <button
         type="button"
         aria-label={t('ui.common.close')}
-        onClick={onClearSoloSaveFailed}
+        onClick={onClearHumanVsBotSaveFailed}
         className="flex min-h-11 min-w-11 items-center justify-center"
       >
         <X className="w-4 h-4" aria-hidden="true" />
@@ -210,7 +210,7 @@ export function BoardWorkspace({
   const landscapeRailContent = (
     <div className="flex min-h-0 flex-col gap-2">
       {landscapeEvalStrip}
-      {soloSaveAlert}
+      {humanVsBotSaveAlert}
       {mobileActionBar}
     </div>
   );
@@ -274,20 +274,20 @@ export function BoardWorkspace({
               data-ply={gameSession.currentPly}
               ref={boardStageRef}
               className={`board-stage relative flex flex-1 min-h-0 items-center justify-center gap-2 sm:gap-3 ${
-                gameModeController.isSoloPaused ? 'pointer-events-none' : ''
+                gameModeController.isHumanVsBotPaused ? 'pointer-events-none' : ''
               }`}
             >
-              {gameModeController.isSoloPaused &&
+              {gameModeController.isHumanVsBotPaused &&
                 gameModeController.gameMode === 'humanVsBot' &&
                 gameModeController.matchStatus === 'playing' && (
                   <MobilePauseVeil
-                    onResume={gameModeController.toggleSoloPause}
+                    onResume={gameModeController.toggleHumanVsBotPause}
                     onQuit={() => {
-                      onLeaveSolo();
+                      onLeaveHumanVsBot();
                     }}
-                    quitDisabled={!canLeaveSolo}
+                    quitDisabled={!canLeaveHumanVsBot}
                     quitDisabledReason={
-                      canLeaveSolo ? undefined : t('ui.board.quitCustomUnavailable')
+                      canLeaveHumanVsBot ? undefined : t('ui.board.quitCustomUnavailable')
                     }
                     onOpenSettings={() => {
                       setMobileSheetTab('options');
@@ -370,7 +370,7 @@ export function BoardWorkspace({
               isPlaying={isPlaying}
               togglePlay={togglePlay}
               onDownloadPgn={onDownloadPgn}
-              onStartSoloGameWithChoice={onStartSoloGameWithChoice}
+              onStartHumanVsBotGameWithChoice={onStartHumanVsBotGameWithChoice}
             />
           )}
 
@@ -380,7 +380,7 @@ export function BoardWorkspace({
               {isLandscapeMobile && !isMergedLandscapeRail ? (
                 <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
                   {landscapeEvalStrip}
-                  {soloSaveAlert}
+                  {humanVsBotSaveAlert}
                   {mobileActionBar}
                 </div>
               ) : isLandscapeMobile ? null : (
@@ -395,7 +395,7 @@ export function BoardWorkspace({
                       setMobileSheetOpen(true);
                     }}
                   />
-                  {soloSaveAlert}
+                  {humanVsBotSaveAlert}
                   {mobileActionBar}
                 </>
               )}
@@ -412,7 +412,7 @@ export function BoardWorkspace({
                 labAids={labAids}
                 onLabAidChange={onLabAidChange}
                 onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
-                isSoloPaused={gameModeController.isSoloPaused}
+                isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
                 onReconfigure={() => gameModeController.requestReconfigure()}
                 canOfferDraw={canOfferDraw}
                 canClaim60MovesDraw={canClaim60}

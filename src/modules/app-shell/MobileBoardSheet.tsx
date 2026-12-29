@@ -60,8 +60,8 @@ export interface MobileBoardSheetProps {
   labAids: AnalysisAidSwitches;
   onLabAidChange: (aid: AnalysisAid, on: boolean) => void;
   onOpenAnalysisSettings: () => void;
-  /** True while the solo match is paused: match reconfiguration stays locked (PMB-07). */
-  isSoloPaused?: boolean;
+  /** True while the humanVsBot match is paused: match reconfiguration stays locked (PMB-07). */
+  isHumanVsBotPaused?: boolean;
   onReconfigure: () => void;
   canOfferDraw: boolean;
   canClaim60MovesDraw: boolean;
@@ -114,7 +114,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
   labAids,
   onLabAidChange,
   onOpenAnalysisSettings,
-  isSoloPaused = false,
+  isHumanVsBotPaused = false,
   onReconfigure,
   canOfferDraw,
   canClaim60MovesDraw,
@@ -435,13 +435,13 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                   type="button"
                   data-testid="solo-start-btn"
                   onClick={() => handleOpenModalAndCloseSheet(onReconfigure)}
-                  disabled={isSoloPaused}
-                  aria-describedby={isSoloPaused ? 'options-reconfigure-locked' : undefined}
+                  disabled={isHumanVsBotPaused}
+                  aria-describedby={isHumanVsBotPaused ? 'options-reconfigure-locked' : undefined}
                   className="min-h-11 w-full px-3 rounded-xl text-left text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 disabled:opacity-40"
                 >
                   {t('humanVsHumanLocal.newGame')}
                 </button>
-                {isSoloPaused && (
+                {isHumanVsBotPaused && (
                   <p id="options-reconfigure-locked" className="text-xs text-text-secondary">
                     {t('ui.board.pauseSettingsLocked')}
                   </p>

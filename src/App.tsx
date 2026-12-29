@@ -57,11 +57,11 @@ import {
 } from './modules/game-mode';
 import { useAppWindows } from './modules/app-shell/useAppWindows';
 import { useBoardCommandModel } from './modules/app-shell/useBoardCommandModel';
-import { useSoloSuspense } from './modules/app-shell/useSoloSuspense';
+import { useHumanVsBotSuspense } from './modules/app-shell/useHumanVsBotSuspense';
 import type { AppSessions } from './modules/app-shell/app-shell-types';
 import { ScreenFallback } from './modules/app-shell/ScreenFallback';
 import { MobileAppHeader } from './modules/app-shell/MobileAppHeader';
-import { SoloResumeChoiceDialog } from './modules/app-shell/SoloResumeChoiceDialog';
+import { HumanVsBotResumeChoiceDialog } from './modules/app-shell/HumanVsBotResumeChoiceDialog';
 
 // Screens reached by an action are requested at that moment, so a visitor who stays
 // on the landing screen never downloads the board, the setup forms, the result
@@ -156,15 +156,15 @@ const XiangqiForgeAppContent: React.FC = () => {
     },
   });
 
-  // Drafts and suspended copies of solo matches across routes
-  const solo = useSoloSuspense({
+  // Drafts and suspended copies of humanVsBot matches across routes
+  const humanVsBotSuspense = useHumanVsBotSuspense({
     gameModeController,
     setIsAtHome,
     setMobileSheetOpen: windows.setMobileSheetOpen,
   });
 
   // Active top-level screen (D11): home | setup | board
-  const appScreen = solo.soloDraft
+  const appScreen = humanVsBotSuspense.humanVsBotDraft
     ? 'setup'
     : resolveAppScreen(isAtHome, gameModeController.gameMode, gameModeController.matchStatus);
 
@@ -345,13 +345,14 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <HomeScreen
           onSelectMode={handleSelectModeFromHome}
-          suspendedSolos={solo.suspendedSolos}
-          onResumeSuspendedSolo={solo.resumeSuspendedSolo}
-          savedNoticePersona={solo.savedNoticePersona}
+          suspendedHumanVsBotMatches={humanVsBotSuspense.suspendedHumanVsBotMatches}
+          onResumeSuspendedHumanVsBot={humanVsBotSuspense.resumeSuspendedHumanVsBot}
+          savedNoticePersona={humanVsBotSuspense.savedNoticePersona}
           onUndoSavedNotice={() => {
-            if (solo.savedNoticePersona) solo.resumeSuspendedSolo(solo.savedNoticePersona);
+            if (humanVsBotSuspense.savedNoticePersona)
+              humanVsBotSuspense.resumeSuspendedHumanVsBot(humanVsBotSuspense.savedNoticePersona);
           }}
-          onDismissSavedNotice={() => solo.setSavedNoticePersona(null)}
+          onDismissSavedNotice={() => humanVsBotSuspense.setSavedNoticePersona(null)}
           onOpenDatabase={windows.openDatabaseModal}
           onOpenImport={windows.openImportModal}
           onOpenSettings={() => windows.setIsGeneralSettingsOpen(true)}
@@ -362,12 +363,12 @@ const XiangqiForgeAppContent: React.FC = () => {
     );
   }
 
-  const resumeChoiceDialog = solo.resumeChoiceRequest ? (
-    <SoloResumeChoiceDialog
-      suspended={solo.resumeChoiceRequest.suspended}
-      onContinue={solo.chooseResumeChoiceContinue}
-      onNewGame={solo.chooseResumeChoiceNewGame}
-      onCancel={solo.cancelResumeChoice}
+  const resumeChoiceDialog = humanVsBotSuspense.resumeChoiceRequest ? (
+    <HumanVsBotResumeChoiceDialog
+      suspended={humanVsBotSuspense.resumeChoiceRequest.suspended}
+      onContinue={humanVsBotSuspense.chooseResumeChoiceContinue}
+      onNewGame={humanVsBotSuspense.chooseResumeChoiceNewGame}
+      onCancel={humanVsBotSuspense.cancelResumeChoice}
     />
   ) : null;
 
@@ -379,7 +380,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             mode={gameModeController.gameMode}
             sessions={sessions}
             windows={windows}
-            solo={solo}
+            humanVsBotSuspense={humanVsBotSuspense}
             onSoloSideChange={handleSoloSideChange}
             labAids={labAids}
             onLabAidChange={handleLabAidChange}
@@ -449,10 +450,10 @@ const XiangqiForgeAppContent: React.FC = () => {
           canOfferDraw={commands.canOfferDraw}
           canClaim60={commands.canClaim60}
           activeLabAidCount={commands.activeLabAidCount}
-          onLeaveSolo={solo.leaveSoloMatch}
-          onStartSoloGameWithChoice={solo.startSoloGameWithChoice}
-          soloSaveFailed={solo.soloSaveFailed}
-          onClearSoloSaveFailed={() => solo.setSoloSaveFailed(false)}
+          onLeaveHumanVsBot={humanVsBotSuspense.leaveHumanVsBotMatch}
+          onStartHumanVsBotGameWithChoice={humanVsBotSuspense.startHumanVsBotGameWithChoice}
+          humanVsBotSaveFailed={humanVsBotSuspense.humanVsBotSaveFailed}
+          onClearHumanVsBotSaveFailed={() => humanVsBotSuspense.setHumanVsBotSaveFailed(false)}
           onDownloadPgn={handleDownloadPgn}
           styleMode={styleMode}
           currentBoardTheme={currentBoardTheme}
@@ -464,7 +465,7 @@ const XiangqiForgeAppContent: React.FC = () => {
 
         <MatchResultModals
           sessions={sessions}
-          solo={solo}
+          humanVsBotSuspense={humanVsBotSuspense}
           player={player}
           isSolo={isSolo}
           currentPgnText={currentPgnText}

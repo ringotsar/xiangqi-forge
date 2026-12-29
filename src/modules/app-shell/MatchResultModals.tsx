@@ -13,14 +13,14 @@ import { GameOverModal, CustomDifficultyModal } from '../solo-game';
 import { GameReviewModal } from '../game-review';
 import { ResignConfirmModal, InterruptGameModal, usePlayerDisplay } from '../game-mode';
 import type { AppSessions, SharedModalsSlot } from './app-shell-types';
-import type { useSoloSuspense } from './useSoloSuspense';
+import type { useHumanVsBotSuspense } from './useHumanVsBotSuspense';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
 
 /** Props of {@link MatchResultModals}. */
 export interface MatchResultModalsProps {
   sessions: AppSessions;
-  solo: ReturnType<typeof useSoloSuspense>;
+  humanVsBotSuspense: ReturnType<typeof useHumanVsBotSuspense>;
   player: PlayerDisplay;
   isSolo: boolean;
   currentPgnText: string;
@@ -31,7 +31,7 @@ export interface MatchResultModalsProps {
 /** The game-over, review and confirmation windows of the board route. */
 export function MatchResultModals({
   sessions,
-  solo,
+  humanVsBotSuspense,
   player,
   isSolo,
   currentPgnText,
@@ -40,16 +40,16 @@ export function MatchResultModals({
 }: MatchResultModalsProps) {
   const { gameSession, gameModeController, gameReviewSession } = sessions;
   const {
-    willPrepareSolo,
-    willSuspendSolo,
-    soloSaveFailed,
-    findSuspendedSolo,
-    setSoloSaveFailed,
+    willPrepareHumanVsBot,
+    willSuspendHumanVsBot,
+    humanVsBotSaveFailed,
+    findSuspendedHumanVsBot,
+    setHumanVsBotSaveFailed,
     confirmMatchTransition,
-  } = solo;
+  } = humanVsBotSuspense;
   const botDifficulty = gameModeController.botDifficulty;
   const hasSuspendedForBot =
-    botDifficulty !== 'custom' && findSuspendedSolo(botDifficulty) !== null;
+    botDifficulty !== 'custom' && findSuspendedHumanVsBot(botDifficulty) !== null;
   return (
     <>
       {/* Game Over Modal with direct PGN download */}
@@ -130,10 +130,10 @@ export function MatchResultModals({
         isOpen={gameModeController.pendingModeChange !== null}
         currentMode={gameModeController.gameMode}
         targetMode={gameModeController.pendingModeChange}
-        draftingSolo={willPrepareSolo}
-        soloSave={
-          willSuspendSolo
-            ? soloSaveFailed
+        draftingHumanVsBot={willPrepareHumanVsBot}
+        humanVsBotSave={
+          willSuspendHumanVsBot
+            ? humanVsBotSaveFailed
               ? 'failed'
               : hasSuspendedForBot
                 ? 'replace'
@@ -142,7 +142,7 @@ export function MatchResultModals({
         }
         onConfirm={confirmMatchTransition}
         onCancel={() => {
-          setSoloSaveFailed(false);
+          setHumanVsBotSaveFailed(false);
           gameModeController.cancelPendingModeChange();
         }}
       />

@@ -34,8 +34,8 @@ export interface MoveHandlersOptions {
   parsedPgn: ParsedPgn;
   gameMode: GameMode;
   matchStatusRef: MutableRefObject<MatchStatus>;
-  /** Synchronous solo-pause flag (PMB-06): the board is inert while paused. */
-  isSoloPausedRef: MutableRefObject<boolean>;
+  /** Synchronous humanVsBot-pause flag (PMB-06): the board is inert while paused. */
+  isHumanVsBotPausedRef: MutableRefObject<boolean>;
   gameResultRef: MutableRefObject<GameResult | null>;
   timeControlRef: MutableRefObject<TimeControl>;
   latestPlyRef: MutableRefObject<number>;
@@ -66,7 +66,7 @@ export function useMoveHandlers(options: MoveHandlersOptions): {
     parsedPgn,
     gameMode,
     matchStatusRef,
-    isSoloPausedRef,
+    isHumanVsBotPausedRef,
     gameResultRef,
     timeControlRef,
     latestPlyRef,
@@ -166,8 +166,8 @@ export function useMoveHandlers(options: MoveHandlersOptions): {
    */
   const handleSquareClick = useCallback(
     (pos: Position) => {
-      // A paused solo match is inert at the board, pointer and controller alike (PMB-06).
-      if (isSoloPausedRef.current) {
+      // A paused humanVsBot match is inert at the board, pointer and controller alike (PMB-06).
+      if (isHumanVsBotPausedRef.current) {
         return;
       }
 
@@ -222,7 +222,7 @@ export function useMoveHandlers(options: MoveHandlersOptions): {
       isBotThinking,
       gameResultRef,
       matchStatusRef,
-      isSoloPausedRef,
+      isHumanVsBotPausedRef,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,
@@ -240,8 +240,8 @@ export function useMoveHandlers(options: MoveHandlersOptions): {
    */
   const handlePieceDrop = useCallback(
     (from: Position, to: Position) => {
-      // A paused solo match is inert at the board, pointer and controller alike (PMB-06).
-      if (isSoloPausedRef.current) {
+      // A paused humanVsBot match is inert at the board, pointer and controller alike (PMB-06).
+      if (isHumanVsBotPausedRef.current) {
         return;
       }
 
@@ -287,7 +287,7 @@ export function useMoveHandlers(options: MoveHandlersOptions): {
       isBotThinking,
       gameResultRef,
       matchStatusRef,
-      isSoloPausedRef,
+      isHumanVsBotPausedRef,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,

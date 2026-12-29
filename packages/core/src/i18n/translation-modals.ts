@@ -236,10 +236,10 @@ export interface ResignModalDictionary {
 
 /** Strings of the interrupted-game window. */
 export interface InterruptModalDictionary {
-  prepareSolo: string;
-  suspendSolo: string;
-  replaceSuspendedSolo: string;
-  suspendSoloError: string;
+  prepareHumanVsBot: string;
+  suspendHumanVsBot: string;
+  replaceSuspendedHumanVsBot: string;
+  suspendHumanVsBotError: string;
   title: string;
   description: string;
   targetModeLabel: string;

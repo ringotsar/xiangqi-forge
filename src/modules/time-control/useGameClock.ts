@@ -75,11 +75,11 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
   }, []);
 
   /**
-   * Freezes the running clock in place (solo pause, PMB-06).
+   * Freezes the running clock in place (humanVsBot pause, PMB-06).
    *
    * @remarks
    * The settled balances stay readable and `capture()` keeps answering, so a
-   * suspended solo snapshot can be cut from the frozen state; undo checkpoints
+   * suspended humanVsBot snapshot can be cut from the frozen state; undo checkpoints
    * survive the freeze, unlike the simulation's `stop`/`resume` patron.
    */
   const freeze = useCallback((): boolean => {

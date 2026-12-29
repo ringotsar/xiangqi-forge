@@ -31,8 +31,8 @@ import { useI18n } from '../i18n';
 import { opponentDifficultyInMode, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import { useModeSwitch } from './useModeSwitch';
 import { useSimulationPauseState } from './useSimulationPauseState';
-import { useSoloPauseState } from './useSoloPauseState';
-import { useSoloPauseControls } from './useSoloPauseControls';
+import { useHumanVsBotPauseState } from './useHumanVsBotPauseState';
+import { useHumanVsBotPauseControls } from './useHumanVsBotPauseControls';
 import { useSoloSelectionState } from './useSoloSelectionState';
 import { useModeResetState } from './useModeResetState';
 import { useTimeControlState, handleClockFlag } from './useTimeControlState';
@@ -40,7 +40,7 @@ import { useMatchSetup } from './useMatchSetup';
 import { useMirroredState } from './useMirroredState';
 import { useBotPresentation } from './useBotPresentation';
 import { useResignationControls } from './useResignationControls';
-import { useSoloMatchSnapshot } from './useSoloMatchSnapshot';
+import { useHumanVsBotMatchSnapshot } from './useHumanVsBotMatchSnapshot';
 import { useSimulationControls } from './useSimulationControls';
 import { useMoveHandlers } from './useMoveHandlers';
 import { useMatchActions } from './useMatchActions';
@@ -120,7 +120,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     resetSimulationPause,
     pausedSimulationClock,
   } = useSimulationPauseState();
-  const { isSoloPaused, isSoloPausedRef, setSoloPaused, resetSoloPause } = useSoloPauseState();
+  const { isHumanVsBotPaused, isHumanVsBotPausedRef, setHumanVsBotPaused, resetHumanVsBotPause } =
+    useHumanVsBotPauseState();
   const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
   /** Engine build and resources frozen for the current solo match. */
@@ -201,7 +202,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     modeRef,
     gameResultRef,
     isSimulationPausedRef: isBotVsBotPausedRef,
-    isSoloPausedRef,
+    isHumanVsBotPausedRef,
     latestPlyRef,
     pickedDifficulty,
     customBotSettings,
@@ -222,7 +223,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   // Match setup follows the result hook and bot scheduler: new sessions can
   // cancel old requests, while a new bot game may immediately request a move.
   const {
-    resumeSoloGame,
+    resumeHumanVsBotGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,
@@ -260,7 +261,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setTimeControl,
     resumeClock: matchClock.resume,
     resetSimulationPause,
-    resetSoloPause,
+    resetHumanVsBotPause,
     soloResponsePaceRef,
     startClock,
     resetClock,
@@ -273,7 +274,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     t,
   });
 
-  const { captureSoloMatch } = useSoloMatchSnapshot({
+  const { captureHumanVsBotMatch } = useHumanVsBotMatchSnapshot({
     modeRef,
     matchStatusRef,
     gameResultRef,
@@ -318,7 +319,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     parsedPgn,
     gameMode,
     matchStatusRef,
-    isSoloPausedRef,
+    isHumanVsBotPausedRef,
     gameResultRef,
     timeControlRef,
     latestPlyRef,
@@ -379,7 +380,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     modeRef,
     matchStatusRef,
     cancelPendingBot,
-    resetSoloPause,
+    resetHumanVsBotPause,
     releaseOpponentEngine,
     clearGameOverModalTimer,
     setIsBotThinking,
@@ -419,12 +420,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     triggerBotMove,
   });
 
-  const { toggleSoloPause } = useSoloPauseControls({
+  const { toggleHumanVsBotPause } = useHumanVsBotPauseControls({
     currentGame,
     parsedPgn,
-    isSoloPaused,
-    isSoloPausedRef,
-    setSoloPaused,
+    isHumanVsBotPaused,
+    isHumanVsBotPausedRef,
+    setHumanVsBotPaused,
     modeRef,
     matchStatusRef,
     gameResultRef,
@@ -449,8 +450,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     timeControl,
     setTimeControl,
     clock: matchClock.snapshot,
-    captureSoloMatch,
-    resumeSoloGame,
+    captureHumanVsBotMatch,
+    resumeHumanVsBotGame,
     resumePly,
     // Read the mirror, not the state: `useMatchSetup.applyMode` writes it before asking for a
     // render, and the rest of that handler must see the new mode without waiting for it.
@@ -505,8 +506,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     botMoveEngineKinds,
     isBotVsBotPaused,
     toggleBotVsBotPause,
-    isSoloPaused,
-    toggleSoloPause,
+    isHumanVsBotPaused,
+    toggleHumanVsBotPause,
     cancelPendingBot,
     get drawOfferNotification(): string | null {
       return drawOfferNotificationRef.current ?? drawOfferNotification;

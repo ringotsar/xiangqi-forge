@@ -39,7 +39,7 @@ export function useBoardCommandModel({
   boardCommands: ReturnType<typeof boardCommandsFor>;
   canFlipBoard: boolean;
   activeLabAidCount: number;
-  isSoloPaused: boolean;
+  isHumanVsBotPaused: boolean;
   canLeave: boolean;
 } {
   const isSimulationRunning =
@@ -51,9 +51,9 @@ export function useBoardCommandModel({
   const togglePlay = isSimulationRunning
     ? gameModeController.toggleBotVsBotPause
     : gameSession.togglePlay;
-  const isSoloPaused = gameModeController.isSoloPaused;
+  const isHumanVsBotPaused = gameModeController.isHumanVsBotPaused;
   const canUndo =
-    !isSoloPaused &&
+    !isHumanVsBotPaused &&
     gameSession.currentPly > 0 &&
     (!isSolo || Math.max(0, gameSession.currentPly - 2) >= gameModeController.resumePly) &&
     gameSession.currentPly === gameSession.totalPlies &&
@@ -61,14 +61,14 @@ export function useBoardCommandModel({
     gameModeController.gameMode !== 'botVsBot' &&
     gameModeController.gameResult === null;
   const canOfferDraw =
-    !isSoloPaused &&
+    !isHumanVsBotPaused &&
     gameModeController.matchStatus === 'playing' &&
     (gameModeController.gameMode === 'humanVsHumanLocal' || gameSession.totalPlies > 0) &&
     !gameModeController.isBotThinking;
-  const canClaim60 = !isSoloPaused && gameModeController.canClaim60MovesDraw;
+  const canClaim60 = !isHumanVsBotPaused && gameModeController.canClaim60MovesDraw;
   // The controller owns the rule and the confirmation, so all three surfaces share it.
   // While paused, resigning is inert like every other match action (PMB-06).
-  const canResign = !isSoloPaused && gameModeController.canResign;
+  const canResign = !isHumanVsBotPaused && gameModeController.canResign;
   // Leaving saves a resumable snapshot, which only the preset personas cover (PMB-07).
   const canLeave =
     gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
@@ -83,7 +83,7 @@ export function useBoardCommandModel({
     canClaimDraw60: canClaim60,
     canResign,
     isReviewLoading: gameReviewSession.isReviewLoading,
-    isSoloPaused,
+    isHumanVsBotPaused,
     canLeave,
   });
   const canFlipBoard = isBoardCommandEnabled(boardCommands, 'flip');
@@ -101,7 +101,7 @@ export function useBoardCommandModel({
     boardCommands,
     canFlipBoard,
     activeLabAidCount,
-    isSoloPaused,
+    isHumanVsBotPaused,
     canLeave,
   };
 }

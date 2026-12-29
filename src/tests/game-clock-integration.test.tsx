@@ -872,7 +872,7 @@ describe('what the bot is asked to search with', () => {
 
     act(() => controller.startSoloGame('red'));
     playRed();
-    const captured = controller.captureSoloMatch()!;
+    const captured = controller.captureHumanVsBotMatch()!;
     const saved = {
       ...captured,
       opponent: { ...captured.opponent, engine: 'fairy-stockfish-nnue' as const },
@@ -882,7 +882,7 @@ describe('what the bot is asked to search with', () => {
     // Settings changed while no match was running: the resumed match starts from them.
     threads = 6;
     hashSizeMb = 512;
-    act(() => expect(controller.resumeSoloGame(saved)).toBe(true));
+    act(() => expect(controller.resumeHumanVsBotGame(saved)).toBe(true));
     expect(request).toHaveBeenLastCalledWith(
       expect.objectContaining({ engine: 'fairy-stockfish-nnue', threads: 6, hashSizeMb: 512 }),
     );
@@ -1103,8 +1103,8 @@ describe('pace of the bot', () => {
   });
 });
 
-it('captures the live solo head and an up-to-date clock while browsing history', async () => {
-  expect(controller.captureSoloMatch()).toBeNull();
+it('captures the live humanVsBot head and an up-to-date clock while browsing history', async () => {
+  expect(controller.captureHumanVsBotMatch()).toBeNull();
   choose(TIME_CONTROLS[0]!);
   act(() => controller.startSoloGame('red'));
   await advance(2_000);
@@ -1115,7 +1115,7 @@ it('captures the live solo head and an up-to-date clock while browsing history',
   expect(session.currentPly).toBe(0);
   vi.setSystemTime(Date.now() + 1_250);
 
-  const saved = controller.captureSoloMatch();
+  const saved = controller.captureHumanVsBotMatch();
   expect(saved).toMatchObject({
     version: 1,
     humanColor: 'red',
@@ -1128,14 +1128,14 @@ it('captures the live solo head and an up-to-date clock while browsing history',
   expect(session.currentPly).toBe(0);
   expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
   vi.setSystemTime(Date.now() + 58_750);
-  expect(controller.captureSoloMatch()).toBeNull();
+  expect(controller.captureHumanVsBotMatch()).toBeNull();
 });
 
 it('resumes a saved bot turn with fresh timing and exactly one request using the saved opponent', async () => {
   choose(TIME_CONTROLS[0]!);
   act(() => controller.startSoloGame('red'));
   playRed();
-  const captured = controller.captureSoloMatch()!;
+  const captured = controller.captureHumanVsBotMatch()!;
   const saved = {
     ...captured,
     opponent: {
@@ -1151,7 +1151,7 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
   await advance(120_000);
   expect(controller.matchStatus).toBe('idle');
   request.mockResolvedValueOnce({ uci: 'h8e8' });
-  act(() => expect(controller.resumeSoloGame(saved)).toBe(true));
+  act(() => expect(controller.resumeHumanVsBotGame(saved)).toBe(true));
   expect(controller.botDifficulty).toBe('easy');
   expect(controller.resumePly).toBe(1);
   expect(controller.clock.remainingMs).toEqual(saved.clock.remainingMs);
@@ -1165,15 +1165,15 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
   await advance(saved.opponent.minMoveDelayMs + 1);
   expect(session.totalPlies).toBe(2);
   expect(request).toHaveBeenCalledTimes(1);
-  expect(controller.captureSoloMatch()?.opponent).toEqual(saved.opponent);
+  expect(controller.captureHumanVsBotMatch()?.opponent).toEqual(saved.opponent);
 });
 
-it('does not capture a solo game after resignation', () => {
+it('does not capture a humanVsBot game after resignation', () => {
   act(() => controller.startSoloGame('red'));
-  expect(controller.captureSoloMatch()).not.toBeNull();
+  expect(controller.captureHumanVsBotMatch()).not.toBeNull();
   act(() => controller.handleResign());
   expect(controller.gameResult).not.toBeNull();
-  expect(controller.captureSoloMatch()).toBeNull();
+  expect(controller.captureHumanVsBotMatch()).toBeNull();
 });
 
 it('plays an untimed simulation with the locked search limits and engine of each side', async () => {
@@ -1418,7 +1418,7 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
     expect(session.totalPlies).toBe(1);
   });
 
-  it('applies the delay chosen in the solo preparation without widening the search', async () => {
+  it('applies the delay chosen in the humanVsBot preparation without widening the search', async () => {
     act(() => controller.setSoloResponsePaceMs(1_200));
     const request = vi.mocked(opponentEngine.requestMove);
     request.mockResolvedValueOnce({ uci: 'b3e3' });
@@ -1431,10 +1431,10 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
     expect(session.totalPlies).toBe(0);
     await advance(1);
     expect(session.totalPlies).toBe(1);
-    expect(controller.captureSoloMatch()?.opponent.minMoveDelayMs).toBe(1_200);
+    expect(controller.captureHumanVsBotMatch()?.opponent.minMoveDelayMs).toBe(1_200);
   });
 
-  it('plays at once when the solo preparation chooses no delay', async () => {
+  it('plays at once when the humanVsBot preparation chooses no delay', async () => {
     act(() => controller.setSoloResponsePaceMs(0));
     vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b3e3' });
     act(() => controller.startSoloGame('black'));
@@ -1443,9 +1443,9 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
     expect(session.totalPlies).toBe(1);
   });
 
-  // PMB-06: the solo pause is a true clock freeze, not the simulation's
+  // PMB-06: the humanVsBot pause is a true clock freeze, not the simulation's
   // capture + stop + resume patron (which resets the clock history).
-  describe('solo pause (PMB-06)', () => {
+  describe('humanVsBot pause (PMB-06)', () => {
     it('freezes the clock, cancels the bot, blocks input and undo, then resumes and re-arms', async () => {
       const requestMove = vi.mocked(opponentEngine.requestMove);
       const cancel = vi.mocked(opponentEngine.cancel);
@@ -1457,8 +1457,8 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
       await advance(2_000);
 
       const cancelsBeforePause = cancel.mock.calls.length;
-      act(() => controller.toggleSoloPause());
-      expect(controller.isSoloPaused).toBe(true);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(true);
       expect(controller.matchStatus).toBe('playing');
       expect(controller.isBotThinking).toBe(false);
       expect(cancel.mock.calls.length).toBeGreaterThan(cancelsBeforePause);
@@ -1474,8 +1474,8 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
       expect(session.totalPlies).toBe(1);
 
       const requestsBeforeResume = requestMove.mock.calls.length;
-      act(() => controller.toggleSoloPause());
-      expect(controller.isSoloPaused).toBe(false);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(false);
       await advance(5_000);
       expect(requestMove.mock.calls.length).toBeGreaterThan(requestsBeforeResume);
       expect(controller.isBotThinking).toBe(true);
@@ -1501,30 +1501,30 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
       expect(controller.isBotThinking).toBe(true);
       expect(resolvers).toHaveLength(1);
 
-      act(() => controller.toggleSoloPause());
+      act(() => controller.toggleHumanVsBotPause());
       await act(async () => {
         resolvers[0]!({ uci: 'b3e3' });
       });
       expect(session.totalPlies).toBe(1);
-      expect(controller.isSoloPaused).toBe(true);
+      expect(controller.isHumanVsBotPaused).toBe(true);
 
-      act(() => controller.toggleSoloPause());
+      act(() => controller.toggleHumanVsBotPause());
       await advance(100);
       expect(resolvers).toHaveLength(2);
       await act(async () => {
         resolvers[1]!({ uci: 'b3e3' });
       });
       expect(session.totalPlies).toBe(2);
-      expect(controller.isSoloPaused).toBe(false);
+      expect(controller.isHumanVsBotPaused).toBe(false);
     });
 
     it('refuses to pause outside a live human-vs-bot match', () => {
       act(() => controller.startHumanVsHumanLocalGame());
-      act(() => controller.toggleSoloPause());
-      expect(controller.isSoloPaused).toBe(false);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(false);
       act(() => controller.resetModeState());
-      act(() => controller.toggleSoloPause());
-      expect(controller.isSoloPaused).toBe(false);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(false);
     });
   });
 });

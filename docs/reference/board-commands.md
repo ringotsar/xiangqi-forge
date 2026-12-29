@@ -47,11 +47,11 @@ construit la liste une fois et la remet aux trois surfaces.
 `undo`, la nulle et l'abandon n'existent que pendant une partie humaine : une partie terminée
 n'affiche donc pas d'`undo` définitivement désactivé, le panneau propose une relecture à la place.
 
-La partie en solo contre le bot ajoute deux commandes au groupe `match`/`session` (PMB-06/07) :
+Une partie `humanVsBot` en cours ajoute deux commandes au groupe `match`/`session` (PMB-06/07) :
 `pause` (gel de l'horloge, voile non-modal ; seule la barre mobile la dessine) et `leave`,
 Quitter (sauvegarde par persona puis retour accueil ; visible mais désactivée quand aucun
 instantané ne peut être pris — difficulté `custom`, réservée au lab — avec un motif accessible).
-Pendant la pause solo, `undo`, la nulle, la revendication et l'abandon sont désactivés (l'horloge
+Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication et l'abandon sont désactivés (l'horloge
 est gelée et le bot a été annulé).
 
 ## 3. Les gardes partagés des raccourcis

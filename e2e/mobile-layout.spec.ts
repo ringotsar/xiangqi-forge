@@ -976,8 +976,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
 
     for (const id of [
       'btn-undo-move',
-      'btn-solo-pause',
-      'btn-solo-quit',
+      'btn-humanVsBot-pause',
+      'btn-humanVsBot-quit',
       'solo-draw-btn',
       'solo-resign-btn',
       'btn-mobile-sheet-options',
@@ -1006,18 +1006,18 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 
-    await page.getByTestId('btn-solo-quit').click();
+    await page.getByTestId('btn-humanVsBot-quit').click();
     await expect(xiangqi.homeScreen).toBeVisible();
     await expect(page.getByTestId('home-saved-toast')).toBeVisible();
     const saved = await page.evaluate(() =>
-      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+      localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
     );
     expect(saved).not.toBeNull();
 
     await page.getByTestId('home-saved-toast-undo').click();
     await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
     const cleared = await page.evaluate(() =>
-      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+      localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
     );
     expect(cleared).toBeNull();
     await xiangqi.expectNoViewportScroll();
@@ -1032,7 +1032,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await page.getByTestId('solo-difficulty-easy').click();
     await page.getByTestId('solo-side-red').click();
     await xiangqi.soloStartBtn.click();
-    await page.getByTestId('btn-solo-quit').click();
+    await page.getByTestId('btn-humanVsBot-quit').click();
     await expect(xiangqi.homeScreen).toBeVisible();
 
     await page.reload();
@@ -1041,12 +1041,12 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await page.getByTestId('solo-difficulty-easy').click();
     await page.getByTestId('solo-side-red').click();
     await xiangqi.soloStartBtn.click();
-    await expect(page.getByTestId('solo-resume-choice-dialog')).toBeVisible();
+    await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toBeVisible();
 
-    await page.getByTestId('solo-resume-choice-continue').click();
+    await page.getByTestId('humanVsBot-resume-choice-continue').click();
     await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
     const cleared = await page.evaluate(() =>
-      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+      localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
     );
     expect(cleared).toBeNull();
     await xiangqi.expectNoViewportScroll();

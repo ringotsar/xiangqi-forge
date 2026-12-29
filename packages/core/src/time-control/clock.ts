@@ -216,7 +216,7 @@ export class MatchClock {
   }
 
   /**
-   * Freezes the running clock without touching its history (solo pause, PMB-06).
+   * Freezes the running clock without touching its history (humanVsBot pause, PMB-06).
    *
    * @remarks
    * Elapsed time is settled, the active colour is remembered, and no deduction
@@ -260,7 +260,7 @@ export class MatchClock {
     return true;
   }
 
-  /** True while the clock is frozen by {@link freeze} (solo pause). */
+  /** True while the clock is frozen by {@link freeze} (humanVsBot pause). */
   isFrozen(): boolean {
     return this.frozen;
   }

@@ -138,8 +138,8 @@ interface UseBotMoveSchedulerOptions {
   gameResultRef: RefObject<GameResult | null>;
   /** Synchronous pause flag of the simulation, readable in the same tick as its toggle. */
   isSimulationPausedRef: RefObject<boolean>;
-  /** Synchronous pause flag of the solo match (PMB-06), same-tick like the simulation's. */
-  isSoloPausedRef: RefObject<boolean>;
+  /** Synchronous pause flag of the humanVsBot match (PMB-06), same-tick like the simulation's. */
+  isHumanVsBotPausedRef: RefObject<boolean>;
   latestPlyRef: RefObject<number>;
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
@@ -185,7 +185,7 @@ function resolveBotColor(
  * @param simulation - Locked simulation configuration, or `null` outside `botVsBot`.
  * @param mover - Side to move in the current position.
  * @param soloResources - Engine resources frozen when the solo match started.
- * @param saved - Saved opponent snapshot when resuming a solo game.
+ * @param saved - Saved opponent snapshot when resuming a humanVsBot game.
  * @returns Engine build, thread count, and hash size in MB for the request.
  */
 function resolveBotRequestResources(
@@ -297,7 +297,7 @@ function timedClockBudgetMs(remainingMs: number): number {
  *
  * @param simulation - Locked simulation setup, or `null` outside `botVsBot`.
  * @param mover - Side to move in the current position.
- * @param saved - Saved opponent snapshot when resuming a solo game.
+ * @param saved - Saved opponent snapshot when resuming a humanVsBot game.
  * @param difficulty - Active bot difficulty identifier.
  * @param customBotSettings - Custom bot search parameters used in the laboratory.
  * @returns Search limits and minimum response delay for the move request.
@@ -384,7 +384,7 @@ function shouldAbortBotTurn(isCurrentRequest: () => boolean, isClockValid: () =>
 /**
  * Resolves the draw-acceptance threshold in centipawns for the active opponent.
  *
- * @param saved - Saved opponent snapshot when resuming a solo game.
+ * @param saved - Saved opponent snapshot when resuming a humanVsBot game.
  * @param personaThresholdCp - Persona default threshold in centipawns, if defined.
  * @returns Centipawn threshold below which the bot accepts a 60-move draw.
  */
@@ -421,7 +421,7 @@ export function useBotMoveScheduler({
   modeRef,
   gameResultRef,
   isSimulationPausedRef,
-  isSoloPausedRef,
+  isHumanVsBotPausedRef,
   latestPlyRef,
   pickedDifficulty,
   customBotSettings,
@@ -448,9 +448,9 @@ export function useBotMoveScheduler({
   const triggerBotMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
       // The mode may have changed in the same tick as this call (a game that starts).
-      // A paused solo match never starts a search (PMB-06): the pause toggle
+      // A paused humanVsBot match never starts a search (PMB-06): the pause toggle
       // also cancels the search in flight, this guard covers re-triggers.
-      if (isSoloPausedRef.current) return;
+      if (isHumanVsBotPausedRef.current) return;
       const simulation = modeRef.current === 'botVsBot' ? simulationRef.current : null;
       const untimed = isUntimedBotTurn(modeRef.current, simulation, timeControlRef.current);
       const isClockValid = () => untimed || checkClock();
@@ -481,7 +481,9 @@ export function useBotMoveScheduler({
       const requestId = ++botRequestIdRef.current;
       botInFlightRef.current = requestId;
       const isCurrentRequest = () =>
-        requestId === botRequestIdRef.current && !gameResultRef.current && !isSoloPausedRef.current;
+        requestId === botRequestIdRef.current &&
+        !gameResultRef.current &&
+        !isHumanVsBotPausedRef.current;
       setIsBotThinking(true);
       try {
         const diffConfig = resolveBotSearchConfig(
@@ -573,7 +575,7 @@ export function useBotMoveScheduler({
       modeRef,
       gameResultRef,
       isSimulationPausedRef,
-      isSoloPausedRef,
+      isHumanVsBotPausedRef,
       latestPlyRef,
       botInFlightRef,
       botRequestIdRef,

@@ -1,23 +1,23 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'bun:test';
 import {
-  decodeSoloMatchSnapshot,
-  restoreSoloMatch,
-  type SoloMatchSnapshot,
+  decodeHumanVsBotMatchSnapshot,
+  restoreHumanVsBotMatch,
+  type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import {
-  clearSuspendedSoloMatch,
-  loadAllSuspendedSoloMatches,
-  loadSuspendedSoloMatch,
-  saveSuspendedSoloMatch,
-  type SuspendedSoloPersona,
-} from '../modules/solo-game/solo-match-storage';
+  clearSuspendedHumanVsBotMatch,
+  loadAllSuspendedHumanVsBotMatches,
+  loadSuspendedHumanVsBotMatch,
+  saveSuspendedHumanVsBotMatch,
+  type SuspendedHumanVsBotPersona,
+} from '../modules/solo-game/human-vs-bot-match-storage';
 
-const SUSPENDED_SOLO_STORAGE_SLOT = 'xiangqi-forge_suspended_solo_v1';
+const SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT = 'xiangqi-forge_suspended_humanvsbot_v1';
 
-function snapshot(persona: SuspendedSoloPersona = 'easy'): SoloMatchSnapshot {
+function snapshot(persona: SuspendedHumanVsBotPersona = 'easy'): HumanVsBotMatchSnapshot {
   const game = new XiangqiGame();
   const from = { col: 1, row: 2 };
   const to = { col: 4, row: 2 };
@@ -50,77 +50,91 @@ afterEach(() => {
 it('round-trips a valid match, including the bot-to-move state and both clocks', () => {
   const saved = snapshot();
   expect(saved.turn).toBe('black');
-  expect(loadSuspendedSoloMatch('easy')).toBeNull();
-  expect(saveSuspendedSoloMatch(saved, 1_700_000_000_000)).toBe(true);
-  expect(loadSuspendedSoloMatch('easy')).toEqual({ snapshot: saved, savedAt: 1_700_000_000_000 });
-  expect(clearSuspendedSoloMatch('easy')).toBe(true);
-  expect(loadSuspendedSoloMatch('easy')).toBeNull();
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  expect(saveSuspendedHumanVsBotMatch(saved, 1_700_000_000_000)).toBe(true);
+  expect(loadSuspendedHumanVsBotMatch('easy')).toEqual({
+    snapshot: saved,
+    savedAt: 1_700_000_000_000,
+  });
+  expect(clearSuspendedHumanVsBotMatch('easy')).toBe(true);
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
 });
 
 it('isolates slots per persona and lists every saved match newest first (PMB-07)', () => {
-  expect(saveSuspendedSoloMatch(snapshot('easy'), 1_000)).toBe(true);
-  expect(saveSuspendedSoloMatch(snapshot('hard'), 3_000)).toBe(true);
-  expect(saveSuspendedSoloMatch(snapshot('medium'), 2_000)).toBe(true);
+  expect(saveSuspendedHumanVsBotMatch(snapshot('easy'), 1_000)).toBe(true);
+  expect(saveSuspendedHumanVsBotMatch(snapshot('hard'), 3_000)).toBe(true);
+  expect(saveSuspendedHumanVsBotMatch(snapshot('medium'), 2_000)).toBe(true);
 
-  expect(loadSuspendedSoloMatch('expert')).toBeNull();
-  expect(loadSuspendedSoloMatch('easy')?.snapshot.opponent.persona).toBe('easy');
-  expect(loadAllSuspendedSoloMatches().map((match) => match.snapshot.opponent.persona)).toEqual([
-    'hard',
-    'medium',
-    'easy',
-  ]);
+  expect(loadSuspendedHumanVsBotMatch('expert')).toBeNull();
+  expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.opponent.persona).toBe('easy');
+  expect(
+    loadAllSuspendedHumanVsBotMatches().map((match) => match.snapshot.opponent.persona),
+  ).toEqual(['hard', 'medium', 'easy']);
 
   // Clearing one persona never touches the others.
-  expect(clearSuspendedSoloMatch('hard')).toBe(true);
-  expect(loadSuspendedSoloMatch('hard')).toBeNull();
-  expect(loadSuspendedSoloMatch('easy')).not.toBeNull();
-  expect(loadSuspendedSoloMatch('medium')).not.toBeNull();
+  expect(clearSuspendedHumanVsBotMatch('hard')).toBe(true);
+  expect(loadSuspendedHumanVsBotMatch('hard')).toBeNull();
+  expect(loadSuspendedHumanVsBotMatch('easy')).not.toBeNull();
+  expect(loadSuspendedHumanVsBotMatch('medium')).not.toBeNull();
 
   // A persona slot only ever holds its own persona's snapshot.
   localStorage.setItem(
-    'xiangqi-forge_suspended_solo_v1:expert',
+    'xiangqi-forge_suspended_humanvsbot_v1:expert',
     JSON.stringify({ savedAt: 9_999, snapshot: snapshot('easy') }),
   );
-  expect(loadSuspendedSoloMatch('expert')).toBeNull();
+  expect(loadSuspendedHumanVsBotMatch('expert')).toBeNull();
 });
 
 it('migrates the former single slot into its persona slot with an unknown date', () => {
   const saved = snapshot('hard');
-  localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, JSON.stringify(saved));
+  localStorage.setItem('xiangqi-forge_suspended_solo_v1', JSON.stringify(saved));
 
-  expect(loadSuspendedSoloMatch('hard')).toEqual({ snapshot: saved, savedAt: 0 });
-  expect(localStorage.getItem(SUSPENDED_SOLO_STORAGE_SLOT)).toBeNull();
-  expect(loadAllSuspendedSoloMatches()).toEqual([{ snapshot: saved, savedAt: 0 }]);
+  expect(loadSuspendedHumanVsBotMatch('hard')).toEqual({ snapshot: saved, savedAt: 0 });
+  expect(localStorage.getItem('xiangqi-forge_suspended_solo_v1')).toBeNull();
+  expect(loadAllSuspendedHumanVsBotMatches()).toEqual([{ snapshot: saved, savedAt: 0 }]);
+});
+
+it('migrates a former solo-named persona slot into the humanVsBot slot', () => {
+  const saved = snapshot('easy');
+  const legacyKey = 'xiangqi-forge_suspended_solo_v1:easy';
+  localStorage.setItem(legacyKey, JSON.stringify({ savedAt: 42, snapshot: saved }));
+
+  expect(loadSuspendedHumanVsBotMatch('easy')).toEqual({ snapshot: saved, savedAt: 42 });
+  expect(localStorage.getItem(legacyKey)).toBeNull();
+  expect(JSON.parse(localStorage.getItem(`${SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT}:easy`)!)).toEqual({
+    savedAt: 42,
+    snapshot: saved,
+  });
 });
 
 it('rejects unsupported versions, flagged clocks, illegal history and mismatched positions', () => {
   const saved = snapshot();
-  expect(decodeSoloMatchSnapshot({ ...saved, version: 2 })).toBeNull();
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, version: 2 })).toBeNull();
   expect(
-    decodeSoloMatchSnapshot({
+    decodeHumanVsBotMatchSnapshot({
       ...saved,
       clock: { ...saved.clock, remainingMs: { red: 0, black: 12 } },
     }),
   ).toBeNull();
   expect(
-    decodeSoloMatchSnapshot({
+    decodeHumanVsBotMatchSnapshot({
       ...saved,
       moves: [{ from: { col: 4, row: 4 }, to: { col: 4, row: 5 } }],
     }),
   ).toBeNull();
-  expect(decodeSoloMatchSnapshot({ ...saved, fen: new XiangqiGame().getFen() })).toBeNull();
-  expect(decodeSoloMatchSnapshot({ ...saved, turn: 'red' })).toBeNull();
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, fen: new XiangqiGame().getFen() })).toBeNull();
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, turn: 'red' })).toBeNull();
 });
 
 it('ignores malformed or oversized storage and does not overwrite a valid match with an invalid one', () => {
-  localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, '{');
-  expect(loadSuspendedSoloMatch('easy')).toBeNull();
-  localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, ' '.repeat(256_001));
-  expect(loadSuspendedSoloMatch('easy')).toBeNull();
+  localStorage.setItem(SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT, '{');
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  localStorage.setItem(SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT, ' '.repeat(256_001));
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   const saved = snapshot();
-  expect(saveSuspendedSoloMatch(saved)).toBe(true);
-  expect(saveSuspendedSoloMatch({ ...saved, turn: 'red' })).toBe(false);
-  expect(loadSuspendedSoloMatch('easy')?.snapshot).toEqual(saved);
+  expect(saveSuspendedHumanVsBotMatch(saved)).toBe(true);
+  expect(saveSuspendedHumanVsBotMatch({ ...saved, turn: 'red' })).toBe(false);
+  expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot).toEqual(saved);
 });
 
 it('handles unavailable browser storage without interrupting startup', () => {
@@ -130,10 +144,10 @@ it('handles unavailable browser storage without interrupting startup', () => {
       throw new Error('blocked');
     },
   });
-  expect(loadSuspendedSoloMatch('easy')).toBeNull();
-  expect(loadAllSuspendedSoloMatches()).toEqual([]);
-  expect(saveSuspendedSoloMatch(saved)).toBe(false);
-  expect(clearSuspendedSoloMatch('easy')).toBe(false);
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  expect(loadAllSuspendedHumanVsBotMatches()).toEqual([]);
+  expect(saveSuspendedHumanVsBotMatch(saved)).toBe(false);
+  expect(clearSuspendedHumanVsBotMatch('easy')).toBe(false);
 });
 
 it('restores a linked move record and uses the saved persona, camp and cadence', () => {
@@ -157,9 +171,9 @@ it('restores a linked move record and uses the saved persona, camp and cadence',
       sideBlack: 'Black',
     },
   };
-  expect(restoreSoloMatch({ ...saved, version: 2 }, context)).toBeNull();
+  expect(restoreHumanVsBotMatch({ ...saved, version: 2 }, context)).toBeNull();
   expect(describeBot).not.toHaveBeenCalled();
-  const restored = restoreSoloMatch(
+  const restored = restoreHumanVsBotMatch(
     {
       ...saved,
       humanColor: 'black',
@@ -193,7 +207,7 @@ it.each([
 ] as const)('migrates the saved solo engine %s to %s', (legacy, current) => {
   const saved = snapshot();
   expect(
-    decodeSoloMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: legacy } })?.opponent
-      .engine,
+    decodeHumanVsBotMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: legacy } })
+      ?.opponent.engine,
   ).toBe(current);
 });

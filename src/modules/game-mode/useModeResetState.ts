@@ -4,7 +4,7 @@
  * @remarks
  * Extracted from `useGameModeController` for the 500-line cap. `resetModeState`
  * abandons the current match back to analysis: it cancels any bot search,
- * clears the solo pause, frees the opponent's worker and stops the clock.
+ * clears the humanVsBot pause, frees the opponent's worker and stops the clock.
  * The unmount cleanup performs the same worker release, so an engine never
  * outlives the page that created it.
  *
@@ -19,7 +19,7 @@ export interface ModeResetStateOptions {
   modeRef: MutableRefObject<GameMode>;
   matchStatusRef: MutableRefObject<MatchStatus>;
   cancelPendingBot: () => void;
-  resetSoloPause: () => void;
+  resetHumanVsBotPause: () => void;
   releaseOpponentEngine: () => void;
   clearGameOverModalTimer: () => void;
   setIsBotThinking: (thinking: boolean) => void;
@@ -40,7 +40,7 @@ export function useModeResetState(options: ModeResetStateOptions): {
     modeRef,
     matchStatusRef,
     cancelPendingBot,
-    resetSoloPause,
+    resetHumanVsBotPause,
     releaseOpponentEngine,
     clearGameOverModalTimer,
     setIsBotThinking,
@@ -58,7 +58,7 @@ export function useModeResetState(options: ModeResetStateOptions): {
    */
   const resetModeState = useCallback(() => {
     cancelPendingBot();
-    resetSoloPause();
+    resetHumanVsBotPause();
     // Loading another game abandons the match the bot was playing in.
     releaseOpponentEngine();
     clearGameOverModalTimer();
@@ -81,7 +81,7 @@ export function useModeResetState(options: ModeResetStateOptions): {
     setDrawOfferNotification,
     setPendingModeChange,
     stopClock,
-    resetSoloPause,
+    resetHumanVsBotPause,
     releaseOpponentEngine,
     modeRef,
     matchStatusRef,

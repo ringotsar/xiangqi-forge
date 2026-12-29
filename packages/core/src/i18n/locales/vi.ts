@@ -52,8 +52,8 @@ export const vi = {
       analysis: 'Phân tích',
       analysisHint: 'Tự do khám phá thế cờ cùng công cụ',
       more: 'Thêm',
-      resumeSolo: 'Tiếp tục ván đấu với máy',
-      resumeSoloError: 'Không thể tiếp tục ván đã lưu.',
+      resumeHumanVsBot: 'Tiếp tục ván đấu với máy',
+      resumeHumanVsBotError: 'Không thể tiếp tục ván đã lưu.',
       resumeChoiceTitle: 'Ván đã lưu đấu với bot này',
       resumeChoiceContinue: 'Tiếp tục ván đã lưu',
       resumeChoiceNewGame: 'Ván mới đấu với bot này',
@@ -79,7 +79,7 @@ export const vi = {
       paceNone: 'Không',
       paceHint:
         'Bot không đi trước độ trễ này; khi đồng hồ gấp, bot rút ngắn và không bao giờ chặn lượt của bạn.',
-      cancelSoloDraft: 'Trở lại ván đấu',
+      cancelHumanVsBotDraft: 'Trở lại ván đấu',
       customCadenceTitle: 'Thời gian tùy chỉnh',
       editCustomCadence: 'Chỉnh thời gian tùy chỉnh',
       localSummary: 'Thi đấu trực tiếp trên cùng thiết bị với đồng hồ riêng cho mỗi bên.',
@@ -814,10 +814,11 @@ export const vi = {
     cancelButton: 'Tiếp tục chơi',
   },
   interruptModal: {
-    prepareSolo: 'Ván đấu và đồng hồ vẫn chạy trong lúc chuẩn bị. Hủy để trở lại ván hiện tại.',
-    suspendSolo: 'Ván đấu này sẽ được lưu trên thiết bị này.',
-    replaceSuspendedSolo: 'Ván đấu này sẽ thay thế ván đấu với máy đã lưu trên thiết bị này.',
-    suspendSoloError: 'Không thể lưu ván đấu. Ván hiện tại vẫn mở.',
+    prepareHumanVsBot:
+      'Ván đấu và đồng hồ vẫn chạy trong lúc chuẩn bị. Hủy để trở lại ván hiện tại.',
+    suspendHumanVsBot: 'Ván đấu này sẽ được lưu trên thiết bị này.',
+    replaceSuspendedHumanVsBot: 'Ván đấu này sẽ thay thế ván đấu với máy đã lưu trên thiết bị này.',
+    suspendHumanVsBotError: 'Không thể lưu ván đấu. Ván hiện tại vẫn mở.',
     title: 'Ngắt ván cờ hiện tại?',
     description:
       'Một ván cờ hiện đang diễn ra. Nếu bạn chuyển chế độ chơi, ván cờ hiện tại sẽ bị ngắt và tiến trình của bạn sẽ bị mất.',

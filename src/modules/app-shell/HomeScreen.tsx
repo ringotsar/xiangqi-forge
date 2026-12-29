@@ -30,7 +30,10 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import type { SuspendedSoloMatch, SuspendedSoloPersona } from '../solo-game/solo-match-storage';
+import type {
+  SuspendedHumanVsBotMatch,
+  SuspendedHumanVsBotPersona,
+} from '../solo-game/human-vs-bot-match-storage';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
@@ -57,12 +60,13 @@ export interface HomeScreenProps {
   readonly onOpenDatabase: () => void;
   /** Opens the PGN / FEN import modal. */
   readonly onOpenImport: () => void;
-  /** Saved solo matches, most recently saved first (one per bot persona). */
-  readonly suspendedSolos?: readonly SuspendedSoloMatch[] | undefined;
+  /** Saved humanVsBot matches, most recently saved first (one per bot persona). */
+  readonly suspendedHumanVsBotMatches?: readonly SuspendedHumanVsBotMatch[] | undefined;
   /** Resumes the saved match of one persona; false when it cannot be restored. */
-  readonly onResumeSuspendedSolo?: ((persona: SuspendedSoloPersona) => boolean) | undefined;
+  readonly onResumeSuspendedHumanVsBot?:
+    ((persona: SuspendedHumanVsBotPersona) => boolean) | undefined;
   /** Persona whose just-saved match shows the saved toast, when any. */
-  readonly savedNoticePersona?: SuspendedSoloPersona | null | undefined;
+  readonly savedNoticePersona?: SuspendedHumanVsBotPersona | null | undefined;
   /** Brings the just-saved match back to the board (toast Annuler). */
   readonly onUndoSavedNotice?: (() => void) | undefined;
   /** Dismisses the saved toast without resuming. */
@@ -122,8 +126,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectMode,
   onOpenDatabase,
   onOpenImport,
-  suspendedSolos,
-  onResumeSuspendedSolo,
+  suspendedHumanVsBotMatches,
+  onResumeSuspendedHumanVsBot,
   savedNoticePersona,
   onUndoSavedNotice,
   onDismissSavedNotice,
@@ -400,21 +404,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          {suspendedSolos?.map((suspended) => {
+          {suspendedHumanVsBotMatches?.map((suspended) => {
             const persona = suspended.snapshot.opponent.persona;
             return (
               <button
                 key={persona}
                 type="button"
-                data-testid={`home-resume-solo-${persona}`}
+                data-testid={`home-resume-humanVsBot-${persona}`}
                 className={`min-h-11 rounded-xl bg-surface-success px-3 py-2 text-left text-sm font-bold text-text-success border border-border-success hover:bg-surface-success-hover ${FOCUS_OUTLINE_CLASS}`}
                 onClick={() => {
-                  if (onResumeSuspendedSolo?.(persona)) setIsMoreOpen(false);
+                  if (onResumeSuspendedHumanVsBot?.(persona)) setIsMoreOpen(false);
                   else setResumeFailed(true);
                 }}
               >
                 <span className="block">
-                  {t('ui.home.resumeSolo')} — {t(`soloGame.bots.${persona}.name`)}
+                  {t('ui.home.resumeHumanVsBot')} — {t(`soloGame.bots.${persona}.name`)}
                 </span>
                 <span className="block text-xs font-semibold text-text-secondary">
                   {t('ui.home.resumeChoiceMoves')}: {formatNumber(suspended.snapshot.moves.length)}
@@ -422,7 +426,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
             );
           })}
-          {resumeFailed && <p role="alert">{t('ui.home.resumeSoloError')}</p>}
+          {resumeFailed && <p role="alert">{t('ui.home.resumeHumanVsBotError')}</p>}
           {moreItems.map((item) => {
             const Icon = item.icon;
             return (

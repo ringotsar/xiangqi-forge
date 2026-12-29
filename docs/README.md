@@ -81,7 +81,7 @@ docs/
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-acceleration-tests-e2e.md # six lots d'accélération E2E sans perte de couverture, clos le 2026-12-22
-│       ├── plan-redesign-plateau-mobile-humanvsbot.md # redesign plateau mobile solo (PMB-01→08), clos le 2026-12-29
+│       ├── plan-redesign-plateau-mobile-humanvsbot.md # redesign plateau mobile humanVsBot (PMB-01→08), clos le 2026-12-29
 │       ├── plan-design-system-spa.md  # migration charte vers SPA compilée + @xiangqi-forge/ui, clos le 2026-12-21
 │       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30

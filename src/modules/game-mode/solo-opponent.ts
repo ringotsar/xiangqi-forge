@@ -1,9 +1,9 @@
-import type { SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import type { HumanVsBotMatchSnapshot } from '@xiangqi-forge/core/game-mode';
 import type { OpponentMoveRequest } from '../engine/opponent-engine';
 
 /** Live solo parameters. Only a restored match pins the saved engine build. */
-export type SoloOpponent = Omit<SoloMatchSnapshot['opponent'], 'engine'> & {
-  engine?: SoloMatchSnapshot['opponent']['engine'];
+export type SoloOpponent = Omit<HumanVsBotMatchSnapshot['opponent'], 'engine'> & {
+  engine?: HumanVsBotMatchSnapshot['opponent']['engine'];
 };
 
 /**
