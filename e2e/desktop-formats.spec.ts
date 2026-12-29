@@ -12,10 +12,15 @@
 import { test, expect } from './support/fixtures';
 import { setViewportAndWait, XiangqiPage } from './pages/XiangqiPage';
 
+/** Three representative formats only (review #336): a tight short window
+ * (side template under stress), the 900px reference (side template at its
+ * gate), and Full HD (stacked template). QHD adds nothing here: no layout
+ * breakpoint sits above 1440px and the board is capped, so 2560x1440 is
+ * layout-identical to 1920x1080. */
 const DESKTOP_FORMATS = [
   { name: '1280x600, écran peu haut', width: 1280, height: 600 },
-  { name: '1024x700, petit portable', width: 1024, height: 700 },
   { name: '1440x900, référence', width: 1440, height: 900 },
+  { name: '1920x1080, Full HD', width: 1920, height: 1080 },
 ] as const;
 
 const MODES = [
@@ -76,13 +81,13 @@ test.describe('Desktop formats (PREF-07)', () => {
     });
   }
 
-  test('a tall window (1440x950) keeps the stacked template', async ({ page }) => {
+  test('a Full HD window (1920x1080) keeps the stacked template', async ({ page }) => {
     // Every format above is at most 900px tall, so the merged landscape rail
     // (side layout) is all the desktop suite ever exercised. Above 900px the
-    // stacked template applies: compartments above and below the board
-    // (review #336, point 11).
+    // stacked template applies: compartments above and below the board.
+    // Full HD is the representative tall desktop format (review #336, point 11).
     const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize({ width: 1440, height: 950 });
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await xiangqi.gotoHome();
     await xiangqi.openModeFromHome('humanVsHumanLocal');
     await page.getByTestId('human-vs-human-local-start-btn').click();
@@ -99,8 +104,8 @@ test.describe('Desktop formats (PREF-07)', () => {
     expect(bottom.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
     // The board fits the tall desktop viewport entirely.
     expect(board.x).toBeGreaterThanOrEqual(0);
-    expect(board.x + board.width).toBeLessThanOrEqual(1440);
-    expect(board.y + board.height).toBeLessThanOrEqual(950);
+    expect(board.x + board.width).toBeLessThanOrEqual(1920);
+    expect(board.y + board.height).toBeLessThanOrEqual(1080);
     await xiangqi.expectNoViewportScroll();
   });
 
