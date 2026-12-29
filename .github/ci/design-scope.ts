@@ -26,7 +26,7 @@ const designSystemPaths: readonly RegExp[] = [
   /^apps\/design-system\//,
   /^packages\/ui\//,
   /^packages\/design\//,
-  // §6.5.26 mounts the shared @xiangqi-forge/ui PlayerCompartment (covered by
+  // §6.31 mounts the shared @xiangqi-forge/ui PlayerCompartment (covered by
   // packages/ui above); its @xiangqi-forge/core presentation imports below are
   // part of the design-system graph (kept in lockstep by the test).
   /^packages\/core\/(?:package\.json|tsconfig\.json|src\/(?:xiangqi-core|time-control)\/)/,
