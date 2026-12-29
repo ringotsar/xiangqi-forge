@@ -166,7 +166,6 @@ jobs:
           name: web-visual-${{ inputs.mode }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             .cache/visual-validation/
-            playwright-report/
             test-results/
             e2e/mobile-visual.spec.ts-snapshots/
           include-hidden-files: true
