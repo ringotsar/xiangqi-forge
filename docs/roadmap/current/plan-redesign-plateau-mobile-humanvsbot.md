@@ -852,6 +852,19 @@ Résultats qui amendent le plan :
    en paysage. La décision D2 (pas de bande horizontale en paysage) est quantitativement
    confortée.
 
+
+### Re-mesure du chantier 1 livré (2026-12-27, suivi issue #335)
+
+Recalcul depuis la formule de fit livrée et les constantes des classes (même méthode
+que ci-dessus ; sandbox sans navigateur, contrôle navigateur/appareil via le snippet
+console de l'issue) : cellule **41,8 px à 390×844** (liée par la largeur, ≥ 38 ✅),
+36,9 px à 360×740, **20,1 px à 320×568 (liée par la hauteur — critère ≥ 30 non tenu** :
+le budget vertical livré de 360 px inclut la bande permanente PMB-04 et les gouttières
+HTML, postérieurs à l'estimation B36 ci-dessus), 26,0 px à 844×390 en paysage latéral
+(avant ~16), 52,9 px à 1440×810 (hauteur liée). Décision sur le critère 320×568 à
+arbitrer (amendement ou compaction hauteur courte au chantier 2) ; détail, protocole
+`mesurerPMB()` et critères cochés dans l'issue #335.
+
 ## Annexe B — Correspondance demande → lots
 
 | Demande d'origine | Lot(s) |
