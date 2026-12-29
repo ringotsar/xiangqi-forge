@@ -12,6 +12,15 @@
 
 ---
 
+---
+
+**Addendum (2026-12-29) — plateau mobile solo refait :** le plan
+[`plan-redesign-plateau-mobile-humanvsbot.md`](../roadmap/archive/plan-redesign-plateau-mobile-humanvsbot.md)
+spécialise ce cadrage pour `humanVsBot` : plateau prioritaire (`PMB-03`), bande défilante de coups
+(`PMB-04`), pause solo par gel d'horloge sous voile non-modal (`PMB-06`), barre du bas à six actions
+et Quitter avec une sauvegarde par persona de bot, choisie au démarrage (`PMB-07`). Voir aussi
+[`board-commands.md`](../reference/board-commands.md) pour les commandes `pause` et `leave`.
+
 ## 1. Pourquoi traiter l'ergonomie web maintenant (avant `C-03+`)
 
 1. **La Phase 0 initiale a réglé la conformité technique, pas la structure d'écran.**  

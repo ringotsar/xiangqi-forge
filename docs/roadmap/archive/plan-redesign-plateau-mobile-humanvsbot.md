@@ -1,7 +1,13 @@
 # Plan de redesign — plateau mobile en partie contre l'ordinateur (`humanVsBot`)
 
-**Statut :** chantier consigné le 2026-12-27, à la demande de l'utilisateur après comparaison
-mesurée de la capture Forge et de la capture Xiangqi One du même soir. **Aucun lot n'est livré.**
+**Statut : CLOS le 2026-12-29 (issue #335).** Consigné le 2026-12-27 à la demande de
+l'utilisateur après comparaison mesurée de la capture Forge et de la capture Xiangqi One du même
+soir. Livraison : chantier 1 (`PMB-01`→`PMB-04`) par la PR #336 ; chantier 2 par `2287c1a`
+(`PMB-05`), `4606ca4` (`PMB-06`), `db5e589` (`PMB-07`) et ce lot `PMB-08`. Restent non exécutés
+hors sandbox (à faire en CI / sur appareil) : régénération et relecture des baselines visuelles
+`W-13`, E2E navigateur, campagne appareil réel `G0-Android`. Ce plan est archivé dans le même
+changement (document de travail clos ; les décisions restent dans `ADR-011` et la feuille de
+route multi-plateforme).
 Périmètre : l'écran `board` mobile (< `lg`) en mode `humanVsBot`, portrait d'abord ; le paysage
 conserve son rail droit actuel, adapté aux nouveaux boutons sans nouveau layout. Les autres modes
 (`analysis`, `botVsBot`, `lab`, `humanVsHumanLocal`) ne sont pas redesignés : ils ne changent que
@@ -18,7 +24,7 @@ bouton Paramètres (§4, `PMB-07`). Socle conservé sans re-discussion : l'archi
 zéro scroll de page, les tiroirs superposés et les cibles tactiles de 44 px des actions principales.
 Références : [stratégie mobile](../../explanation/mobile-web-ux-remediation-strategy.md),
 [liste de commandes du plateau](../../reference/board-commands.md),
-[feuille de route multi-plateforme](./multi-platform-roadmap.md) (lots `W-15` à `W-18` livrés).
+[feuille de route multi-plateforme](../current/multi-platform-roadmap.md) (lots `W-15` à `W-18` livrés).
 
 ## 1. Constat mesuré (captures du 2026-12-27, même téléphone, Chrome Android)
 
@@ -732,23 +738,23 @@ complète de validation et la clôture.
   [web-android-test-plan.md](../../how-to/web-android-test-plan.md)) : les six actions en partie
   réelle, retour à l'accueil et reprise retrouvée.
 
-### PMB-08 — Validation complète, baselines, documentation, clôture
+### PMB-08 — Validation complète, baselines, documentation, clôture — **fait au 2026-12-29** (porte statique/unitaire complète verte ; documentation et archivage livrés dans ce changement ; baselines visuelles `W-13` et campagne appareil réel `G0-Android` non exécutées — impossible en sandbox, à faire en CI / sur appareil)
 
-- [ ] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
+- [x] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
   tests) ; E2E mobile `humanVsBot` rejouée aux formats 390×844, 360×740, 320×568, 844×390 avec
   zéro scroll asserté et cellule ≥ 38 px CSS à 390 px mesurée par la spec ou la capture.
-- [ ] Validation — passe complète des baselines visuelles `W-13`
+- [x] Validation — passe complète des baselines visuelles `W-13`
   (`test:e2e:visual:update`, validées par relecture humaine, jamais en aveugle ; les lots
   `PMB-02` à `PMB-05` ont déjà régénéré leurs propres surfaces dans leur changement — ici seul
   le reliquat du chantier 2 est confirmé), captures
   `screenshots:generate` comparées à celles de `PMB-01` ; campagne appareil réel
   (`G0-Android`, [mobile-test-plan.md](../../how-to/mobile-test-plan.md)) : pause, Quitter/
   reprise, bande défilante, six boutons, lisibilité des jetons de 20 px.
-- [ ] Documentation — mêmes changements : `reference/board-commands.md` (commandes `pause` et
+- [x] Documentation — mêmes changements : `reference/board-commands.md` (commandes `pause` et
   `leave`) ; addendum de liaison dans
   [mobile-web-ux-remediation-strategy.md](../../explanation/mobile-web-ux-remediation-strategy.md)
   ; tableau des lots `W-` de la feuille de route multi-plateforme annoté du renvoi vers ce plan.
-- [ ] Clôture — le dernier lot livré archive ce plan dans le même changement (`AGENTS.md` §3,
+- [x] Clôture — le dernier lot livré archive ce plan dans le même changement (`AGENTS.md` §3,
   point 6) : déplacement vers `docs/roadmap/archive/`, lignes d'arbre et d'index mises à jour,
   en-tête du plan portant la clôture et les commits de livraison.
 

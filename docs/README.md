@@ -67,7 +67,6 @@ docs/
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
-│   │   ├── plan-redesign-plateau-mobile-humanvsbot.md # redesign plateau mobile humanVsBot (PMB-01→08)
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
 │   ├── deferred/        # Chantiers ajournés
 │   │   ├── architecture-improvement-plans.md
@@ -82,6 +81,7 @@ docs/
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-acceleration-tests-e2e.md # six lots d'accélération E2E sans perte de couverture, clos le 2026-12-22
+│       ├── plan-redesign-plateau-mobile-humanvsbot.md # redesign plateau mobile solo (PMB-01→08), clos le 2026-12-29
 │       ├── plan-design-system-spa.md  # migration charte vers SPA compilée + @xiangqi-forge/ui, clos le 2026-12-21
 │       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
@@ -334,7 +334,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
-| [`plan-redesign-plateau-mobile-humanvsbot.md`](./roadmap/current/plan-redesign-plateau-mobile-humanvsbot.md) | Plan du redesign du plateau mobile en partie contre l'ordinateur (`humanVsBot`), consigné le 2026-12-27 : mesures Forge/Xiangqi One (cellule 87 vs 108 px physiques), budget de hauteur, bande de coups permanente, barre à six boutons (Annuler · Pause · Quitter · Nulle · Abandon · Paramètres) et huit lots `PMB-01` à `PMB-08` — chantier 1 (`PMB-01`→`PMB-04`) livré, chantier 2 restant |
 | [`plan-bibliotheque-composants.md`](./roadmap/archive/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), clos le 2026-12-02 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
 
 ### Ajournée (`roadmap/deferred/`)
@@ -354,6 +353,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-redesign-plateau-mobile-humanvsbot.md`](./roadmap/archive/plan-redesign-plateau-mobile-humanvsbot.md) | Redesign du plateau mobile en partie contre l'ordinateur (`humanVsBot`), consigné le 2026-12-27 et clos le 2026-12-29 (issue #335) : mesures Forge/Xiangqi One (cellule 87 vs 108 px physiques), budget de hauteur, bande de coups permanente, barre à six boutons (Annuler · Pause · Quitter · Nulle · Abandon · Paramètres), huit lots `PMB-01` à `PMB-08` livrés (chantier 1 par PR #336, chantier 2 par `2287c1a`/`4606ca4`/`db5e589`) ; baselines `W-13` et campagne `G0-Android` restent à exécuter en CI / sur appareil |
 | [`archive/plan-acceleration-tests-e2e.md`](./roadmap/archive/plan-acceleration-tests-e2e.md) | Accélération des tests E2E en six lots (`ADR-031`, WASM neutralisé hors `e2e-engine`, polices locales 17 fichiers / 391,0 Kio, `page.clock`/cadence bot `0`/scrutation `50 ms`, boucles `langue × largeur` inversées + `reducedMotion` + grilles regroupées, optimisation `engine-analysis.spec.ts` sans sharding, correctif `90fb3fe` sur `apply-uci-line.ts`) : 320,7 s → 208,6 s (−35,0 %) en local `CI=1` sur `c0e1fec`, médiane CI **2 min 56 s** (−29,0 %, 3 runs verts sans reprise) et run final `51977010346` vert sur `90fb3fe` (9/9 tâches actives, 0 test instable), clos le 2026-12-22 |
 | [`archive/plan-design-system-spa.md`](./roadmap/archive/plan-design-system-spa.md) | Migration de la charte graphique vers l'app compilée `apps/design-system/` avec `@xiangqi-forge/ui`, tests Playwright `chromium-design` (21/21), CI sélective, `design.alpha.xiangqiforge.com` et promotion unifiée dans `promote.yml`, clos le 2026-12-21 |
 | [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + test `agents-line-limit` ; Lot 5 supplanté par la PR #299 — `bun test` adopté avec `TD-002`), clos le 2026-12-19 |
