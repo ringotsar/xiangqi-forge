@@ -661,19 +661,22 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
   test('exploring the history does not recentre the move strip', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize({ width: 320, height: PORTRAIT_HEIGHT });
+    await page.setViewportSize(PORTRAIT_VIEWPORT);
     await xiangqi.goto();
 
     // PMB-04: the portrait strip is permanent, even at zero moves and on
-    // short screens. Play a few moves so the track can actually overflow:
-    // six 44px chips fit at 390px, so this runs at 320px (2026-12-29).
+    // short screens. Play eight legal plies so the track can actually
+    // overflow (the former cannon pushes were blocked by their own
+    // soldiers and silently never played — 2026-12-29 ready runs).
     for (const [fromCol, fromRow, toCol, toRow] of [
       [1, 2, 4, 2],
-      [1, 9, 4, 9],
+      [1, 9, 2, 7],
       [1, 0, 2, 2],
       [8, 9, 7, 7],
-      [4, 2, 4, 5],
-      [4, 9, 4, 6],
+      [4, 3, 4, 4],
+      [4, 6, 4, 5],
+      [2, 0, 0, 2],
+      [6, 9, 8, 7],
     ] as const) {
       await xiangqi.playMove(fromCol, fromRow, toCol, toRow);
     }
@@ -686,10 +689,10 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     // hasNext = currentPly < totalPlies) — lock that contract instead of
     // clicking through it (exercised by the 2026-12-29 review ready run).
     await expect(xiangqi.btnLastMove).toBeDisabled();
-    await track.evaluate((element) => {
+    const settled = await track.evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
+      return element.scrollLeft;
     });
-    const settled = await track.evaluate((element) => element.scrollLeft);
     expect(settled, 'the strip must have room to scroll').toBeGreaterThan(0);
 
     const scrollLeft = () => track.evaluate((element) => element.scrollLeft);

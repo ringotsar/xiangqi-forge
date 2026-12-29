@@ -680,23 +680,21 @@ test('places examples beside their rules and shows the previous comparisons', as
         .filter((href) => document.getElementById(href.slice(1)) === null),
     );
   expect(brokenTocTargets).toEqual([]);
-  await page.locator('button[aria-controls="toc-sub-6-5"]').click();
-  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  await page.locator('button[aria-controls="toc-sub-6"]').click();
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
   await page.locator('#charter-toc a[href="#comp-vide"]').click();
   await expect(page.locator('#comp-vide')).toBeInViewport();
   await page
     .locator('#comp-bouton')
     .evaluate((element) => element.scrollIntoView({ block: 'start' }));
   await expect(page.locator('#toc-sub-6')).toBeVisible();
-  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
   await expect(page.locator('#charter-toc a[href="#comp-bouton"]')).toHaveAttribute(
     'aria-current',
     'location',
   );
-  await expect(page.locator('#charter-toc a[href="#65-fiches-usage-composants"]')).toHaveAttribute(
-    'data-active-branch',
-    'true',
-  );
+  await expect(
+    page.locator('#charter-toc a[href="#6-composants-hierarchie-dinterface"]'),
+  ).toHaveAttribute('data-active-branch', 'true');
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');
