@@ -658,20 +658,20 @@ test('places examples beside their rules and shows the previous comparisons', as
     .toBe('rgb(71, 85, 105)');
   await page.locator('#theme-fab').click();
 
-  // Component usage sheets (§6.5) are numbered 6.5.1..6.5.25 and have one example before each description.
-  await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
+  // Component usage sheets (§6.6–§6.31 after the flattening) have one example before each description.
+  await expect(page.locator('[id="6-composants-hierarchie-dinterface"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
-  await expect(componentSheets).toHaveCount(25);
-  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(25);
+  await expect(componentSheets).toHaveCount(26);
+  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(26);
   const numberedSubsections = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet, index) => {
       const heading = sheet.querySelector('.comp-sheet-head h4')?.textContent?.trim() ?? '';
-      return heading.startsWith(`6.5.${index + 1} `);
+      return heading.startsWith(`6.${index + 6} `);
     }),
   );
   expect(numberedSubsections).toBe(true);
   await expect(page.locator('#toc-sub-6-5')).toBeHidden();
-  await expect(page.locator('#toc-sub-6-5 a')).toHaveCount(25);
+  await expect(page.locator('#toc-sub-6 a')).toHaveCount(31);
   const brokenTocTargets = await page
     .locator('#charter-toc a[href^="#"]')
     .evaluateAll((links) =>

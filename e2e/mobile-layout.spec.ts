@@ -661,11 +661,12 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
   test('exploring the history does not recentre the move strip', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize(PORTRAIT_VIEWPORT);
+    await page.setViewportSize({ width: 320, height: PORTRAIT_HEIGHT });
     await xiangqi.goto();
 
     // PMB-04: the portrait strip is permanent, even at zero moves and on
-    // short screens. Play a few moves so the track can actually overflow.
+    // short screens. Play a few moves so the track can actually overflow:
+    // six 44px chips fit at 390px, so this runs at 320px (2026-12-29).
     for (const [fromCol, fromRow, toCol, toRow] of [
       [1, 2, 4, 2],
       [1, 9, 4, 9],

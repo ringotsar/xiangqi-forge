@@ -103,7 +103,10 @@ export default defineConfig({
   failOnFlakyTests: !isCI,
   ...(isCI ? { workers: 2 } : {}),
   reporter: [
-    ['list'],
+    // The `list` reporter numbers every attempt, so a retried test reappears
+    // under a shifted number in the CI job log; `dot` keeps CI logs
+    // number-free (the github reporter's file:line annotations stay stable).
+    isCI ? ['dot', {}] : ['list', {}],
     // Annotates failing tests on the pull request, including mobile jobs whose
     // raw logs are not always retrievable.
     ['github'],
