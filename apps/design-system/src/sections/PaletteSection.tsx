@@ -107,7 +107,8 @@ export const PaletteSection: React.FC = () => {
               <HexSwatch hex={tokenHex('text.secondary', 'light')} /> ; discret{' '}
               <HexSwatch hex={tokenHex('surface.card.muted', 'light')} /> ; erreur{' '}
               <HexSwatch hex={tokenHex('focus.ring', 'light')} /> ; confirmation{' '}
-              <HexSwatch hex="#166534" />.
+              <HexSwatch hex="#166534" /> ; anneau du trait{' '}
+              <HexSwatch hex={tokenHex('turn.ring', 'light')} />.
             </p>
             <p className="small" id="palette-values-dark" hidden={previewTheme !== 'dark'}>
               Sombre : texte <HexSwatch hex={tokenHex('text.primary', 'dark')} /> / fond{' '}
@@ -115,7 +116,8 @@ export const PaletteSection: React.FC = () => {
               <HexSwatch hex={tokenHex('text.secondary', 'dark')} /> ; discret{' '}
               <HexSwatch hex={tokenHex('surface.card.muted', 'dark')} /> ; erreur{' '}
               <HexSwatch hex={tokenHex('focus.ring', 'dark')} /> ; confirmation{' '}
-              <HexSwatch hex={tokenHex('text.secondary', 'dark')} />.
+              <HexSwatch hex={tokenHex('text.secondary', 'dark')} /> ; anneau du trait{' '}
+              <HexSwatch hex={tokenHex('turn.ring', 'dark')} />.
             </p>
           </div>
         </div>

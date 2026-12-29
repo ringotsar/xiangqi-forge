@@ -389,8 +389,6 @@ export const ru = {
       tooltip: '{count}× {piece} ({camp}) — {value} оч.',
     },
     captured: {
-      emptyCaptured: 'Нет взятий',
-      emptyEliminated: 'Нет потерь',
       advantageText: '{diff} ({camp})',
       clockAria: 'Осталось времени',
     },

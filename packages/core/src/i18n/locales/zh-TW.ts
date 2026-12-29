@@ -374,8 +374,6 @@ export const zhTW = {
       tooltip: '{count}× {piece}（{camp}）— {value} 分',
     },
     captured: {
-      emptyCaptured: '暫無吃子',
-      emptyEliminated: '暫無損失',
       advantageText: '{diff} ({camp})',
       clockAria: '剩餘時間',
     },

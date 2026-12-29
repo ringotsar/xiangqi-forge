@@ -135,10 +135,10 @@ la jauge d'évaluation se masque sous 360 px).
 
 ## 3. Maquette cible
 
-![Maquette du plateau mobile redesigné](./mockup-plateau-mobile-humanvsbot.jpg)
+*Maquette retirée du dépôt le 2026-12-29 (revue de la PR #336) ; la description ci-dessous en tient lieu.*
 
-*Maquette conceptuelle v2 générée le 2026-12-27 (`mockup-plateau-mobile-humanvsbot.jpg`), refaite
-à la demande de l'utilisateur : avatars des deux joueurs de même taille, sur deux lignes (nom en
+*Maquette conceptuelle v2 générée le 2026-12-27 (image retirée du dépôt le 2026-12-29 —
+revue de la PR #336), refaite à la demande de l'utilisateur : avatars des deux joueurs de même taille, sur deux lignes (nom en
 ligne 1, pièces capturées en ligne 2, modèle *Xiangqi One*), tous les numéros conservés sur les
 quatre côtés du plateau et logo conservé dans l'en-tête. Disposition indicative — ce n'est ni une
 capture ni une reproduction du thème actuel. Écarts restants, à ne pas reproduire : position de

@@ -51,6 +51,7 @@
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
   --color-focus-ring: #b91c1c;
+  --color-turn-ring: #059669;
 }
 
 .dark {
@@ -79,6 +80,7 @@
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
   --color-focus-ring: #f87171;
+  --color-turn-ring: #10b185;
 }
 
 :root {
@@ -623,8 +625,8 @@ html.dark
    Under prefers-reduced-motion the rotation stops and the ring is solid. */
 .avatar-turn-ring {
   --avatar-turn-ring-width: 3px;
-  --avatar-turn-ring: rgb(5 150 105);
-  --avatar-turn-ring-soft: rgb(5 150 105 / 0.32);
+  --avatar-turn-ring: var(--color-turn-ring);
+  --avatar-turn-ring-soft: color-mix(in srgb, var(--color-turn-ring) 32%, transparent);
   position: absolute;
   inset: -4px;
   border-radius: 9999px;
@@ -652,9 +654,8 @@ html.dark
   will-change: transform;
 }
 
-.dark .avatar-turn-ring {
-  --avatar-turn-ring: rgb(16 185 129);
-  --avatar-turn-ring-soft: rgb(16 185 129 / 0.38);
+html.dark .avatar-turn-ring {
+  --avatar-turn-ring-soft: color-mix(in srgb, var(--color-turn-ring) 38%, transparent);
 }
 
 @keyframes avatar-turn-ring-spin {
@@ -667,5 +668,6 @@ html.dark
   .avatar-turn-ring {
     animation: none !important;
     background: var(--avatar-turn-ring);
+    will-change: auto;
   }
 }

@@ -390,8 +390,6 @@ export const es = {
       tooltip: '{count}× {piece} ({camp}) — {value} pt',
     },
     captured: {
-      emptyCaptured: 'Ninguna captura',
-      emptyEliminated: 'Ninguna pérdida',
       advantageText: '{diff} para {camp}',
       clockAria: 'Tiempo restante',
     },

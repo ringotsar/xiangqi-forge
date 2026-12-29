@@ -148,5 +148,11 @@
     "dark": "#f87171",
     "usage": "Contour de focus clavier uniforme (focus-visible, outline 2 px / décalage 2 px) sur tous les composants interactifs",
     "source": "§3.6"
+  },
+  "turn.ring": {
+    "light": "#059669",
+    "dark": "#10b185",
+    "usage": "Anneau rotatif du trait autour de l'avatar du compartiment joueur (arc vif sur couronne discrète)",
+    "source": "§6.31"
   }
 }

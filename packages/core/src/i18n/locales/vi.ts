@@ -388,8 +388,6 @@ export const vi = {
       tooltip: '{count}× {piece} ({camp}) — {value} điểm',
     },
     captured: {
-      emptyCaptured: 'Chưa bắt quân nào',
-      emptyEliminated: 'Chưa mất quân nào',
       advantageText: '{diff} cho {camp}',
       clockAria: 'Thời gian còn lại',
     },

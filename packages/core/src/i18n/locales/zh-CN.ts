@@ -375,8 +375,6 @@ export const zhCN = {
       tooltip: '{count}× {piece}（{camp}）— {value} 分',
     },
     captured: {
-      emptyCaptured: '暂无吃子',
-      emptyEliminated: '暂无损失',
       advantageText: '{diff} ({camp})',
       clockAria: '剩余时间',
     },

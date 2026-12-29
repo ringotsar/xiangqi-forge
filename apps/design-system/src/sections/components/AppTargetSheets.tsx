@@ -295,7 +295,7 @@ export const AppTargetSheets: React.FC = () => (
             <HexSwatch hex="#059669" /> moteur standard, rouge <HexSwatch hex="#DC2626" />{' '}
             évaluateur fallback, orange <HexSwatch hex="#EA580C" /> réservé au futur moteur Rust. Le
             statut vient du moteur <em>du bot</em> (<code>OpponentEngine.lastMoveEngineKind()</code>{' '}
-            ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Le badge « FALLBACK »
+            ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Le badge « SECOURS »
             (rouge) ou « RUST » (orange) de la ligne 2 à droite signale en permanence le kind
             dégradé verrouillé — <strong>sauf en humanVsBot, où il est masqué</strong> (le badge
             réflexion et l&apos;horloge y portent déjà la couleur) ; en flex (2026-12-29) ses deux

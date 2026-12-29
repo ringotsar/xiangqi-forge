@@ -51,19 +51,19 @@ const SCENARIO_CHIPS: readonly {
     key: 'fallback',
     label: 'Fallback joué',
     caption:
-      'Le worker a échoué et l’évaluateur de secours a joué le coup : badge FALLBACK rouge verrouillé en ligne 2 à droite.',
+      'Le worker a échoué et l’évaluateur de secours a joué le coup : badge SECOURS rouge verrouillé en ligne 2 à droite.',
   },
   {
     key: 'retry',
     label: 'Nouvelle tentative',
     caption:
-      'Au tour suivant, un nouveau worker démarre : le badge FALLBACK reste affiché pendant la tentative.',
+      'Au tour suivant, un nouveau worker démarre : le badge SECOURS reste affiché pendant la tentative.',
   },
   {
     key: 'readyok',
     label: 'Poignée de main OK',
     caption:
-      'La poignée de main `uciok` → `readyok` réussit : le badge FALLBACK disparaît et le badge réflexion repasse au vert, avant même le coup.',
+      'La poignée de main `uciok` → `readyok` réussit : le badge SECOURS disparaît et le badge réflexion repasse au vert, avant même le coup.',
   },
   {
     key: 'worst-case',
@@ -84,6 +84,13 @@ const CAPTIONS: Record<EngineScenario, string> = Object.fromEntries(
 ) as Record<EngineScenario, string>;
 
 /** French piece names for the demo tooltip (dictionary `ui.pieces.*`). */
+/*
+ * The demo consumes frozen French label copies on purpose (charter
+ * exposition): piece names and number formatting are duplicated here
+ * instead of importing the app dictionaries, so the design-system graph
+ * stays free of `@xiangqi-forge/core` i18n. Drift risk accepted — keep in
+ * sync manually when piece names or the diff format change (2026-12-29).
+ */
 const PIECE_NAMES_FR: Record<string, string> = {
   k: 'Général',
   r: 'Char',
@@ -111,7 +118,7 @@ function demoLabels(camp: 'red' | 'black', advantageValue: number): PlayerCompar
     clockAria: 'Temps restant',
     advantageTitle: `${diff} pour ${campWord}`,
     materialDiffLabel: diff,
-    engineFallback: 'FALLBACK',
+    engineFallback: 'SECOURS',
     engineRust: 'RUST',
     fallbackAlertTitle: 'Moteur de secours actif (~500 Elo)',
     pieceTooltip: (group) =>

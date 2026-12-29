@@ -20,7 +20,7 @@ export const de = {
       pgn: 'PGN',
       replay: 'Erneut spielen',
       thinking: 'DENKT NACH...',
-      engineFallback: 'FALLBACK',
+      engineFallback: 'ERSATZ',
       engineRust: 'RUST',
       openMenu: 'Menü öffnen',
       current: 'Aktuell',
@@ -393,8 +393,6 @@ export const de = {
       tooltip: '{count}× {piece} ({camp}) — {value} Pkt.',
     },
     captured: {
-      emptyCaptured: 'Keine Schläge',
-      emptyEliminated: 'Keine Verluste',
       advantageText: '{diff} für {camp}',
       clockAria: 'Restzeit',
     },

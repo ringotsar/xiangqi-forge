@@ -3,7 +3,7 @@
  *
  * @remarks
  * The rendering itself lives in `packages/ui/src/PlayerCompartment.tsx` (also
- * mounted by the design system, §6.5.26, with French labels); this module
+ * mounted by the design system, §6.31, with French labels); this module
  * only injects the compartment's localized strings from the app i18n context
  * and keeps the historical `board-ui` import surface (`PlayerCompartment`,
  * `MiniPieceToken`, `PlayerDetails`, …) for the board and tests.

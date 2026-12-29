@@ -20,7 +20,7 @@ export const fr = {
       pgn: 'PGN',
       replay: 'Rejouer',
       thinking: 'RÉFLEXION...',
-      engineFallback: 'FALLBACK',
+      engineFallback: 'SECOURS',
       engineRust: 'RUST',
       openMenu: 'Ouvrir le menu',
       current: 'Actuel',
@@ -393,8 +393,6 @@ export const fr = {
       tooltip: '{count}× {piece} ({camp}) — {value} pt',
     },
     captured: {
-      emptyCaptured: 'Aucune prise',
-      emptyEliminated: 'Aucune éliminée',
       advantageText: '{diff} pour {camp}',
       clockAria: 'Temps restant',
     },

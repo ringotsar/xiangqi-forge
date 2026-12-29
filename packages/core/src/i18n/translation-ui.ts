@@ -356,8 +356,6 @@ export interface UiDictionary {
     tooltip: string;
   };
   captured: {
-    emptyCaptured: string;
-    emptyEliminated: string;
     advantageText: string;
     clockAria: string;
   };
