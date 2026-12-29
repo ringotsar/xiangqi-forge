@@ -254,7 +254,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
         >
           <span
             data-testid={`player-name-${camp}`}
-            className="min-w-0 truncate font-bold tracking-tight text-xs text-text-primary sm:text-sm"
+            className="min-w-0 truncate font-bold tracking-tight text-sm text-text-primary"
             title={displayName}
           >
             {displayName}

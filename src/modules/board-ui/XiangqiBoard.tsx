@@ -178,12 +178,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       for (let c = 0; c < row.length; c++) {
         const piece = row[c];
         if (piece) {
-          pieceRegistryRef.current.set(piece.id, {
-            piece,
-            col: c,
-            row: r,
-            isAlive: true,
-          });
+          pieceRegistryRef.current.set(piece.id, { piece, col: c, row: r, isAlive: true });
         }
       }
     }
@@ -200,9 +195,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   }, [board]);
 
   // Material & captured pieces analysis
-  const materialAnalysis = useMemo(() => {
-    return computeMaterialAnalysis(board);
-  }, [board]);
+  const materialAnalysis = useMemo(() => computeMaterialAnalysis(board), [board]);
 
   const topCamp: 'red' | 'black' = isFlipped ? 'red' : 'black';
   const bottomCamp: 'red' | 'black' = isFlipped ? 'black' : 'red';
@@ -270,7 +263,9 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           gutters (PMB-03/D1=B): files above/below only (ranks removed). */}
       <div
         data-testid="board-row"
-        className={`board-row${compartmentsLayout === 'side' ? ' board-row-side' : ''}`}
+        className={`flex min-w-0 flex-row items-center gap-2 sm:gap-3 ${
+          compartmentsLayout === 'side' ? 'flex-1' : ''
+        }`}
       >
         {evaluationBar}
         <BoardCoordinates

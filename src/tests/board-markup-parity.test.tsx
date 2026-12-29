@@ -19,7 +19,9 @@
  * `data-compartments-layout` marker (+62 chars in every baseline). Refreshed
  * on 2026-12-29 for the flex two-row compartment (grid -> flex rows, row
  * testids) and the board-row wrapper hosting the optional evaluation bar
- * beside the board (+36 chars in every baseline); no SVG geometry or
+ * beside the board — explicit Tailwind flex utilities after a custom CSS
+ * class left the desktop eval bar stacked above the board in botVsBot
+ * (+77 chars in every baseline vs the pre-flex baselines); no SVG geometry or
  * piece content changed.
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
@@ -50,8 +52,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 70_732,
-    sha256: 'ab78c89734172133ba6f0dfa1afe1711a129809d665159147140ccc29a19b776',
+    length: 70_773,
+    sha256: '27bf04c94a9efe32b637d0895134091da2404efaa9ae33458c874d3bf90b1567',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -63,14 +65,14 @@ it.each([
     },
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
-    length: 92_847,
-    sha256: '923e1583087868f80fa0ff6e7427948990d0ce4aab38aed86285cd80bbda8d90',
+    length: 92_888,
+    sha256: '98270179671e0171a253003f53c55cb06690d9620f7c4ca5a671088eca64cda9',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 65_993,
-    sha256: '1fc90e55b57a87a806958171a369cde8a3ede432c372e44021959420436b941d',
+    length: 66_034,
+    sha256: 'cc9057bd4e9841718b149d5ea2a4a02ab4c9ad0b186082605be042b3fb4f43d6',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',
