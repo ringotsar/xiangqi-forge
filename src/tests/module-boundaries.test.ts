@@ -8,6 +8,7 @@ import { describe, it, expect } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import ts from 'typescript';
+import { isAllowedUiPackageImport } from './ui-import-policy';
 
 function getSourceFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -546,18 +547,7 @@ describe('Module architecture boundaries', () => {
           }
           continue;
         }
-        // Host-agnostic leaf: React, icons and the shared packages only.
-        // `@xiangqi-forge/core` contributes presentation data (piece names,
-        // captured-group types) — never app modules; time-control is
-        // excluded (the clock label arrives pre-formatted by the caller),
-        // and localized strings stay caller-supplied props.
-        const allowed =
-          (spec === 'react' ||
-            spec === 'react-dom' ||
-            spec === 'lucide-react' ||
-            spec.startsWith('@xiangqi-forge/design') ||
-            spec.startsWith('@xiangqi-forge/core')) &&
-          !spec.startsWith('@xiangqi-forge/core/time-control');
+        const allowed = isAllowedUiPackageImport(spec);
         if (!allowed) {
           violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }
