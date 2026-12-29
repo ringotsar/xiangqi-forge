@@ -76,6 +76,34 @@ test.describe('Desktop formats (PREF-07)', () => {
     });
   }
 
+  test('a tall window (1440x950) keeps the stacked template', async ({ page }) => {
+    // Every format above is at most 900px tall, so the merged landscape rail
+    // (side layout) is all the desktop suite ever exercised. Above 900px the
+    // stacked template applies: compartments above and below the board
+    // (review #336, point 11).
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
+    await page.getByTestId('human-vs-human-local-start-btn').click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    await expect(page.getByTestId('player-compartments-side')).toBeHidden();
+    const top = await xiangqi.capturedPieces('top').boundingBox();
+    const bottom = await xiangqi.capturedPieces('bottom').boundingBox();
+    const board = await xiangqi.boardSvg.boundingBox();
+    if (!top || !bottom || !board) {
+      throw new Error('stacked layout boxes must be measurable');
+    }
+    expect(top.y + top.height).toBeLessThanOrEqual(board.y + 1);
+    expect(bottom.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    // The board fits the tall desktop viewport entirely.
+    expect(board.x).toBeGreaterThanOrEqual(0);
+    expect(board.x + board.width).toBeLessThanOrEqual(1440);
+    expect(board.y + board.height).toBeLessThanOrEqual(950);
+    await xiangqi.expectNoViewportScroll();
+  });
+
   test('a live match offers no replay control, an analysis board does', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
     await page.setViewportSize({ width: 1280, height: 600 });
