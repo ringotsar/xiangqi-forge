@@ -71,6 +71,14 @@ interface XiangqiBoardProps {
   compartmentsLayout?: 'stacked' | 'side' | undefined;
   /** Workspace rail content between the compartments in side layout (landscape phones: one right-hand column for everything but the board). */
   sideColumnContent?: React.ReactNode | undefined;
+  /**
+   * Optional vertical evaluation bar rendered beside the board only (never
+   * beside the compartments): stacked compartments therefore span the
+   * board + eval widths instead of wasting the eval column (worst-case
+   * captures clipping, user report 2026-12-29). The stage fit subtracts
+   * its width from the board like the side column.
+   */
+  evaluationBar?: React.ReactNode | undefined;
 }
 
 /** Stable default empty list so omitting `legalDestinations` preserves `BoardHighlights` memoization. */
@@ -102,6 +110,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   showCapturedPieces = true,
   compartmentsLayout = 'stacked',
   sideColumnContent,
+  evaluationBar,
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   const overlayTokens = useMemo(() => resolveBoardOverlayTokens(boardTheme), [boardTheme]);
@@ -181,9 +190,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
     // Mark captured pieces
     for (const [id, entry] of pieceRegistryRef.current.entries()) {
-      if (!currentOnBoardIds.has(id)) {
-        entry.isAlive = false;
-      }
+      if (!currentOnBoardIds.has(id)) entry.isAlive = false;
     }
 
     // Return list sorted strictly by piece.id so DOM node order NEVER changes
@@ -253,7 +260,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     <div
       data-testid="xiangqi-board-container"
       data-compartments-layout={compartmentsLayout}
-      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col max-w-[520px] mx-auto'}`}
+      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col mx-auto board-container-stacked'}`}
     >
       {/* Top compartment (stacked layout only; side layout moves it to the
           right-hand column below so the board keeps all the height). */}
@@ -261,7 +268,11 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
       {/* Xiangqi Board SVG with Aspect-Ratio, wrapped by the HTML coordinate
           gutters (PMB-03/D1=B): files above/below only (ranks removed). */}
-      <div className={compartmentsLayout === 'side' ? 'min-w-0 flex-1' : 'min-w-0'}>
+      <div
+        data-testid="board-row"
+        className={`board-row${compartmentsLayout === 'side' ? ' board-row-side' : ''}`}
+      >
+        {evaluationBar}
         <BoardCoordinates
           width={width}
           marginX={marginX}

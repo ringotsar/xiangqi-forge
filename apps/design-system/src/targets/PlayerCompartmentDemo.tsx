@@ -24,7 +24,7 @@ import {
   type PlayerEngineStatus,
 } from '@xiangqi-forge/ui';
 
-type EngineScenario = 'worker' | 'fallback' | 'retry' | 'readyok' | 'rust';
+type EngineScenario = 'worker' | 'fallback' | 'retry' | 'readyok' | 'rust' | 'worst-case';
 
 /** Engine kind fed to the shared compartment for each scenario. */
 const SCENARIO_KINDS: Record<EngineScenario, PlayerEngineStatus> = {
@@ -33,6 +33,8 @@ const SCENARIO_KINDS: Record<EngineScenario, PlayerEngineStatus> = {
   retry: 'fallback',
   readyok: 'ok',
   rust: 'rust',
+  // Worst case shows the latched fallback badge under a low, thinking clock.
+  'worst-case': 'fallback',
 };
 
 const SCENARIO_CHIPS: readonly {
@@ -62,6 +64,12 @@ const SCENARIO_CHIPS: readonly {
     label: 'Poignée de main OK',
     caption:
       'La poignée de main `uciok` → `readyok` réussit : le badge FALLBACK disparaît et le badge réflexion repasse au vert, avant même le coup.',
+  },
+  {
+    key: 'worst-case',
+    label: 'Pire cas',
+    caption:
+      'Fin de partie au format 320 px : 15 captures par camp, avantage +24, nom long, horloge basse en réflexion fallback et badge moteur visible (masqué en humanVsBot dans l’app) — la ligne 2 défile en interne sans rogner la dernière pièce hors débordement assumé, consultable au scroll jusqu’au bout.',
   },
   {
     key: 'rust',
@@ -111,9 +119,29 @@ function demoLabels(camp: 'red' | 'black', advantageValue: number): PlayerCompar
   };
 }
 
+/** Worst-case captures: every capturable opposing piece (15 tokens, endgame). */
+const WORST_CASE_RED_CAPTURED = [
+  { type: 'r', color: 'red', count: 2, value: 6, totalValue: 12 },
+  { type: 'h', color: 'red', count: 2, value: 4, totalValue: 8 },
+  { type: 'c', color: 'red', count: 2, value: 6, totalValue: 12 },
+  { type: 'e', color: 'red', count: 2, value: 2, totalValue: 4 },
+  { type: 'a', color: 'red', count: 2, value: 2, totalValue: 4 },
+  { type: 'p', color: 'red', count: 5, value: 1, totalValue: 5 },
+] as const;
+
+const WORST_CASE_BLACK_CAPTURED = [
+  { type: 'r', color: 'black', count: 2, value: 6, totalValue: 12 },
+  { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 },
+  { type: 'c', color: 'black', count: 2, value: 6, totalValue: 12 },
+  { type: 'e', color: 'black', count: 2, value: 2, totalValue: 4 },
+  { type: 'a', color: 'black', count: 2, value: 2, totalValue: 4 },
+  { type: 'p', color: 'black', count: 5, value: 1, totalValue: 5 },
+] as const;
+
 /** Renders the shared player compartment in its thinking-colour scenarios. */
 export const PlayerCompartmentDemo: React.FC = () => {
   const [scenario, setScenario] = useState<EngineScenario>('worker');
+  const isWorstCase = scenario === 'worst-case';
 
   return (
     <>
@@ -136,21 +164,39 @@ export const PlayerCompartmentDemo: React.FC = () => {
         <PlayerCompartment
           position="top"
           camp="black"
-          labels={demoLabels('black', 4)}
-          player={{
-            name: 'Novice Li',
-            elo: '1200',
-            avatar: '🌱',
-            isBot: true,
-            isThinking: true,
-            engineStatus: SCENARIO_KINDS[scenario],
-          }}
-          pieces={[
-            { type: 'r', color: 'red', count: 2, value: 6, totalValue: 12 },
-            { type: 'h', color: 'red', count: 2, value: 4, totalValue: 8 },
-          ]}
+          labels={demoLabels('black', isWorstCase ? 24 : 4)}
+          player={
+            isWorstCase
+              ? {
+                  name: 'fairy-stockfish HCE (Rouge)',
+                  isBot: true,
+                  isThinking: true,
+                  engineStatus: SCENARIO_KINDS[scenario],
+                }
+              : {
+                  name: 'Novice Li',
+                  elo: '1200',
+                  avatar: '🌱',
+                  isBot: true,
+                  isThinking: true,
+                  engineStatus: SCENARIO_KINDS[scenario],
+                }
+          }
+          clock={
+            isWorstCase
+              ? { remainingMs: 296000, active: true, flagged: false, low: true }
+              : undefined
+          }
+          pieces={
+            isWorstCase
+              ? [...WORST_CASE_RED_CAPTURED]
+              : [
+                  { type: 'r', color: 'red', count: 2, value: 6, totalValue: 12 },
+                  { type: 'h', color: 'red', count: 2, value: 4, totalValue: 8 },
+                ]
+          }
           hasAdvantage
-          advantageValue={4}
+          advantageValue={isWorstCase ? 24 : 4}
           isActiveTurn
         />
         <PlayerCompartment
@@ -158,8 +204,17 @@ export const PlayerCompartmentDemo: React.FC = () => {
           camp="red"
           labels={demoLabels('red', 0)}
           player={{ name: 'Joueur Humain' }}
-          clock={{ remainingMs: 1147000, active: false, flagged: false, low: false }}
-          pieces={[{ type: 'c', color: 'black', count: 1, value: 6, totalValue: 6 }]}
+          clock={{
+            remainingMs: isWorstCase ? 754000 : 1147000,
+            active: false,
+            flagged: false,
+            low: false,
+          }}
+          pieces={
+            isWorstCase
+              ? [...WORST_CASE_BLACK_CAPTURED]
+              : [{ type: 'c', color: 'black', count: 1, value: 6, totalValue: 6 }]
+          }
           hasAdvantage={false}
           advantageValue={0}
         />

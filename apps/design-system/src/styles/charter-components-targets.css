@@ -1630,6 +1630,13 @@ html.dark .demo-player-chip[aria-pressed='true'] {
   max-width: 430px;
 }
 
+/* Worst-case endgame at phone width: 320px frame so overflow behaviour of
+   the captures row (internal scroll, advantage + engine badges) is testable
+   in the charter without a device (2026-12-29). */
+.demo-player-stack[data-engine-scenario='worst-case'] {
+  max-width: 320px;
+}
+
 .demo-player-caption {
   margin-top: 10px;
   font-size: 13px;

@@ -298,11 +298,11 @@ export const AppTargetSheets: React.FC = () => (
             ('ok' | 'fallback' | 'rust')), jamais de celui d&apos;analyse. Le badge « FALLBACK »
             (rouge) ou « RUST » (orange) de la ligne 2 à droite signale en permanence le kind
             dégradé verrouillé — <strong>sauf en humanVsBot, où il est masqué</strong> (le badge
-            réflexion et l&apos;horloge y portent déjà la couleur) : sa largeur élargissait la
-            colonne de droite de la grille sur mobile. Après un échec du worker, il persiste entre
-            les tours et pendant les tentatives de redémarrage aux tours suivants, et ne disparaît
-            que lorsque la poignée de main <code>uciok</code> → <code>readyok</code> réussit (en
-            plein tour) ou qu&apos;un coup est joué par le worker.
+            réflexion et l&apos;horloge y portent déjà la couleur) ; en flex (2026-12-29) ses deux
+            lignes ont des largeurs indépendantes, il ne taxe que la ligne 2. Après un échec du
+            worker, il persiste entre les tours et pendant les tentatives de redémarrage aux tours
+            suivants, et ne disparaît que lorsque la poignée de main <code>uciok</code> →{' '}
+            <code>readyok</code> réussit (en plein tour) ou qu&apos;un coup est joué par le worker.
           </p>
         </>
       }
@@ -311,6 +311,7 @@ export const AppTargetSheets: React.FC = () => (
         'Conserver les mêmes hauteurs verrouillées pour les deux camps à chaque largeur (56 px mobile, 66 px desktop), horloge et badges compris.',
         'En paysage à hauteur limitée, placer les compartiments en colonne à droite du plateau.',
         'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',
+        'Tester le pire cas de fin de partie avec le scénario « Pire cas » de la démonstration (320 px, captures complètes, horloge basse, badge moteur visible) : la dernière pièce capturée ne doit jamais apparaître rognée hors débordement défilant assumé.',
       ]}
       dontItems={[
         'Piloter la couleur du badge par l’état du moteur d’analyse.',

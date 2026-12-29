@@ -244,20 +244,9 @@ export function BoardWorkspace({
               ref={boardStageRef}
               className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3"
             >
-              {/* Dynamic Vertical Eval Bar */}
-              {aids.evaluationBar && (
-                <div
-                  className="board-eval-bar shrink-0"
-                  style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
-                >
-                  <EvaluationBar
-                    evaluation={engineAnalysis.displayedEvaluation}
-                    isFlipped={isFlipped}
-                  />
-                </div>
-              )}
-
-              {/* Responsive Vector Xiangqi Board */}
+              {/* Responsive Vector Xiangqi Board (the eval bar now rides
+                  beside the board inside XiangqiBoard, so stacked
+                  compartments span its width too — 2026-12-29). */}
               <div
                 className="board-frame min-w-0 flex-1 min-h-0"
                 // Side layout: the frame must also hold the right-hand
@@ -277,6 +266,19 @@ export function BoardWorkspace({
                   showCoordinates={showCoordinates}
                   compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
                   sideColumnContent={isMergedLandscapeRail ? landscapeRailContent : undefined}
+                  evaluationBar={
+                    aids.evaluationBar ? (
+                      <div
+                        className="board-eval-bar shrink-0"
+                        style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
+                      >
+                        <EvaluationBar
+                          evaluation={engineAnalysis.displayedEvaluation}
+                          isFlipped={isFlipped}
+                        />
+                      </div>
+                    ) : undefined
+                  }
                   lastMove={gameSession.lastMove}
                   pvMove={
                     aids.bestMoveArrow

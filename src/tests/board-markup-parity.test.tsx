@@ -16,7 +16,11 @@
  * on both sides (gutters included), leaving file numbers only. Refreshed on
  * 2026-12-28 for the unified two-row compartment and its side layout: the
  * board block gained a wrapper div and the container a
- * `data-compartments-layout` marker (+62 chars in every baseline).
+ * `data-compartments-layout` marker (+62 chars in every baseline). Refreshed
+ * on 2026-12-29 for the flex two-row compartment (grid -> flex rows, row
+ * testids) and the board-row wrapper hosting the optional evaluation bar
+ * beside the board (+36 chars in every baseline); no SVG geometry or
+ * piece content changed.
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
@@ -46,8 +50,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 70_696,
-    sha256: 'aff384d5737a6a9ee95d9259e3ede403ebef19b605744c59775739ea3a7dc255',
+    length: 70_732,
+    sha256: 'ab78c89734172133ba6f0dfa1afe1711a129809d665159147140ccc29a19b776',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -59,14 +63,14 @@ it.each([
     },
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
-    length: 92_811,
-    sha256: '0ed38a12e844b907555ba12170995a989ffe8d144706226d353bc6a02081ba90',
+    length: 92_847,
+    sha256: '923e1583087868f80fa0ff6e7427948990d0ce4aab38aed86285cd80bbda8d90',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 65_957,
-    sha256: '8a9e310aad577d7df33294f9bda1437b6b98e892e56ea2be901683fcd96fdd21',
+    length: 65_993,
+    sha256: '1fc90e55b57a87a806958171a369cde8a3ede432c372e44021959420436b941d',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',

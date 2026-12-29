@@ -211,14 +211,14 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
       data-testid={`player-compartment-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} grid h-14 w-full min-w-0 grid-cols-[42px_minmax(0,1fr)_auto] grid-rows-[20px_20px] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:h-[66px] sm:grid-cols-[52px_minmax(0,1fr)_auto] sm:grid-rows-[24px_24px] sm:gap-y-1 sm:text-sm`}
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} flex h-14 w-full min-w-0 items-center gap-x-3 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:h-[66px] sm:text-sm`}
     >
       {/* Avatar disc (PMB-02, unified 2026-12-28): same round disc for both
           camps at every width, spanning both rows — 42px on mobile, 52px at
           sm+ where the compartment is a little taller (66px). */}
       <div
         data-testid={`player-avatar-disc-${camp}`}
-        className={`relative col-start-1 row-span-2 flex h-[42px] w-[42px] items-center justify-center justify-self-center rounded-full border shadow-sm sm:h-[52px] sm:w-[52px] sm:border-2 ${
+        className={`relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border shadow-sm sm:h-[52px] sm:w-[52px] sm:border-2 ${
           player?.isBot
             ? 'border-border-badge-warm bg-surface-badge-warm text-text-primary'
             : isRed
@@ -238,151 +238,173 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
         {isActiveTurn && <span aria-hidden="true" className="avatar-turn-ring" />}
       </div>
 
-      {/* Identity (row 1, left): name and Elo only — the avatar lives in the
-          disc column and the (i) info button was removed (user request,
-          2026-12-28); the bot's subtitle/description are no longer carried
-          by PlayerDetails. */}
-      <div className="col-start-2 row-start-1 flex h-5 min-w-0 items-center gap-2 sm:h-6">
-        <span
-          data-testid={`player-name-${camp}`}
-          className="min-w-0 truncate font-bold tracking-tight text-xs text-text-primary sm:text-sm"
-          title={displayName}
+      {/* Middle column: two stacked flex rows with independent widths
+          (user request, 2026-12-29). Unlike the former 3-column grid, row 2
+          (captures) is not taxed by the clock/thinking column width of
+          row 1, which clipped the last captured token in the worst case;
+          fixed row heights still lock the 56/66px totals at every width. */}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-y-0.5 sm:gap-y-1">
+        {/* Row 1: identity left (name and Elo only — the avatar lives in
+          the disc column and the (i) info button was removed, user
+          request, 2026-12-28; bot subtitle/description are no longer
+          carried by PlayerDetails), clock/thinking badge pushed right. */}
+        <div
+          data-testid="player-compartment-row-1"
+          className="flex h-5 min-w-0 items-center gap-2 sm:h-6"
         >
-          {displayName}
-        </span>
-        {eloDisplay && (
-          <span className="flex-shrink-0 font-mono text-[10px] text-slate-600 dark:text-slate-400 sm:text-[11px]">
-            {eloDisplay}
+          <span
+            data-testid={`player-name-${camp}`}
+            className="min-w-0 truncate font-bold tracking-tight text-xs text-text-primary sm:text-sm"
+            title={displayName}
+          >
+            {displayName}
           </span>
-        )}
-        {/* Visible active-turn badge removed (PMB-02): the rotating green ring
+          {eloDisplay && (
+            <span className="flex-shrink-0 font-mono text-[10px] text-slate-600 dark:text-slate-400 sm:text-[11px]">
+              {eloDisplay}
+            </span>
+          )}
+          {/* Visible active-turn badge removed (PMB-02): the rotating green ring
             around the avatar says it (user improvement, 2026-12-27). The
             bot-thinking badge now sits in the clock's slot (see below). */}
-        {isActiveTurn && !(player?.isBot && player?.isThinking) && (
-          <span className="sr-only">{labels.toMove}</span>
-        )}
-      </div>
+          {isActiveTurn && !(player?.isBot && player?.isThinking) && (
+            <span className="sr-only">{labels.toMove}</span>
+          )}
 
-      {/* Thinking badge (untimed only): pinned where the clock would sit in a
-          timed game — row 1, right (grid column 3) at every width (user
+          {/* Thinking badge (untimed only): pinned where the clock would sit in a
+          timed game — row 1, right at every width (user
           request, 2026-12-28). Colour-coded by engine: green standard
           engine, red fallback, orange reserved for the future Rust engine. Uppercase
           micro-labels: leading-none + a 1px optical nudge centres the cap height. */}
-      {!clock && thinkingTone && (
-        <span
-          data-testid={`active-turn-badge-${camp}`}
-          data-engine-status={thinkingTone}
-          className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
-        >
-          <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
-          <span className="hidden translate-y-px leading-none sm:inline">{labels.thinking}</span>
-          <span className="sr-only">{labels.thinking}</span>
-        </span>
-      )}
-
-      {/* Clock Timer */}
-      {clock && (
-        <div
-          data-testid={`clock-${camp}`}
-          data-active={clock.active}
-          data-flagged={clock.flagged}
-          title={isActiveTurn && player?.isBot && player?.isThinking ? labels.thinking : undefined}
-          data-engine-status={thinkingTone}
-          className={`col-start-3 row-start-1 flex h-5 items-center self-center gap-1.5 px-2.5 py-0 leading-none rounded-lg border font-mono text-xs sm:h-6 sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
-            thinkingTone
-              ? THINKING_CLOCK_TONES[thinkingTone]
-              : clock.active
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
-                : clock.flagged
-                  ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
-                  : isRed
-                    ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
-                    : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
-          } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
-        >
-          {isActiveTurn && player?.isBot && player?.isThinking ? (
-            <Cpu
-              className={`w-3.5 h-3.5 animate-spin flex-shrink-0 ${thinkingTone ? THINKING_ICON_TONES[thinkingTone] : 'text-amber-500'}`}
-              aria-label={labels.thinking}
-            />
-          ) : (
-            <Clock3
-              className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`}
-            />
+          {!clock && thinkingTone && (
+            <span
+              data-testid={`active-turn-badge-${camp}`}
+              data-engine-status={thinkingTone}
+              className={`ml-auto flex h-5 shrink-0 items-center gap-1 rounded border px-1.5 py-0 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs flex-shrink-0 sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[thinkingTone]}`}
+            >
+              <Cpu className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
+              <span className="hidden translate-y-px leading-none sm:inline">
+                {labels.thinking}
+              </span>
+              <span className="sr-only">{labels.thinking}</span>
+            </span>
           )}
-          <span role="timer" aria-label={`${displayName} — ${labels.clockAria}`} aria-live="off">
-            {formatClockTime(clock.remainingMs)}
-          </span>
-          {isActiveTurn && player?.isBot && player?.isThinking && (
-            <span className="sr-only">{labels.thinking}</span>
+
+          {/* Clock Timer */}
+          {clock && (
+            <div
+              data-testid={`clock-${camp}`}
+              data-active={clock.active}
+              data-flagged={clock.flagged}
+              title={
+                isActiveTurn && player?.isBot && player?.isThinking ? labels.thinking : undefined
+              }
+              data-engine-status={thinkingTone}
+              className={`ml-auto flex h-5 items-center gap-1.5 px-2.5 py-0 leading-none rounded-lg border font-mono text-xs sm:h-6 sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+                thinkingTone
+                  ? THINKING_CLOCK_TONES[thinkingTone]
+                  : clock.active
+                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
+                    : clock.flagged
+                      ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                      : isRed
+                        ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
+                        : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
+              } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
+            >
+              {isActiveTurn && player?.isBot && player?.isThinking ? (
+                <Cpu
+                  className={`w-3.5 h-3.5 animate-spin flex-shrink-0 ${thinkingTone ? THINKING_ICON_TONES[thinkingTone] : 'text-amber-500'}`}
+                  aria-label={labels.thinking}
+                />
+              ) : (
+                <Clock3
+                  className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`}
+                />
+              )}
+              <span
+                role="timer"
+                aria-label={`${displayName} — ${labels.clockAria}`}
+                aria-live="off"
+              >
+                {formatClockTime(clock.remainingMs)}
+              </span>
+              {isActiveTurn && player?.isBot && player?.isThinking && (
+                <span className="sr-only">{labels.thinking}</span>
+              )}
+            </div>
           )}
         </div>
-      )}
 
-      {/* Row 2 (left): captured pieces, then the material-advantage badge
-          hugging the last token (the list never grows: flex-[0_1_auto]).
-          The degraded-engine badge sits alone at row 2, right (see below).
-          One two-row grid at every width (user request, 2026-12-28): locked
-          heights per camp — 56px on mobile (rows 20+2+20, py 12, borders 2;
-          42px disc), 66px at sm+ desktop (rows 24+4+24, py 12, borders 2;
-          52px disc) — so neither the clock/thinking badge in row 1 nor the
+        {/* Row 2: captured pieces, then the material-advantage badge
+          hugging the last token (the list never grows: flex-[0_1_auto]
+          shrinks and scrolls internally instead). The degraded-engine
+          badge sits alone at row 2's right end (see below, pushed by
+          ml-auto). Two stacked flex rows at every width: locked heights
+          per camp — 56px on mobile (rows 20+2+20, py 12, borders 2; 42px
+          disc), 66px at sm+ desktop (rows 24+4+24, py 12, borders 2; 52px
+          disc) — so neither the clock/thinking badge in row 1 nor the
           captures list in row 2 can ever stretch a compartment past the
-          other camp's. The captures list scrolls horizontally inside its
-          own row at every width (single line, scrollbar hidden, tokens
-          pinned to the row top: no vertical centering inside a scroll
-          container, capture image-3, 2026-12-28) so captures banked late
-          in a game never grow the card either. Grid placement is explicit
-          everywhere (identity row 1, captures row 2, clock/badge column 3)
-          even without a clock — otherwise the captures wrapper auto-places
-          on row 1 and the untimed block collapses. The compartment border
-          never changes with the turn (no amber ring); only the avatar's
+          other camp's. Rows are width-independent (flex, user request
+          2026-12-29): unlike the former 3-column grid, row 2 is not taxed
+          by the clock's width, so a full captures row + advantage badge
+          fits without clipping the last token; only genuine overflow
+          scrolls (single line, scrollbar hidden, tokens pinned to the row
+          top — no vertical centering inside a scroll container, capture
+          image-3, 2026-12-28), and the end padding keeps the last token
+          fully visible at scroll end. The compartment border never
+          changes with the turn (no amber ring); only the avatar's
           rotating green contour signals it. The avatar disc keeps its
           liseré (border) at every width. */}
-      <div className="col-start-2 row-start-2 flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:h-6">
         <div
-          data-testid={`captured-pieces-list-${position}`}
-          className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          data-testid="player-compartment-row-2"
+          className="flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:h-6"
         >
-          {/* No "aucune prise" mention (user request, 2026-12-28): an empty
+          <div
+            data-testid={`captured-pieces-list-${position}`}
+            className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {/* No "aucune prise" mention (user request, 2026-12-28): an empty
               list simply renders nothing in its reserved row. */}
-          {pieces.map((group) => (
-            <MiniPieceToken
-              key={`${group.color}-${group.type}`}
-              group={group}
-              pieceTheme={pieceTheme}
-              styleMode={styleMode}
-              tooltip={labels.pieceTooltip(group)}
-            />
-          ))}
-        </div>
+            {pieces.map((group) => (
+              <MiniPieceToken
+                key={`${group.color}-${group.type}`}
+                group={group}
+                pieceTheme={pieceTheme}
+                styleMode={styleMode}
+                tooltip={labels.pieceTooltip(group)}
+              />
+            ))}
+          </div>
 
-        {/* Material differential badge (primitive Badge since PMB-02) */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {hasAdvantage && advantageValue > 0 && (
-            <span title={labels.advantageTitle} className="inline-flex">
-              <Badge tone={isRed ? 'danger' : 'success'} testId={`material-diff-${camp}`}>
-                {labels.materialDiffLabel}
-              </Badge>
+          {/* Material differential badge (primitive Badge since PMB-02) */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {hasAdvantage && advantageValue > 0 && (
+              <span title={labels.advantageTitle} className="inline-flex">
+                <Badge tone={isRed ? 'danger' : 'success'} testId={`material-diff-${camp}`}>
+                  {labels.materialDiffLabel}
+                </Badge>
+              </span>
+            )}
+          </div>
+
+          {/* Degraded-engine badge (row 2, right): red `fallback`, orange `rust`
+          (future). Latched by the bot's own engine kind — visible between
+          turns too, cleared by the next successful handshake. */}
+          {engineBadgeTone && (
+            <span
+              data-testid={`engine-kind-badge-${camp}`}
+              data-engine-status={engineBadgeTone}
+              title={engineBadgeTone === 'fallback' ? labels.fallbackAlertTitle : undefined}
+              className={`ml-auto flex h-5 shrink-0 items-center self-center rounded border px-1.5 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[engineBadgeTone]}`}
+            >
+              <span className="translate-y-px leading-none">
+                {engineBadgeTone === 'rust' ? labels.engineRust : labels.engineFallback}
+              </span>
             </span>
           )}
         </div>
       </div>
-
-      {/* Degraded-engine badge (row 2, right): red `fallback`, orange `rust`
-          (future). Latched by the bot's own engine kind — visible between
-          turns too, cleared by the next successful handshake. */}
-      {engineBadgeTone && (
-        <span
-          data-testid={`engine-kind-badge-${camp}`}
-          data-engine-status={engineBadgeTone}
-          title={engineBadgeTone === 'fallback' ? labels.fallbackAlertTitle : undefined}
-          className={`col-start-3 row-start-2 flex h-5 items-center justify-self-end self-center rounded border px-1.5 text-[9px] font-black uppercase leading-none tracking-wider shadow-xs sm:h-6 sm:text-[10px] ${THINKING_BADGE_TONES[engineBadgeTone]}`}
-        >
-          <span className="translate-y-px leading-none">
-            {engineBadgeTone === 'rust' ? labels.engineRust : labels.engineFallback}
-          </span>
-        </span>
-      )}
     </div>
   );
 };

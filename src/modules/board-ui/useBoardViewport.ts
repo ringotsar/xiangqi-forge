@@ -208,6 +208,22 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
     : 0;
   const sideW = isSideLayout ? sideColumn.offsetWidth + sideColumnGap : 0;
 
+  // Vertical eval bar beside the board (inside the board row since
+  // 2026-12-29): like the side column it costs board width, but NOT
+  // compartment width — stacked compartments span board + eval. A hidden
+  // bar (offsetWidth 0, e.g. small screens) costs nothing. The extra is
+  // also published as `--board-eval-extra` so the stacked container can
+  // widen by the same amount (compartments included) instead of capping
+  // at the board width alone.
+  const boardRow = stage.querySelector<HTMLElement>('[data-testid="board-row"]');
+  const evalBarEl = stage.querySelector<HTMLElement>('.board-eval-bar');
+  const evalGap =
+    evalBarEl && evalBarEl.offsetWidth > 0 && boardRow
+      ? Number.parseFloat(globalThis.window.getComputedStyle(boardRow).columnGap) || 0
+      : 0;
+  const evalW = evalBarEl ? evalBarEl.offsetWidth : 0;
+  const evalExtra = evalW > 0 ? evalW + evalGap : 0;
+
   const topH = isSideLayout ? 0 : (topCompartment?.offsetHeight ?? 0);
   const bottomH = isSideLayout ? 0 : (bottomCompartment?.offsetHeight ?? 0);
   const rowGap = boardContainer
@@ -221,7 +237,7 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
     stageInnerH - chromeH - gutterH,
   );
   const heightBoundW = availableSvgH * BOARD_ASPECT_RATIO;
-  const availableFrameW = Math.max(MIN_FITTED_SVG_WIDTH_PX, frameW - sideW);
+  const availableFrameW = Math.max(MIN_FITTED_SVG_WIDTH_PX, frameW - sideW - evalExtra);
   const fittedSvgW = Math.max(
     MIN_FITTED_SVG_WIDTH_PX,
     Math.floor(Math.min(BOARD_VIEWBOX_WIDTH, availableFrameW, heightBoundW)),
@@ -233,6 +249,11 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
   // gutters) so the evaluation bar aligns with the full block.
   stage.style.setProperty('--board-svg-max-w', `${fittedSvgW}px`);
   stage.style.setProperty('--board-svg-h', `${fittedH + gutterH}px`);
+  if (evalExtra > 0) {
+    stage.style.setProperty('--board-eval-extra', `${evalExtra}px`);
+  } else {
+    stage.style.removeProperty('--board-eval-extra');
+  }
 }
 
 /**

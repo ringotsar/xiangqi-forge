@@ -373,7 +373,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       // one compartment beyond the other. Captures scroll horizontally
       // *inside* their row in portrait instead of wrapping to a new line.
       expect(html).toContain('h-14');
-      expect(html).toContain('grid-rows-[20px_20px]');
+      expect(html).toContain('data-testid="player-compartment-row-2"');
       expect(html).toContain('overflow-x-auto');
       expect(html).not.toContain('overflow-y-auto');
       // overflow-y-hidden on the captures list is deliberate: it stops the
@@ -553,24 +553,24 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
         expect(humanHtml).toContain('h-[42px] w-[42px]');
-        expect(humanHtml).toContain('grid-cols-[42px_minmax(0,1fr)_auto]');
+        expect(humanHtml).toContain('data-testid="player-compartment-row-1"');
         expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
         expect(humanHtml).not.toContain('h-[10px] w-[10px]');
         // Untimed portrait rows are explicit: identity row 1, captures row 2.
         // (Without this, the captures wrapper auto-placed on row 1 when no
         // clock occupied row 1 col 3, collapsing the human block height.)
-        expect(humanHtml).toContain('col-start-2 row-start-1');
-        expect(humanHtml).toContain('col-start-2 row-start-2');
+        expect(humanHtml).toContain('flex min-w-0 flex-1 flex-col justify-center');
+        expect(humanHtml).toContain('data-testid="player-compartment-row-2"');
         // 56px total portrait height locked for both camps: h-14 root,
         // rows 20 + gap 2 + 20, py-1.5, borders (bot card measured ~80px
         // vs human ~56px on capture 2026-12-28 — see info-trigger test).
         expect(humanHtml).toContain('h-14');
-        expect(humanHtml).toContain('grid-rows-[20px_20px]');
-        // Unified two-row grid at every width (user request, 2026-12-28):
+        expect(humanHtml).toContain('flex h-14 w-full min-w-0');
+        // Unified two-row flex at every width (user request, 2026-12-28;
         // a little taller on desktop (66px, rows 24px, 52px disc).
         expect(humanHtml).toContain('sm:h-[66px]');
-        expect(humanHtml).toContain('sm:grid-cols-[52px_minmax(0,1fr)_auto]');
-        expect(humanHtml).toContain('sm:grid-rows-[24px_24px]');
+        expect(humanHtml).not.toContain('sm:grid-cols');
+        expect(humanHtml).not.toContain('sm:grid-rows');
         expect(humanHtml).toContain('sm:h-[52px]');
         expect(humanHtml).not.toContain('sm:hidden');
         expect(humanHtml).not.toContain('sm:flex');
@@ -595,9 +595,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(botHtml).toContain('h-[42px] w-[42px]');
         expect(botHtml).toContain('bg-surface-badge-warm');
         expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
-        expect(botHtml).toContain('col-start-2 row-start-2');
+        expect(botHtml).toContain('data-testid="player-compartment-row-2"');
         expect(botHtml).toContain('h-14'); // same locked 56px height as human
-        expect(botHtml).toContain('grid-rows-[20px_20px]');
+        expect(botHtml).toContain('flex h-14 w-full min-w-0');
         expect(botHtml).not.toContain('ring-amber-400/60');
 
         const botIdleHtml = renderWithLanguage(
@@ -673,7 +673,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         };
 
         // Untimed, standard engine -> green badge in the clock slot
-        // (grid column 3, row 1), after the name and before the captures.
+        // (row 1 right, ml-auto), after the name and before the captures.
         const okHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             ...base,
@@ -688,7 +688,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const okListIdx = okHtml.indexOf('data-testid="captured-pieces-list-top"');
         expect(okBadgeIdx).toBeGreaterThan(okNameIdx);
         expect(okBadgeIdx).toBeLessThan(okListIdx);
-        expect(okHtml).toContain('col-start-3 row-start-1');
+        expect(okHtml).toContain('ml-auto flex h-5 shrink-0 items-center gap-1');
         // Standard engine: no persistent engine badge in row 2.
         expect(okHtml).not.toContain('engine-kind-badge-black');
 
@@ -710,7 +710,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         // Persistent fallback badge pinned at row 2, right (user request,
         // 2026-12-28), after the captures list.
         expect(fallbackHtml).toContain('data-testid="engine-kind-badge-black"');
-        expect(fallbackHtml).toContain('col-start-3 row-start-2');
+        expect(fallbackHtml).toContain('ml-auto flex h-5 shrink-0 items-center self-center');
         const fbListIdx = fallbackHtml.indexOf('data-testid="captured-pieces-list-top"');
         const fbBadgeIdx = fallbackHtml.indexOf('data-testid="engine-kind-badge-black"');
         expect(fbBadgeIdx).toBeGreaterThan(fbListIdx);
@@ -781,7 +781,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       it('hides the row-2 engine badge in humanVsBot but keeps the red thinking badge', () => {
         // User correction (2026-12-28): in humanVsBot the persistent engine
         // badge must not render (derivePlayerViews sets showEngineBadge
-        // false). It used to widen grid column 3 (auto-sized to its widest
+        // false). It used to widen the former grid's right column (auto-sized to its widest
         // item), squeezing the thinking badge and the name on mobile.
         const html = renderWithLanguage(
           React.createElement(PlayerCompartment, {
@@ -841,9 +841,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const capturesIdx = html.indexOf('data-testid="captured-pieces-list-bottom"');
         expect(clockIdx).toBeGreaterThan(-1);
         expect(clockIdx).toBeLessThan(capturesIdx);
-        expect(html).toContain('col-start-3'); // clock placed in row 1
-        expect(html).toContain('col-start-2 row-start-2'); // captures wrapper in row 2
-        // Clock box capped at its grid row height at every width (h-5 in
+        expect(html).toContain('ml-auto flex h-5 items-center gap-1.5'); // clock pushed right in row 1
+        expect(html).toContain('data-testid="player-compartment-row-2"'); // captures row 2
+        // Clock box capped at its row height at every width (h-5 in
         // the 20px mobile row, sm:h-6 in the 24px desktop row,
         // leading-none) so row 1 cannot stretch the block.
         expect(html).toContain('h-5');

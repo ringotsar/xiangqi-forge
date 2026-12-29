@@ -900,6 +900,19 @@ téléphones modernes, avec des hauteurs ~690 px qui redonnent ~34 px de cellule
 Objectif résiduel sur le format fossile : rester jouable et non cassé (~21,8 px
 actuels) ; aucune compaction hauteur courte n'est requise par ce point.
 
+Correctif du même jour (retour utilisateur, pire cas testé en botVsBot) : la
+dernière pièce capturée était rognée en fin de ligne 2 — l'ancienne grille
+dimensionnait la colonne centrale en retranchant la largeur de l'horloge
+(colonne 3), et la colonne de la barre d'évaluation verticale (rendue hors
+cadre, à gauche du plateau) restait inutilisée sous les compartiments
+empilés. Le compartiment passe en flex (deux lignes à largeurs indépendantes,
+hauteurs verrouillées 56/66 px inchangées) et la barre d'évaluation est rendue
+dans la rangée du plateau (`XiangqiBoard.evaluationBar`) : les compartiments
+empilés occupent plateau + eval, le fit soustrait la largeur de l'eval du
+plateau seul (`--board-eval-extra`, la barre cachée ne coûte rien). Le pire
+cas (320 px, 15 captures par camp, +24, nom long, horloge basse, badge moteur
+visible) est testable en charte §6.5.26, scénario « Pire cas ».
+
 ## Annexe B — Correspondance demande → lots
 
 | Demande d'origine | Lot(s) |
