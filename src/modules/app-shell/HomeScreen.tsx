@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Bot,
@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
+import type { SuspendedSoloMatch, SuspendedSoloPersona } from '../solo-game/solo-match-storage';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
@@ -56,8 +57,16 @@ export interface HomeScreenProps {
   readonly onOpenDatabase: () => void;
   /** Opens the PGN / FEN import modal. */
   readonly onOpenImport: () => void;
-  /** Opens the general settings dialog. */
-  readonly onResumeSolo?: (() => boolean) | undefined;
+  /** Saved solo matches, most recently saved first (one per bot persona). */
+  readonly suspendedSolos?: readonly SuspendedSoloMatch[] | undefined;
+  /** Resumes the saved match of one persona; false when it cannot be restored. */
+  readonly onResumeSuspendedSolo?: ((persona: SuspendedSoloPersona) => boolean) | undefined;
+  /** Persona whose just-saved match shows the saved toast, when any. */
+  readonly savedNoticePersona?: SuspendedSoloPersona | null | undefined;
+  /** Brings the just-saved match back to the board (toast Annuler). */
+  readonly onUndoSavedNotice?: (() => void) | undefined;
+  /** Dismisses the saved toast without resuming. */
+  readonly onDismissSavedNotice?: (() => void) | undefined;
   readonly onOpenSettings: () => void;
   /** Opens the license and source-offer modal. */
   readonly onOpenLicense: () => void;
@@ -113,14 +122,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectMode,
   onOpenDatabase,
   onOpenImport,
-  onResumeSolo,
+  suspendedSolos,
+  onResumeSuspendedSolo,
+  savedNoticePersona,
+  onUndoSavedNotice,
+  onDismissSavedNotice,
   onOpenSettings,
   onOpenLicense,
 }) => {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const { theme, setTheme } = useTheme();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [resumeFailed, setResumeFailed] = useState(false);
+
+  // The saved-match toast stays about five seconds, then leaves the save in place.
+  useEffect(() => {
+    if (!savedNoticePersona) return;
+    const timer = globalThis.setTimeout(() => onDismissSavedNotice?.(), 5_000);
+    return () => globalThis.clearTimeout(timer);
+  }, [savedNoticePersona, onDismissSavedNotice]);
 
   const primaryActions: readonly PrimaryActionDescriptor[] = [
     {
@@ -380,19 +400,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          {onResumeSolo && (
-            <button
-              type="button"
-              data-testid="home-resume-solo"
-              className={`min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white ${FOCUS_OUTLINE_CLASS}`}
-              onClick={() => {
-                if (onResumeSolo()) setIsMoreOpen(false);
-                else setResumeFailed(true);
-              }}
-            >
-              {t('ui.home.resumeSolo')}
-            </button>
-          )}
+          {suspendedSolos?.map((suspended) => {
+            const persona = suspended.snapshot.opponent.persona;
+            return (
+              <button
+                key={persona}
+                type="button"
+                data-testid={`home-resume-solo-${persona}`}
+                className={`min-h-11 rounded-xl bg-surface-success px-3 py-2 text-left text-sm font-bold text-text-success border border-border-success hover:bg-surface-success-hover ${FOCUS_OUTLINE_CLASS}`}
+                onClick={() => {
+                  if (onResumeSuspendedSolo?.(persona)) setIsMoreOpen(false);
+                  else setResumeFailed(true);
+                }}
+              >
+                <span className="block">
+                  {t('ui.home.resumeSolo')} — {t(`soloGame.bots.${persona}.name`)}
+                </span>
+                <span className="block text-xs font-semibold text-text-secondary">
+                  {t('ui.home.resumeChoiceMoves')}: {formatNumber(suspended.snapshot.moves.length)}
+                </span>
+              </button>
+            );
+          })}
           {resumeFailed && <p role="alert">{t('ui.home.resumeSoloError')}</p>}
           {moreItems.map((item) => {
             const Icon = item.icon;
@@ -426,6 +455,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           })}
         </div>
       </ModalShell>
+
+      {savedNoticePersona && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+          <div
+            role="status"
+            data-testid="home-saved-toast"
+            className="pointer-events-auto flex items-center gap-2 rounded-xl border border-border-warm-strong bg-surface-sheet py-1 pr-1 pl-4 shadow-xl"
+          >
+            <span className="text-sm font-bold text-text-primary">{t('ui.board.savedNotice')}</span>
+            <button
+              type="button"
+              data-testid="home-saved-toast-undo"
+              onClick={onUndoSavedNotice}
+              className={`min-h-11 px-2 text-sm font-bold text-brand-cinnabar ${FOCUS_OUTLINE_CLASS}`}
+            >
+              {t('ui.board.savedUndo')}
+            </button>
+            <button
+              type="button"
+              aria-label={t('ui.common.close')}
+              onClick={onDismissSavedNotice}
+              className={`flex min-h-11 min-w-11 items-center justify-center text-text-secondary ${FOCUS_OUTLINE_CLASS}`}
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

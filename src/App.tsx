@@ -61,6 +61,7 @@ import { useSoloSuspense } from './modules/app-shell/useSoloSuspense';
 import type { AppSessions } from './modules/app-shell/app-shell-types';
 import { ScreenFallback } from './modules/app-shell/ScreenFallback';
 import { MobileAppHeader } from './modules/app-shell/MobileAppHeader';
+import { SoloResumeChoiceDialog } from './modules/app-shell/SoloResumeChoiceDialog';
 
 // Screens reached by an action are requested at that moment, so a visitor who stays
 // on the landing screen never downloads the board, the setup forms, the result
@@ -344,7 +345,13 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <HomeScreen
           onSelectMode={handleSelectModeFromHome}
-          onResumeSolo={solo.suspendedSolo ? solo.resumeSuspendedSolo : undefined}
+          suspendedSolos={solo.suspendedSolos}
+          onResumeSuspendedSolo={solo.resumeSuspendedSolo}
+          savedNoticePersona={solo.savedNoticePersona}
+          onUndoSavedNotice={() => {
+            if (solo.savedNoticePersona) solo.resumeSuspendedSolo(solo.savedNoticePersona);
+          }}
+          onDismissSavedNotice={() => solo.setSavedNoticePersona(null)}
           onOpenDatabase={windows.openDatabaseModal}
           onOpenImport={windows.openImportModal}
           onOpenSettings={() => windows.setIsGeneralSettingsOpen(true)}
@@ -355,20 +362,32 @@ const XiangqiForgeAppContent: React.FC = () => {
     );
   }
 
+  const resumeChoiceDialog = solo.resumeChoiceRequest ? (
+    <SoloResumeChoiceDialog
+      suspended={solo.resumeChoiceRequest.suspended}
+      onContinue={solo.chooseResumeChoiceContinue}
+      onNewGame={solo.chooseResumeChoiceNewGame}
+      onCancel={solo.cancelResumeChoice}
+    />
+  ) : null;
+
   if (appScreen === 'setup' && modeUsesSetupScreen(gameModeController.gameMode)) {
     return (
-      <Suspense fallback={<ScreenFallback />}>
-        <SetupRoute
-          mode={gameModeController.gameMode}
-          sessions={sessions}
-          windows={windows}
-          solo={solo}
-          onSoloSideChange={handleSoloSideChange}
-          labAids={labAids}
-          onLabAidChange={handleLabAidChange}
-          sharedModals={sharedModals}
-        />
-      </Suspense>
+      <>
+        <Suspense fallback={<ScreenFallback />}>
+          <SetupRoute
+            mode={gameModeController.gameMode}
+            sessions={sessions}
+            windows={windows}
+            solo={solo}
+            onSoloSideChange={handleSoloSideChange}
+            labAids={labAids}
+            onLabAidChange={handleLabAidChange}
+            sharedModals={sharedModals}
+          />
+        </Suspense>
+        {resumeChoiceDialog}
+      </>
     );
   }
 
@@ -385,10 +404,6 @@ const XiangqiForgeAppContent: React.FC = () => {
         isFlipped={isFlipped}
         onFlip={handleFlip}
         onOpenMenu={() => windows.setMobileMenuOpen(true)}
-        onOpenOptions={() => {
-          windows.setMobileSheetTab('options');
-          windows.setMobileSheetOpen(true);
-        }}
       />
 
       {/* The sidebar, the workspace and the result windows are all fetched on
@@ -434,12 +449,18 @@ const XiangqiForgeAppContent: React.FC = () => {
           canOfferDraw={commands.canOfferDraw}
           canClaim60={commands.canClaim60}
           activeLabAidCount={commands.activeLabAidCount}
+          onLeaveSolo={solo.leaveSoloMatch}
+          onStartSoloGameWithChoice={solo.startSoloGameWithChoice}
+          soloSaveFailed={solo.soloSaveFailed}
+          onClearSoloSaveFailed={() => solo.setSoloSaveFailed(false)}
           onDownloadPgn={handleDownloadPgn}
           styleMode={styleMode}
           currentBoardTheme={currentBoardTheme}
           currentPieceTheme={currentPieceTheme}
           showCoordinates={showCoordinates}
         />
+
+        {resumeChoiceDialog}
 
         <MatchResultModals
           sessions={sessions}

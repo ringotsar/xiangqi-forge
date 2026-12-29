@@ -1,0 +1,101 @@
+/**
+ * Start-of-game choice against a bot that already holds a saved game (PMB-07, D4).
+ *
+ * @remarks
+ * Shown when a new solo game is about to start against a preset persona with a
+ * suspended match in its slot: the player either resumes that game (same
+ * position, same remaining time) or starts fresh, which replaces only that
+ * bot's save. The details line up the bot's name, the player's camp, the move
+ * count and the localized save date (`savedAt` slot metadata; legacy migrated
+ * saves carry no date and omit the line).
+ *
+ * @packageDocumentation
+ */
+import React from 'react';
+import { Button, ModalShell } from '@xiangqi-forge/ui';
+import { useI18n } from '../i18n';
+import type { SuspendedSoloMatch } from '../solo-game/solo-match-storage';
+
+export interface SoloResumeChoiceDialogProps {
+  suspended: SuspendedSoloMatch;
+  onContinue: () => void;
+  onNewGame: () => void;
+  onCancel: () => void;
+}
+
+/** Formats the save instant in the interface language, or null when unknown (legacy). */
+function formatSavedAt(savedAt: number, language: string): string | null {
+  if (!savedAt) return null;
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    savedAt,
+  );
+}
+
+/** Choice dialog between resuming the saved game and starting a new one. */
+export const SoloResumeChoiceDialog: React.FC<SoloResumeChoiceDialogProps> = ({
+  suspended,
+  onContinue,
+  onNewGame,
+  onCancel,
+}) => {
+  const { t, language, formatNumber } = useI18n();
+  const { snapshot, savedAt } = suspended;
+  const persona = snapshot.opponent.persona;
+  const savedDate = formatSavedAt(savedAt, language);
+
+  return (
+    <ModalShell
+      isOpen
+      onClose={onCancel}
+      testId="solo-resume-choice-dialog"
+      labelledBy="solo-resume-choice-title"
+      panelClassName="w-full max-w-sm rounded-2xl bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
+    >
+      <div className="flex flex-col gap-4">
+        <h2 id="solo-resume-choice-title" className="text-base font-bold text-text-primary">
+          {t('ui.home.resumeChoiceTitle')}
+        </h2>
+        <p className="text-sm font-bold text-text-primary">{t(`soloGame.bots.${persona}.name`)}</p>
+        <dl className="flex flex-col gap-1 text-sm text-text-secondary">
+          <div className="flex justify-between gap-3">
+            <dt>{t('ui.home.resumeChoiceSide')}</dt>
+            <dd className="font-bold text-text-primary">
+              {t(`moveHistory.${snapshot.humanColor}`)}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{t('ui.home.resumeChoiceMoves')}</dt>
+            <dd className="font-bold text-text-primary">{formatNumber(snapshot.moves.length)}</dd>
+          </div>
+          {savedDate && (
+            <div className="flex justify-between gap-3">
+              <dt>{t('ui.home.resumeChoiceSavedLabel')}</dt>
+              <dd className="font-bold text-text-primary">{savedDate}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="flex flex-col gap-2">
+          <Button
+            type="button"
+            variant="primary"
+            autoFocus
+            data-testid="solo-resume-choice-continue"
+            onClick={onContinue}
+            className="w-full"
+          >
+            {t('ui.home.resumeChoiceContinue')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            data-testid="solo-resume-choice-new"
+            onClick={onNewGame}
+            className="w-full"
+          >
+            {t('ui.home.resumeChoiceNewGame')}
+          </Button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+};

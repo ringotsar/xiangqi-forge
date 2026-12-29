@@ -58,6 +58,8 @@ export const zhCN = {
       resumeChoiceContinue: '继续已保存的对局',
       resumeChoiceNewGame: '与该机器人开始新对局',
       resumeChoiceSavedLabel: '保存于',
+      resumeChoiceSide: '你的阵营',
+      resumeChoiceMoves: '已下步数',
       moreTitle: '更多模式与工具',
       moreSubtitle: '进阶模式、名局库与 PGN 导入',
       databaseHint: '浏览并重温经典名局',

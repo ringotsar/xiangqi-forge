@@ -145,7 +145,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await expect(xiangqi.homeScreen).toBeVisible();
   await page.reload();
   await xiangqi.homeMoreBtn.click();
-  await page.getByTestId('home-resume-solo').click();
+  await page.getByTestId('home-resume-solo-easy').click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
   await expect(xiangqi.setupScreen).toHaveCount(0);
   await xiangqi.expectNoViewportScroll();

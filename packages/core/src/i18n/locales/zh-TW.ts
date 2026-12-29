@@ -58,6 +58,8 @@ export const zhTW = {
       resumeChoiceContinue: '繼續已儲存的對局',
       resumeChoiceNewGame: '與此機器人開始新對局',
       resumeChoiceSavedLabel: '儲存於',
+      resumeChoiceSide: '你的陣營',
+      resumeChoiceMoves: '已下步數',
       moreTitle: '更多模式與工具',
       moreSubtitle: '進階模式、名局庫與 PGN 匯入',
       databaseHint: '瀏覽並重溫經典名局',

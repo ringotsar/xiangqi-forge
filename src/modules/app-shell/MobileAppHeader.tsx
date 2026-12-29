@@ -1,5 +1,6 @@
 /**
- * Mobile top navbar of the shell: menu, logo, mode badge, flip and options.
+ * Mobile top navbar of the shell: menu, logo, mode badge and flip. Settings
+ * moved into the board action bar in every mobile mode (PMB-07).
  *
  * @remarks
  * Extracted from `App.tsx` (lot 10), JSX unchanged. It mounts exclusively on
@@ -7,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import { Menu, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Menu, RotateCcw } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GAME_MODES, type GameMode } from '../game-mode';
 import { IconButton, LOGO_SVG_URL } from '@xiangqi-forge/ui';
@@ -21,7 +22,6 @@ export interface MobileAppHeaderProps {
   isFlipped: boolean;
   onFlip: () => void;
   onOpenMenu: () => void;
-  onOpenOptions: () => void;
 }
 
 /** The mobile-only top navbar. */
@@ -33,7 +33,6 @@ export function MobileAppHeader({
   isFlipped,
   onFlip,
   onOpenMenu,
-  onOpenOptions,
 }: MobileAppHeaderProps) {
   const { t } = useI18n();
   if (!isDesktopViewport) {
@@ -93,16 +92,6 @@ export function MobileAppHeader({
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
-              <button
-                type="button"
-                data-testid="btn-mobile-sheet-options"
-                onClick={onOpenOptions}
-                className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-card-muted hover:text-text-primary border border-border-warm transition-colors"
-                aria-label={t('ui.board.displayOptions')}
-                title={t('ui.board.displayOptions')}
-              >
-                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-              </button>
             </div>
           </div>
         </header>

@@ -43,10 +43,13 @@ export function MatchResultModals({
     willPrepareSolo,
     willSuspendSolo,
     soloSaveFailed,
-    suspendedSolo,
+    findSuspendedSolo,
     setSoloSaveFailed,
     confirmMatchTransition,
   } = solo;
+  const botDifficulty = gameModeController.botDifficulty;
+  const hasSuspendedForBot =
+    botDifficulty !== 'custom' && findSuspendedSolo(botDifficulty) !== null;
   return (
     <>
       {/* Game Over Modal with direct PGN download */}
@@ -132,7 +135,7 @@ export function MatchResultModals({
           willSuspendSolo
             ? soloSaveFailed
               ? 'failed'
-              : suspendedSolo
+              : hasSuspendedForBot
                 ? 'replace'
                 : 'save'
             : undefined

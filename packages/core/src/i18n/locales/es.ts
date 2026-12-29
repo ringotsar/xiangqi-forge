@@ -59,6 +59,8 @@ export const es = {
       resumeChoiceContinue: 'Continuar la partida guardada',
       resumeChoiceNewGame: 'Nueva partida contra este bot',
       resumeChoiceSavedLabel: 'Guardada el',
+      resumeChoiceSide: 'Tu lado',
+      resumeChoiceMoves: 'Jugadas realizadas',
       moreTitle: 'Más modos y herramientas',
       moreSubtitle: 'Modos avanzados, biblioteca e importación PGN',
       databaseHint: 'Explorar y reproducir partidas memorables',

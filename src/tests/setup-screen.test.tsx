@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
+import { loadAllSuspendedSoloMatches } from '../modules/solo-game/solo-match-storage';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -284,7 +284,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     await clickTestId('solo-side-black');
     await clickTestId('setup-back-home');
     expect(byTestId('board-area')).not.toBeNull();
-    expect(loadSuspendedSoloMatch()).toBeNull();
+    expect(loadAllSuspendedSoloMatches()).toEqual([]);
     await clickTestId('solo-start-btn');
     await clickTestId('interrupt-game-confirm-btn');
     expect((byTestId('next-time-control')?.textContent ?? '').trim()).toBe(cadence);

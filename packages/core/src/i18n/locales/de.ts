@@ -59,6 +59,8 @@ export const de = {
       resumeChoiceContinue: 'Die gespeicherte Partie fortsetzen',
       resumeChoiceNewGame: 'Neue Partie gegen diesen Bot',
       resumeChoiceSavedLabel: 'Gespeichert am',
+      resumeChoiceSide: 'Deine Seite',
+      resumeChoiceMoves: 'Gespielte Züge',
       moreTitle: 'Weitere Modi & Werkzeuge',
       moreSubtitle: 'Erweiterte Modi, Bibliothek und PGN-Import',
       databaseHint: 'Denkwürdige Partien durchsuchen und nachspielen',

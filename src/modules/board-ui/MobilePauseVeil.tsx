@@ -23,16 +23,19 @@ export interface MobilePauseVeilProps {
   onResume: () => void;
   /** Saves the frozen match and leaves; rendered only when provided (PMB-07). */
   onQuit?: () => void;
+  /** Opens the options sheet for consultation while paused; rendered only when provided. */
+  onOpenSettings?: () => void;
   /** True when leaving cannot save (custom difficulty): quit stays disabled. */
   quitDisabled?: boolean;
   /** Accessible explanation shown with the disabled quit action. */
-  quitDisabledReason?: string;
+  quitDisabledReason?: string | undefined;
 }
 
 /** Pause veil covering the board zone while a solo match is paused. */
 export function MobilePauseVeil({
   onResume,
   onQuit,
+  onOpenSettings,
   quitDisabled = false,
   quitDisabledReason,
 }: MobilePauseVeilProps) {
@@ -58,6 +61,17 @@ export function MobilePauseVeil({
           >
             {t('ui.board.shortResume')}
           </Button>
+          {onOpenSettings && (
+            <Button
+              type="button"
+              variant="discreet"
+              data-testid="btn-pause-settings"
+              onClick={onOpenSettings}
+              className="w-full"
+            >
+              {t('ui.board.shortSettings')}
+            </Button>
+          )}
           {onQuit && (
             <>
               <Button

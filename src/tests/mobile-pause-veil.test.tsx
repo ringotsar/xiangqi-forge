@@ -85,6 +85,19 @@ describe('MobilePauseVeil', () => {
     expect(document.getElementById(describedBy ?? '')?.textContent).toContain(reason);
   });
 
+  it('offers Paramètres for consultation while paused', () => {
+    const onOpenSettings = vi.fn();
+    render({ onResume: vi.fn(), onOpenSettings });
+    const settings = button('btn-pause-settings');
+    expect(settings).not.toBeNull();
+    expect(settings?.textContent).toContain('Paramètres');
+
+    act(() => {
+      settings?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
   it('enables quit when leaving can save the match', () => {
     const onQuit = vi.fn();
     render({ onResume: vi.fn(), onQuit });

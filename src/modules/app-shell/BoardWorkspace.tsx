@@ -11,16 +11,13 @@
  * @packageDocumentation
  */
 import { MatchStatus } from '@xiangqi-forge/core/game-mode';
-import { Sparkles } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
 import { EvaluationBar } from '../board-ui/EvaluationBar';
-import { EvaluationGraph } from '../board-ui/EvaluationGraph';
-import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';
-import { PlaybackControls, BoardToolbar } from '../board-ui/GameControls';
 import { GameContextBar } from '../board-ui/GameContextBar';
-import { EngineBanner } from '../board-ui/EngineBanner';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
+import { BoardSideColumn } from './BoardSideColumn';
 import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
 import { MobilePauseVeil } from '../board-ui/MobilePauseVeil';
 import { MobileMoveStrip } from '../board-ui/MobileMoveStrip';
@@ -31,14 +28,8 @@ import {
   type BoardPieceThemeContextValue,
 } from '../board-ui/board-theme-context';
 import { GameReviewBanner } from '../game-review';
-import { SoloGamePanel, type PlayerSideChoice } from '../solo-game';
-import {
-  HumanVsHumanLocalPanel,
-  LabAnalysisPanel,
-  usePlayerDisplay,
-  type AnalysisAid,
-  type AnalysisAidSwitches,
-} from '../game-mode';
+import type { BotDifficulty, PlayerSideChoice } from '../solo-game';
+import { usePlayerDisplay, type AnalysisAid, type AnalysisAidSwitches } from '../game-mode';
 import type { AppSessions, AppWindows, BoardStageRef } from './app-shell-types';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
@@ -75,6 +66,13 @@ export interface BoardWorkspaceProps {
   canOfferDraw: boolean;
   canClaim60: boolean;
   activeLabAidCount: number;
+  /** Saves the live solo match into its bot's slot and returns home (PMB-07 Quitter). */
+  onLeaveSolo: () => boolean;
+  /** Starts a solo game, prompting resume-vs-new when that bot holds a saved game. */
+  onStartSoloGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
+  /** True after a failed save: the board shows the failure alert until dismissed. */
+  soloSaveFailed: boolean;
+  onClearSoloSaveFailed: () => void;
   onDownloadPgn: () => void;
   styleMode: BoardPieceThemeContextValue['styleMode'];
   currentBoardTheme: BoardPieceThemeContextValue['currentBoardTheme'];
@@ -109,6 +107,10 @@ export function BoardWorkspace({
   canOfferDraw,
   canClaim60,
   activeLabAidCount,
+  onLeaveSolo,
+  onStartSoloGameWithChoice,
+  soloSaveFailed,
+  onClearSoloSaveFailed,
   onDownloadPgn,
   styleMode,
   currentBoardTheme,
@@ -146,6 +148,9 @@ export function BoardWorkspace({
       onUndo={gameModeController.handleUndo}
       onPauseToggle={gameModeController.toggleSoloPause}
       isSoloPaused={gameModeController.isSoloPaused}
+      onLeave={() => {
+        onLeaveSolo();
+      }}
       onOfferDraw={gameModeController.handleOfferDraw}
       onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
       onResign={gameModeController.requestResign}
@@ -181,9 +186,31 @@ export function BoardWorkspace({
       }}
     />
   ) : null;
+  const canLeaveSolo =
+    gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
+
+  const soloSaveAlert = soloSaveFailed ? (
+    <div
+      role="alert"
+      data-testid="solo-save-failed-alert"
+      className="flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
+    >
+      <span className="flex-1">{t('interruptModal.suspendSoloError')}</span>
+      <button
+        type="button"
+        aria-label={t('ui.common.close')}
+        onClick={onClearSoloSaveFailed}
+        className="flex min-h-11 min-w-11 items-center justify-center"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
   const landscapeRailContent = (
     <div className="flex min-h-0 flex-col gap-2">
       {landscapeEvalStrip}
+      {soloSaveAlert}
       {mobileActionBar}
     </div>
   );
@@ -253,7 +280,20 @@ export function BoardWorkspace({
               {gameModeController.isSoloPaused &&
                 gameModeController.gameMode === 'humanVsBot' &&
                 gameModeController.matchStatus === 'playing' && (
-                  <MobilePauseVeil onResume={gameModeController.toggleSoloPause} />
+                  <MobilePauseVeil
+                    onResume={gameModeController.toggleSoloPause}
+                    onQuit={() => {
+                      onLeaveSolo();
+                    }}
+                    quitDisabled={!canLeaveSolo}
+                    quitDisabledReason={
+                      canLeaveSolo ? undefined : t('ui.board.quitCustomUnavailable')
+                    }
+                    onOpenSettings={() => {
+                      setMobileSheetTab('options');
+                      setMobileSheetOpen(true);
+                    }}
+                  />
                 )}
               {/* Responsive Vector Xiangqi Board (the eval bar now rides
                   beside the board inside XiangqiBoard, so stacked
@@ -311,158 +351,27 @@ export function BoardWorkspace({
 
           {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) — desktop only */}
           {isDesktopViewport && (
-            <section className="lg:col-span-5 flex flex-col gap-3 min-h-0 overflow-y-auto overscroll-contain">
-              {/* Board Tools Toolbar (Flip Board, Coordinates, Theme, Live Undo/Restart) */}
-              <BoardToolbar
-                isFlipped={isFlipped}
-                onFlip={onFlip}
-                onOpenThemeSelector={openPopover}
-                styleMode={styleMode}
-                onUndo={gameModeController.handleUndo}
-                onRestart={gameModeController.handleRestart}
-                canUndo={canUndo}
-                gameMode={gameModeController.gameMode}
-                isSoloGame={gameModeController.isSoloGame}
-                commands={boardCommands}
-              />
-
-              {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
-              {gameModeController.isSoloGame && (
-                <SoloGamePanel
-                  opponentChoice={isLab ? 'settings' : 'difficulties'}
-                  playerSide={gameModeController.playerSideChoice}
-                  onSideChange={onSoloSideChange}
-                  difficulty={gameModeController.botDifficulty}
-                  onDifficultyChange={(diff) => {
-                    gameModeController.setBotDifficulty(diff);
-                  }}
-                  customSettings={gameModeController.customBotSettings}
-                  onOpenCustomSettings={() =>
-                    gameModeController.setIsCustomDifficultyModalOpen(true)
-                  }
-                  onResign={gameModeController.requestResign}
-                  onOfferDraw={gameModeController.handleOfferDraw}
-                  onStartNewGame={() =>
-                    gameModeController.startSoloGame(gameModeController.playerSideChoice)
-                  }
-                  onConfigureNewGame={() => gameModeController.requestReconfigure()}
-                  onDownloadPgn={onDownloadPgn}
-                  isBotThinking={gameModeController.isBotThinking}
-                  gameInProgress={
-                    gameModeController.isSoloGameStarted &&
-                    gameSession.parsedPgn.mainLine.length > 0 &&
-                    gameModeController.gameResult === null
-                  }
-                  drawNotification={gameModeController.drawOfferNotification}
-                  hasEndedGame={gameModeController.gameResult !== null}
-                  onStartGameReview={gameReviewSession.startGameReview}
-                  matchStatus={gameModeController.matchStatus}
-                  timeControl={gameModeController.timeControl}
-                  onTimeControlChange={gameModeController.setTimeControl}
-                  canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
-                  onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-                  isFallbackActive={engineAnalysis.isFallbackActive}
-                />
-              )}
-
-              {/* Laboratory: the analysis engine and one switch per aid */}
-              {isLab && (
-                <LabAnalysisPanel
-                  engineMode={engineAnalysis.engineSettings.engineMode}
-                  onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
-                  aids={labAids}
-                  onAidChange={onLabAidChange}
-                />
-              )}
-
-              {/* Engine banner: what the analysis engine reports about the position on the board.
-                It describes that engine only, never the game, its players or the bot. */}
-              {canShowDetailedBanner && showAnalysisBanner && (
-                <EngineBanner
-                  evaluation={engineAnalysis.displayedEvaluation}
-                  engineStatus={engineAnalysis.engineStatus}
-                  settings={engineAnalysis.engineSettings}
-                  onOpenSettings={() => setIsGeneralSettingsOpen(true)}
-                />
-              )}
-
-              {/* Dedicated Local human-vs-human Configuration & Game Controls Panel */}
-              {gameModeController.gameMode === 'humanVsHumanLocal' && (
-                <HumanVsHumanLocalPanel
-                  matchStatus={gameModeController.matchStatus}
-                  timeControl={gameModeController.timeControl}
-                  onTimeControlChange={gameModeController.setTimeControl}
-                  onStartGame={gameModeController.startHumanVsHumanLocalGame}
-                  onResign={gameModeController.requestResign}
-                  onOfferDraw={gameModeController.handleOfferDraw}
-                  onDownloadPgn={onDownloadPgn}
-                  currentTurn={gameSession.currentTurn}
-                  currentPly={gameSession.currentPly}
-                  drawNotification={gameModeController.drawOfferNotification}
-                  onConfigureNewGame={() => gameModeController.requestReconfigure()}
-                  canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
-                  onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-                />
-              )}
-
-              {/* Chronological Evaluation Graph */}
-              {aids.evaluationGraph && (
-                <EvaluationGraph
-                  evaluations={engineAnalysis.evalHistory}
-                  currentPly={gameSession.currentPly}
-                  totalPlies={gameSession.totalPlies}
-                  onSelectPly={gameSession.goToPly}
-                />
-              )}
-
-              {/* Interactive Move List Table */}
-              <div className="flex flex-col gap-1.5 shrink-0">
-                <div className="flex items-center justify-between px-1 text-xs text-text-secondary font-semibold">
-                  <div className="flex items-center gap-2">
-                    <span>{t('moveHistory.title')}</span>
-                    {gameSession.totalPlies > 0 && (
-                      <button
-                        onClick={gameReviewSession.startGameReview}
-                        data-testid="btn-start-game-review-table"
-                        aria-label={t('ui.app.reviewTitle')}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-badge-warm hover:bg-surface-card-hover border border-border-badge-warm text-[11px] font-bold text-text-primary shadow-2xs transition-all active:scale-95"
-                        title={t('ui.app.reviewTooltip')}
-                      >
-                        <Sparkles className="w-3 h-3 text-brand-cinnabar" />
-                        <span>{t('ui.app.review')}</span>
-                      </button>
-                    )}
-                  </div>
-                  <span className="text-[11px] font-mono text-text-secondary">
-                    {gameSession.totalPlies} {t('moveHistory.halfMoves')}
-                  </span>
-                </div>
-
-                {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last, Speed) */}
-                <PlaybackControls
-                  currentPly={gameSession.currentPly}
-                  totalPlies={gameSession.totalPlies}
-                  isPlaying={isPlaying}
-                  playbackSpeed={gameSession.playbackSpeed}
-                  onSpeedChange={gameSession.setPlaybackSpeed}
-                  commands={boardCommands}
-                  onFirst={gameSession.goToFirst}
-                  onPrev={gameSession.goToPrev}
-                  onTogglePlay={togglePlay}
-                  gameMode={gameModeController.gameMode}
-                  onNext={gameSession.goToNext}
-                  onLast={gameSession.goToLast}
-                />
-
-                <MoveHistoryTable
-                  mainLine={gameSession.parsedPgn.mainLine}
-                  currentPly={gameSession.currentPly}
-                  styleMode={styleMode}
-                  onSelectPly={gameSession.goToPly}
-                  onAnnotateMove={gameSession.annotateMove}
-                />
-              </div>
-            </section>
+            <BoardSideColumn
+              sessions={sessions}
+              windows={windows}
+              isLab={isLab}
+              isFlipped={isFlipped}
+              onFlip={onFlip}
+              onOpenThemeSelector={openPopover}
+              styleMode={styleMode}
+              canUndo={canUndo}
+              boardCommands={boardCommands}
+              aids={aids}
+              labAids={labAids}
+              onLabAidChange={onLabAidChange}
+              onSoloSideChange={onSoloSideChange}
+              canShowDetailedBanner={canShowDetailedBanner}
+              showAnalysisBanner={showAnalysisBanner}
+              isPlaying={isPlaying}
+              togglePlay={togglePlay}
+              onDownloadPgn={onDownloadPgn}
+              onStartSoloGameWithChoice={onStartSoloGameWithChoice}
+            />
           )}
 
           {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
@@ -471,6 +380,7 @@ export function BoardWorkspace({
               {isLandscapeMobile && !isMergedLandscapeRail ? (
                 <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
                   {landscapeEvalStrip}
+                  {soloSaveAlert}
                   {mobileActionBar}
                 </div>
               ) : isLandscapeMobile ? null : (
@@ -485,6 +395,7 @@ export function BoardWorkspace({
                       setMobileSheetOpen(true);
                     }}
                   />
+                  {soloSaveAlert}
                   {mobileActionBar}
                 </>
               )}
@@ -501,6 +412,7 @@ export function BoardWorkspace({
                 labAids={labAids}
                 onLabAidChange={onLabAidChange}
                 onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
+                isSoloPaused={gameModeController.isSoloPaused}
                 onReconfigure={() => gameModeController.requestReconfigure()}
                 canOfferDraw={canOfferDraw}
                 canClaim60MovesDraw={canClaim60}

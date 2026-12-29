@@ -19,6 +19,7 @@ import {
 import App from '../App';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
+import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -392,7 +393,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickTestId('solo-difficulty-easy');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
-    const fen = byTestId('board-area')?.getAttribute('data-fen');
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
     expect(fen).toBeTruthy();
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-cancel-btn');
@@ -403,13 +404,88 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
     act(() => root.render(<App key="reloaded" />));
     await clickTestId('home-btn-more');
-    await clickTestId('home-resume-solo');
+    await clickTestId('home-resume-solo-easy');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
     expect(byTestId('setup-screen')).toBeNull();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
     act(() => root.render(<App key="reloaded-again" />));
     await clickTestId('home-btn-more');
-    expect(byTestId('home-resume-solo')).toBeNull();
+    expect(byTestId('home-resume-solo-easy')).toBeNull();
+  });
+
+  // PMB-07: Quitter on mobile saves into the bot's slot, lands home with a
+  // toast, and Annuler brings the saved game straight back to the board.
+  it('leaves via Quitter, shows the saved toast and Annuler resumes the game', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+      expect(byTestId('btn-solo-quit')).not.toBeNull();
+
+      await clickTestId('btn-solo-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      expect(loadSuspendedSoloMatch('easy')?.snapshot.fen).toBe(fen);
+
+      await clickTestId('home-saved-toast-undo');
+      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      expect(loadSuspendedSoloMatch('easy')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // PMB-07: starting against a bot holding a saved game offers continue/new;
+  // the new-game choice replaces only that bot's save.
+  it('offers continue or new game when starting against a bot with a saved game', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(loadSuspendedSoloMatch('easy')?.snapshot.fen).toBe(fen);
+
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    expect(byTestId('solo-resume-choice-dialog')).not.toBeNull();
+    expect(byTestId('solo-resume-choice-continue')?.textContent).toContain('Continuer');
+    expect(byTestId('solo-resume-choice-dialog')?.textContent).toContain('Rouge');
+
+    await clickTestId('solo-resume-choice-new');
+    expect(byTestId('board-area')).not.toBeNull();
+    expect(loadSuspendedSoloMatch('easy')).toBeNull();
+  });
+
+  it('resumes the saved game from the start choice dialog', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await clickTestId('solo-resume-choice-continue');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    expect(loadSuspendedSoloMatch('easy')).toBeNull();
   });
 
   it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', async () => {

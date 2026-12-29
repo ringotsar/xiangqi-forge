@@ -967,7 +967,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(xiangqi.boardSvg).toBeVisible();
   });
 
-  test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
+  // PMB-07: portrait solo bar is the six actions (no Coups — the strip covers it).
+  test('a live human-vs-bot match exposes the six solo actions', async ({ page }) => {
     await xiangqi.gotoHome();
     await xiangqi.openModeFromHome('humanVsBot');
     await xiangqi.soloStartBtn.click();
@@ -975,18 +976,79 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
 
     for (const id of [
       'btn-undo-move',
+      'btn-solo-pause',
+      'btn-solo-quit',
       'solo-draw-btn',
       'solo-resign-btn',
-      'btn-mobile-sheet-moves',
+      'btn-mobile-sheet-options',
     ]) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
+    await expect(page.getByTestId('btn-mobile-sheet-moves')).toHaveCount(0);
     await page.getByTestId('btn-mobile-sheet-options').click();
     await page.getByTestId('solo-start-btn').click();
     await expect(page.getByTestId('interrupt-game-modal')).toBeVisible();
     await page.getByTestId('interrupt-game-cancel-btn').click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expect(page.getByTestId('setup-screen')).toHaveCount(0);
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  // PMB-07: Quitter saves into the bot's slot without confirmation, lands home
+  // with a toast, and Annuler brings the live game straight back.
+  test('Quitter saves without confirmation and the toast Annuler resumes the game', async ({
+    page,
+  }) => {
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await page.getByTestId('solo-difficulty-easy').click();
+    await page.getByTestId('solo-side-red').click();
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+
+    await page.getByTestId('btn-solo-quit').click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await expect(page.getByTestId('home-saved-toast')).toBeVisible();
+    const saved = await page.evaluate(() =>
+      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+    );
+    expect(saved).not.toBeNull();
+
+    await page.getByTestId('home-saved-toast-undo').click();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+    const cleared = await page.evaluate(() =>
+      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+    );
+    expect(cleared).toBeNull();
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  // PMB-07: starting against a bot holding a saved game offers continue/new.
+  test('starting against a bot with a saved game offers continue or a new game', async ({
+    page,
+  }) => {
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await page.getByTestId('solo-difficulty-easy').click();
+    await page.getByTestId('solo-side-red').click();
+    await xiangqi.soloStartBtn.click();
+    await page.getByTestId('btn-solo-quit').click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+
+    await page.reload();
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await page.getByTestId('solo-difficulty-easy').click();
+    await page.getByTestId('solo-side-red').click();
+    await xiangqi.soloStartBtn.click();
+    await expect(page.getByTestId('solo-resume-choice-dialog')).toBeVisible();
+
+    await page.getByTestId('solo-resume-choice-continue').click();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+    const cleared = await page.evaluate(() =>
+      localStorage.getItem('xiangqi-forge_suspended_solo_v1:easy'),
+    );
+    expect(cleared).toBeNull();
     await xiangqi.expectNoViewportScroll();
   });
 

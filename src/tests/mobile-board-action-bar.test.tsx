@@ -148,7 +148,9 @@ describe('MobileBoardActionBar', () => {
     }
   });
 
-  it('a live human-vs-bot match exposes undo, draw, resign and moves', () => {
+  // PMB-07: six actions in order, no Coups button in the portrait bar
+  // (the permanent strip covers the move list there).
+  it('a live human-vs-bot match exposes the six actions in order', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -158,16 +160,22 @@ describe('MobileBoardActionBar', () => {
         canUndo: true,
         canOfferDraw: true,
         canResign: true,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
       }),
     );
-    for (const id of [
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
       'btn-undo-move',
+      'btn-solo-pause',
+      'btn-solo-quit',
       'solo-draw-btn',
       'solo-resign-btn',
-      'btn-mobile-sheet-moves',
-    ]) {
-      expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
-    }
+      'btn-mobile-sheet-options',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')).toBeNull();
   });
 
   it('offers the 60-move claim when eligible instead of the plain draw', () => {
@@ -182,7 +190,8 @@ describe('MobileBoardActionBar', () => {
     expect(host.querySelector('[data-testid="solo-draw-btn"]')).toBeNull();
   });
 
-  it('an ended match exposes replay, reconfigure, review and moves', () => {
+  // PMB-07: ended solo bar is Rejouer · Revue · Réglages · Paramètres.
+  it('an ended human-vs-bot match exposes replay, review, reconfigure and settings in order', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -191,14 +200,16 @@ describe('MobileBoardActionBar', () => {
         currentPly: 10,
       }),
     );
-    for (const id of [
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
       'btn-restart-game',
-      'solo-start-btn',
       'btn-mobile-review',
-      'btn-mobile-sheet-moves',
-    ]) {
-      expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
-    }
+      'solo-start-btn',
+      'btn-mobile-sheet-options',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')).toBeNull();
   });
 
   it('the laboratory exposes the aids trigger with an active-aid count badge', () => {
@@ -440,6 +451,125 @@ describe('MobileBoardActionBar', () => {
       );
     });
     expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  // PMB-07: the landscape rail keeps Coups full-width under the six actions.
+  it('the landscape rail exposes six solo actions plus a full-width moves button', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        totalPlies: 3,
+        currentPly: 3,
+        canUndo: true,
+        canOfferDraw: true,
+        canResign: true,
+        layout: 'rail',
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
+      'btn-undo-move',
+      'btn-solo-pause',
+      'btn-solo-quit',
+      'solo-draw-btn',
+      'solo-resign-btn',
+      'btn-mobile-sheet-options',
+      'btn-mobile-sheet-moves',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')?.className).toContain(
+      'col-span-2',
+    );
+  });
+
+  // PMB-07: Quitter stays visible but disabled with its reason in custom difficulty.
+  it('disables Quitter with its accessible reason when leaving cannot save', () => {
+    const reason = 'Sauvegarde indisponible en difficulté sur-mesure';
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canLeave: false,
+        leaveDisabledReason: reason,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    const quit = host.querySelector<HTMLButtonElement>('[data-testid="btn-solo-quit"]');
+    expect(quit).not.toBeNull();
+    expect(quit?.disabled).toBe(true);
+    expect(quit?.getAttribute('aria-label')).toContain(reason);
+  });
+
+  it('calls the leave handler on Quitter click', () => {
+    const onLeave = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        onPauseToggle: vi.fn(),
+        onLeave,
+      }),
+    );
+    const quit = host.querySelector('[data-testid="btn-solo-quit"]');
+    act(() => {
+      quit?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  // PMB-07: Paramètres moved from the header into every mobile bar.
+  it('exposes the settings button in every mobile mode bar', () => {
+    for (const gameMode of ['analysis', 'botVsBot', 'lab', 'humanVsHumanLocal'] as const) {
+      render(defaultProps({ gameMode, matchStatus: 'playing', totalPlies: 2, currentPly: 2 }));
+      expect(
+        host.querySelector('[data-testid="btn-mobile-sheet-options"]'),
+        gameMode,
+      ).not.toBeNull();
+    }
+  });
+
+  it('opens the options sheet from the bar settings button', () => {
+    const onOpenSheet = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+        onOpenSheet,
+      }),
+    );
+    act(() => {
+      host
+        .querySelector('[data-testid="btn-mobile-sheet-options"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onOpenSheet).toHaveBeenCalledWith('options');
+  });
+
+  // PMB-07: under 400 px the solo labels hide (icon-only) but names stay accessible.
+  it('hides solo labels under 400px while keeping accessible names', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        canResign: true,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    for (const id of ['btn-solo-quit', 'btn-mobile-sheet-options', 'solo-resign-btn']) {
+      const button = host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+      expect(button?.getAttribute('aria-label'), id).toBeTruthy();
+      const label = button?.querySelector('span');
+      expect(label?.className, id).toContain('max-[399px]:hidden');
+    }
   });
 
   it('exposes no solo pause toggle outside human-vs-bot', () => {

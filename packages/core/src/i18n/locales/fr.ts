@@ -59,6 +59,8 @@ export const fr = {
       resumeChoiceContinue: 'Continuer la partie sauvegardée',
       resumeChoiceNewGame: 'Nouvelle partie contre ce bot',
       resumeChoiceSavedLabel: 'Sauvegardée le',
+      resumeChoiceSide: 'Votre camp',
+      resumeChoiceMoves: 'Coups joués',
       moreTitle: 'Plus de modes et d’outils',
       moreSubtitle: 'Modes avancés, bibliothèque et import PGN',
       databaseHint: 'Explorer et rejouer des parties mémorables',

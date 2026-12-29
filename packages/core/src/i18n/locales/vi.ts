@@ -58,6 +58,8 @@ export const vi = {
       resumeChoiceContinue: 'Tiếp tục ván đã lưu',
       resumeChoiceNewGame: 'Ván mới đấu với bot này',
       resumeChoiceSavedLabel: 'Đã lưu lúc',
+      resumeChoiceSide: 'Bên của bạn',
+      resumeChoiceMoves: 'Số nước đã chơi',
       moreTitle: 'Chế độ & công cụ khác',
       moreSubtitle: 'Chế độ nâng cao, thư viện và nhập PGN',
       databaseHint: 'Duyệt và xem lại các ván cờ kinh điển',

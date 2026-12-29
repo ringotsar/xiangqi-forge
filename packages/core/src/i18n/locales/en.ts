@@ -59,6 +59,8 @@ export const en = {
       resumeChoiceContinue: 'Continue the saved game',
       resumeChoiceNewGame: 'New game against this bot',
       resumeChoiceSavedLabel: 'Saved on',
+      resumeChoiceSide: 'Your side',
+      resumeChoiceMoves: 'Moves played',
       moreTitle: 'More modes & tools',
       moreSubtitle: 'Advanced modes, game library, and PGN import',
       databaseHint: 'Browse and replay memorable games',

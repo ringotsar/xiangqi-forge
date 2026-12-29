@@ -47,33 +47,44 @@ export function SetupRoute({
   const {
     soloDraft,
     setSoloDraft,
-    suspendedSolo,
+    findSuspendedSolo,
     soloSaveFailed,
     setSoloSaveFailed,
     suspendCurrentSolo,
+    startSoloGameWithChoice,
   } = solo;
 
   let startSetupGame: () => void;
   if (soloDraft) {
     startSetupGame = () => {
       if (!suspendCurrentSolo()) return;
-      gameModeController.setTimeControl(soloDraft.control);
-      gameModeController.setPlayerSideChoice(soloDraft.side);
-      gameModeController.setBotDifficulty(soloDraft.difficulty);
-      gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
-      setSoloDraft(null);
+      const suspendedPersona = gameModeController.botDifficulty;
+      startSoloGameWithChoice(
+        soloDraft.difficulty,
+        () => {
+          gameModeController.setTimeControl(soloDraft.control);
+          gameModeController.setPlayerSideChoice(soloDraft.side);
+          gameModeController.setBotDifficulty(soloDraft.difficulty);
+          gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
+          setSoloDraft(null);
+        },
+        suspendedPersona !== 'custom' ? suspendedPersona : undefined,
+      );
     };
   } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
     startSetupGame = gameModeController.startHumanVsHumanLocalGame;
   } else {
-    startSetupGame = () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
+    startSetupGame = () =>
+      startSoloGameWithChoice(gameModeController.botDifficulty, () =>
+        gameModeController.startSoloGame(gameModeController.playerSideChoice),
+      );
   }
 
   let soloSaveNotice: 'save' | 'replace' | 'failed' | undefined;
   if (soloDraft) {
     if (soloSaveFailed) {
       soloSaveNotice = 'failed';
-    } else if (suspendedSolo) {
+    } else if (findSuspendedSolo(soloDraft.difficulty)) {
       soloSaveNotice = 'replace';
     } else {
       soloSaveNotice = 'save';

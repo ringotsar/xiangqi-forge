@@ -9,13 +9,15 @@ import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import {
   clearSuspendedSoloMatch,
+  loadAllSuspendedSoloMatches,
   loadSuspendedSoloMatch,
   saveSuspendedSoloMatch,
+  type SuspendedSoloPersona,
 } from '../modules/solo-game/solo-match-storage';
 
 const SUSPENDED_SOLO_STORAGE_SLOT = 'xiangqi-forge_suspended_solo_v1';
 
-function snapshot(): SoloMatchSnapshot {
+function snapshot(persona: SuspendedSoloPersona = 'easy'): SoloMatchSnapshot {
   const game = new XiangqiGame();
   const from = { col: 1, row: 2 };
   const to = { col: 4, row: 2 };
@@ -27,7 +29,7 @@ function snapshot(): SoloMatchSnapshot {
     moves: [{ from, to }],
     fen: game.getFen(),
     opponent: {
-      persona: 'easy',
+      persona,
       nodes: 2000,
       depth: 4,
       movetimeMs: 1200,
@@ -48,11 +50,47 @@ afterEach(() => {
 it('round-trips a valid match, including the bot-to-move state and both clocks', () => {
   const saved = snapshot();
   expect(saved.turn).toBe('black');
-  expect(loadSuspendedSoloMatch()).toBeNull();
-  expect(saveSuspendedSoloMatch(saved)).toBe(true);
-  expect(loadSuspendedSoloMatch()).toEqual(saved);
-  expect(clearSuspendedSoloMatch()).toBe(true);
-  expect(loadSuspendedSoloMatch()).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')).toBeNull();
+  expect(saveSuspendedSoloMatch(saved, 1_700_000_000_000)).toBe(true);
+  expect(loadSuspendedSoloMatch('easy')).toEqual({ snapshot: saved, savedAt: 1_700_000_000_000 });
+  expect(clearSuspendedSoloMatch('easy')).toBe(true);
+  expect(loadSuspendedSoloMatch('easy')).toBeNull();
+});
+
+it('isolates slots per persona and lists every saved match newest first (PMB-07)', () => {
+  expect(saveSuspendedSoloMatch(snapshot('easy'), 1_000)).toBe(true);
+  expect(saveSuspendedSoloMatch(snapshot('hard'), 3_000)).toBe(true);
+  expect(saveSuspendedSoloMatch(snapshot('medium'), 2_000)).toBe(true);
+
+  expect(loadSuspendedSoloMatch('expert')).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')?.snapshot.opponent.persona).toBe('easy');
+  expect(loadAllSuspendedSoloMatches().map((match) => match.snapshot.opponent.persona)).toEqual([
+    'hard',
+    'medium',
+    'easy',
+  ]);
+
+  // Clearing one persona never touches the others.
+  expect(clearSuspendedSoloMatch('hard')).toBe(true);
+  expect(loadSuspendedSoloMatch('hard')).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')).not.toBeNull();
+  expect(loadSuspendedSoloMatch('medium')).not.toBeNull();
+
+  // A persona slot only ever holds its own persona's snapshot.
+  localStorage.setItem(
+    'xiangqi-forge_suspended_solo_v1:expert',
+    JSON.stringify({ savedAt: 9_999, snapshot: snapshot('easy') }),
+  );
+  expect(loadSuspendedSoloMatch('expert')).toBeNull();
+});
+
+it('migrates the former single slot into its persona slot with an unknown date', () => {
+  const saved = snapshot('hard');
+  localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, JSON.stringify(saved));
+
+  expect(loadSuspendedSoloMatch('hard')).toEqual({ snapshot: saved, savedAt: 0 });
+  expect(localStorage.getItem(SUSPENDED_SOLO_STORAGE_SLOT)).toBeNull();
+  expect(loadAllSuspendedSoloMatches()).toEqual([{ snapshot: saved, savedAt: 0 }]);
 });
 
 it('rejects unsupported versions, flagged clocks, illegal history and mismatched positions', () => {
@@ -76,13 +114,13 @@ it('rejects unsupported versions, flagged clocks, illegal history and mismatched
 
 it('ignores malformed or oversized storage and does not overwrite a valid match with an invalid one', () => {
   localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, '{');
-  expect(loadSuspendedSoloMatch()).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')).toBeNull();
   localStorage.setItem(SUSPENDED_SOLO_STORAGE_SLOT, ' '.repeat(256_001));
-  expect(loadSuspendedSoloMatch()).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')).toBeNull();
   const saved = snapshot();
   expect(saveSuspendedSoloMatch(saved)).toBe(true);
   expect(saveSuspendedSoloMatch({ ...saved, turn: 'red' })).toBe(false);
-  expect(loadSuspendedSoloMatch()).toEqual(saved);
+  expect(loadSuspendedSoloMatch('easy')?.snapshot).toEqual(saved);
 });
 
 it('handles unavailable browser storage without interrupting startup', () => {
@@ -92,9 +130,10 @@ it('handles unavailable browser storage without interrupting startup', () => {
       throw new Error('blocked');
     },
   });
-  expect(loadSuspendedSoloMatch()).toBeNull();
+  expect(loadSuspendedSoloMatch('easy')).toBeNull();
+  expect(loadAllSuspendedSoloMatches()).toEqual([]);
   expect(saveSuspendedSoloMatch(saved)).toBe(false);
-  expect(clearSuspendedSoloMatch()).toBe(false);
+  expect(clearSuspendedSoloMatch('easy')).toBe(false);
 });
 
 it('restores a linked move record and uses the saved persona, camp and cadence', () => {

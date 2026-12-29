@@ -679,9 +679,9 @@ complète de validation et la clôture.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
   réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
 
-### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés
+### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, migration de l'ancien slot unique, toast « Partie sauvegardée » + Annuler, choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire)
 
-- [ ] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
+- [x] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
   boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
   primitives du lot `PMB-05` (`Button` forme `compact` ; variantes `secondary`/`discreet`,
   `danger` pour Abandon, `primary` pour Rejouer en partie terminée) ; branche terminée adaptée
@@ -693,7 +693,7 @@ complète de validation et la clôture.
   actions en grille 2 colonnes **plus** le bouton « Coups » conservé par D2 = **7 entrées** —
   « Coups » en pleine largeur (`col-span-2`) sous la grille, hauteur du rail vérifiée au lot
   (3 rangées + 1) aux formats paysage de `PMB-01`.
-- [ ] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
+- [x] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
   `solo-match-storage.ts` passe à un emplacement par persona
   (`xiangqi-forge_suspended_solo_v1:<persona>`, lecture de migration de l'ancien emplacement
   unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
@@ -713,13 +713,13 @@ complète de validation et la clôture.
   « Reprendre » par partie sauvegardée, **triées par `savedAt` décroissant** (la plus récente
   d'abord). Textes i18n du choix aux
   8 dictionnaires.
-- [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
+- [x] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
   reprend le testid ou un testid assumé dans les tests mis à jour.
-- [ ] Code — i18n : clés manquantes ajoutées aux 8 dictionnaires et aux types
+- [x] Code — i18n : clés manquantes ajoutées aux 8 dictionnaires et aux types
   (`shortQuit`, libellés Pause/Reprendre de la barre, surcouche de pause) ; réutilisation de
   `gameControls.pause/play` et des clés courtes existantes partout où le texte est identique.
-- [ ] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
+- [x] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
   désactivés, icône seule < 400 px, rail paysage 7 entrées), `solo-match-storage` (isolation des
   emplacements par persona, migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` :
   Quitter sans confirmation range dans le slot du bot, toast Annuler ramène à la partie live ; **Quitter pendant la pause sauvegarde

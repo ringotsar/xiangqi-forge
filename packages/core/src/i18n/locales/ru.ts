@@ -59,6 +59,8 @@ export const ru = {
       resumeChoiceContinue: 'Продолжить сохранённую партию',
       resumeChoiceNewGame: 'Новая партия против этого бота',
       resumeChoiceSavedLabel: 'Сохранена',
+      resumeChoiceSide: 'Ваша сторона',
+      resumeChoiceMoves: 'Сделано ходов',
       moreTitle: 'Другие режимы и инструменты',
       moreSubtitle: 'Расширенные режимы, библиотека и импорт PGN',
       databaseHint: 'Просмотр и разбор памятных партий',
