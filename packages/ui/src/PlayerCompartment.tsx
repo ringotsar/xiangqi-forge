@@ -383,11 +383,14 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           </div>
 
           {/* Material differential badge (primitive Badge since PMB-02) */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 self-center">
             {hasAdvantage && advantageValue > 0 && (
               <span title={labels.advantageTitle} className="inline-flex">
                 <Badge tone={isRed ? 'danger' : 'success'} testId={`material-diff-${camp}`}>
-                  {labels.materialDiffLabel}
+                  {/* leading-none + 1px optical nudge, like the engine badge
+                      below: raw text in the primitive's leading-tight sat
+                      ~1px high inside the pill (user report, 2026-12-29). */}
+                  <span className="translate-y-px leading-none">{labels.materialDiffLabel}</span>
                 </Badge>
               </span>
             )}

@@ -109,6 +109,11 @@ describe('PlayerCompartment (@xiangqi-forge/ui)', () => {
       advantageValue: 4,
     });
     expect(html).toContain('+4X');
+    // Optical vertical centring (2026-12-29): the label sits in a
+    // leading-none span nudged 1px down, like the engine badge, and the
+    // pill wrapper self-centres in row 2.
+    expect(html).toContain('translate-y-px leading-none">+4X');
+    expect(html).toContain('self-center');
     expect(html).toContain('AVANTAGE_TITRE_X');
     expect(html).toContain('TOOLTIP_X:red-rx2');
   });
