@@ -151,7 +151,7 @@
   },
   "turn.ring": {
     "light": "#059669",
-    "dark": "#10b185",
+    "dark": "#10b981",
     "usage": "Anneau rotatif du trait autour de l'avatar du compartiment joueur (arc vif sur couronne discrète)",
     "source": "§6.31"
   }

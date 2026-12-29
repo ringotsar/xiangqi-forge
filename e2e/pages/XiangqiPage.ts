@@ -433,11 +433,6 @@ export class XiangqiPage {
     return this.page.getByTestId(`captured-piece-token-${color}-${type}`);
   }
 
-  /** One option of a shared dropdown (charter §6.10), selected by its `data-value`. */
-  optionByValue(value: string): Locator {
-    return this.page.locator(`[role="option"][data-value="${value}"]`);
-  }
-
   /** The selected option of the open shared dropdown, for one `data-value`. */
   selectedOption(value: string): Locator {
     return this.page.locator(`[role="option"][data-value="${value}"][aria-selected="true"]`);
