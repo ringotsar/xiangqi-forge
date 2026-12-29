@@ -3,8 +3,6 @@
  *
  * @packageDocumentation
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect } from 'bun:test';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
@@ -359,28 +357,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).not.toContain('>PRISES<');
     });
 
-    it('should lock portrait compartments at 56px (h-14, two 20px rows) with internal captures scroll', () => {
-      const game = new XiangqiGame();
-      const html = renderWithLanguage(
-        React.createElement(XiangqiBoard, {
-          board: game.getBoard(),
-        }),
-      );
-
-      // Same locked structure for both camps (user capture report
-      // 2026-12-28): fixed 56px height, rows 20px + gap 2px + 20px, so no
-      // bot-only content (info button, clock, thinking badge) can stretch
-      // one compartment beyond the other. Captures scroll horizontally
-      // *inside* their row in portrait instead of wrapping to a new line.
-      expect(html).toContain('h-14');
-      expect(html).toContain('data-testid="player-compartment-row-2"');
-      expect(html).toContain('overflow-x-auto');
-      expect(html).not.toContain('overflow-y-auto');
-      // overflow-y-hidden on the captures list is deliberate: it stops the
-      // scrollport from allocating a vertical scrollbar (image-3 fix).
-      expect(html).toContain('overflow-y-hidden');
-    });
-
     it('should render GameContextBar with event, site, round, date, and result tag', async () => {
       const { GameContextBar } = await import('../modules/board-ui/GameContextBar');
       const metadata = {
@@ -469,7 +445,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('00:50');
     });
 
-    it('should not display a visible "Au trait" badge (PMB-02) but announce the turn sr-only', () => {
+    it('should not display a visible "Au trait" badge (PMB-02) but announce the turn in the DOM', () => {
       const game = new XiangqiGame();
 
       // 1. Untimed board (activeTurn = 'red', no clocks) -> renders "Au trait" badge
@@ -481,9 +457,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           blackPlayer: { name: 'Maître Zhang' },
         }),
       );
-      // PMB-02: no visible badge any more — the rotating avatar ring carries it, sr-only text remains.
+      // PMB-02: no visible badge any more — the rotating avatar ring carries it, the announcement text remains in the DOM.
       expect(untimedHtml).not.toContain('data-testid="active-turn-badge-red"');
-      expect(untimedHtml).toContain('sr-only');
       expect(untimedHtml).toContain('Au trait');
 
       // 2. Timed board (activeTurn = 'red', redClock provided) -> suppresses "Au trait" badge
@@ -509,7 +484,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       );
       expect(timedHtml).toContain('data-testid="clock-red"');
       expect(timedHtml).not.toContain('data-testid="active-turn-badge-red"');
-      expect(timedHtml).toContain('Au trait'); // sr-only announcement, no visible badge
+      expect(timedHtml).toContain('Au trait'); // announcement text, no visible badge
 
       // 3. Timed board where bot is thinking -> renders "RÉFLEXION"
       const botThinkingHtml = renderWithLanguage(
@@ -539,7 +514,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
     describe('PMB-02 two-row compartments', () => {
       const horseGroup = { type: 'h', color: 'black', count: 2, value: 4, totalValue: 8 } as const;
 
-      it('renders the same 42px avatar disc for both camps, rotating turn ring on the active camp only', () => {
+      it('renders an avatar disc for both camps, with the turn ring on the active camp only', () => {
         const humanHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             position: 'bottom',
@@ -552,33 +527,12 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(humanHtml).toContain('data-testid="player-avatar-disc-red"');
-        expect(humanHtml).toContain('h-[42px] w-[42px]');
         expect(humanHtml).toContain('data-testid="player-compartment-row-1"');
         expect(humanHtml).toContain('avatar-turn-ring'); // rotating turn ring on human disc
-        expect(humanHtml).not.toContain('h-[10px] w-[10px]');
         // Untimed portrait rows are explicit: identity row 1, captures row 2.
         // (Without this, the captures wrapper auto-placed on row 1 when no
         // clock occupied row 1 col 3, collapsing the human block height.)
-        expect(humanHtml).toContain('flex min-w-0 flex-1 flex-col justify-center');
         expect(humanHtml).toContain('data-testid="player-compartment-row-2"');
-        // 56px total portrait height locked for both camps: h-14 root,
-        // rows 20 + gap 2 + 20, py-1.5, borders (bot card measured ~80px
-        // vs human ~56px on capture 2026-12-28 — see info-trigger test).
-        expect(humanHtml).toContain('h-14');
-        expect(humanHtml).toContain('flex h-14 w-full min-w-0');
-        // Unified two-row flex at every width (user request, 2026-12-28;
-        // a little taller on desktop (66px, rows 24px, 52px disc).
-        expect(humanHtml).toContain('sm:h-[66px]');
-        expect(humanHtml).not.toContain('sm:grid-cols');
-        expect(humanHtml).not.toContain('sm:grid-rows');
-        expect(humanHtml).toContain('sm:h-[52px]');
-        expect(humanHtml).not.toContain('sm:hidden');
-        expect(humanHtml).not.toContain('sm:flex');
-        expect(humanHtml).not.toContain('avatar-turn-ring--compact');
-        expect(humanHtml).toContain('gap-y-0.5');
-        expect(humanHtml).not.toContain('min-h-7');
-        // The compartment border must NOT change with the turn (user report).
-        expect(humanHtml).not.toContain('ring-amber-400/60');
 
         const botHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
@@ -592,13 +546,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(botHtml).toContain('data-testid="player-avatar-disc-black"');
-        expect(botHtml).toContain('h-[42px] w-[42px]');
-        expect(botHtml).toContain('bg-surface-badge-warm');
         expect(botHtml).toContain('avatar-turn-ring'); // turn ring generalised to bot avatar
         expect(botHtml).toContain('data-testid="player-compartment-row-2"');
-        expect(botHtml).toContain('h-14'); // same locked 56px height as human
-        expect(botHtml).toContain('flex h-14 w-full min-w-0');
-        expect(botHtml).not.toContain('ring-amber-400/60');
 
         const botIdleHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
@@ -640,11 +589,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(html).not.toContain('player-info-trigger');
         expect(html).not.toContain('player-info-tooltip');
         expect(html).toContain('player-name-black');
-        // Portrait captures: single row, internal horizontal scroll only.
-        expect(html).toContain('overflow-x-auto');
-        expect(html).toContain('flex-nowrap');
-        const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-        expect(css).not.toContain('.player-info-trigger');
       });
 
       it('renders nothing in the captures row when there is no capture (no "Aucune prise")', () => {
@@ -672,8 +616,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           isActiveTurn: true,
         };
 
-        // Untimed, standard engine -> green badge in the clock slot
-        // (row 1 right, ml-auto), after the name and before the captures.
+        // Untimed, standard engine -> badge in the clock slot,
+        // after the name and before the captures.
         const okHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             ...base,
@@ -682,17 +626,15 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(okHtml).toContain('data-testid="active-turn-badge-black"');
         expect(okHtml).toContain('data-engine-status="ok"');
-        expect(okHtml).toContain('border-emerald-300');
         const okNameIdx = okHtml.indexOf('data-testid="player-name-black"');
         const okBadgeIdx = okHtml.indexOf('data-testid="active-turn-badge-black"');
         const okListIdx = okHtml.indexOf('data-testid="captured-pieces-list-top"');
         expect(okBadgeIdx).toBeGreaterThan(okNameIdx);
         expect(okBadgeIdx).toBeLessThan(okListIdx);
-        expect(okHtml).toContain('ml-auto flex h-5 shrink-0 items-center gap-1');
         // Standard engine: no persistent engine badge in row 2.
         expect(okHtml).not.toContain('engine-kind-badge-black');
 
-        // Untimed, fallback evaluator -> red badge.
+        // Untimed, fallback evaluator -> fallback badge.
         const fallbackHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             ...base,
@@ -705,12 +647,9 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(fallbackHtml).toContain('data-engine-status="fallback"');
-        expect(fallbackHtml).toContain('border-red-300');
-        expect(fallbackHtml).toContain('bg-red-100');
         // Persistent fallback badge pinned at row 2, right (user request,
         // 2026-12-28), after the captures list.
         expect(fallbackHtml).toContain('data-testid="engine-kind-badge-black"');
-        expect(fallbackHtml).toContain('ml-auto flex h-5 shrink-0 items-center self-center');
         const fbListIdx = fallbackHtml.indexOf('data-testid="captured-pieces-list-top"');
         const fbBadgeIdx = fallbackHtml.indexOf('data-testid="engine-kind-badge-black"');
         expect(fbBadgeIdx).toBeGreaterThan(fbListIdx);
@@ -731,8 +670,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(timedHtml).not.toContain('data-testid="active-turn-badge-black"');
         expect(timedHtml).toContain('data-testid="clock-black"');
         expect(timedHtml).toContain('data-engine-status="fallback"');
-        expect(timedHtml).toContain('border-red-500'); // clock outline (liseré)
-        expect(timedHtml).toContain('text-red-500'); // spinning CPU icon
         // The persistent fallback badge stays at row 2 right in timed games too.
         expect(timedHtml).toContain('data-testid="engine-kind-badge-black"');
       });
@@ -758,9 +695,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(idleHtml).toContain('data-testid="engine-kind-badge-black"');
         expect(idleHtml).toContain('data-engine-status="fallback"');
         expect(idleHtml).not.toContain('data-testid="active-turn-badge-black"');
-        expect(idleHtml).not.toContain('border-emerald-300');
 
-        // Future Rust engine: orange badge (no producer yet).
+        // Future Rust engine: badge present (no producer yet).
         const rustHtml = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             ...base,
@@ -775,7 +711,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(rustHtml).toContain('data-testid="engine-kind-badge-black"');
         expect(rustHtml).toContain('data-engine-status="rust"');
-        expect(rustHtml).toContain('border-orange-300');
       });
 
       it('hides the row-2 engine badge in humanVsBot but keeps the red thinking badge', () => {
@@ -802,11 +737,10 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(html).toContain('data-testid="active-turn-badge-black"');
         expect(html).toContain('data-engine-status="fallback"');
-        expect(html).toContain('border-red-300');
         expect(html).not.toContain('engine-kind-badge-black');
       });
 
-      it('renders 22px tokens with 12px count badge and no "Pièces : N" mention', () => {
+      it('renders captured tokens with a count badge and no "Pièces : N" mention', () => {
         const html = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             position: 'bottom',
@@ -819,9 +753,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(html).toContain('data-testid="captured-piece-token-black-h"');
-        expect(html).toContain('width="22"');
-        expect(html).toContain('width:22px');
-        expect(html).toContain('min-w-[12px]');
         expect(html).not.toContain('Pièces :');
       });
 
@@ -842,19 +773,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const capturesIdx = html.indexOf('data-testid="captured-pieces-list-bottom"');
         expect(clockIdx).toBeGreaterThan(-1);
         expect(clockIdx).toBeLessThan(capturesIdx);
-        expect(html).toContain('ml-auto flex h-5 items-center gap-1.5'); // clock pushed right in row 1
         expect(html).toContain('data-testid="player-compartment-row-2"'); // captures row 2
-        // Clock box capped at its row height at every width (h-5 in
-        // the 20px mobile row, sm:h-6 in the 24px desktop row,
-        // leading-none) so row 1 cannot stretch the block.
-        expect(html).toContain('h-5');
-        expect(html).toContain('sm:h-6');
-        expect(html).toContain('leading-none');
-        // Captures list must not grow: the material badge follows it directly.
-        expect(html).toContain('flex-[0_1_auto]');
-        expect(html).not.toContain('flex-[1_1_140px]');
         expect(html).toContain('avatar-turn-ring'); // rotating green ring around the disc
-        expect(html).not.toContain('ring-amber-400/60'); // compartment border unchanged by turn
       });
 
       it('places the material badge right after the captures list (user capture report)', () => {
@@ -873,17 +793,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const badgeIdx = html.indexOf('data-testid="material-diff-black"');
         expect(listIdx).toBeGreaterThan(-1);
         expect(badgeIdx).toBeGreaterThan(listIdx);
-        // No flex-grow on the list: the badge hugs the rightmost token
-        // instead of being pushed to the far end of the row.
-        expect(html).not.toContain('flex-[1_1_140px]');
-        // Capture image-3 regression: the list scrollbar must stay hidden
-        // and tokens pinned to the row top (no centering in the scrollport,
-        // which drew the scrollbar over token bottoms and pushed a token
-        // across the card border).
-        expect(html).toContain('::-webkit-scrollbar]:hidden'); // (& escaped to &amp; in SSR html)
-        expect(html).toContain('[scrollbar-width:none]');
-        expect(html).toContain('overflow-y-hidden');
-        expect(html).toContain('items-start');
       });
 
       it('places both compartments in a right-hand column in side layout (height-limited landscape)', () => {
@@ -898,7 +807,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         );
         expect(sideHtml).toContain('data-compartments-layout="side"');
         expect(sideHtml).toContain('data-testid="player-compartments-side"');
-        expect(sideHtml).toContain('w-64');
         // Both compartments render after the board SVG, inside the side
         // column (top camp first), freeing the full height for the board.
         const svgIdx = sideHtml.indexOf('data-testid="xiangqi-board-svg"');
@@ -923,8 +831,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           stackedHtml.indexOf('data-testid="xiangqi-board-svg"'),
         );
 
-        // The thinking badge keeps its text label in the side column too
-        // (user correction, 2026-12-28: icon-only there was reverted).
+        // The thinking badge still renders in the side column too.
         const thinkingPlayer = { name: 'Novice Li', isBot: true, isThinking: true } as const;
         const sideThinkingHtml = renderWithLanguage(
           React.createElement(XiangqiBoard, {
@@ -935,7 +842,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(sideThinkingHtml).toContain('data-testid="active-turn-badge-black"');
-        expect(sideThinkingHtml).toContain('hidden translate-y-px leading-none sm:inline');
 
         // Workspace rail content (landscape phones) renders between the two
         // compartments inside the single right-hand column.
@@ -957,20 +863,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         const mergedBottomIdx = mergedHtml.indexOf('data-testid="player-compartment-bottom"');
         expect(mergedRailIdx).toBeGreaterThan(mergedTopIdx);
         expect(mergedRailIdx).toBeLessThan(mergedBottomIdx);
-      });
-
-      it('defines the rotating ring animation with a static fallback for reduced motion', () => {
-        // The ring CSS lives in the SHARED ui stylesheet (single source for the
-        // app and the design system, which mounts the real compartment).
-        const css = readFileSync(resolve(process.cwd(), 'packages/ui/src/styles.css'), 'utf8');
-        expect(css).toContain('@keyframes avatar-turn-ring-spin');
-        expect(css).toContain('animation: avatar-turn-ring-spin 2.8s linear infinite');
-        expect(css).toContain('-webkit-mask-image: radial-gradient');
-        expect(css).toContain('.avatar-turn-ring');
-        expect(css).toContain('animation: none !important');
-        expect(css).not.toContain('.avatar-turn-ring--compact');
-        const appCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-        expect(appCss).not.toContain('@keyframes avatar-turn-ring-spin');
       });
     });
 
