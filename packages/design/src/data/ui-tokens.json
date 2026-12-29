@@ -167,6 +167,12 @@
     "usage": "Accroche sous le nom de marque (slate-300 en sombre)",
     "source": "§3.2 / §3.3"
   },
+  "text.badge.warm": {
+    "light": "#0f172a",
+    "dark": "#0f172a",
+    "usage": "Texte du badge chaud sur surface.badge.warm (sombre dans les deux apparences : la surface reste crème ; contraste ≥ 4,5:1)",
+    "source": "§3.5 / PMB-05"
+  },
   "text.danger": {
     "light": "#b91c1c",
     "dark": "#fca5a5",

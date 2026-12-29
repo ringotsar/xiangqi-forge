@@ -48,6 +48,11 @@ const STATE_TOKEN_ROWS: readonly StateTokenRow[] = [
     token: 'text.success',
     usage: 'Texte succès sur surface.success ; variable CSS --color-text-success.',
   },
+  {
+    token: 'text.badge.warm',
+    usage:
+      'Texte du badge chaud sur surface.badge.warm, sombre dans les deux apparences (la surface reste crème) ; variable CSS --color-text-badge-warm.',
+  },
 ];
 
 /** §3.5 Danger/success state tokens, light and dark values side by side. */

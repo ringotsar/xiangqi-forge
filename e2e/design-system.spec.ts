@@ -131,7 +131,9 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const secondary = page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)');
+  const secondary = page.locator(
+    '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+  );
   const discreet = page.locator('#comp-bouton .sample-button.discreet');
   await secondary.scrollIntoViewIfNeeded();
 
@@ -157,7 +159,7 @@ test('keeps light feedback out of the dark button preview', async ({ page }) => 
   const preview = page.locator('#button-theme-preview');
   await expect(preview).toHaveClass(/theme-dark/);
   for (const selector of [
-    '.sample-button:not(.primary):not(.discreet)',
+    '.sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
     '.sample-button.discreet',
   ]) {
     const button = preview.locator(selector);
@@ -304,7 +306,9 @@ test('disables press movement when reduced motion is preferred', async ({ page }
 
   for (const locator of [
     page.locator('#comp-bouton .sample-button.primary'),
-    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator(
+      '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+    ),
     page.locator('#comp-bouton .sample-button.discreet'),
     page.locator('#demo-component-card'),
   ]) {
@@ -316,7 +320,9 @@ test('disables press movement when reduced motion is preferred', async ({ page }
   }
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
   for (const locator of [
-    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator(
+      '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+    ),
     page.locator('#comp-bouton .sample-button.discreet'),
   ]) {
     await locator.hover();
