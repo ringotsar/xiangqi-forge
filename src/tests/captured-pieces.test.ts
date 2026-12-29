@@ -806,7 +806,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         expect(html).not.toContain('engine-kind-badge-black');
       });
 
-      it('renders 20px tokens with 12px count badge and no "Pièces : N" mention', () => {
+      it('renders 22px tokens with 12px count badge and no "Pièces : N" mention', () => {
         const html = renderWithLanguage(
           React.createElement(PlayerCompartment, {
             position: 'bottom',
@@ -819,7 +819,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           }),
         );
         expect(html).toContain('data-testid="captured-piece-token-black-h"');
-        expect(html).toContain('width="20"');
+        expect(html).toContain('width="22"');
+        expect(html).toContain('width:22px');
         expect(html).toContain('min-w-[12px]');
         expect(html).not.toContain('Pièces :');
       });

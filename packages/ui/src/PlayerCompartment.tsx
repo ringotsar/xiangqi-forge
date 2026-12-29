@@ -71,9 +71,9 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
       data-testid={`captured-piece-token-${group.color}-${group.type}`}
       title={tooltip}
       className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110 flex-shrink-0"
-      style={{ width: 20, height: 20 }}
+      style={{ width: 22, height: 22 }}
     >
-      <svg width="20" height="20" viewBox="-28 -28 56 56" className="overflow-visible">
+      <svg width="22" height="22" viewBox="-28 -28 56 56" className="overflow-visible">
         <PieceArtwork piece={piece} radius={24} pieceTheme={pieceTheme} styleMode={propStyleMode} />
       </svg>
 
@@ -81,7 +81,7 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
       {group.count > 1 && (
         <span
           data-testid={`captured-count-${group.color}-${group.type}`}
-          className={`absolute -bottom-1 -right-1 min-w-[12px] h-[12px] px-0.5 flex items-center justify-center text-[8px] leading-none font-extrabold rounded-full shadow-md border ${
+          className={`absolute -bottom-0.5 -right-1 min-w-[12px] h-[12px] px-0.5 flex items-center justify-center text-[8px] leading-none font-extrabold rounded-full shadow-md border ${
             isRed
               ? 'bg-red-600 text-white border-white dark:border-slate-800'
               : 'bg-slate-700 text-white border-white dark:border-slate-800'
@@ -348,13 +348,18 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           other camp's. Rows are width-independent (flex, user request
           2026-12-29): unlike the former 3-column grid, row 2 is not taxed
           by the clock's width, so a full captures row + advantage badge
-          fits without clipping the last token; only genuine overflow
+          fits without clipping the last token (22px tokens since
+          2026-12-29: the h-6 captures container still caps the disc and
+          the count badge overflow tightened to 2px so it stays flush
+          inside); only genuine overflow
           scrolls (single line, scrollbar hidden, tokens pinned to the row
           top — no vertical centering inside a scroll container, capture
           image-3, 2026-12-28), and the end padding keeps the last token
           fully visible at scroll end. The compartment border never
           changes with the turn (no amber ring); only the avatar's
-          rotating green contour signals it. The avatar disc keeps its
+          rotating green contour signals it, and only while the game is
+          live — callers pass isActiveTurn=false once the match has
+          ended, when no side is to move. The avatar disc keeps its
           liseré (border) at every width. */}
         <div
           data-testid="player-compartment-row-2"

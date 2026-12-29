@@ -307,7 +307,7 @@ export const AppTargetSheets: React.FC = () => (
         </>
       }
       doItems={[
-        'Ne jamais modifier la bordure du compartiment au trait : seul l’anneau rotatif de l’avatar signale le tour.',
+        'Ne jamais modifier la bordure du compartiment au trait : seul l’anneau rotatif de l’avatar signale le tour — et il disparaît dès que la partie est terminée, quand plus aucun camp n’est au trait.',
         'Conserver les mêmes hauteurs verrouillées pour les deux camps à chaque largeur (56 px mobile, 66 px desktop), horloge et badges compris.',
         'En paysage à hauteur limitée, placer les compartiments en colonne à droite du plateau.',
         'Ancrer les captures en haut de leur ligne, scrollbar masquée en portrait.',

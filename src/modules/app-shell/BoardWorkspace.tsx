@@ -10,6 +10,7 @@
  *
  * @packageDocumentation
  */
+import { MatchStatus } from '@xiangqi-forge/core/game-mode';
 import { Sparkles } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
@@ -287,6 +288,7 @@ export function BoardWorkspace({
                   }
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
+                  gameEnded={gameModeController.matchStatus === MatchStatus.ENDED}
                   selectedPos={gameSession.selectedSquare}
                   legalDestinations={gameSession.legalDestinations}
                   animated={!gameSession.isJump}

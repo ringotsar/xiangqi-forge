@@ -82,3 +82,17 @@ it.each([
     expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
   },
 );
+
+it('shows the avatar turn ring only while the game is live', () => {
+  // Once the match has ended nobody is to move: gameEnded suppresses the
+  // rotating trait ring on both compartments (user report, 2026-12-29).
+  const live = ReactDOMServer.renderToStaticMarkup(
+    <XiangqiBoard {...shared} showCapturedPieces={true} />,
+  );
+  expect(live).toContain('avatar-turn-ring');
+
+  const ended = ReactDOMServer.renderToStaticMarkup(
+    <XiangqiBoard {...shared} showCapturedPieces={true} gameEnded={true} />,
+  );
+  expect(ended).not.toContain('avatar-turn-ring');
+});

@@ -53,6 +53,13 @@ interface XiangqiBoardProps {
   pvMove?: EnginePvMove | null | undefined;
   isInCheck?: boolean | undefined;
   activeTurn?: 'red' | 'black' | undefined;
+  /**
+   * Whether the match has ended. When true, neither compartment shows the
+   * turn ring (or "au trait"): nobody is to move, so signalling a trait
+   * would be meaningless (user report, 2026-12-29). Drag/highlight turn
+   * semantics stay driven by `activeTurn` alone.
+   */
+  gameEnded?: boolean | undefined;
   selectedPos?: Position | null | undefined;
   legalDestinations?: Position[] | undefined;
   animated?: boolean | undefined;
@@ -99,6 +106,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   pvMove = null,
   isInCheck = false,
   activeTurn = 'red',
+  gameEnded = false,
   selectedPos = null,
   legalDestinations = EMPTY_POSITIONS,
   animated = true,
@@ -228,7 +236,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       }
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
-      isActiveTurn={activeTurn === topCamp}
+      isActiveTurn={activeTurn === topCamp && !gameEnded}
     />
   ) : null;
   const bottomCompartment = showCapturedPieces ? (
@@ -245,7 +253,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       }
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
-      isActiveTurn={activeTurn === bottomCamp}
+      isActiveTurn={activeTurn === bottomCamp && !gameEnded}
     />
   ) : null;
 
