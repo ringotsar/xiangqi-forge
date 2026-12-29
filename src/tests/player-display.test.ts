@@ -183,15 +183,23 @@ describe('turn and clock indicators', () => {
       gameMode: 'humanVsBot',
       humanColor: 'red',
       currentTurn: 'black',
-      botEngineKind: 'fallback',
+      botEngineKinds: { black: 'fallback' },
     });
     expect(fallback.blackPlayer.engineStatus).toBe('fallback');
     expect(fallback.redPlayer.engineStatus).toBeUndefined();
 
     // Bot-vs-bot: both camps compute with the same engine service.
-    const duel = views({ gameMode: 'botVsBot', botEngineKind: 'fallback' });
+    const duel = views({
+      gameMode: 'botVsBot',
+      botEngineKinds: { red: 'fallback', black: 'fallback' },
+    });
     expect(duel.redPlayer.engineStatus).toBe('fallback');
     expect(duel.blackPlayer.engineStatus).toBe('fallback');
+
+    // Per-camp independence: one degraded camp does not redden the other.
+    const mixed = views({ gameMode: 'botVsBot', botEngineKinds: { red: 'fallback' } });
+    expect(mixed.redPlayer.engineStatus).toBe('fallback');
+    expect(mixed.blackPlayer.engineStatus).toBe('ok');
   });
 
   it('never marks a human or an analysis player as thinking', () => {

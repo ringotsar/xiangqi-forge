@@ -16,6 +16,7 @@
  * @packageDocumentation
  */
 import { parseBestmoveLine, parseUciInfoLine, runFallbackSearch } from '@xiangqi-forge/core/engine';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { LocalEngineType } from './engine-service';
 import { uciDebugLog } from './uci-debug-log';
 import {
@@ -55,7 +56,9 @@ export class OpponentEngine {
   private nextSearchId = 0;
   private readonly random: () => number;
   /**
-   * Which motor supplied the bot's last played move, kept as an extensible
+   * Which motor supplied each camp's last played move — one latch per camp,
+   * so in `botVsBot` a single degraded bot does not redden the other camp's
+   * badge — kept as an extensible
    * status (`ok` | `fallback` | `rust`) rather than a boolean, so the
    * future Rust engine joins without an API change.
    *
@@ -68,8 +71,10 @@ export class OpponentEngine {
    * the fallback itself computes. It returns to the worker's kind as soon
    * as a handshake completes (`uciok` → `readyok`) or a worker move plays.
    */
-  private engineKindLatch: OpponentEngineKind = 'ok';
-  private readonly engineKindListeners = new Set<(kind: OpponentEngineKind) => void>();
+  private engineKindLatch: Record<PieceColor, OpponentEngineKind> = { red: 'ok', black: 'ok' };
+  private readonly engineKindListeners = new Set<
+    (color: PieceColor, kind: OpponentEngineKind) => void
+  >();
 
   /**
    * Creates an opponent engine. No worker is started until a move is requested
@@ -92,43 +97,49 @@ export class OpponentEngine {
   }
 
   /**
-   * Tells which motor supplied the bot's last played move.
+   * Tells which motor supplied one camp's last played move.
    *
+   * @param color Camp whose bot move is being reported.
    * @returns `'ok'` for a standard worker, `'fallback'` from the moment a
    * fallback move settles until a worker handshake succeeds or a worker
    * move is played, and `'rust'` once the future Rust engine produces moves.
    */
-  public lastMoveEngineKind(): OpponentEngineKind {
-    return this.engineKindLatch;
+  public lastMoveEngineKind(color: PieceColor): OpponentEngineKind {
+    return this.engineKindLatch[color];
   }
 
   /**
    * Subscribes to changes of {@link OpponentEngine.lastMoveEngineKind}.
    *
-   * @param listener Called with the new kind on every latch change.
+   * @param listener Called with the camp and its new kind on every latch change.
    * @returns Unsubscribe function.
    */
-  public onMoveEngineKindChange(listener: (kind: OpponentEngineKind) => void): () => void {
+  public onMoveEngineKindChange(
+    listener: (color: PieceColor, kind: OpponentEngineKind) => void,
+  ): () => void {
     this.engineKindListeners.add(listener);
     return () => {
       this.engineKindListeners.delete(listener);
     };
   }
 
-  private setMoveEngineKind(kind: OpponentEngineKind): void {
-    if (this.engineKindLatch === kind) return;
-    this.engineKindLatch = kind;
-    for (const listener of this.engineKindListeners) listener(kind);
+  private setMoveEngineKind(color: PieceColor, kind: OpponentEngineKind): void {
+    if (this.engineKindLatch[color] === kind) return;
+    this.engineKindLatch[color] = kind;
+    for (const listener of this.engineKindListeners) listener(color, kind);
   }
 
   /**
-   * Maps a worker build to its UI kind: every current Fairy-Stockfish build
-   * is `'ok'`; the future Rust build must be mapped to `'rust'` here (and
-   * only here) when `LocalEngineType` grows it.
+   * Clears both camps' latched kinds back to `'ok'`.
+   *
+   * @remarks
+   * Called when a match ends and its worker is released, so the next match
+   * starts green instead of inheriting the previous match's fallback colour
+   * until the first successful handshake of the new game.
    */
-  private kindForSlot(slot: WorkerSlot): OpponentEngineKind {
-    void slot;
-    return 'ok';
+  public resetMoveEngineKinds(): void {
+    this.setMoveEngineKind('red', 'ok');
+    this.setMoveEngineKind('black', 'ok');
   }
 
   /**
@@ -208,6 +219,7 @@ export class OpponentEngine {
   /** Cancels the pending request and releases the worker and its memory. */
   public terminate(): void {
     this.cancel();
+    this.resetMoveEngineKinds();
     if (this.slot) this.discardSlot(this.slot);
   }
 
@@ -227,6 +239,7 @@ export class OpponentEngine {
    * the next one, so no late message can reach a replacement.
    */
   public releaseIdle(): void {
+    this.resetMoveEngineKinds();
     if (this.current) {
       this.terminate();
       return;
@@ -309,7 +322,7 @@ export class OpponentEngine {
         () => {},
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
-          this.setMoveEngineKind('fallback');
+          this.setMoveEngineKind(search.turn, 'fallback');
           this.settle(search, {
             uci: parsed?.bestMove ?? '',
             // The built-in evaluator judges material: a bot that loses the
@@ -518,8 +531,12 @@ export class OpponentEngine {
       slot.phase = 'ready';
       // The handshake succeeded: the worker is usable again, so the
       // fallback latch clears mid-turn (indicators turn green) instead of
-      // waiting for the move itself to be played by the worker.
-      if (this.slot === slot) this.setMoveEngineKind(this.kindForSlot(slot));
+      // waiting for the move itself to be played by the worker. Every
+      // current build maps to 'ok'; the future Rust build maps to 'rust'
+      // at this site (and in `conclude`) when it lands.
+      if (this.slot === slot && this.current) {
+        this.setMoveEngineKind(this.current.turn, 'ok');
+      }
       if (slot.loadTimer !== null) {
         clearTimeout(slot.loadTimer);
         slot.loadTimer = null;
@@ -568,7 +585,7 @@ export class OpponentEngine {
 
     // A worker move was played: clear any latched fallback state (e.g. from
     // a previous request settled by the fallback on a discarded slot).
-    if (this.slot) this.setMoveEngineKind(this.kindForSlot(this.slot));
+    if (this.slot) this.setMoveEngineKind(search.turn, 'ok');
     const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {

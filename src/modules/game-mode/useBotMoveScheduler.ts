@@ -56,15 +56,26 @@ export function useBotRequestGate() {
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdResolveRef = useRef<(() => void) | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
-  // Latched engine kind of the opponent: 'fallback' while the bot's last
-  // played move came from the fallback evaluator (clears when a worker
-  // handshake succeeds mid-turn), 'rust' reserved for the future Rust
-  // engine. Drives the thinking-indicator colours.
-  const [botMoveEngineKind, setBotMoveEngineKind] = useState<OpponentEngineKind>(() =>
-    opponentEngine.lastMoveEngineKind(),
-  );
+  // Latched engine kind per camp: 'fallback' while that camp's last played
+  // move came from the fallback evaluator (clears when a worker handshake
+  // succeeds mid-turn), 'rust' reserved for the future Rust engine. Drives
+  // the thinking-indicator colours camp by camp (botVsBot independence).
+  const [botMoveEngineKinds, setBotMoveEngineKinds] = useState<
+    Record<PieceColor, OpponentEngineKind>
+  >(() => ({
+    red: opponentEngine.lastMoveEngineKind('red'),
+    black: opponentEngine.lastMoveEngineKind('black'),
+  }));
 
-  useEffect(() => opponentEngine.onMoveEngineKindChange(setBotMoveEngineKind), []);
+  useEffect(
+    () =>
+      opponentEngine.onMoveEngineKindChange((color, kind) =>
+        setBotMoveEngineKinds((previous) =>
+          previous[color] === kind ? previous : { ...previous, [color]: kind },
+        ),
+      ),
+    [],
+  );
 
   /** Settles the presentation wait in progress, if any, and clears its timer. */
   const releaseHold = useCallback(() => {
@@ -113,7 +124,7 @@ export function useBotRequestGate() {
     botRequestIdRef,
     botInFlightRef,
     isBotThinking,
-    botMoveEngineKind,
+    botMoveEngineKinds,
     setIsBotThinking,
     waitForHold,
     releaseHold,

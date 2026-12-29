@@ -258,7 +258,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     isBotThinking: gameModeController.isBotThinking,
     // Colour signal of the *bot* engine kind (latched by OpponentEngine:
     // 'ok' | 'fallback' | 'rust'), not the analysis engine's fallback state.
-    botEngineKind: gameModeController.botMoveEngineKind,
+    botEngineKinds: gameModeController.botMoveEngineKinds,
     currentTurn: gameSession.currentTurn,
     matchStatus: gameModeController.matchStatus,
     clock:

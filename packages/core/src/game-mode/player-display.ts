@@ -44,11 +44,13 @@ export interface PlayerDisplayInput {
   readonly persona: Pick<BotPersona, 'avatar'>;
   readonly isBotThinking: boolean;
   /**
-   * Latched kind of motor that supplied the bot's last played move:
-   * `'fallback'` while it came from the degraded evaluator, `'rust'`
-   * reserved for the future Rust engine, `'ok'` (default) otherwise.
+   * Latched kind of motor per camp that supplied the bots' last played
+   * moves: `'fallback'` while it came from the degraded evaluator, `'rust'`
+   * reserved for the future Rust engine, absent/`'ok'` = standard worker.
+   * Per camp on purpose: in `botVsBot` one degraded bot must not redden the
+   * other camp's badge.
    */
-  readonly botEngineKind?: PlayerEngineStatus | undefined;
+  readonly botEngineKinds?: Partial<Record<PieceColor, PlayerEngineStatus>> | undefined;
   readonly currentTurn: PieceColor;
   readonly matchStatus: MatchStatus;
   readonly clock: {
@@ -68,7 +70,7 @@ export function derivePlayerViews({
   difficulty,
   persona,
   isBotThinking,
-  botEngineKind = 'ok',
+  botEngineKinds,
   currentTurn,
   matchStatus,
   clock,
@@ -95,7 +97,9 @@ export function derivePlayerViews({
   const playerFor = (color: PieceColor) => {
     const soloBot = isSolo && botColor === color;
     const isBot = soloBot || gameMode === 'botVsBot';
-    const engineStatus: PlayerEngineStatus | undefined = isBot ? botEngineKind : undefined;
+    const engineStatus: PlayerEngineStatus | undefined = isBot
+      ? (botEngineKinds?.[color] ?? 'ok')
+      : undefined;
     return {
       name: displayName(color),
       avatar: soloBot ? persona.avatar : undefined,

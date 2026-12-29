@@ -84,8 +84,8 @@ export interface GameModeController {
   readonly gameResult: GameResult | null;
   readonly setGameResult: (result: GameResult | null) => void;
   readonly isBotThinking: boolean;
-  /** Latched kind of motor that supplied the bot's last played move. */
-  readonly botMoveEngineKind: OpponentEngineKind;
+  /** Latched kind of motor per camp that supplied the bots' last played moves. */
+  readonly botMoveEngineKinds: Record<PieceColor, OpponentEngineKind>;
   readonly isBotVsBotPaused: boolean;
   readonly toggleBotVsBotPause: () => void;
   readonly drawOfferNotification: string | null;
