@@ -14,23 +14,31 @@ import React from 'react';
 import {
   MiniPieceToken as UiMiniPieceToken,
   PlayerCompartment as UiPlayerCompartment,
+  type CompartmentClockProps as UiCompartmentClockProps,
   type PlayerCompartmentLabels,
   type PlayerCompartmentProps as UiPlayerCompartmentProps,
 } from '@xiangqi-forge/ui';
 import type { PieceType } from '@xiangqi-forge/core/xiangqi-core';
+import { formatClockTime } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n/i18n-context';
 import { formatDiffValue, type CapturedPieceGroup } from './captured-pieces';
 import type { PieceStyleMode, PieceTheme } from './types';
 
-export type {
-  PlayerCompartmentLabels,
-  PlayerDetails,
-  PlayerEngineStatus,
-  CompartmentClockProps,
-} from '@xiangqi-forge/ui';
+export type { PlayerCompartmentLabels, PlayerDetails, PlayerEngineStatus } from '@xiangqi-forge/ui';
 
-/** App-side compartment inputs: the shared props minus the injected labels. */
-export type PlayerCompartmentProps = Omit<UiPlayerCompartmentProps, 'labels'>;
+/**
+ * App-side clock inputs: raw remaining time. This binding formats it with
+ * `formatClockTime` before reaching the shared primitive, whose clock label
+ * arrives pre-formatted (keeping `@xiangqi-forge/ui` out of time-control).
+ */
+export interface CompartmentClockProps extends Omit<UiCompartmentClockProps, 'label'> {
+  remainingMs: number;
+}
+
+/** App-side compartment inputs: the shared props minus injected labels, with the raw clock. */
+export type PlayerCompartmentProps = Omit<UiPlayerCompartmentProps, 'labels' | 'clock'> & {
+  clock?: CompartmentClockProps | undefined;
+};
 
 /** Maps piece types to their `ui.pieces.*` i18n key suffix. */
 const PIECE_NAME_KEYS: Record<PieceType, string> = {
@@ -89,5 +97,14 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = (props) => {
     fallbackAlertTitle: t('soloGame.fallbackAlertTitle'),
     pieceTooltip: (group) => buildPieceTooltip(t, formatNumber, group),
   };
-  return <UiPlayerCompartment {...props} labels={labels} />;
+  const { clock, ...rest } = props;
+  const uiClock: UiCompartmentClockProps | undefined = clock
+    ? {
+        active: clock.active,
+        flagged: clock.flagged,
+        low: clock.low,
+        label: formatClockTime(clock.remainingMs),
+      }
+    : undefined;
+  return <UiPlayerCompartment {...rest} clock={uiClock} labels={labels} />;
 };

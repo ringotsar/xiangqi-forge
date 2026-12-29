@@ -8,14 +8,14 @@
  * localized `labels` from the app i18n context, while the design system
  * (§6.31) mounts this very component with French labels — one rendering,
  * no drift. This component receives game and clock state through props; it
- * must not own move rules or mutate the game model.
+ * must not own move rules or mutate the game model. The clock label arrives
+ * pre-formatted by the caller, so this package carries no time-control code.
  *
  * @packageDocumentation
  */
 import React from 'react';
 import { Bot, Cpu, Clock3, User } from 'lucide-react';
 import type { CapturedPieceGroup, PieceColor } from '@xiangqi-forge/core/xiangqi-core';
-import { formatClockTime } from '@xiangqi-forge/core/time-control';
 import type { PieceStyleMode, PieceTheme } from '@xiangqi-forge/design/themes';
 import { Badge } from './Badge';
 import { PieceArtwork } from './PieceArtwork';
@@ -122,7 +122,12 @@ export interface PlayerDetails {
 
 /** Clock state and presentation settings for a board-side compartment. */
 export interface CompartmentClockProps {
-  remainingMs: number;
+  /**
+   * Clock face text, pre-formatted by the caller (the app formats raw
+   * remaining time with `formatClockTime` from
+   * `@xiangqi-forge/core/time-control` in its binding).
+   */
+  label: string;
   active: boolean;
   flagged: boolean;
   low: boolean;
@@ -327,7 +332,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
                 aria-label={`${displayName} — ${labels.clockAria}`}
                 aria-live="off"
               >
-                {formatClockTime(clock.remainingMs)}
+                {clock.label}
               </span>
               {isActiveTurn && player?.isBot && player?.isThinking && (
                 <span className="sr-only">{labels.thinking}</span>

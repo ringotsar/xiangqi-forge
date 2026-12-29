@@ -548,14 +548,16 @@ describe('Module architecture boundaries', () => {
         }
         // Host-agnostic leaf: React, icons and the shared packages only.
         // `@xiangqi-forge/core` contributes presentation data (piece names,
-        // clock formatting, captured-group types) — never app modules, and
-        // localized strings stay caller-supplied props.
+        // captured-group types) — never app modules; time-control is
+        // excluded (the clock label arrives pre-formatted by the caller),
+        // and localized strings stay caller-supplied props.
         const allowed =
-          spec === 'react' ||
-          spec === 'react-dom' ||
-          spec === 'lucide-react' ||
-          spec.startsWith('@xiangqi-forge/design') ||
-          spec.startsWith('@xiangqi-forge/core');
+          (spec === 'react' ||
+            spec === 'react-dom' ||
+            spec === 'lucide-react' ||
+            spec.startsWith('@xiangqi-forge/design') ||
+            spec.startsWith('@xiangqi-forge/core')) &&
+          !spec.startsWith('@xiangqi-forge/core/time-control');
         if (!allowed) {
           violations.push(`${path.relative(cwd, file)} -> ${spec}`);
         }

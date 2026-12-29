@@ -176,7 +176,6 @@ describe('design-scope path classification', () => {
     'packages/ui/src/PieceArtwork.tsx',
     'packages/design/src/contrast.ts',
     'packages/core/src/xiangqi-core/rules.ts',
-    'packages/core/src/time-control/clock.ts',
     'public/images/logo_circle.svg',
     'public/_headers',
     'public/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp',

@@ -57,14 +57,16 @@ describe('@xiangqi-forge/ui component library rules', () => {
         const spec = match[1];
         // Host-agnostic leaf: React, lucide icons and the shared packages
         // (design tokens/themes, core presentation data) — never a host app
-        // module; localized strings stay caller-supplied props.
+        // module (time-control excluded: the clock label is pre-formatted
+        // by the caller); localized strings stay caller-supplied props.
         const allowed =
-          spec === 'react' ||
-          spec === 'react-dom' ||
-          spec === 'lucide-react' ||
-          spec.startsWith('@xiangqi-forge/design') ||
-          spec.startsWith('@xiangqi-forge/core') ||
-          spec.startsWith('./');
+          (spec === 'react' ||
+            spec === 'react-dom' ||
+            spec === 'lucide-react' ||
+            spec.startsWith('@xiangqi-forge/design') ||
+            spec.startsWith('@xiangqi-forge/core') ||
+            spec.startsWith('./')) &&
+          !spec.startsWith('@xiangqi-forge/core/time-control');
         expect(allowed, `${file} has disallowed import "${spec}"`).toBe(true);
       }
     }

@@ -88,9 +88,9 @@ describe('PlayerCompartment (@xiangqi-forge/ui)', () => {
     expect(html).not.toContain('engine-kind-badge-black');
   });
 
-  it('formats the clock with the caller clock aria label', () => {
+  it('renders the pre-formatted clock label with the caller clock aria label', () => {
     const html = render({
-      clock: { remainingMs: 1147000, active: false, flagged: false, low: false },
+      clock: { label: '19:07', active: false, flagged: false, low: false },
       player: { name: 'Joueur Humain' },
     });
     expect(html).toContain('19:07');

@@ -190,9 +190,7 @@ export const PlayerCompartmentDemo: React.FC = () => {
                 }
           }
           clock={
-            isWorstCase
-              ? { remainingMs: 296000, active: true, flagged: false, low: true }
-              : undefined
+            isWorstCase ? { label: '04:56', active: true, flagged: false, low: true } : undefined
           }
           pieces={
             isWorstCase
@@ -212,7 +210,7 @@ export const PlayerCompartmentDemo: React.FC = () => {
           labels={demoLabels('red', 0)}
           player={{ name: 'Joueur Humain' }}
           clock={{
-            remainingMs: isWorstCase ? 754000 : 1147000,
+            label: isWorstCase ? '12:34' : '19:07',
             active: false,
             flagged: false,
             low: false,

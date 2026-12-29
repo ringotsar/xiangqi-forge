@@ -6,7 +6,8 @@
  * A leaf web package (`@xiangqi-forge/ui`): it imports React, React DOM,
  * `@xiangqi-forge/design`, presentation data from `@xiangqi-forge/core`, and
  * `lucide-react` icons only — never any host application module. Localized
- * strings are always caller-supplied props (see `PlayerCompartmentLabels`).
+ * strings — and the formatted clock label — are always caller-supplied
+ * props (see `PlayerCompartmentLabels`).
  *
  * @packageDocumentation
  */
