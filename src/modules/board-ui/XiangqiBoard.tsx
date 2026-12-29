@@ -231,9 +231,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieces={topPieces}
       hasAdvantage={topHasAdvantage}
       advantageValue={materialAnalysis.advantageValue}
-      materialTotal={
-        topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
-      }
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === topCamp && !gameEnded}
@@ -248,9 +245,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       pieces={bottomPieces}
       hasAdvantage={bottomHasAdvantage}
       advantageValue={materialAnalysis.advantageValue}
-      materialTotal={
-        bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
-      }
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
       isActiveTurn={activeTurn === bottomCamp && !gameEnded}

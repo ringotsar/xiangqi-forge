@@ -163,9 +163,6 @@ export interface PlayerCompartmentProps {
   pieces: CapturedPieceGroup[];
   hasAdvantage: boolean;
   advantageValue: number;
-  materialTotal?: number | undefined;
-  displayMode?: 'captured' | 'eliminated' | undefined;
-  onToggleDisplayMode?: (() => void) | undefined;
   pieceTheme?: PieceTheme | undefined;
   styleMode?: PieceStyleMode | undefined;
   isActiveTurn?: boolean | undefined;
