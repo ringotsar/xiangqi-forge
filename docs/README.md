@@ -24,6 +24,7 @@ docs/
 │   ├── module-responsibilities.md     # carte des modules/fichiers/classes TS et de leurs responsabilités
 │   ├── board-commands.md              # liste de commandes du plateau, raccourcis
 │   ├── board-contrast-algorithm.md    # algorithme de calcul du contraste des calques de l'échiquier
+│   ├── boutons-et-menus.md            # inventaire actionnable des boutons et menus par écran, mode, état et portée
 │   ├── provenance.md                  # origine du code et des données embarquées
 │   ├── securite-url-reseau.md          # validation des URL et requêtes réseau du moteur
 │   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
@@ -303,6 +304,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`game-course.md`](./reference/game-course.md) | Cours d'une partie : les hooks du contrôleur et leur ordre de montage, ce qui survit à un même tick, l'attente d'un coup trouvé tôt, les sessions sans pendule, les fonctions pures qui décident du sens d'un coup, le code de terminaison et la règle de l'abandon |
 | [`game-modes.md`](./reference/game-modes.md) | Les cinq modes, les deux modes solo et ce qui les distingue (l'adversaire), le bot personnalisé réservé au laboratoire, le gel des ressources du bot au lancement, et la fenêtre de réglages du moteur |
 | [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (flèches, `Espace`) |
+| [`boutons-et-menus.md`](./reference/boutons-et-menus.md) | Inventaire des boutons et des menus montés par le shell : accueil, configuration et plateau par mode, par état de partie (en cours / terminé) et par portée ; `data-testid`, fichiers propriétaires, règles d'activation (photo de `boardCommandsFor`) et fenêtres ; renvois à [`board-commands.md`](./reference/board-commands.md), [`settings-taxonomy.md`](./reference/settings-taxonomy.md) et [`game-modes.md`](./reference/game-modes.md) |
 | [`board-contrast-algorithm.md`](./reference/board-contrast-algorithm.md) | Algorithme de calcul du contraste des calques de l'échiquier : composition alpha, luminance sRGB WCAG 2.1, prise en compte du contour de lisibilité, cas Multi-PV, seuils et limites |
 | [`session-wiring.md`](./reference/session-wiring.md) | Câblage des sessions dans `App.tsx` : l'ordre de déclaration comme dépendance et la paire mutuellement dépendante câblée par des références remplies dans un effet |
 | [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, couverture dans l'interface, vérifications et renvoi vers `.sonarcloud.properties` (source du périmètre) |
