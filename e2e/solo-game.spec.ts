@@ -28,14 +28,13 @@ test.describe('Human vs bot E2E', () => {
     await expect(page.getByTestId('solo-difficulty-custom')).toHaveCount(0);
     await expect(page.getByTestId('lab-opponent-settings-btn')).toHaveCount(0);
 
-    // Select Red side
-    const redSideBtn = page.getByTestId('solo-side-red');
-    await redSideBtn.click();
-
-    // Select Easy difficulty
+    // Select Easy difficulty (step 1), then Red side (step 2)
     const easyDiffBtn = page.getByTestId('solo-difficulty-easy');
     await easyDiffBtn.click();
     await expect(easyDiffBtn).toHaveAttribute('aria-pressed', 'true');
+    await xiangqi.soloContinueBtn.click();
+    const redSideBtn = page.getByTestId('solo-side-red');
+    await redSideBtn.click();
 
     // Launching the game reveals the board; Resign and Draw stay disabled before the first ply
     await xiangqi.soloStartBtn.click();
@@ -48,6 +47,7 @@ test.describe('Human vs bot E2E', () => {
   test('should handle resigning against the bot and show Game Over modal', async ({ page }) => {
     // Switch to human-vs-bot mode
     await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
 
     // Click Start Game
@@ -82,6 +82,7 @@ test.describe('Human vs bot E2E', () => {
 
   test('cancelling the resignation keeps the match and its clock', async () => {
     await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
@@ -105,6 +106,7 @@ test.describe('Human vs bot E2E', () => {
     // Select Easy difficulty for fastest search response
     const easyDiffBtn = page.getByTestId('solo-difficulty-easy');
     await easyDiffBtn.click();
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
 
     // Start game

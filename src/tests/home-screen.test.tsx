@@ -426,6 +426,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     act(() => root.render(<App />));
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
     await playTwoPlies();
@@ -446,8 +447,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickTestId('home-more-close');
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
-    await clickTestId('solo-side-red');
-    await clickTestId('solo-start-btn');
+    await clickTestId('solo-continue-btn');
     expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
     vi.mocked(opponentEngine.requestMove).mockClear();
     await clickTestId('humanVsBot-resume-choice-continue');
@@ -468,6 +468,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       await playTwoPlies();
@@ -504,6 +505,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       await playTwoPlies();
@@ -535,6 +537,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       const cadence = document.querySelector<HTMLElement>('#time-control');
       expect(cadence).not.toBeNull();
       act(() => {
@@ -574,8 +577,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       // home More sheet resume entry was removed by user decision).
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
-      await clickTestId('solo-side-red');
-      await clickTestId('solo-start-btn');
+      await clickTestId('solo-continue-btn');
       const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
       expect(dialogText).toContain('Au trait');
       expect(dialogText).toContain('Blitz');
@@ -597,6 +599,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       await playTwoPlies();
@@ -608,6 +611,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-medium');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       expect(byTestId('board-area')).not.toBeNull();
@@ -673,6 +677,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       expect(byTestId('mobile-pause-veil')).toBeNull();
@@ -703,6 +708,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     act(() => root.render(<App />));
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
     await playTwoPlies();
@@ -716,8 +722,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
     expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
     await clickTestId('solo-difficulty-easy');
-    await clickTestId('solo-side-red');
-    await clickTestId('solo-start-btn');
+    await clickTestId('solo-continue-btn');
     expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
     expect(byTestId('humanVsBot-resume-choice-continue')?.textContent).toContain('Continuer');
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Rouge');
@@ -725,8 +730,13 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Temps illimité');
 
     await clickTestId('humanVsBot-resume-choice-new');
-    expect(byTestId('board-area')).not.toBeNull();
+    // Nouvelle partie lands on the settings step (step 2), then starts there.
+    expect(byTestId('board-area')).toBeNull();
+    expect(byTestId('solo-side-red')).not.toBeNull();
     expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    expect(byTestId('board-area')).not.toBeNull();
   });
 
   it('resumes the saved game from the start choice dialog', async () => {
@@ -734,6 +744,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     act(() => root.render(<App />));
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
     await playTwoPlies();
@@ -743,8 +754,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
-    await clickTestId('solo-side-red');
-    await clickTestId('solo-start-btn');
+    await clickTestId('solo-continue-btn');
     await clickTestId('humanVsBot-resume-choice-continue');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
     expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
@@ -760,6 +770,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       await playTwoPlies();
@@ -778,8 +789,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
       expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
       await clickTestId('solo-difficulty-easy');
-      await clickTestId('solo-side-red');
-      await clickTestId('solo-start-btn');
+      await clickTestId('solo-continue-btn');
       expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
       await clickTestId('humanVsBot-resume-choice-continue');
       expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
@@ -799,6 +809,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       act(() => root.render(<App />));
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
 
@@ -811,6 +822,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       // 1 ply: Red has moved; the bot reply never arrives (default mock).
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
       await clickTestId('solo-side-red');
       await clickTestId('solo-start-btn');
       await clickIntersection('intersection-1-2');

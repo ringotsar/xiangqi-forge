@@ -76,6 +76,8 @@ export const ru = {
         'Затем каждая сторона может уточнить свою задержку в разделе «Расширенные».',
       simulationPaceMixed: 'Задана для каждой стороны',
       paceLabel: 'Минимальная задержка ответа',
+      botChoiceContinue: 'Продолжить',
+      backToBotChoice: 'Выбрать другого бота',
       paceDefault: 'Как у бота по умолчанию',
       paceNone: 'Нет',
       paceHint:

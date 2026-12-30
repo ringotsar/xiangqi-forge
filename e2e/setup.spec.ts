@@ -132,6 +132,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.gotoHome();
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
+  await xiangqi.soloContinueBtn.click();
   await page.getByTestId('solo-side-red').click();
   await xiangqi.selectTimeControl('bullet');
   await xiangqi.soloStartBtn.click();
@@ -151,8 +152,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.gotoHome();
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
-  await page.getByTestId('solo-side-red').click();
-  await xiangqi.soloStartBtn.click();
+  await xiangqi.soloContinueBtn.click();
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toBeVisible();
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('To move');
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Bullet');

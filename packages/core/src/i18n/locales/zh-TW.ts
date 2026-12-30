@@ -74,6 +74,8 @@ export const zhTW = {
       simulationPaceHint: '之後可在「進階」中分別微調各方的延遲。',
       simulationPaceMixed: '依各方分別設定',
       paceLabel: '最短回應延遲',
+      botChoiceContinue: '繼續',
+      backToBotChoice: '選擇其他對手',
       paceDefault: '機器人預設',
       paceNone: '無',
       paceHint: '機器人在此延遲前不會落子；若時間緊迫會縮短延遲，且永遠不會拖慢你的回合。',

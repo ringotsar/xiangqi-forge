@@ -125,6 +125,7 @@ test.describe('Laboratory E2E', () => {
     await xiangqi.selectGameMode('humanVsBot');
     await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
     await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expect(page.getByTestId('lab-analysis')).toHaveCount(0);

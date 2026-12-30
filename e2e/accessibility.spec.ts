@@ -65,6 +65,11 @@ test.describe('Accessibility', () => {
         await page.getByTestId('lab-aid-evaluationBar').click();
       }
       await expectNoViolations(new AxeBuilder({ page }), testInfo);
+      if (mode === 'humanVsBot') {
+        // Step 2 (side / cadence / pace settings) gets its own audit.
+        await xiangqi.soloContinueBtn.click();
+        await expectNoViolations(new AxeBuilder({ page }), testInfo);
+      }
       if (mode === 'humanVsHumanLocal') {
         await xiangqi.selectTimeControl('custom');
         await expect(xiangqi.customCadenceModal).toBeVisible();
@@ -112,6 +117,7 @@ test.describe('Accessibility', () => {
 
     // Audit a live humanVsBot match action bar (visible text labels + count badge).
     await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);

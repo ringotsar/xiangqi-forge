@@ -76,6 +76,8 @@ export const de = {
         'Jede Seite kann ihre eigene Verzögerung danach unter Erweitert feinjustieren.',
       simulationPaceMixed: 'Pro Seite eingestellt',
       paceLabel: 'Mindestverzögerung der Antwort',
+      botChoiceContinue: 'Weiter',
+      backToBotChoice: 'Anderen Bot wählen',
       paceDefault: 'Vorgabe des Bots',
       paceNone: 'Keine',
       paceHint:

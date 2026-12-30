@@ -75,6 +75,8 @@ export const es = {
       simulationPaceHint: 'Cada bando puede después ajustar su propio retardo en Avanzado.',
       simulationPaceMixed: 'Ajustado por bando',
       paceLabel: 'Retardo mínimo de respuesta',
+      botChoiceContinue: 'Continuar',
+      backToBotChoice: 'Elegir otro bot',
       paceDefault: 'Valor del bot',
       paceNone: 'Ninguno',
       paceHint:

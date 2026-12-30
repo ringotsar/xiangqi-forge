@@ -74,6 +74,8 @@ export const vi = {
       simulationPaceHint: 'Sau đó mỗi bên có thể tinh chỉnh độ trễ riêng trong mục Nâng cao.',
       simulationPaceMixed: 'Đặt riêng từng bên',
       paceLabel: 'Độ trễ phản hồi tối thiểu',
+      botChoiceContinue: 'Tiếp tục',
+      backToBotChoice: 'Chọn bot khác',
       paceDefault: 'Mặc định của bot',
       paceNone: 'Không',
       paceHint:

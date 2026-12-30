@@ -72,6 +72,8 @@ export interface UiDictionary {
     simulationPaceHint: string;
     simulationPaceMixed: string;
     paceLabel: string;
+    botChoiceContinue: string;
+    backToBotChoice: string;
     paceDefault: string;
     paceNone: string;
     paceHint: string;

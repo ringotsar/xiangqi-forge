@@ -75,6 +75,8 @@ export const en = {
       simulationPaceHint: 'Each side can then fine-tune its own delay under Advanced.',
       simulationPaceMixed: 'Set per side',
       paceLabel: 'Minimum response delay',
+      botChoiceContinue: 'Continue',
+      backToBotChoice: 'Choose another bot',
       paceDefault: 'Bot default',
       paceNone: 'None',
       paceHint:

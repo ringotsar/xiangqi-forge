@@ -4,15 +4,17 @@
  *
  * @remarks
  * Extracted from `App.tsx` (lot 10), JSX unchanged. A drafted humanVsBotSuspense match
- * starts from its draft (after suspending the current one); a local match
- * starts directly; a live humanVsBot game reconfigures through the same screen.
+ * starts from its draft (the live game is suspended when the bot choice is
+ * confirmed, step 1 of the two-step setup); a local match starts directly; a
+ * live humanVsBot game reconfigures through the same screen.
  *
  * @packageDocumentation
  */
+import { useState } from 'react';
 import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
 import { useBoardPieceTheme } from '../board-ui/board-theme-context';
-import { SetupScreen } from './SetupScreen';
+import { SetupScreen, type HumanVsBotSetupStep } from './SetupScreen';
 import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';
@@ -55,10 +57,25 @@ export function SetupRoute({
     startHumanVsBotGameWithChoice,
   } = humanVsBotSuspense;
 
+  const [humanVsBotStep, setHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
+
+  // Step 1 (bot choice) of the two-step humanVsBot setup: confirm the bot —
+  // the saved-game choice dialog when that bot holds a save, the settings
+  // step otherwise (also after choosing a new game in the dialog). A drafted
+  // live match is suspended here, as it was at the former single-screen start,
+  // so resuming another bot's save from the dialog preserves it.
+  const confirmHumanVsBotBotChoice = () => {
+    const persona = humanVsBotDraft?.difficulty ?? gameModeController.botDifficulty;
+    const livePersona = gameModeController.botDifficulty;
+    const suspendedPersona = humanVsBotDraft && livePersona !== 'custom' ? livePersona : undefined;
+    if (humanVsBotDraft && !suspendCurrentHumanVsBot()) return;
+    startHumanVsBotGameWithChoice(persona, () => setHumanVsBotStep('settings'), suspendedPersona);
+  };
+
   let startSetupGame: () => void;
   if (humanVsBotDraft) {
     startSetupGame = () => {
-      if (!suspendCurrentHumanVsBot()) return;
+      // The live game was already suspended at bot confirmation (step 1).
       const suspendedPersona = gameModeController.botDifficulty;
       startHumanVsBotGameWithChoice(
         humanVsBotDraft.difficulty,
@@ -147,6 +164,9 @@ export function SetupRoute({
         labAids={labAids}
         onLabAidChange={onLabAidChange}
         isFallbackActive={engineAnalysis.isFallbackActive}
+        humanVsBotStep={humanVsBotStep}
+        onHumanVsBotStepChange={setHumanVsBotStep}
+        onConfirmBotChoice={confirmHumanVsBotBotChoice}
         suspendedHumanVsBotPersonas={suspendedHumanVsBotMatches.map(
           (suspended) => suspended.snapshot.opponent.persona,
         )}

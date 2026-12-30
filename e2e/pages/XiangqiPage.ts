@@ -82,6 +82,8 @@ export class XiangqiPage {
   readonly soloDrawBtn: Locator;
   readonly soloClaimDraw60Btn: Locator;
   readonly soloStartBtn: Locator;
+  readonly soloContinueBtn: Locator;
+  readonly soloSettingsBackBtn: Locator;
   readonly mobileHeader: Locator;
   readonly humanVsBotPauseBtn: Locator;
   readonly humanVsBotQuitBtn: Locator;
@@ -166,6 +168,8 @@ export class XiangqiPage {
     this.soloDrawBtn = page.getByTestId('solo-draw-btn');
     this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
     this.soloStartBtn = page.getByTestId('solo-start-btn');
+    this.soloContinueBtn = page.getByTestId('solo-continue-btn');
+    this.soloSettingsBackBtn = page.getByTestId('solo-settings-back-btn');
     this.mobileHeader = page.getByTestId('mobile-header');
     this.humanVsBotPauseBtn = page.getByTestId('btn-humanVsBot-pause');
     this.humanVsBotQuitBtn = page.getByTestId('btn-humanVsBot-quit');

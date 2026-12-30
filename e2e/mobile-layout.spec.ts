@@ -194,6 +194,7 @@ test.describe('Mobile layout', () => {
         });
         await xiangqi.gotoHome();
         await xiangqi.openModeFromHome(mode);
+        if (mode === 'humanVsBot') await xiangqi.soloContinueBtn.click();
         await xiangqi.selectTimeControl('blitz');
         if (mode === 'humanVsBot') {
           await xiangqi.selectSoloResponsePace('0');
@@ -475,6 +476,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
         const startBtn =
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
+        if (mode === 'humanVsBot') await xiangqi.soloContinueBtn.click();
 
         for (const vp of viewports) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -514,6 +516,12 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.setupBackHomeBtn,
       page.getByTestId('solo-difficulty-easy'),
       page.getByTestId('solo-difficulty-expert'),
+      xiangqi.soloContinueBtn,
+    ]);
+    await xiangqi.soloContinueBtn.click();
+    await expectTouchTargets([
+      xiangqi.setupBackHomeBtn,
+      xiangqi.soloSettingsBackBtn,
       page.getByTestId('solo-side-red'),
       page.getByTestId('solo-side-random'),
       page.getByTestId('solo-side-black'),
@@ -631,6 +639,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
             });
           }
           // Setup ends on 320x568 so the live board mounts cold on the tightest mobile format.
+          if (mode.id === 'humanVsBot') await xiangqi.soloContinueBtn.click();
           if (mode.hasClocks) {
             await xiangqi.selectTimeControl('blitz');
           }
@@ -733,6 +742,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
       await page.setViewportSize(PORTRAIT_VIEWPORT);
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome('humanVsBot');
+      await page.getByTestId('solo-continue-btn').click();
       await page.getByTestId('solo-start-btn').click();
       await expect(xiangqi.boardSvg).toBeVisible();
 

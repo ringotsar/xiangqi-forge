@@ -74,6 +74,8 @@ export const zhCN = {
       simulationPaceHint: '之后可在“高级”中分别微调各方的延迟。',
       simulationPaceMixed: '按各方分别设置',
       paceLabel: '最短响应延迟',
+      botChoiceContinue: '继续',
+      backToBotChoice: '选择其他对手',
       paceDefault: '机器人默认',
       paceNone: '无',
       paceHint: '机器人在此延迟前不会落子；若时间紧张会缩短延迟，且永远不会拖慢你的回合。',

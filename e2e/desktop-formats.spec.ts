@@ -51,6 +51,7 @@ test.describe('Desktop formats (PREF-07)', () => {
         });
       }
       // Setup ends on 1280x600 so the live board mounts cold on the tightest desktop format.
+      if (mode.id === 'humanVsBot') await xiangqi.soloContinueBtn.click();
       await xiangqi.selectTimeControl('blitz');
       await page.getByTestId(mode.startTestId).click();
       await expect(xiangqi.boardSvg).toBeVisible();

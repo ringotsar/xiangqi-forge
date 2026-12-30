@@ -75,6 +75,8 @@ export const fr = {
       simulationPaceHint: 'Chaque camp peut ensuite affiner son propre délai dans Avancé.',
       simulationPaceMixed: 'Réglé camp par camp',
       paceLabel: 'Délai minimal de réponse',
+      botChoiceContinue: 'Continuer',
+      backToBotChoice: 'Choisir un autre bot',
       paceDefault: 'Défaut du bot',
       paceNone: 'Aucun',
       paceHint:
