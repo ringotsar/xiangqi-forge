@@ -17,6 +17,7 @@ import {
   decodeHumanVsBotMatchSnapshot,
   type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
+import { BOT_PRESET_DIFFICULTIES } from '@xiangqi-forge/core/solo-game';
 
 const SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT = 'xiangqi-forge_suspended_humanvsbot_v1';
 const LEGACY_SUSPENDED_SOLO_STORAGE_SLOT = 'xiangqi-forge_suspended_solo_v1';
@@ -25,12 +26,8 @@ const MAX_SERIALIZED_LENGTH = 256_000;
 /** The preset bot personas a suspended match can belong to. */
 export type SuspendedHumanVsBotPersona = HumanVsBotMatchSnapshot['opponent']['persona'];
 
-const SUSPENDED_PERSONAS: readonly SuspendedHumanVsBotPersona[] = [
-  'easy',
-  'medium',
-  'hard',
-  'expert',
-];
+// Single source in core (`BOT_PRESET_DIFFICULTIES`): a future persona cannot drift.
+const SUSPENDED_PERSONAS: readonly SuspendedHumanVsBotPersona[] = BOT_PRESET_DIFFICULTIES;
 
 /** A suspended match and when it was saved (epoch ms; 0 when migrated unknown). */
 export interface SuspendedHumanVsBotMatch {
@@ -56,10 +53,17 @@ function readPersonaSlot(persona: SuspendedHumanVsBotPersona): SuspendedHumanVsB
       const wrapper = parsed as { snapshot?: unknown; savedAt?: unknown };
       const snapshot = decodeHumanVsBotMatchSnapshot(wrapper.snapshot);
       if (!snapshot || snapshot.opponent.persona !== persona) return null;
-      return {
-        snapshot,
-        savedAt: typeof wrapper.savedAt === 'number' ? wrapper.savedAt : 0,
-      };
+      // Bounded at the storage boundary (round-2 review M1): a corrupt or
+      // hand-edited stamp (`1e999`, negative, out of Date range) reads as unknown.
+      const rawSavedAt = wrapper.savedAt;
+      const savedAt =
+        typeof rawSavedAt === 'number' &&
+        Number.isFinite(rawSavedAt) &&
+        rawSavedAt > 0 &&
+        rawSavedAt <= 8.64e15
+          ? rawSavedAt
+          : 0;
+      return { snapshot, savedAt };
     }
     const snapshot = decodeHumanVsBotMatchSnapshot(parsed);
     return snapshot && snapshot.opponent.persona === persona ? { snapshot, savedAt: 0 } : null;
@@ -75,7 +79,9 @@ function readPersonaSlot(persona: SuspendedHumanVsBotPersona): SuspendedHumanVsB
  * Covers both the per-persona slots written under the legacy `solo` key and
  * the former single slot (migrated with `savedAt: 0`). Best-effort: legacy
  * keys are removed even when their content cannot be decoded, so a poisoned
- * slot does not block every later read.
+ * slot does not block every later read. Replayed on every access by design
+ * (round-2 review M5): idempotent, exits on the first absent legacy key,
+ * and stays correct if a legacy tab writes late.
  */
 function migrateLegacySlots(): void {
   try {

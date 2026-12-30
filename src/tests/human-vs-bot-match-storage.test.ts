@@ -107,6 +107,18 @@ it('migrates a former solo-named persona slot into the humanVsBot slot', () => {
   });
 });
 
+it('bounds savedAt at the storage boundary (round-2 review M1)', () => {
+  const saved = snapshot('easy');
+  const slot = `${SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT}:easy`;
+  // `1e999` parses to Infinity; negatives and out-of-Date-range stamps are unknown dates.
+  for (const raw of ['1e999', '-5', '1e16', '"soon"']) {
+    localStorage.setItem(slot, `{"savedAt":${raw},"snapshot":${JSON.stringify(saved)}}`);
+    expect(loadSuspendedHumanVsBotMatch('easy')).toEqual({ snapshot: saved, savedAt: 0 });
+  }
+  localStorage.setItem(slot, JSON.stringify({ savedAt: 1234, snapshot: saved }));
+  expect(loadSuspendedHumanVsBotMatch('easy')?.savedAt).toBe(1234);
+});
+
 it('rejects unsupported versions, flagged clocks, illegal history and mismatched positions', () => {
   const saved = snapshot();
   expect(decodeHumanVsBotMatchSnapshot({ ...saved, version: 2 })).toBeNull();

@@ -25,10 +25,14 @@ export interface HumanVsBotResumeChoiceDialogProps {
 
 /** Formats the save instant in the interface language, or null when unknown (legacy). */
 function formatSavedAt(savedAt: number, language: string): string | null {
-  if (!savedAt) return null;
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    savedAt,
-  );
+  if (!Number.isFinite(savedAt) || savedAt <= 0) return null;
+  try {
+    return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      savedAt,
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Choice dialog between resuming the saved game and starting a new one. */

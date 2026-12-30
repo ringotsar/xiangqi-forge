@@ -17,9 +17,14 @@ import {
   type GameMode,
 } from '@xiangqi-forge/core/game-mode';
 import App from '../App';
+import { HumanVsBotResumeChoiceDialog } from '../modules/app-shell/HumanVsBotResumeChoiceDialog';
+import { LanguageProvider } from '../modules/i18n';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
-import { loadSuspendedHumanVsBotMatch } from '../modules/solo-game/human-vs-bot-match-storage';
+import {
+  loadSuspendedHumanVsBotMatch,
+  type SuspendedHumanVsBotMatch,
+} from '../modules/solo-game/human-vs-bot-match-storage';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -446,6 +451,29 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     } finally {
       width.mockRestore();
     }
+  });
+
+  // Round-2 review M1: an out-of-range savedAt must never crash the choice
+  // dialog render; the date line simply disappears.
+  it('renders the resume choice dialog with an out-of-range savedAt', () => {
+    const suspended = {
+      savedAt: Number.POSITIVE_INFINITY,
+      snapshot: { opponent: { persona: 'easy' }, humanColor: 'red', moves: [] },
+    } as unknown as SuspendedHumanVsBotMatch;
+    act(() => {
+      root.render(
+        <LanguageProvider>
+          <HumanVsBotResumeChoiceDialog
+            suspended={suspended}
+            onContinue={vi.fn()}
+            onNewGame={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    expect(byTestId('humanVsBot-resume-choice-continue')).not.toBeNull();
   });
 
   // Pause veil (2026-12-30): everything below the header is greyed and inert,
