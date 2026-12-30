@@ -448,7 +448,6 @@ const XiangqiForgeAppContent: React.FC = () => {
           canClaim60={commands.canClaim60}
           activeLabAidCount={commands.activeLabAidCount}
           onLeaveHumanVsBot={humanVsBotSuspense.leaveHumanVsBotMatch}
-          onStartHumanVsBotGameWithChoice={humanVsBotSuspense.startHumanVsBotGameWithChoice}
           humanVsBotSaveFailed={humanVsBotSuspense.humanVsBotSaveFailed}
           onClearHumanVsBotSaveFailed={() => humanVsBotSuspense.setHumanVsBotSaveFailed(false)}
           onDownloadPgn={handleDownloadPgn}

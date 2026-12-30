@@ -28,7 +28,7 @@ import {
   type BoardPieceThemeContextValue,
 } from '../board-ui/board-theme-context';
 import { GameReviewBanner } from '../game-review';
-import type { BotDifficulty, PlayerSideChoice } from '../solo-game';
+import type { PlayerSideChoice } from '../solo-game';
 import { usePlayerDisplay, type AnalysisAid, type AnalysisAidSwitches } from '../game-mode';
 import type { AppSessions, AppWindows, BoardStageRef } from './app-shell-types';
 
@@ -68,8 +68,6 @@ export interface BoardWorkspaceProps {
   activeLabAidCount: number;
   /** Saves the live humanVsBot match into its bot's slot and returns home (PMB-07 Quitter). */
   onLeaveHumanVsBot: () => boolean;
-  /** Starts a humanVsBot game, prompting resume-vs-new when that bot holds a saved game. */
-  onStartHumanVsBotGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
   /** True after a failed save: the board shows the failure alert until dismissed. */
   humanVsBotSaveFailed: boolean;
   onClearHumanVsBotSaveFailed: () => void;
@@ -108,7 +106,6 @@ export function BoardWorkspace({
   canClaim60,
   activeLabAidCount,
   onLeaveHumanVsBot,
-  onStartHumanVsBotGameWithChoice,
   humanVsBotSaveFailed,
   onClearHumanVsBotSaveFailed,
   onDownloadPgn,
@@ -356,7 +353,6 @@ export function BoardWorkspace({
                 isPlaying={isPlaying}
                 togglePlay={togglePlay}
                 onDownloadPgn={onDownloadPgn}
-                onStartHumanVsBotGameWithChoice={onStartHumanVsBotGameWithChoice}
                 isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
               />
             )}

@@ -170,7 +170,7 @@
   "text.badge.warm": {
     "light": "#0f172a",
     "dark": "#0f172a",
-    "usage": "Texte du badge chaud sur surface.badge.warm (sombre dans les deux apparences : la surface reste crème ; contraste ≥ 4,5:1)",
+    "usage": "Texte du badge chaud sur surface.badge.warm (sombre dans les deux apparences : la surface reste crème ; contraste ≥ 4,5:1 ; le ton accent du Badge apparie text.brand-cinnabar sur la même surface, 5,10:1 en clair et 4,73:1 en sombre)",
     "source": "§3.5 / PMB-05"
   },
   "text.danger": {

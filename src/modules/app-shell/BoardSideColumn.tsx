@@ -13,7 +13,7 @@ import { EvaluationGraph } from '../board-ui/EvaluationGraph';
 import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';
 import { boardCommandsFor } from '../board-ui/board-commands';
 import type { BoardPieceThemeContextValue } from '../board-ui/board-theme-context';
-import { SoloGamePanel, type BotDifficulty, type PlayerSideChoice } from '../solo-game';
+import { SoloGamePanel, type PlayerSideChoice } from '../solo-game';
 import {
   HumanVsHumanLocalPanel,
   LabAnalysisPanel,
@@ -42,7 +42,6 @@ export interface BoardSideColumnProps {
   isPlaying: boolean;
   togglePlay: () => void;
   onDownloadPgn: () => void;
-  onStartHumanVsBotGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
   /** True while a humanVsBot match is paused: the move history is inert. */
   isHumanVsBotPaused?: boolean | undefined;
 }
@@ -67,7 +66,6 @@ export function BoardSideColumn({
   isPlaying,
   togglePlay,
   onDownloadPgn,
-  onStartHumanVsBotGameWithChoice,
   isHumanVsBotPaused = false,
 }: BoardSideColumnProps) {
   const { t } = useI18n();
@@ -90,7 +88,10 @@ export function BoardSideColumn({
         commands={boardCommands}
       />
 
-      {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
+      {/* Solo game (human-vs-bot, laboratory): setup and game controls panel.
+          onStartNewGame only feeds the panel's lobby branch, never rendered on
+          the board screen; Nouvelle partie opens setup via onConfigureNewGame,
+          where Démarrer triggers the resume choice (round-2 review B1bis). */}
       {gameModeController.isSoloGame && (
         <SoloGamePanel
           opponentChoice={isLab ? 'settings' : 'difficulties'}
@@ -105,9 +106,7 @@ export function BoardSideColumn({
           onResign={gameModeController.requestResign}
           onOfferDraw={gameModeController.handleOfferDraw}
           onStartNewGame={() =>
-            onStartHumanVsBotGameWithChoice(gameModeController.botDifficulty, () =>
-              gameModeController.startSoloGame(gameModeController.playerSideChoice),
-            )
+            gameModeController.startSoloGame(gameModeController.playerSideChoice)
           }
           onConfigureNewGame={() => gameModeController.requestReconfigure()}
           onDownloadPgn={onDownloadPgn}

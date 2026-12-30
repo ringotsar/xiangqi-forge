@@ -52,6 +52,7 @@ export interface SoloGamePanelProps {
   onOpenCustomSettings: () => void;
   onResign: () => void;
   onOfferDraw: () => void;
+  /** Lobby start action only; the panel's own Nouvelle partie goes through onConfigureNewGame. */
   onStartNewGame: () => void;
   onDownloadPgn: () => void;
   isBotThinking: boolean;
