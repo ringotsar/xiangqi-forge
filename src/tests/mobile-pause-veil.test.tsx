@@ -49,6 +49,9 @@ describe('MobilePauseVeil', () => {
     const veil = host.querySelector('[data-testid="mobile-pause-veil"]');
     expect(veil).not.toBeNull();
     expect(veil?.getAttribute('aria-label')).toBe('Partie en pause');
+    // Flat dark dim, no backdrop blur: cheaper on low-end devices (2026-12-30).
+    expect(veil?.className).toContain('bg-black/40');
+    expect(veil?.className).not.toContain('backdrop-blur');
     expect(host.textContent).toContain('Partie en pause');
     // Focus lands on the resume action so keyboard users can continue at once (PMB-06).
     expect(document.activeElement?.getAttribute('data-testid')).toBe('btn-pause-resume');

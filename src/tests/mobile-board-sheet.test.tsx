@@ -118,6 +118,13 @@ describe('MobileBoardSheet', () => {
     expect(host.querySelector('[data-testid="move-history-table"]')).not.toBeNull();
   });
 
+  it('makes the move history inert while a humanVsBot match is paused', () => {
+    render({ ...baseProps(), gameMode: 'humanVsBot', isHumanVsBotPaused: true });
+    const table = host.querySelector('[data-testid="move-history-table"]');
+    expect(table).not.toBeNull();
+    expect(table?.closest('[inert]')).not.toBeNull();
+  });
+
   it('renders nothing when closed', () => {
     render({ ...baseProps(), isOpen: false });
     expect(host.querySelector('[data-testid="mobile-board-sheet"]')).toBeNull();

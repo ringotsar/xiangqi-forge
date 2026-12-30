@@ -57,6 +57,8 @@ const MoveChip = React.memo(function MoveChip({
  * moves) and the surrounding flex column shrinks the board stage instead.
  * Only the inner track scrolls; the page and board never move. The leading
  * list button (when `onOpenMoveList` is wired) opens the full moves sheet.
+ * While `isPaused` (humanVsBot pause) the whole strip is inert: the move
+ * history cannot be browsed mid-pause (user report, 2026-12-30).
  */
 export function MobileMoveStrip({
   mainLine,
@@ -64,12 +66,14 @@ export function MobileMoveStrip({
   styleMode,
   onSelectPly,
   onOpenMoveList,
+  isPaused,
 }: {
   readonly mainLine: readonly PgnMoveNode[];
   readonly currentPly: number;
   readonly styleMode: PieceStyleMode;
   readonly onSelectPly: (ply: number) => void;
   readonly onOpenMoveList?: (() => void) | undefined;
+  readonly isPaused?: boolean | undefined;
 }): React.ReactElement {
   const { t } = useI18n();
   const strip = useRef<HTMLDivElement>(null);
@@ -91,6 +95,7 @@ export function MobileMoveStrip({
     <nav
       data-testid="mobile-move-strip"
       aria-label={t('ui.board.movesTab')}
+      inert={isPaused}
       className="flex min-w-0 shrink-0 items-center gap-1 rounded-xl border border-border-warm bg-surface-card-muted/60 text-text-primary"
     >
       {onOpenMoveList && (

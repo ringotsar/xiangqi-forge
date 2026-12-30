@@ -43,6 +43,8 @@ export interface BoardSideColumnProps {
   togglePlay: () => void;
   onDownloadPgn: () => void;
   onStartHumanVsBotGameWithChoice: (persona: BotDifficulty, startNewGame: () => void) => void;
+  /** True while a humanVsBot match is paused: the move history is inert. */
+  isHumanVsBotPaused?: boolean | undefined;
 }
 
 /** Desktop-only right column: tools, mode panels, banner, graph and moves. */
@@ -66,6 +68,7 @@ export function BoardSideColumn({
   togglePlay,
   onDownloadPgn,
   onStartHumanVsBotGameWithChoice,
+  isHumanVsBotPaused = false,
 }: BoardSideColumnProps) {
   const { t } = useI18n();
   const { gameSession, gameModeController, engineAnalysis, gameReviewSession } = sessions;
@@ -215,13 +218,15 @@ export function BoardSideColumn({
           onLast={gameSession.goToLast}
         />
 
-        <MoveHistoryTable
-          mainLine={gameSession.parsedPgn.mainLine}
-          currentPly={gameSession.currentPly}
-          styleMode={styleMode}
-          onSelectPly={gameSession.goToPly}
-          onAnnotateMove={gameSession.annotateMove}
-        />
+        <div inert={isHumanVsBotPaused}>
+          <MoveHistoryTable
+            mainLine={gameSession.parsedPgn.mainLine}
+            currentPly={gameSession.currentPly}
+            styleMode={styleMode}
+            onSelectPly={gameSession.goToPly}
+            onAnnotateMove={gameSession.annotateMove}
+          />
+        </div>
       </div>
     </section>
   );

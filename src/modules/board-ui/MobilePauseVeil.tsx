@@ -3,8 +3,9 @@
  *
  * @remarks
  * Rendered only while a human-vs-bot match is paused (clock frozen by
- * `MatchClock.freeze`): it covers the board area, blurs nothing in the
- * surrounding chrome, and offers resume as the primary action and quit as
+ * `MatchClock.freeze`): it covers the board area (compartments included)
+ * with a flat dark dim — no backdrop blur, which low-end devices pay for
+ * dearly — and offers resume as the primary action and quit as
  * the secondary one. Deliberately NOT a `ModalShell`: the match keeps its
  * place behind the veil, the status bar stays untouched, and there is no
  * focus trap — the app remains usable around the board. Quitting from the
@@ -46,7 +47,7 @@ export function MobilePauseVeil({
       data-testid="mobile-pause-veil"
       role="region"
       aria-label={t('ui.board.pauseTitle')}
-      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center px-4 backdrop-blur-[2px]"
+      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center bg-black/40 px-4"
     >
       <div className="w-full max-w-xs rounded-2xl border border-border-warm-strong bg-surface-sheet p-5 text-center shadow-xl">
         <p className="text-base font-bold text-text-primary">{t('ui.board.pauseTitle')}</p>

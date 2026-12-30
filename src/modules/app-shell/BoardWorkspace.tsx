@@ -339,6 +339,7 @@ export function BoardWorkspace({
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
                   gameEnded={gameModeController.matchStatus === MatchStatus.ENDED}
+                  isPaused={gameModeController.isHumanVsBotPaused}
                   selectedPos={gameSession.selectedSquare}
                   legalDestinations={gameSession.legalDestinations}
                   animated={!gameSession.isJump}
@@ -371,6 +372,7 @@ export function BoardWorkspace({
               togglePlay={togglePlay}
               onDownloadPgn={onDownloadPgn}
               onStartHumanVsBotGameWithChoice={onStartHumanVsBotGameWithChoice}
+              isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
             />
           )}
 
@@ -386,6 +388,7 @@ export function BoardWorkspace({
               ) : isLandscapeMobile ? null : (
                 <>
                   <MobileMoveStrip
+                    isPaused={gameModeController.isHumanVsBotPaused}
                     mainLine={gameSession.parsedPgn.mainLine}
                     currentPly={gameSession.currentPly}
                     styleMode={styleMode}

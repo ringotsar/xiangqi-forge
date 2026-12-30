@@ -391,7 +391,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               </div>
             )}
 
-            <div className="min-h-[160px] flex flex-col">
+            <div className="min-h-[160px] flex flex-col" inert={isHumanVsBotPaused}>
               <MoveHistoryTable
                 mainLine={mainLine}
                 currentPly={currentPly}

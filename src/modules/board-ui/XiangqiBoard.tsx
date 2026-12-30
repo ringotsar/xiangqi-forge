@@ -60,6 +60,12 @@ interface XiangqiBoardProps {
    * semantics stay driven by `activeTurn` alone.
    */
   gameEnded?: boolean | undefined;
+  /**
+   * Whether a humanVsBot pause is in effect. While paused, neither
+   * compartment shows the turn ring: the game is inert, nobody is to move
+   * (user report, 2026-12-30).
+   */
+  isPaused?: boolean | undefined;
   selectedPos?: Position | null | undefined;
   legalDestinations?: Position[] | undefined;
   animated?: boolean | undefined;
@@ -107,6 +113,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   isInCheck = false,
   activeTurn = 'red',
   gameEnded = false,
+  isPaused = false,
   selectedPos = null,
   legalDestinations = EMPTY_POSITIONS,
   animated = true,
@@ -233,7 +240,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       advantageValue={materialAnalysis.advantageValue}
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
-      isActiveTurn={activeTurn === topCamp && !gameEnded}
+      isActiveTurn={activeTurn === topCamp && !gameEnded && !isPaused}
     />
   ) : null;
   const bottomCompartment = showCapturedPieces ? (
@@ -247,7 +254,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       advantageValue={materialAnalysis.advantageValue}
       pieceTheme={pieceTheme}
       styleMode={effectiveStyleMode}
-      isActiveTurn={activeTurn === bottomCamp && !gameEnded}
+      isActiveTurn={activeTurn === bottomCamp && !gameEnded && !isPaused}
     />
   ) : null;
 
