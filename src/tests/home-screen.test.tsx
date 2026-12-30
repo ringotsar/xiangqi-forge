@@ -25,6 +25,7 @@ import {
   loadSuspendedHumanVsBotMatch,
   type SuspendedHumanVsBotMatch,
 } from '../modules/solo-game/human-vs-bot-match-storage';
+import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -478,6 +479,88 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       await clickTestId('home-saved-toast-discard');
       expect(byTestId('home-saved-toast')).toBeNull();
       expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review M3: quitting from the veil while paused saves the frozen
+  // clock; resuming from home restores the same ply and remaining time.
+  it('saves the frozen clock when quitting while paused and resumes at the same ply and time', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      const cadence = document.querySelector<HTMLElement>('#time-control');
+      expect(cadence).not.toBeNull();
+      act(() => {
+        cadence?.click();
+      });
+      const blitz = document.querySelector<HTMLElement>(
+        `li[role="option"][data-value="${TIME_CONTROLS[1]!.id}"]`,
+      );
+      expect(blitz).not.toBeNull();
+      act(() => {
+        blitz?.click();
+      });
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+      expect(byTestId('clock-red')?.textContent).toContain('3:00');
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      await clickTestId('btn-pause-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      const suspended = loadSuspendedHumanVsBotMatch('easy');
+      expect(suspended?.snapshot.fen).toBe(fen);
+      expect(suspended?.snapshot.moves).toHaveLength(0);
+      // Frozen capture: black never started; red ticked only until the pause.
+      expect(suspended?.snapshot.clock.remainingMs.black).toBe(180_000);
+      const frozenRed = suspended?.snapshot.clock.remainingMs.red ?? 0;
+      expect(frozenRed).toBeLessThanOrEqual(180_000);
+      expect(frozenRed).toBeGreaterThan(179_000);
+
+      await clickTestId('home-btn-more');
+      await clickTestId('home-resume-humanVsBot-easy');
+      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('0');
+      expect(byTestId('clock-red')?.textContent).toContain('3:00');
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review M3: quitting against another bot never overwrites the
+  // first bot's suspended game.
+  it('keeps the first bot save intact when quitting against another bot', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      const easyFen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      const easyBefore = loadSuspendedHumanVsBotMatch('easy');
+      expect(easyBefore?.snapshot.fen).toBe(easyFen);
+
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-medium');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      expect(byTestId('board-area')).not.toBeNull();
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+
+      expect(loadSuspendedHumanVsBotMatch('easy')).toEqual(easyBefore);
+      expect(loadSuspendedHumanVsBotMatch('medium')).not.toBeNull();
     } finally {
       width.mockRestore();
     }

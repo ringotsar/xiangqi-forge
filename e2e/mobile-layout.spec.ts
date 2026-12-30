@@ -1003,22 +1003,43 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
 
-    await page.getByTestId('btn-humanVsBot-pause').click();
-    await expect(page.getByTestId('mobile-pause-veil')).toBeVisible();
-    const coverage = await page.evaluate(() => {
-      const veil = document.querySelector('[data-testid="mobile-pause-veil"]');
-      const boardArea = document.querySelector('[data-testid="board-area"]');
-      return {
-        veilOutsideBoard: veil !== null && boardArea !== null && !boardArea.contains(veil),
-        mainInert: document.querySelector('main')?.closest('[inert]') !== null,
-        headerFree:
-          document.querySelector('[data-testid="mobile-header"]')?.closest('[inert]') === null,
-      };
-    });
+    await xiangqi.humanVsBotPauseBtn.click();
+    await expect(xiangqi.pauseVeil).toBeVisible();
+    const coverage = {
+      veilOutsideBoard: await xiangqi.boardArea.evaluate(
+        (el) => el.querySelector('[data-testid="mobile-pause-veil"]') === null,
+      ),
+      mainInert: await xiangqi.workspaceMain.evaluate((el) => el.closest('[inert]') !== null),
+      headerFree: await xiangqi.mobileHeader.evaluate((el) => el.closest('[inert]') === null),
+    };
     expect(coverage).toEqual({ veilOutsideBoard: true, mainInert: true, headerFree: true });
 
-    await page.getByTestId('btn-pause-resume').click();
-    await expect(page.getByTestId('mobile-pause-veil')).toHaveCount(0);
+    await xiangqi.pauseResumeBtn.click();
+    await expect(xiangqi.pauseVeil).toHaveCount(0);
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  // Round-2 review M3: quitting from the veil while paused saves the frozen
+  // game; resuming from home restores the same position.
+  test('quitting while paused saves and resume restores the same position', async ({ page }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    const fen = (await xiangqi.boardArea.getAttribute('data-fen')) ?? '';
+    expect(fen).toBeTruthy();
+
+    await xiangqi.humanVsBotPauseBtn.click();
+    await expect(xiangqi.pauseVeil).toBeVisible();
+    await xiangqi.pauseQuitBtn.click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await expect(xiangqi.homeSavedToast).toBeVisible();
+
+    await xiangqi.homeMoreBtn.click();
+    await xiangqi.homeResumeHumanVsBot('easy').click();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-fen', fen);
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
     await xiangqi.expectNoViewportScroll();
   });
 
@@ -1034,18 +1055,18 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 
-    await page.getByTestId('btn-humanVsBot-quit').click();
+    await xiangqi.humanVsBotQuitBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
-    await expect(page.getByTestId('home-saved-toast')).toBeVisible();
+    await expect(xiangqi.homeSavedToast).toBeVisible();
     const saved = await page.evaluate(() =>
       localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
     );
     expect(saved).not.toBeNull();
 
-    await page.getByTestId('home-saved-toast-discard').click();
+    await xiangqi.homeSavedToastDiscard.click();
     // Discarding the save stays home: toast gone, slot emptied, no board back.
     await expect(xiangqi.homeScreen).toBeVisible();
-    await expect(page.getByTestId('home-saved-toast')).toHaveCount(0);
+    await expect(xiangqi.homeSavedToast).toHaveCount(0);
     await expect(xiangqi.boardArea).toHaveCount(0);
     const cleared = await page.evaluate(() =>
       localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
@@ -1063,15 +1084,15 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await page.getByTestId('solo-difficulty-easy').click();
     await page.getByTestId('solo-side-red').click();
     await xiangqi.soloStartBtn.click();
-    await page.getByTestId('btn-humanVsBot-quit').click();
+    await xiangqi.humanVsBotQuitBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
 
     await page.reload();
     await xiangqi.gotoHome();
     await xiangqi.openModeFromHome('humanVsBot');
     // The setup picker badges the bot holding the saved game (play badge).
-    await expect(page.getByTestId('solo-difficulty-easy-saved-badge')).toBeVisible();
-    await expect(page.getByTestId('solo-difficulty-medium-saved-badge')).toHaveCount(0);
+    await expect(xiangqi.soloSavedBadge('easy')).toBeVisible();
+    await expect(xiangqi.soloSavedBadge('medium')).toHaveCount(0);
     await page.getByTestId('solo-difficulty-easy').click();
     await page.getByTestId('solo-side-red').click();
     await xiangqi.soloStartBtn.click();

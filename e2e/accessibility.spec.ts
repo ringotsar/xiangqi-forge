@@ -111,10 +111,28 @@ test.describe('Accessibility', () => {
     await page.getByTestId('btn-close-mobile-sheet').click();
 
     // Audit a live humanVsBot match action bar (visible text labels + count badge).
-    await xiangqi.selectGameMode('lab');
+    await xiangqi.selectGameMode('humanVsBot');
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+    // Audit the pause veil state (region, autofocus resume), then resume.
+    await xiangqi.humanVsBotPauseBtn.click();
+    await expect(xiangqi.pauseVeil).toBeVisible();
+    await expectNoViolations(
+      new AxeBuilder({ page }).include('[data-testid="mobile-pause-veil"]'),
+      testInfo,
+    );
+    await xiangqi.pauseResumeBtn.click();
+    await expect(xiangqi.pauseVeil).toHaveCount(0);
+
+    // Audit the home saved toast after quitting the match.
+    await xiangqi.humanVsBotQuitBtn.click();
+    await expect(xiangqi.homeSavedToast).toBeVisible();
+    await expectNoViolations(
+      new AxeBuilder({ page }).include('[data-testid="home-saved-toast"]'),
+      testInfo,
+    );
   });
 
   test('engine settings dialog', async ({ page }, testInfo) => {

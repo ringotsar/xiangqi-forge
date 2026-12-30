@@ -82,6 +82,16 @@ export class XiangqiPage {
   readonly soloDrawBtn: Locator;
   readonly soloClaimDraw60Btn: Locator;
   readonly soloStartBtn: Locator;
+  readonly mobileHeader: Locator;
+  readonly workspaceMain: Locator;
+  readonly humanVsBotPauseBtn: Locator;
+  readonly humanVsBotQuitBtn: Locator;
+  readonly pauseVeil: Locator;
+  readonly pauseResumeBtn: Locator;
+  readonly pauseSettingsBtn: Locator;
+  readonly pauseQuitBtn: Locator;
+  readonly homeSavedToast: Locator;
+  readonly homeSavedToastDiscard: Locator;
   readonly humanVsHumanLocalPanel: Locator;
   readonly humanVsHumanLocalStartBtn: Locator;
   readonly humanVsHumanLocalClaimDraw60Btn: Locator;
@@ -160,6 +170,16 @@ export class XiangqiPage {
     this.soloDrawBtn = page.getByTestId('solo-draw-btn');
     this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
     this.soloStartBtn = page.getByTestId('solo-start-btn');
+    this.mobileHeader = page.getByTestId('mobile-header');
+    this.workspaceMain = page.locator('main');
+    this.humanVsBotPauseBtn = page.getByTestId('btn-humanVsBot-pause');
+    this.humanVsBotQuitBtn = page.getByTestId('btn-humanVsBot-quit');
+    this.pauseVeil = page.getByTestId('mobile-pause-veil');
+    this.pauseResumeBtn = page.getByTestId('btn-pause-resume');
+    this.pauseSettingsBtn = page.getByTestId('btn-pause-settings');
+    this.pauseQuitBtn = page.getByTestId('btn-pause-quit');
+    this.homeSavedToast = page.getByTestId('home-saved-toast');
+    this.homeSavedToastDiscard = page.getByTestId('home-saved-toast-discard');
     this.humanVsHumanLocalPanel = page.getByTestId('human-vs-human-local-panel');
     this.humanVsHumanLocalStartBtn = page.getByTestId('human-vs-human-local-start-btn');
     this.humanVsHumanLocalClaimDraw60Btn = page.getByTestId(
@@ -427,6 +447,16 @@ export class XiangqiPage {
 
   capturedTokens(position: 'top' | 'bottom'): Locator {
     return this.capturedPieces(position).getByTestId(/^captured-piece-token-/);
+  }
+
+  /** Play badge on a setup bot card holding a suspended game. */
+  soloSavedBadge(persona: string): Locator {
+    return this.page.getByTestId(`solo-difficulty-${persona}-saved-badge`);
+  }
+
+  /** Home entry resuming the suspended game of one bot persona. */
+  homeResumeHumanVsBot(persona: string): Locator {
+    return this.page.getByTestId(`home-resume-humanVsBot-${persona}`);
   }
 
   capturedToken(color: 'red' | 'black', type: string): Locator {
