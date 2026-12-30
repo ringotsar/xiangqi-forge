@@ -106,8 +106,9 @@ test.describe('Desktop formats (PREF-07)', () => {
     expect(board.x).toBeGreaterThanOrEqual(0);
     expect(board.x + board.width).toBeLessThanOrEqual(1920);
     expect(board.y + board.height).toBeLessThanOrEqual(1080);
-    // At >=640px wide the stacked compartments lock at 66px (sm:h-[66px]).
-    expect(top.height).toBeCloseTo(66, 0);
+    // At >=1024px wide the stacked compartments lock at 82px (lg:h-[82px]):
+    // the captures row makes room for ~30px captured-piece discs on desktop.
+    expect(top.height).toBeCloseTo(82, 0);
     expect(bottom.height).toBe(top.height);
     await xiangqi.expectNoViewportScroll();
   });
