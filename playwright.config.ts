@@ -172,7 +172,7 @@ export default defineConfig({
       name: 'mobile-safari',
       testMatch: /mobile-layout\.spec\.ts/,
       // WebKit (CI on macOS 26) runs the @webkit smoke subset (layout, SVG, unforced touch,
-      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 34-test suite.
+      // COI/SAB, 100dvh, bfcache, fr/zh-CN sheet tabs); mobile-chrome runs the full 33-test suite.
       grep: /@webkit/,
       use: { ...devices['iPhone 14'] },
     },

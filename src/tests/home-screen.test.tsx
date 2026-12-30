@@ -672,6 +672,45 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   });
 
+  // Radical review (2026-12-30): the paused-quit flows left Playwright for
+  // unit coverage — a remount stands in for a page reload (storage survives),
+  // then the setup badge and the continue/new choice replay the same path.
+  it('badges and resumes a paused-quit save after remounting the app', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      await clickTestId('btn-pause-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+
+      // Simulated reload: a fresh tree over the same storage.
+      act(() => root.render(<App key="reloaded-paused-save" />));
+      await clickTestId('home-action-humanVsBot');
+      expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+      expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+      await clickTestId('humanVsBot-resume-choice-continue');
+      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('0');
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);

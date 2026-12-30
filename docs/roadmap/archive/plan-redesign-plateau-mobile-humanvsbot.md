@@ -1198,3 +1198,21 @@ Il ne reste aucune décision produit en attente : seuls des relevés techniques 
 (faisabilité du critère cellule/paddings, rendu du jeu cadre-pièce à marge 36, plancher 320×568)
 peuvent amender des chiffres du plan. Le premier lot du chantier (`PMB-01`) referra les mesures
 sur captures réelles.*
+
+### Addendum du 2026-12-30 — flows PMB-06/07 déplacés en tests unitaires
+
+*Décision de l'utilisateur au fil de la revue de la PR #338, qui amende le plan
+initial sur la seule stratégie de test (aucun changement produit).*
+Les cinq scénarios Playwright du plateau mobile contre l'ordinateur —
+visibilité des six actions de la barre, voile de pause, Quitter depuis le voile
+en pause, toast « Supprimer », dialogue Continuer/Nouvelle partie après badge
+play — sont supprimés de `e2e/mobile-layout.spec.ts` : leur couverture existe en
+tests unitaires/intégration (`src/tests/home-screen.test.tsx` : voile et en-tête
+libre, horloge gelée à la reprise, échec de suppression conservé au toast,
+badge + dialogue + reprise après remontage de l'app qui simule un rechargement ;
+`src/tests/mobile-board-action-bar.test.tsx` : les six actions dans l'ordre).
+Seul l'audit d'accessibilité `axe` en navigateur réel
+(`e2e/accessibility.spec.ts`, barre en partie, voile de pause, toast d'accueil)
+reste en E2E, car il exige un rendu réel. Compteurs Playwright mobiles après
+retrait : `mobile-chrome` 38 → 33 scénarios, `mobile-safari` 16 inchangé (aucun
+scénario `@webkit` retiré).
