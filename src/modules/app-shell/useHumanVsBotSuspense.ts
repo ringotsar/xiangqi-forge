@@ -10,10 +10,14 @@
  * is in progress — leaving must never navigate away from an unsaved match
  * (the frozen clock answers `capture()` during a pause, PMB-06, so Quitter
  * works there too). A custom-difficulty game is never saved under its
- * underlying preset persona.
+ * underlying preset persona. Choosing « Nouvelle partie » in the resume
+ * dialog does not erase the saved game right away (user decision,
+ * 2026-12-30): the slot is cleared only once the replacement game against
+ * that bot reaches two plies, so backing out — or leaving the replacement
+ * game earlier — keeps the saved game resumable.
  *
  * @packageDocumentation */
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import type { GameModeController } from '../game-mode';
 import type { BotDifficulty, BotPresetDifficulty, PlayerSideChoice } from '../solo-game';
@@ -38,6 +42,11 @@ export interface HumanVsBotSuspenseInput {
   gameModeController: GameModeController;
   setIsAtHome: (atHome: boolean) => void;
   setMobileSheetOpen: (open: boolean) => void;
+  /**
+   * Plies of the game session on screen; watched to erase a replaced save
+   * only once the replacement game reaches two plies.
+   */
+  totalPlies: number;
 }
 
 /** The saved game a start-of-game choice is pending for. */
@@ -55,6 +64,7 @@ export function useHumanVsBotSuspense({
   gameModeController,
   setIsAtHome,
   setMobileSheetOpen,
+  totalPlies,
 }: HumanVsBotSuspenseInput): {
   humanVsBotDraft: HumanVsBotMatchDraft | null;
   setHumanVsBotDraft: (draft: HumanVsBotMatchDraft | null) => void;
@@ -77,6 +87,8 @@ export function useHumanVsBotSuspense({
     skipPersona?: SuspendedHumanVsBotPersona | undefined,
   ) => void;
   resumeChoiceRequest: HumanVsBotResumeChoiceRequest | null;
+  /** Bot whose saved game the armed replacement will erase at two plies. */
+  replacementPersona: SuspendedHumanVsBotPersona | null;
   chooseResumeChoiceContinue: () => void;
   chooseResumeChoiceNewGame: () => void;
   cancelResumeChoice: () => void;
@@ -92,6 +104,14 @@ export function useHumanVsBotSuspense({
   const [resumeChoiceRequest, setResumeChoiceRequest] =
     useState<HumanVsBotResumeChoiceRequest | null>(null);
   const pendingStartRef = useRef<(() => void) | null>(null);
+  // Bot whose saved game a « Nouvelle partie » choice replaces: the slot is
+  // erased only when the replacement game against this bot reaches two plies.
+  const [replacementPersona, setReplacementPersona] = useState<SuspendedHumanVsBotPersona | null>(
+    null,
+  );
+  // Latched once the replacement session is seen at zero plies, so a stale
+  // ply count from a previous game behind the setup cannot trigger the erase.
+  const replacementStartedRef = useRef(false);
 
   const willSuspendHumanVsBot =
     gameModeController.gameMode === 'humanVsBot' && gameModeController.pendingModeChange === 'home';
@@ -99,8 +119,9 @@ export function useHumanVsBotSuspense({
     gameModeController.gameMode === 'humanVsBot' &&
     gameModeController.pendingModeChange === 'humanVsBot';
 
-  const refreshSuspendedHumanVsBotMatches = () =>
+  const refreshSuspendedHumanVsBotMatches = useCallback(() => {
     setSuspendedHumanVsBotMatches(loadAllSuspendedHumanVsBotMatches());
+  }, []);
 
   const findSuspendedHumanVsBot = (
     persona: SuspendedHumanVsBotPersona,
@@ -169,11 +190,41 @@ export function useHumanVsBotSuspense({
       gameModeController.confirmPendingModeChange();
   };
 
+  const liveGameMode = gameModeController.gameMode;
+  const liveBotDifficulty = gameModeController.botDifficulty;
+
+  // Deferred replacement (user decision, 2026-12-30): « Nouvelle partie »
+  // only arms the replacement; the saved slot is erased when the new game
+  // against that bot actually reaches two plies.
+  useEffect(() => {
+    if (!replacementPersona) return;
+    if (totalPlies === 0) {
+      replacementStartedRef.current = true;
+      return;
+    }
+    if (!replacementStartedRef.current) return;
+    if (liveGameMode !== 'humanVsBot' || liveBotDifficulty !== replacementPersona) return;
+    if (totalPlies < MIN_PLIES_TO_SAVE) return;
+    if (clearSuspendedHumanVsBotMatch(replacementPersona)) {
+      replacementStartedRef.current = false;
+      setReplacementPersona(null);
+      refreshSuspendedHumanVsBotMatches();
+    }
+  }, [
+    replacementPersona,
+    totalPlies,
+    liveGameMode,
+    liveBotDifficulty,
+    refreshSuspendedHumanVsBotMatches,
+  ]);
+
   const resumeSuspendedHumanVsBot = (persona: SuspendedHumanVsBotPersona): boolean => {
     const suspended = loadSuspendedHumanVsBotMatch(persona);
     if (!suspended) return false;
     if (!gameModeController.resumeHumanVsBotGame(suspended.snapshot)) return false;
     clearSuspendedHumanVsBotMatch(persona);
+    setReplacementPersona(null);
+    replacementStartedRef.current = false;
     refreshSuspendedHumanVsBotMatches();
     setHumanVsBotDraft(null);
     setSavedNoticePersona(null);
@@ -189,7 +240,11 @@ export function useHumanVsBotSuspense({
     if (!savedNoticePersona) return true;
     const cleared = clearSuspendedHumanVsBotMatch(savedNoticePersona);
     refreshSuspendedHumanVsBotMatches();
-    if (cleared) setSavedNoticePersona(null);
+    if (cleared) {
+      setReplacementPersona(null);
+      replacementStartedRef.current = false;
+      setSavedNoticePersona(null);
+    }
     return cleared;
   };
 
@@ -200,7 +255,10 @@ export function useHumanVsBotSuspense({
   ): void => {
     // `skipPersona` is the bot whose game was suspended by this very start
     // (reconfigure draft): its slot now holds that game, so offering to
-    // resume it would only ask about the game just left.
+    // resume it would only ask about the game just left. Start sites also
+    // pass the armed replacement persona (« Nouvelle partie » already
+    // chosen): its save is erased at two plies, so the start must not
+    // re-ask the choice.
     const saved =
       PRESET_PERSONAS.includes(persona) && persona !== skipPersona
         ? findSuspendedHumanVsBot(persona as SuspendedHumanVsBotPersona)
@@ -231,8 +289,10 @@ export function useHumanVsBotSuspense({
     const start = takePendingStart();
     setResumeChoiceRequest(null);
     if (request) {
-      clearSuspendedHumanVsBotMatch(request.suspended.snapshot.opponent.persona);
-      refreshSuspendedHumanVsBotMatches();
+      // No erase yet (user decision, 2026-12-30): the slot is cleared only
+      // once the replacement game reaches two plies (see the effect above).
+      replacementStartedRef.current = false;
+      setReplacementPersona(request.suspended.snapshot.opponent.persona);
     }
     start?.();
   };
@@ -259,6 +319,7 @@ export function useHumanVsBotSuspense({
     discardSavedNotice,
     startHumanVsBotGameWithChoice,
     resumeChoiceRequest,
+    replacementPersona,
     chooseResumeChoiceContinue,
     chooseResumeChoiceNewGame,
     cancelResumeChoice,

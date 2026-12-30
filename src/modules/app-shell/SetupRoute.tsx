@@ -55,6 +55,7 @@ export function SetupRoute({
     setHumanVsBotSaveFailed,
     suspendCurrentHumanVsBot,
     startHumanVsBotGameWithChoice,
+    replacementPersona,
   } = humanVsBotSuspense;
 
   const [humanVsBotStep, setHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
@@ -76,7 +77,15 @@ export function SetupRoute({
   if (humanVsBotDraft) {
     startSetupGame = () => {
       // The live game was already suspended at bot confirmation (step 1).
+      // The armed replacement bot also skips the choice dialog here: its
+      // « Nouvelle partie » answer is already given, erase pending at 2 plies.
       const suspendedPersona = gameModeController.botDifficulty;
+      const skipPersona =
+        replacementPersona === humanVsBotDraft.difficulty
+          ? replacementPersona
+          : suspendedPersona !== 'custom'
+            ? suspendedPersona
+            : undefined;
       startHumanVsBotGameWithChoice(
         humanVsBotDraft.difficulty,
         () => {
@@ -86,15 +95,19 @@ export function SetupRoute({
           gameModeController.startSoloGame(humanVsBotDraft.side, humanVsBotDraft.difficulty);
           setHumanVsBotDraft(null);
         },
-        suspendedPersona !== 'custom' ? suspendedPersona : undefined,
+        skipPersona,
       );
     };
   } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
     startSetupGame = gameModeController.startHumanVsHumanLocalGame;
   } else {
     startSetupGame = () =>
-      startHumanVsBotGameWithChoice(gameModeController.botDifficulty, () =>
-        gameModeController.startSoloGame(gameModeController.playerSideChoice),
+      startHumanVsBotGameWithChoice(
+        gameModeController.botDifficulty,
+        () => gameModeController.startSoloGame(gameModeController.playerSideChoice),
+        // Armed replacement bot: « Nouvelle partie » was already chosen and
+        // the save is erased at two plies — the start must not re-ask.
+        replacementPersona === gameModeController.botDifficulty ? replacementPersona : undefined,
       );
   }
 

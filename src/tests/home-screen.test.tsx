@@ -702,7 +702,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
   });
 
   // PMB-07: starting against a bot holding a saved game offers continue/new;
-  // the new-game choice replaces only that bot's save.
+  // the new-game choice erases that bot's save only once the replacement
+  // game reaches two plies (user decision, 2026-12-30).
   it('offers continue or new game when starting against a bot with a saved game', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));
@@ -730,13 +731,64 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Temps illimité');
 
     await clickTestId('humanVsBot-resume-choice-new');
-    // Nouvelle partie lands on the settings step (step 2), then starts there.
+    // Nouvelle partie lands on the settings step (step 2) without erasing:
+    // the saved game survives the choice and the start at zero plies.
     expect(byTestId('board-area')).toBeNull();
     expect(byTestId('solo-side-red')).not.toBeNull();
-    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
     expect(byTestId('board-area')).not.toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    // Two plies into the replacement game: the old save is finally erased.
+    await playTwoPlies();
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  });
+
+  // User decision (2026-12-30): « Nouvelle partie » keeps the saved game
+  // until the replacement game reaches two plies — leaving the replacement
+  // game at one ply neither writes a new save nor erases the old one.
+  it('keeps the saved game when the replacement game is left before two plies', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+
+    // Replacement game: a single ply, bot reply withheld, then leave.
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('humanVsBot-resume-choice-new');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise(() => {}));
+    await clickIntersection('intersection-1-2');
+    await clickIntersection('intersection-4-2');
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('home-screen')).not.toBeNull();
+    expect(byTestId('home-saved-toast')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+
+    // The saved game is still offered: badge on the picker, dialog on continue.
+    await clickTestId('home-action-humanVsBot');
+    expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    await clickTestId('humanVsBot-resume-choice-continue');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   });
 
   it('resumes the saved game from the start choice dialog', async () => {

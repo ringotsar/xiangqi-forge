@@ -149,7 +149,7 @@ Différences CSS (§2) : en paysage ≤ 520 px la carte passe en deux colonnes (
 | Cadence — `Select#time-control` (illimitée, préréglages, « Personnalisée ») + `btn-edit-custom-cadence` (seulement si cadence personnalisée) | présent | présent (hint « prochaine partie » masqué) | présent + hint sous le sélecteur |
 | Rythme de réponse — `Select#solo-response-pace` | présent | présent | présent |
 | Démarrer — `solo-start-btn` (« Démarrer la partie ») | présent | présent (`min-h-11`, compacté) | présent |
-| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, trait, cadence, coups, date de sauvegarde) | identique | identique |
+| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, trait, cadence, coups, date de sauvegarde ; « Nouvelle partie » n'efface la sauvegarde qu'à 2 coups de la nouvelle partie) | identique | identique |
 
 ### 4.2 Partie locale à deux (`humanVsHumanLocal`)
 
