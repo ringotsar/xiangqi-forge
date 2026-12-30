@@ -53,8 +53,9 @@ arrière-plan inerte et grisé, en-tête/sidebar exceptés ; seule la barre mobi
 la dessine, icône « Pause » inchangée pendant la pause — reprise via le voile) et `leave`,
 Quitter (sauvegarde par persona puis retour accueil ; visible mais désactivée quand aucun
 instantané ne peut être pris — difficulté `custom`, réservée au lab — avec un motif accessible).
-Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication et l'abandon sont désactivés (l'horloge
-est gelée et le bot a été annulé).
+Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication, l'abandon et `leave` de la barre sont
+désactivés (l'horloge est gelée et le bot a été annulé) ; seul le bouton Quitter du voile reste actif et
+sauvegarde l'instantané gelé avant de naviguer.
 
 ## 3. Les gardes partagés des raccourcis
 

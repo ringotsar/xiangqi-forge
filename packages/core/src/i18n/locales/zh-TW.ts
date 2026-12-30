@@ -94,7 +94,6 @@ export const zhTW = {
       openMovesSheet: '開啟著法紀錄與對局選項',
       openAnalysisSheet: '查看分析路線與形勢圖',
       openAidsSheet: '設定畫面分析輔助',
-      displayOptions: '棋盤顯示選項',
       shortUndo: '悔棋',
       shortDraw: '求和',
       shortClaimDraw: '六十回合',

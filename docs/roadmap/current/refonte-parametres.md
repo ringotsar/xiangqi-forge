@@ -153,7 +153,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 ### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
 
 **1. Instantané versionné**
-- [x] Code — `SoloSnapshotV1` : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges.
+- [x] Code — `HumanVsBotMatchSnapshot` : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges.
 - [x] Code — validation à la lecture : rejeu de l’historique, refus des incohérences (trait, FEN, coup illégal, position terminée) et des horloges expirées, sans bloquer l’accueil.
 - [x] Tests — `human-vs-bot-match-storage.test.ts` (aller-retour, versions inconnues, historique illégal, stockage indisponible).
 
@@ -167,7 +167,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 **3. Restauration**
 - [x] Code — pas de temps hors écran facturé : `MatchClock.resume` repart des temps capturés.
 - [x] Code — aucune recherche obsolète réutilisée : la requête en vol est annulée, une seule est relancée si le bot a le trait.
-- [x] Code — un abandon n’est jamais reprenable (`captureSoloMatch` renvoie `null` dès qu’un résultat existe).
+- [x] Code — un abandon n’est jamais reprenable (`captureHumanVsBotMatch` renvoie `null` dès qu’un résultat existe).
 - [x] Tests — `game-clock-integration.test.tsx` (« resumes a saved bot turn with fresh timing and exactly one request using the saved opponent », « does not capture a solo game after resignation »), `human-vs-bot-match-storage.test.ts`.
 - [ ] Validation — reprise depuis l’historique sur navigateur, puis appareil physique.
 

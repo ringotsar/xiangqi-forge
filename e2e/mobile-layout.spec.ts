@@ -997,7 +997,7 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   // Pause (2026-12-30): the veil greys and inerts everything below the header;
   // the header (menu/logo) stays usable and the covered pause button keeps its
   // Pause icon — resuming happens through the veil only.
-  test('the pause veil dims and inerts everything below the header', async ({ page }) => {
+  test('the pause veil dims and inerts everything below the header', async () => {
     await xiangqi.gotoHome();
     await xiangqi.openModeFromHome('humanVsBot');
     await xiangqi.soloStartBtn.click();

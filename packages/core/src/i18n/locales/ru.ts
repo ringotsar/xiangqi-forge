@@ -97,7 +97,6 @@ export const ru = {
       openMovesSheet: 'Открыть список ходов и действия партии',
       openAnalysisSheet: 'Показать варианты и график оценки',
       openAidsSheet: 'Настроить экранные подсказки',
-      displayOptions: 'Параметры отображения доски',
       shortUndo: 'Назад',
       shortDraw: 'Ничья',
       shortClaimDraw: '60 ходов',

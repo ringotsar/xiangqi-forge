@@ -94,7 +94,6 @@ export const zhCN = {
       openMovesSheet: '打开着法记录与对局选项',
       openAnalysisSheet: '查看分析路线与形势图',
       openAidsSheet: '设置屏幕分析辅助',
-      displayOptions: '棋盘显示选项',
       shortUndo: '悔棋',
       shortDraw: '求和',
       shortClaimDraw: '六十回合',

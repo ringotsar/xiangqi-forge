@@ -96,7 +96,6 @@ export const en = {
       openMovesSheet: 'Open move list and game actions',
       openAnalysisSheet: 'Show engine lines and evaluation graph',
       openAidsSheet: 'Configure on-screen analysis aids',
-      displayOptions: 'Board display options',
       shortUndo: 'Undo',
       shortDraw: 'Draw',
       shortClaimDraw: '60-move',

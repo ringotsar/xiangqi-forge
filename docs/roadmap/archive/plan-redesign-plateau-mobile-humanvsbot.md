@@ -235,9 +235,9 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   une partie sauvegardée de ce bot existait au démarrage, l'utilisateur a déjà choisi entre la
   reprendre et la remplacer (voir ci-dessous). Si la sauvegarde échoue, alerte et la partie continue.
   **Sécurité anti-tap accidentel (revue du 2026-12-27)** : l'accueil affiche alors un toast
-  « Partie sauvegardée » avec action **Annuler** (~5 s) ramenant à la partie encore vive à
-  l'écran — tap accidentel sur Quitter sans conséquence ; le slot sauvegardé est conservé tant
-  que la partie n'est pas quittée pour de bon ni reprise depuis l'accueil.
+  « Partie sauvegardée » avec action **Supprimer** (~5 s) qui efface le slot du bot et reste à
+  l'accueil (décision du 2026-12-30, revue PR #338 : « Annuler » laissait croire à un retour à la
+  partie) ; fermer la croix du toast conserve la sauvegarde, toujours reprenable depuis l'accueil.
   **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
@@ -685,7 +685,7 @@ complète de validation et la clôture.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
   réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
 
-### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, migration de l'ancien slot unique, toast « Partie sauvegardée » + Annuler, choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire)
+### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, migration de l'ancien slot unique, toast « Partie sauvegardée » + Supprimer (efface le slot), choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire)
 
 - [x] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
   boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
@@ -705,8 +705,8 @@ complète de validation et la clôture.
   unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
   de l'instantané ; prop Quitter câblée `BoardWorkspace` → `App` vers `suspendCurrentSolo`
   (annulation du bot en attente avant capture, **aucune confirmation**, échec = alerte et maintien
-  sur le plateau) ; toast « Partie sauvegardée » + **Annuler** (~5 s) sur l'accueil ramenant à la
-  partie live (§4) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
+  sur le plateau) ; toast « Partie sauvegardée » + **Supprimer** (~5 s) sur l'accueil, qui efface le slot sans
+  reprendre la partie (§4, sémantique finale du 2026-12-30) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
   `PMB-06`) et `suspendCurrentSolo` corrige sa sémantique — jamais de succès sur instantané `null`
   quand une partie est en cours (le patron actuel `stop`→`capture null`→`true` naviguerait sans
   sauvegarde) ; **en `custom`** : Quitter **désactivé** avec motif accessible (§4) — l'instantané
@@ -728,7 +728,7 @@ complète de validation et la clôture.
 - [x] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
   désactivés, icône seule < 400 px, rail paysage 7 entrées), `solo-match-storage` (isolation des
   emplacements par persona, migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` :
-  Quitter sans confirmation range dans le slot du bot, toast Annuler ramène à la partie live ; **Quitter pendant la pause sauvegarde
+  Quitter sans confirmation range dans le slot du bot, toast Supprimer efface le slot sans reprendre ; **Quitter pendant la pause sauvegarde
   l'horloge gelée et navigue** ; **Quitter désactivé en `custom`** ; quitter contre un autre bot
   n'écrase pas la sauvegarde du premier ; démarrage contre un bot avec sauvegarde → choix
   continuer/nouvelle partie (contenu : bot, camp, nombre de coups) ; reprise rejoue la partie au

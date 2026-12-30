@@ -91,7 +91,6 @@ export interface UiDictionary {
     openMovesSheet: string;
     openAnalysisSheet: string;
     openAidsSheet: string;
-    displayOptions: string;
     shortUndo: string;
     shortDraw: string;
     shortClaimDraw: string;

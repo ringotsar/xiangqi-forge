@@ -96,7 +96,6 @@ export const es = {
       openMovesSheet: 'Abrir jugadas y opciones de partida',
       openAnalysisSheet: 'Mostrar líneas y gráfico de evaluación',
       openAidsSheet: 'Configurar ayudas en pantalla',
-      displayOptions: 'Opciones de visualización del tablero',
       shortUndo: 'Deshacer',
       shortDraw: 'Tablas',
       shortClaimDraw: '60 jug.',

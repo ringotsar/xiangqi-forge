@@ -95,7 +95,6 @@ export const vi = {
       openMovesSheet: 'Mở biên bản nước đi và tùy chọn ván cờ',
       openAnalysisSheet: 'Xem biến chính và biểu đồ đánh giá',
       openAidsSheet: 'Tùy chỉnh hỗ trợ phân tích trên màn hình',
-      displayOptions: 'Tùy chọn hiển thị bàn cờ',
       shortUndo: 'Đi lại',
       shortDraw: 'Hòa',
       shortClaimDraw: '60 nước',

@@ -139,6 +139,7 @@ export function useGameOverController({
       matchStatusRef,
       setIsBotThinking,
       releaseOpponentEngine,
+      resetHumanVsBotPause,
     ],
   );
 

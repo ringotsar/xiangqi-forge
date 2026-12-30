@@ -135,6 +135,11 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 | `usePlayerDisplay.ts` | Adaptation des infos joueur domaine → affichage UI. |
 | `useMoveHandlers.ts` | Entrées du plateau : exécution de coup, clic, dépôt. |
 | `useHumanVsBotMatchSnapshot.ts` | Capture de l'instantané de reprise d'une partie `humanVsBot` en cours. |
+| `useHumanVsBotPauseState.ts` | Drapeau de pause `humanVsBot` : état React + ref partagée lue par les handlers. |
+| `useHumanVsBotPauseControls.ts` | Bascule de pause : gel de l'horloge d'abord, annulation du bot ensuite ; reprise et réarmement. |
+| `useModeResetState.ts` | Nettoyage des états de session au changement de mode (reset de pause inclus) ; déplacé depuis `useGameModeController.ts` (PMB-06/07). |
+| `useSoloSelectionState.ts` | Choix solo partagés (camp/difficulté) pour `humanVsBot` et `lab`. |
+| `useTimeControlState.ts` | Cadence sélectionnée et options de temps, extraites du contrôleur. |
 | `useResignationControls.ts` | Offre d'abandon, confirmation et annulation. |
 | `useSimulationControls.ts` | Pause/reprise d'une simulation bot contre bot et continuation après coup engagé. |
 | `useSimulationPauseState.ts` | Drapeau de pause de la simulation, partagé avec l'ordonnanceur bot. |
@@ -153,7 +158,7 @@ découpages faits pendant la refonte.
 | Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `XiangqiBoard.tsx` compose `use-board-geometry.ts` (dimensions et conversions position ↔ SVG), `use-perspective-flip.ts` (animation de retournement) et `BoardDragPreviews.tsx` (calques d'aperçu du glissement : origine, magnétique, pièce flottante). `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). `BoardGrid.tsx` s'appuie sur `board-grid-markings.tsx` (repères en croix, diagonales de palais) et `child-drawing-grid.tsx` (bordures et châteaux du thème enfantin). |
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
-| Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
+| Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `HumanVsBotMobileActionBar.tsx`, `MobilePauseVeil.tsx`, `mobile-bar-classes.ts`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
 | Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). `PgnImportModal.tsx` orchestre `PgnDatabaseBrowser.tsx` (recherche, filtres, détail) et `PgnImportTab.tsx` (coller, glisser-déposer, fichier, échantillons), et centralise la soumission. Les autres restent à découper avec prudence pendant la refonte IHM. |
 | Thème/layout | `packages/design/src/` (`themes.ts`, `theme-types.ts`, `theme-presets.ts`, `overlay-tokens.ts`, `ui-tokens.ts`) + `board-ui/` (`themes.ts` façade et stockage, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx`) | Catalogues, types, préréglages, capacités, jetons de surbrillance (`resolveBoardOverlayTokens`) et jetons sémantiques d'interface (`UI_INTERFACE_TOKENS`, Option B2 du plan tokens) et résolveurs purs vivent dans `@xiangqi-forge/design` ; `board-ui/themes.ts` conserve la façade web et la persistance jusqu'à `C-03`. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). `ThemeSelector.tsx` (fenêtre d'apparence, onglets) s'appuie sur `ThemePersonalizedPanel.tsx` (sélecteurs indépendants plateau et pièces) et `theme-selector-labels.ts` (libellés). |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
@@ -191,7 +196,7 @@ après la session de jeu et le contrôleur de mode.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
-| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useHumanVsBotSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useHumanVsBotSuspense.ts`, `BoardSideColumn.tsx`, `HumanVsBotResumeChoiceDialog.tsx` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
@@ -202,7 +207,7 @@ après la session de jeu et le contrôleur de mode.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
+| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). `human-vs-bot-match-storage.ts` porte les parties suspendues par persona (validation renforcée à la lecture, migration legacy). |
 
 **Exception assumée — import profond hors barrel.** `xiangqi-core/useXiangqiGameSession.ts`
 importe `../game-database/dan-ti-pao-game` et non le barrel `game-database` : le barrel instancie

@@ -73,6 +73,7 @@ Identique sur les trois portées (seuls la grille et les espacements changent, �
 | Analyse | carte — `home-action-analysis` | `ui.home.analysis` |
 | « Plus » | pilule — `home-btn-more` (`aria-haspopup="dialog"`) → feuille/dialogue `home-more-modal` | voir §3.1.1 |
 | Logo / tagline / séparateur losange | non interactifs | |
+| Toast « Partie sauvegardée » | `home-saved-toast` (~5 s après Quitter) : `home-saved-toast-discard` (« Supprimer ») efface le slot du bot et reste à l'accueil ; la croix ferme le toast et conserve la sauvegarde | |
 
 #### 3.1.1 Feuille « Plus » (`home-more-modal`, `ModalShell`)
 
@@ -149,6 +150,7 @@ Différences CSS (§2) : en paysage ≤ 520 px la carte passe en deux colonnes (
 | Cadence — `Select#time-control` (illimitée, préréglages, « Personnalisée ») + `btn-edit-custom-cadence` (seulement si cadence personnalisée) | présent | présent (hint « prochaine partie » masqué) | présent + hint sous le sélecteur |
 | Rythme de réponse — `Select#solo-response-pace` | présent | présent | présent |
 | Démarrer — `solo-start-btn` (« Démarrer la partie ») | présent | présent (`min-h-11`, compacté) | présent |
+| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, coups, date de sauvegarde) | identique | identique |
 
 ### 4.2 Partie locale à deux (`humanVsHumanLocal`)
 
@@ -230,7 +232,8 @@ Statut de partie : `idle` (l'analyse n'a pas de cycle « terminé »). État de 
 | **En cours** — barre A | absent | absent | présent : `btn-toggle-coordinates`, `btn-toggle-sound`, thème, **`btn-undo-move`** (dés. si reprise impossible), **sans** restart, **sans** flip |
 | **En cours** — bandeau B | absent | absent | présent, **sans** `btn-play-pause` ni sélecteur de vitesse (partie humaine : pas de relecture pendant que l'horloge tourne) |
 | **En cours** — panneau solo (`SoloGamePanel`) | absent (remplacé par barre d'action) | absent | colonne droite présent : `solo-download-pgn-btn` (dés. si 0 coup), **`solo-claim-draw-60-btn`** (si nulle 60 coups revendiquable), **`solo-resign-btn`** (dés. si aucun coup joué / bot en train de réfléchir), **`solo-draw-btn`** (dés. dans les mêmes cas), **`solo-start-btn`** (« Nouvelle partie » → écran de configuration) |
-| **En cours** — barre d'action E | présent (barre) : `btn-undo-move` (si proposé), action nulle — `solo-claim-draw-60-btn` (si revendiquable, bouton émeraude) sinon `solo-draw-btn` (dés. si indisponible), `solo-resign-btn` (danger, dés. si indisponible), `btn-mobile-sheet-moves` (avec badge) ; **sans** aides, **sans** lecture/pause | rail présent (grille 2 col.), mêmes boutons | absent |
+| **En cours** — barre d'action E | présent (barre, six actions) : `btn-undo-move` (si proposé), `btn-humanVsBot-pause` (icône Pause inchangée pendant la pause, barre inerte sous le voile), `btn-humanVsBot-quit`, action nulle — `solo-claim-draw-60-btn` (si revendiquable, bouton émeraude) sinon `solo-draw-btn` (dés. si indisponible), `solo-resign-btn` (danger, dés. si indisponible), `btn-mobile-sheet-options` ; **sans** aides, **sans** lecture/pause, **sans** bouton Coups en portrait (couvert par le bandeau C) | rail présent (grille 2 col.), mêmes actions + Coups pleine largeur | absent |
+| **En cours** — voile de pause | présent si partie `humanVsBot` en pause : couvre tout l'espace sous l'en-tête (arrière-plan grisé et inerte, en-tête excepté) ; `btn-pause-resume` (primaire, autofocus), `btn-pause-settings`, `btn-pause-quit` (dés. + motif si difficulté `custom`) | identique | présent si pause conservée après élargissement (colonne latérale inerte aussi) |
 | **En cours** — feuille F | onglets `moves` + `options` ; onglet `moves` : revue + `btn-sheet-download-pgn` (si `totalPlies > 0`), **sans** `btn-sheet-open-database` / `btn-sheet-open-import` / `select-playback-speed` ; nulle de secours `solo-draw-btn` (si nulle 60 coups revendiquable) ; coups C ; onglet `options` : **`solo-start-btn`** (« Nouvelle partie »), `mobile-open-general-settings`, `btn-toggle-sound`, **sans** `btn-sheet-flip-board` | identique | absente |
 | **En cours** — coups C + annotation | feuille | feuille | colonne droite présent |
 | **En cours** — aides (D) | toutes masquées | toutes masquées | toutes masquées |
@@ -325,6 +328,8 @@ Propriétaire de ces règles : `boardCommandsFor` (`src/modules/board-ui/board-c
 |---|---|---|---|---|---|
 | `first` / `prev` / `next` / `last` | ● | ● | ● | ● | ● |
 | `playPause` | ● | — | — | ● | — |
+| `pause` | — | ● | — | — | — |
+| `leave` | — | ● | — | — | — |
 | `undo` | — | ● | ● | — | ● |
 | `draw` (offre) | — | ● | ● | — | ● |
 | `claimDraw` (60 coups) | — | ● | ● | — | ● |
@@ -334,6 +339,8 @@ Propriétaire de ces règles : `boardCommandsFor` (`src/modules/board-ui/board-c
 | `review` | — | — | — | — | — |
 | `aids` | — | — | — | — | ● |
 | `flip` | ● | — | — | ● | — |
+
+Pendant la pause `humanVsBot`, `undo`, `draw`, `claimDraw`, `resign`, `leave` et `reconfigure` sont désactivées ; seul le bouton Quitter du voile de pause reste actif.
 
 ### 6.2 Terminé (`ended`)
 

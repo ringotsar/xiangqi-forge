@@ -96,7 +96,6 @@ export const fr = {
       openMovesSheet: 'Ouvrir les coups et options de partie',
       openAnalysisSheet: 'Afficher les lignes et le graphique d’évaluation',
       openAidsSheet: 'Régler les aides à l’écran',
-      displayOptions: 'Options d’affichage du plateau',
       shortUndo: 'Annuler',
       shortDraw: 'Nulle',
       shortClaimDraw: '60 coups',

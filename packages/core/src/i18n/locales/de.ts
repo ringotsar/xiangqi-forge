@@ -97,7 +97,6 @@ export const de = {
       openMovesSheet: 'Zugliste und Partieoptionen öffnen',
       openAnalysisSheet: 'Varianten und Bewertungsverlauf anzeigen',
       openAidsSheet: 'Bildschirmhilfen einstellen',
-      displayOptions: 'Anzeigeoptionen des Bretts',
       shortUndo: 'Zurück',
       shortDraw: 'Remis',
       shortClaimDraw: '60 Züge',
