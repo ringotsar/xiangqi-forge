@@ -108,7 +108,7 @@ export const vi = {
       pauseSettingsLocked: 'Cài đặt ván bị khóa khi tạm dừng',
       quitCustomUnavailable: 'Không lưu được ở độ khó tùy chỉnh',
       savedNotice: 'Đã lưu ván đấu',
-      savedUndo: 'Hoàn tác',
+      savedUndo: 'Xóa',
       shortReplay: 'Đấu lại',
       shortSetup: 'Cài đặt',
       shortRestart: 'Ván mới',

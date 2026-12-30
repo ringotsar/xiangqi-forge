@@ -419,8 +419,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
   });
 
   // PMB-07: Quitter on mobile saves into the bot's slot and lands home with a
-  // toast; Annuler discards the save without resuming (2026-12-30).
-  it('leaves via Quitter, shows the saved toast and Annuler discards the save', async () => {
+  // toast; Supprimer discards the save without resuming (2026-12-30).
+  it('leaves via Quitter, shows the saved toast and Supprimer discards the save', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
     try {
@@ -448,6 +448,36 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       // The discarded save no longer badges the bot on the setup screen.
       await clickTestId('home-action-humanVsBot');
       expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review B3: when clearing the slot fails, the toast stays so the
+  // save is not silently lost; a retry after storage recovers discards it.
+  it('keeps the saved toast when discarding the save fails storage-side', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+
+      const removeSpy = vi.spyOn(window.localStorage, 'removeItem').mockImplementation(() => {
+        throw new Error('storage unavailable');
+      });
+      await clickTestId('home-saved-toast-discard');
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      removeSpy.mockRestore();
+      expect(loadSuspendedHumanVsBotMatch('easy')).not.toBeNull();
+
+      await clickTestId('home-saved-toast-discard');
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
     } finally {
       width.mockRestore();
     }

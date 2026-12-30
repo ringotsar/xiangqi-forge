@@ -107,7 +107,7 @@ export const zhTW = {
       pauseSettingsLocked: '暫停期間對局設定已鎖定',
       quitCustomUnavailable: '自訂難度無法儲存',
       savedNotice: '對局已儲存',
-      savedUndo: '復原',
+      savedUndo: '刪除',
       shortReplay: '再來一局',
       shortSetup: '重設',
       shortRestart: '重開',

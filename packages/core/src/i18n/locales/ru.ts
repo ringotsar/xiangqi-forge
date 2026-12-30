@@ -110,7 +110,7 @@ export const ru = {
       pauseSettingsLocked: 'Настройки партии заблокированы во время паузы',
       quitCustomUnavailable: 'Сохранение недоступно при пользовательской сложности',
       savedNotice: 'Партия сохранена',
-      savedUndo: 'Отменить',
+      savedUndo: 'Удалить',
       shortReplay: 'Реванш',
       shortSetup: 'Настр.',
       shortRestart: 'Заново',

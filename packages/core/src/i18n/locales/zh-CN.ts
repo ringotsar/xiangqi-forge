@@ -107,7 +107,7 @@ export const zhCN = {
       pauseSettingsLocked: '暂停期间对局设置已锁定',
       quitCustomUnavailable: '自定义难度无法保存',
       savedNotice: '对局已保存',
-      savedUndo: '撤销',
+      savedUndo: '删除',
       shortReplay: '再来一局',
       shortSetup: '重设',
       shortRestart: '重开',

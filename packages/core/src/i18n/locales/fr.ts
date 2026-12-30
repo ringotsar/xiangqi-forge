@@ -109,7 +109,7 @@ export const fr = {
       pauseSettingsLocked: 'Réglages de la partie verrouillés pendant la pause',
       quitCustomUnavailable: 'Sauvegarde indisponible en difficulté sur-mesure',
       savedNotice: 'Partie sauvegardée',
-      savedUndo: 'Annuler',
+      savedUndo: 'Supprimer',
       shortReplay: 'Rejouer',
       shortSetup: 'Réglages',
       shortRestart: 'Relancer',

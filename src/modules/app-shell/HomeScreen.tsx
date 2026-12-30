@@ -67,7 +67,7 @@ export interface HomeScreenProps {
     ((persona: SuspendedHumanVsBotPersona) => boolean) | undefined;
   /** Persona whose just-saved match shows the saved toast, when any. */
   readonly savedNoticePersona?: SuspendedHumanVsBotPersona | null | undefined;
-  /** Discards the just-saved match (toast Annuler); the app stays home. */
+  /** Discards the just-saved match (toast Supprimer); the app stays home. */
   readonly onDiscardSavedNotice?: (() => void) | undefined;
   /** Dismisses the saved toast without resuming. */
   readonly onDismissSavedNotice?: (() => void) | undefined;

@@ -109,7 +109,7 @@ export const en = {
       pauseSettingsLocked: 'Match settings locked while paused',
       quitCustomUnavailable: 'Saving unavailable for a custom difficulty',
       savedNotice: 'Game saved',
-      savedUndo: 'Undo',
+      savedUndo: 'Discard',
       shortReplay: 'Rematch',
       shortSetup: 'Setup',
       shortRestart: 'Restart',

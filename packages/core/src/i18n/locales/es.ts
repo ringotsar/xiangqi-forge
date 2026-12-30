@@ -109,7 +109,7 @@ export const es = {
       pauseSettingsLocked: 'Ajustes de partida bloqueados durante la pausa',
       quitCustomUnavailable: 'Guardado no disponible con dificultad personalizada',
       savedNotice: 'Partida guardada',
-      savedUndo: 'Deshacer',
+      savedUndo: 'Descartar',
       shortReplay: 'Revancha',
       shortSetup: 'Ajustes',
       shortRestart: 'Reiniciar',

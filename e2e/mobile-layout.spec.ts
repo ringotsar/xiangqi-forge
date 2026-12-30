@@ -1023,8 +1023,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
   });
 
   // PMB-07: Quitter saves into the bot's slot without confirmation and lands
-  // home with a toast; Annuler discards the save without resuming (2026-12-30).
-  test('Quitter saves without confirmation and the toast Annuler discards the save', async ({
+  // home with a toast; Supprimer discards the save without resuming (2026-12-30).
+  test('Quitter saves without confirmation and the toast Supprimer discards the save', async ({
     page,
   }) => {
     await xiangqi.gotoHome();

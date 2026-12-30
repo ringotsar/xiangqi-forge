@@ -110,7 +110,7 @@ export const de = {
       pauseSettingsLocked: 'Spieleinstellungen während der Pause gesperrt',
       quitCustomUnavailable: 'Speichern bei benutzerdefinierter Stufe nicht verfügbar',
       savedNotice: 'Partie gespeichert',
-      savedUndo: 'Rückgängig',
+      savedUndo: 'Verwerfen',
       shortReplay: 'Revanche',
       shortSetup: 'Auswahl',
       shortRestart: 'Neustart',
