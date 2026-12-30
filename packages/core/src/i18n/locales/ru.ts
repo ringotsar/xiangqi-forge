@@ -53,8 +53,6 @@ export const ru = {
       analysis: 'Анализ',
       analysisHint: 'Свободный разбор позиций с движком',
       more: 'Ещё',
-      resumeHumanVsBot: 'Продолжить одиночную партию',
-      resumeHumanVsBotError: 'Не удалось продолжить сохранённую партию.',
       resumeChoiceTitle: 'Сохранённая партия против этого бота',
       resumeChoiceContinue: 'Продолжить сохранённую партию',
       resumeChoiceNewGame: 'Новая партия против этого бота',

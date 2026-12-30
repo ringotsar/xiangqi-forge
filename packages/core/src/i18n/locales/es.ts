@@ -53,8 +53,6 @@ export const es = {
       analysis: 'Análisis',
       analysisHint: 'Explorar posiciones libremente con el motor',
       more: 'Más',
-      resumeHumanVsBot: 'Reanudar partida individual',
-      resumeHumanVsBotError: 'No se pudo reanudar la partida guardada.',
       resumeChoiceTitle: 'Partida guardada contra este bot',
       resumeChoiceContinue: 'Continuar la partida guardada',
       resumeChoiceNewGame: 'Nueva partida contra este bot',

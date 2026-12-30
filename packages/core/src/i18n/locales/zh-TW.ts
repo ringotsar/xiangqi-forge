@@ -52,8 +52,6 @@ export const zhTW = {
       analysis: '自由分析',
       analysisHint: '透過引擎深入拆解局面',
       more: '更多',
-      resumeHumanVsBot: '繼續單人對局',
-      resumeHumanVsBotError: '無法繼續已儲存的對局。',
       resumeChoiceTitle: '已儲存與此機器人的對局',
       resumeChoiceContinue: '繼續已儲存的對局',
       resumeChoiceNewGame: '與此機器人開始新對局',

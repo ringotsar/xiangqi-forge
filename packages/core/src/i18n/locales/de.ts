@@ -53,8 +53,6 @@ export const de = {
       analysis: 'Analyse',
       analysisHint: 'Stellungen frei mit der Engine erkunden',
       more: 'Mehr',
-      resumeHumanVsBot: 'Solopartie fortsetzen',
-      resumeHumanVsBotError: 'Die gespeicherte Partie konnte nicht fortgesetzt werden.',
       resumeChoiceTitle: 'Gespeicherte Partie gegen diesen Bot',
       resumeChoiceContinue: 'Die gespeicherte Partie fortsetzen',
       resumeChoiceNewGame: 'Neue Partie gegen diesen Bot',

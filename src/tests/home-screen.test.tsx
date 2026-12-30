@@ -392,7 +392,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('resumes a humanVsBot match from the home menu after remounting the app', async () => {
+  it('resumes a humanVsBot match via the start choice after remounting the app', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));
     await clickTestId('home-action-humanVsBot');
@@ -409,14 +409,22 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
 
     act(() => root.render(<App key="reloaded" />));
+    // The home More sheet no longer offers a resume entry (user decision,
+    // 2026-12-30): resuming goes through the bot setup start choice.
     await clickTestId('home-btn-more');
-    await clickTestId('home-resume-humanVsBot-easy');
+    expect(byTestId('home-resume-humanVsBot-easy')).toBeNull();
+    await clickTestId('home-more-close');
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    await clickTestId('humanVsBot-resume-choice-continue');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
     expect(byTestId('setup-screen')).toBeNull();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
     act(() => root.render(<App key="reloaded-again" />));
-    await clickTestId('home-btn-more');
-    expect(byTestId('home-resume-humanVsBot-easy')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   });
 
   // PMB-07: Quitter on mobile saves into the bot's slot and lands home with a
@@ -524,8 +532,13 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       expect(frozenRed).toBeLessThanOrEqual(180_000);
       expect(frozenRed).toBeGreaterThan(179_000);
 
-      await clickTestId('home-btn-more');
-      await clickTestId('home-resume-humanVsBot-easy');
+      // Resume path since 2026-12-30: the setup start choice dialog (the
+      // home More sheet resume entry was removed by user decision).
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await clickTestId('humanVsBot-resume-choice-continue');
       expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
       expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('0');
       expect(byTestId('clock-red')?.textContent).toContain('3:00');

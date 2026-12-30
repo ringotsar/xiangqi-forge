@@ -1216,3 +1216,15 @@ Seul l'audit d'accessibilité `axe` en navigateur réel
 reste en E2E, car il exige un rendu réel. Compteurs Playwright mobiles après
 retrait : `mobile-chrome` 38 → 33 scénarios, `mobile-safari` 16 inchangé (aucun
 scénario `@webkit` retiré).
+
+### Addendum du 2026-12-30 (2) — entrée de reprise retirée du menu Plus
+
+*Décision de l'utilisateur (revue de la PR #338).* La feuille « Plus » de
+l'accueil ne propose plus de bouton « Reprendre la partie solo » par bot
+détenant une partie suspendue, ni son alerte d'échec (`role="alert"`) : les
+props `suspendedHumanVsBotMatches`/`onResumeSuspendedHumanVsBot` de
+`HomeScreen`, le retour public `resumeSuspendedHumanVsBot` du hook et les clés
+i18n `ui.home.resumeHumanVsBot` / `ui.home.resumeHumanVsBotError` (8 langues)
+sont retirés. La reprise d'une partie sauvegardée reste possible depuis
+l'écran de préparation du bot concerné (badge play → Démarrer → dialogue
+Continuer/Nouvelle partie), comme après l'addendum précédent.

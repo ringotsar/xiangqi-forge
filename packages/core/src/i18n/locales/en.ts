@@ -53,8 +53,6 @@ export const en = {
       analysis: 'Analysis',
       analysisHint: 'Explore positions freely with the engine',
       more: 'More',
-      resumeHumanVsBot: 'Resume solo game',
-      resumeHumanVsBotError: 'Could not resume the saved game.',
       resumeChoiceTitle: 'Saved game against this bot',
       resumeChoiceContinue: 'Continue the saved game',
       resumeChoiceNewGame: 'New game against this bot',

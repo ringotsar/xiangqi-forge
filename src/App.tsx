@@ -345,8 +345,6 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <HomeScreen
           onSelectMode={handleSelectModeFromHome}
-          suspendedHumanVsBotMatches={humanVsBotSuspense.suspendedHumanVsBotMatches}
-          onResumeSuspendedHumanVsBot={humanVsBotSuspense.resumeSuspendedHumanVsBot}
           savedNoticePersona={humanVsBotSuspense.savedNoticePersona}
           onDiscardSavedNotice={humanVsBotSuspense.discardSavedNotice}
           onDismissSavedNotice={() => humanVsBotSuspense.setSavedNoticePersona(null)}

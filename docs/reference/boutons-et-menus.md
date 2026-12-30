@@ -79,7 +79,6 @@ Identique sur les trois portées (seuls la grille et les espacements changent, �
 
 | Contrôle | `testid` | Note |
 |---|---|---|
-| Reprendre la partie en attente | `home-resume-humanVsBot-<persona>` | **monté seulement si une partie `humanVsBot` est suspendue** ; en cas d'échec, message `role="alert"` (`ui.home.resumeHumanVsBotError`) |
 | Partie locale à deux | `home-more-humanVsHumanLocal` | mode secondaire |
 | Bot contre bot | `home-more-botVsBot` | mode secondaire |
 | Parties mémorables (bibliothèque) | `home-more-database` | ouvre `PgnImportModal` onglet bibliothèque |

@@ -30,10 +30,7 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import type {
-  SuspendedHumanVsBotMatch,
-  SuspendedHumanVsBotPersona,
-} from '../solo-game/human-vs-bot-match-storage';
+import type { SuspendedHumanVsBotPersona } from '../solo-game/human-vs-bot-match-storage';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
@@ -60,11 +57,6 @@ export interface HomeScreenProps {
   readonly onOpenDatabase: () => void;
   /** Opens the PGN / FEN import modal. */
   readonly onOpenImport: () => void;
-  /** Saved humanVsBot matches, most recently saved first (one per bot persona). */
-  readonly suspendedHumanVsBotMatches?: readonly SuspendedHumanVsBotMatch[] | undefined;
-  /** Resumes the saved match of one persona; false when it cannot be restored. */
-  readonly onResumeSuspendedHumanVsBot?:
-    ((persona: SuspendedHumanVsBotPersona) => boolean) | undefined;
   /** Persona whose just-saved match shows the saved toast, when any. */
   readonly savedNoticePersona?: SuspendedHumanVsBotPersona | null | undefined;
   /** Discards the just-saved match (toast Supprimer); the app stays home. */
@@ -126,18 +118,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectMode,
   onOpenDatabase,
   onOpenImport,
-  suspendedHumanVsBotMatches,
-  onResumeSuspendedHumanVsBot,
   savedNoticePersona,
   onDiscardSavedNotice,
   onDismissSavedNotice,
   onOpenSettings,
   onOpenLicense,
 }) => {
-  const { t, formatNumber } = useI18n();
+  const { t } = useI18n();
   const { theme, setTheme } = useTheme();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [resumeFailed, setResumeFailed] = useState(false);
 
   // The saved-match toast stays about five seconds, then leaves the save in place.
   useEffect(() => {
@@ -404,29 +393,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          {suspendedHumanVsBotMatches?.map((suspended) => {
-            const persona = suspended.snapshot.opponent.persona;
-            return (
-              <button
-                key={persona}
-                type="button"
-                data-testid={`home-resume-humanVsBot-${persona}`}
-                className={`min-h-11 rounded-xl bg-surface-success px-3 py-2 text-left text-sm font-bold text-text-success border border-border-success hover:bg-surface-success-hover ${FOCUS_OUTLINE_CLASS}`}
-                onClick={() => {
-                  if (onResumeSuspendedHumanVsBot?.(persona)) setIsMoreOpen(false);
-                  else setResumeFailed(true);
-                }}
-              >
-                <span className="block">
-                  {t('ui.home.resumeHumanVsBot')} — {t(`soloGame.bots.${persona}.name`)}
-                </span>
-                <span className="block text-xs font-semibold text-text-secondary">
-                  {t('ui.home.resumeChoiceMoves')}: {formatNumber(suspended.snapshot.moves.length)}
-                </span>
-              </button>
-            );
-          })}
-          {resumeFailed && <p role="alert">{t('ui.home.resumeHumanVsBotError')}</p>}
           {moreItems.map((item) => {
             const Icon = item.icon;
             return (

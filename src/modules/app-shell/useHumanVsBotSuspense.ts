@@ -66,7 +66,6 @@ export function useHumanVsBotSuspense({
   suspendCurrentHumanVsBot: () => boolean;
   leaveHumanVsBotMatch: () => boolean;
   confirmMatchTransition: () => void;
-  resumeSuspendedHumanVsBot: (persona: SuspendedHumanVsBotPersona) => boolean;
   /** Discards the just-saved match behind the home toast (stays home). */
   discardSavedNotice: () => boolean;
   startHumanVsBotGameWithChoice: (
@@ -171,8 +170,8 @@ export function useHumanVsBotSuspense({
   };
 
   // Toast Supprimer (user decision, 2026-12-30): forget the just-saved game —
-  // clear its slot and stay home; resuming remains available from the home
-  // resume entries while the save exists. On a storage failure the toast
+  // clear its slot and stay home; resuming remains available from the setup
+  // start choice while the save exists. On a storage failure the toast
   // stays (round-2 review B3) so the user can retry or close it explicitly.
   const discardSavedNotice = (): boolean => {
     if (!savedNoticePersona) return true;
@@ -245,7 +244,6 @@ export function useHumanVsBotSuspense({
     suspendCurrentHumanVsBot,
     leaveHumanVsBotMatch,
     confirmMatchTransition,
-    resumeSuspendedHumanVsBot,
     discardSavedNotice,
     startHumanVsBotGameWithChoice,
     resumeChoiceRequest,

@@ -50,8 +50,6 @@ export interface UiDictionary {
     analysisHint: string;
     more: string;
     moreTitle: string;
-    resumeHumanVsBot: string;
-    resumeHumanVsBotError: string;
     resumeChoiceTitle: string;
     resumeChoiceContinue: string;
     resumeChoiceNewGame: string;

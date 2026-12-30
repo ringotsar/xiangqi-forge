@@ -52,8 +52,6 @@ export const zhCN = {
       analysis: '自由分析',
       analysisHint: '借助引擎深入拆解局面',
       more: '更多',
-      resumeHumanVsBot: '继续单人对局',
-      resumeHumanVsBotError: '无法继续已保存的对局。',
       resumeChoiceTitle: '已保存与该机器人的对局',
       resumeChoiceContinue: '继续已保存的对局',
       resumeChoiceNewGame: '与该机器人开始新对局',

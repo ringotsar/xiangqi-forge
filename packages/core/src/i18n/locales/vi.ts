@@ -52,8 +52,6 @@ export const vi = {
       analysis: 'Phân tích',
       analysisHint: 'Tự do khám phá thế cờ cùng công cụ',
       more: 'Thêm',
-      resumeHumanVsBot: 'Tiếp tục ván đấu với máy',
-      resumeHumanVsBotError: 'Không thể tiếp tục ván đã lưu.',
       resumeChoiceTitle: 'Ván đã lưu đấu với bot này',
       resumeChoiceContinue: 'Tiếp tục ván đã lưu',
       resumeChoiceNewGame: 'Ván mới đấu với bot này',

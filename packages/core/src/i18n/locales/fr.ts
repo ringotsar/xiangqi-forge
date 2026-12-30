@@ -53,8 +53,6 @@ export const fr = {
       analysis: 'Analyse',
       analysisHint: 'Explorer librement avec le moteur',
       more: 'Plus',
-      resumeHumanVsBot: 'Reprendre la partie solo',
-      resumeHumanVsBotError: 'Impossible de reprendre la partie sauvegardée.',
       resumeChoiceTitle: 'Partie sauvegardée contre ce bot',
       resumeChoiceContinue: 'Continuer la partie sauvegardée',
       resumeChoiceNewGame: 'Nouvelle partie contre ce bot',
