@@ -18,7 +18,8 @@ spécialise ce cadrage pour `humanVsBot` : plateau prioritaire (`PMB-03`), bande
 (`PMB-04`), pause en `humanVsBot` par gel d'horloge sous voile non-modal (`PMB-06`), barre du bas à six actions
 et Quitter avec une sauvegarde par persona de bot, choisie au démarrage (`PMB-07`) ; le toast
 « Partie sauvegardée » de l'accueil propose « Supprimer », qui efface le slot du bot et reste à
-l'accueil (décision du 2026-12-30, revue PR #338). Voir aussi
+l'accueil (décision du 2026-12-30, revue PR #338) ; avant 2 coups joués, Quitter ne
+sauvegarde rien. Voir aussi
 [`board-commands.md`](../reference/board-commands.md) pour les commandes `pause` et `leave`.
 
 ## 1. Pourquoi traiter l'ergonomie web maintenant (avant `C-03+`)

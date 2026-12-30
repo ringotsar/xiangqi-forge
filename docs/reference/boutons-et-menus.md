@@ -73,7 +73,7 @@ Identique sur les trois portées (seuls la grille et les espacements changent, �
 | Analyse | carte — `home-action-analysis` | `ui.home.analysis` |
 | « Plus » | pilule — `home-btn-more` (`aria-haspopup="dialog"`) → feuille/dialogue `home-more-modal` | voir §3.1.1 |
 | Logo / tagline / séparateur losange | non interactifs | |
-| Toast « Partie sauvegardée » | `home-saved-toast` (~5 s après Quitter) : `home-saved-toast-discard` (« Supprimer ») efface le slot du bot et reste à l'accueil ; la croix ferme le toast et conserve la sauvegarde | |
+| Toast « Partie sauvegardée » | `home-saved-toast` (~5 s après Quitter, si la partie a au moins 2 coups joués) : `home-saved-toast-discard` (« Supprimer ») efface le slot du bot et reste à l'accueil ; la croix ferme le toast et conserve la sauvegarde | |
 
 #### 3.1.1 Feuille « Plus » (`home-more-modal`, `ModalShell`)
 
@@ -149,7 +149,7 @@ Différences CSS (§2) : en paysage ≤ 520 px la carte passe en deux colonnes (
 | Cadence — `Select#time-control` (illimitée, préréglages, « Personnalisée ») + `btn-edit-custom-cadence` (seulement si cadence personnalisée) | présent | présent (hint « prochaine partie » masqué) | présent + hint sous le sélecteur |
 | Rythme de réponse — `Select#solo-response-pace` | présent | présent | présent |
 | Démarrer — `solo-start-btn` (« Démarrer la partie ») | présent | présent (`min-h-11`, compacté) | présent |
-| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, coups, date de sauvegarde) | identique | identique |
+| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, trait, cadence, coups, date de sauvegarde) | identique | identique |
 
 ### 4.2 Partie locale à deux (`humanVsHumanLocal`)
 

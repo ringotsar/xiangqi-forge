@@ -1228,3 +1228,15 @@ i18n `ui.home.resumeHumanVsBot` / `ui.home.resumeHumanVsBotError` (8 langues)
 sont retirés. La reprise d'une partie sauvegardée reste possible depuis
 l'écran de préparation du bot concerné (badge play → Démarrer → dialogue
 Continuer/Nouvelle partie), comme après l'addendum précédent.
+
+### Addendum du 2026-12-30 (3) — pas de sauvegarde avant 2 coups joués ; trait et cadence dans le dialogue de reprise
+
+*Décision de l'utilisateur (revue de la PR #338).* Quitter (barre mobile, voile
+de pause ou sortie confirmée changement d'écran) n'écrit plus le slot du bot
+quand moins de 2 coups ont été joués : garde `MIN_PLIES_TO_SAVE` dans
+`suspendCurrentHumanVsBot` — unique point d'écriture — avec suppression du
+toast associé dans `leaveHumanVsBotMatch` ; le départ reste possible et annule
+la réponse du bot en attente. Le dialogue de reprise au démarrage affiche en
+plus qui a le trait (`snapshot.turn`, libellé `ui.timeControl.toMove`) et la
+cadence (`snapshot.clock.control` via `describeLocalizedControl`, clé
+`ui.home.resumeChoiceCadence`).

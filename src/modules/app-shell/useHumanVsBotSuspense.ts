@@ -47,6 +47,9 @@ export interface HumanVsBotResumeChoiceRequest {
 
 const PRESET_PERSONAS: readonly string[] = ['easy', 'medium', 'hard', 'expert'];
 
+/** Minimum plies before a left match is worth a save slot (user decision, 2026-12-30). */
+const MIN_PLIES_TO_SAVE = 2;
+
 /** Draft, suspend and resume state of the humanVsBot matches. */
 export function useHumanVsBotSuspense({
   gameModeController,
@@ -118,6 +121,14 @@ export function useHumanVsBotSuspense({
       setHumanVsBotSaveFailed(false);
       return true;
     }
+    if (snapshot.moves.length < MIN_PLIES_TO_SAVE) {
+      // Leaving proceeds without saving (see leaveHumanVsBotMatch for the
+      // matching toast suppression): the pending bot is cancelled exactly as
+      // after a successful save, since the match is being left either way.
+      gameModeController.cancelPendingBot();
+      setHumanVsBotSaveFailed(false);
+      return true;
+    }
     if (!saveSuspendedHumanVsBotMatch(snapshot)) {
       setHumanVsBotSaveFailed(true);
       return false;
@@ -134,7 +145,8 @@ export function useHumanVsBotSuspense({
   const leaveHumanVsBotMatch = (): boolean => {
     const snapshot = gameModeController.captureHumanVsBotMatch();
     if (!suspendCurrentHumanVsBot()) return false;
-    if (snapshot) setSavedNoticePersona(snapshot.opponent.persona);
+    if (snapshot && snapshot.moves.length >= MIN_PLIES_TO_SAVE)
+      setSavedNoticePersona(snapshot.opponent.persona);
     gameModeController.resetModeState();
     setMobileSheetOpen(false);
     setIsAtHome(true);

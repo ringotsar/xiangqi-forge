@@ -59,6 +59,7 @@ export const de = {
       resumeChoiceSavedLabel: 'Gespeichert am',
       resumeChoiceSide: 'Deine Seite',
       resumeChoiceMoves: 'Gespielte Züge',
+      resumeChoiceCadence: 'Bedenkzeit',
       moreTitle: 'Weitere Modi & Werkzeuge',
       moreSubtitle: 'Erweiterte Modi, Bibliothek und PGN-Import',
       databaseHint: 'Denkwürdige Partien durchsuchen und nachspielen',

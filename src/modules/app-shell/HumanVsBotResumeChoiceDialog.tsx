@@ -5,13 +5,14 @@
  * Shown when a new humanVsBot game is about to start against a preset persona with a
  * suspended match in its slot: the player either resumes that game (same
  * position, same remaining time) or starts fresh, which replaces only that
- * bot's save. The details line up the bot's name, the player's camp, the move
- * count and the localized save date (`savedAt` slot metadata; legacy migrated
- * saves carry no date and omit the line).
+ * bot's save. The details line up the bot's name, the player's camp, whose
+ * turn it is, the time control, the move count and the localized save date
+ * (`savedAt` slot metadata; legacy migrated saves carry no date and omit it).
  *
  * @packageDocumentation
  */
 import React from 'react';
+import { describeLocalizedControl } from '@xiangqi-forge/core/time-control';
 import { Button, ModalShell } from '@xiangqi-forge/ui';
 import { useI18n } from '../i18n';
 import type { SuspendedHumanVsBotMatch } from '../solo-game/human-vs-bot-match-storage';
@@ -65,6 +66,16 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
             <dt>{t('ui.home.resumeChoiceSide')}</dt>
             <dd className="font-bold text-text-primary">
               {t(`moveHistory.${snapshot.humanColor}`)}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{t('ui.timeControl.toMove')}</dt>
+            <dd className="font-bold text-text-primary">{t(`moveHistory.${snapshot.turn}`)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{t('ui.home.resumeChoiceCadence')}</dt>
+            <dd className="font-bold text-text-primary">
+              {describeLocalizedControl(snapshot.clock.control, t)}
             </dd>
           </div>
           <div className="flex justify-between gap-3">

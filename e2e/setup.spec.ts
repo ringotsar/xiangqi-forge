@@ -137,6 +137,10 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.soloStartBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 
+  // Two plies must be played before a save is written (user decision).
+  await xiangqi.playMove(1, 2, 4, 2);
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2', { timeout: 15_000 });
+
   await page.getByTestId('sidebar-go-home').click();
   await page.getByTestId('interrupt-game-cancel-btn').click();
   await expect(xiangqi.boardSvg).toBeVisible();
@@ -150,8 +154,10 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await page.getByTestId('solo-side-red').click();
   await xiangqi.soloStartBtn.click();
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toBeVisible();
+  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('To move');
+  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Bullet');
   await page.getByTestId('humanVsBot-resume-choice-continue').click();
-  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2');
   await expect(xiangqi.setupScreen).toHaveCount(0);
   await xiangqi.expectNoViewportScroll();
 });

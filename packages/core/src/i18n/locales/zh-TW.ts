@@ -58,6 +58,7 @@ export const zhTW = {
       resumeChoiceSavedLabel: '儲存於',
       resumeChoiceSide: '你的陣營',
       resumeChoiceMoves: '已下步數',
+      resumeChoiceCadence: '對局時限',
       moreTitle: '更多模式與工具',
       moreSubtitle: '進階模式、名局庫與 PGN 匯入',
       databaseHint: '瀏覽並重溫經典名局',

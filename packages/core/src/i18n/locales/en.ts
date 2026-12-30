@@ -59,6 +59,7 @@ export const en = {
       resumeChoiceSavedLabel: 'Saved on',
       resumeChoiceSide: 'Your side',
       resumeChoiceMoves: 'Moves played',
+      resumeChoiceCadence: 'Time control',
       moreTitle: 'More modes & tools',
       moreSubtitle: 'Advanced modes, game library, and PGN import',
       databaseHint: 'Browse and replay memorable games',

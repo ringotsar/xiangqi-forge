@@ -59,6 +59,7 @@ export const ru = {
       resumeChoiceSavedLabel: 'Сохранена',
       resumeChoiceSide: 'Ваша сторона',
       resumeChoiceMoves: 'Сделано ходов',
+      resumeChoiceCadence: 'Контроль времени',
       moreTitle: 'Другие режимы и инструменты',
       moreSubtitle: 'Расширенные режимы, библиотека и импорт PGN',
       databaseHint: 'Просмотр и разбор памятных партий',

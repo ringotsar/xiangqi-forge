@@ -59,6 +59,7 @@ export const es = {
       resumeChoiceSavedLabel: 'Guardada el',
       resumeChoiceSide: 'Tu lado',
       resumeChoiceMoves: 'Jugadas realizadas',
+      resumeChoiceCadence: 'Control de tiempo',
       moreTitle: 'Más modos y herramientas',
       moreSubtitle: 'Modos avanzados, biblioteca e importación PGN',
       databaseHint: 'Explorar y reproducir partidas memorables',

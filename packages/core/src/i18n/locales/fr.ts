@@ -59,6 +59,7 @@ export const fr = {
       resumeChoiceSavedLabel: 'Sauvegardée le',
       resumeChoiceSide: 'Votre camp',
       resumeChoiceMoves: 'Coups joués',
+      resumeChoiceCadence: 'Cadence',
       moreTitle: 'Plus de modes et d’outils',
       moreSubtitle: 'Modes avancés, bibliothèque et import PGN',
       databaseHint: 'Explorer et rejouer des parties mémorables',

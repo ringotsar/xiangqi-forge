@@ -51,11 +51,12 @@ Une partie `humanVsBot` en cours ajoute deux commandes au groupe `match`/`sessio
 `pause` (gel de l'horloge ; voile plein espace sous l'en-tête/la sidebar,
 arrière-plan inerte et grisé, en-tête/sidebar exceptés ; seule la barre mobile
 la dessine, icône « Pause » inchangée pendant la pause — reprise via le voile) et `leave`,
-Quitter (sauvegarde par persona puis retour accueil ; visible mais désactivée quand aucun
+Quitter (sauvegarde par persona puis retour accueil — avant 2 coups joués, départ sans
+sauvegarde ni toast ; visible mais désactivée quand aucun
 instantané ne peut être pris — difficulté `custom`, réservée au lab — avec un motif accessible).
 Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication, l'abandon et `leave` de la barre sont
 désactivés (l'horloge est gelée et le bot a été annulé) ; seul le bouton Quitter du voile reste actif et
-sauvegarde l'instantané gelé avant de naviguer.
+sauvegarde l'instantané gelé (si au moins 2 coups joués) avant de naviguer.
 
 ## 3. Les gardes partagés des raccourcis
 
