@@ -144,7 +144,7 @@ Différences CSS (§2) : en paysage ≤ 520 px la carte passe en deux colonnes (
 
 | Contrôle | Téléphone | Tél. paysage | Desktop |
 |---|---|---|---|
-| Persona de bot — 4 cartes (Novice Li, Maître Zhang, Commandant Chen, Fairy-Stockfish 14) — `solo-difficulty-{easy,medium,hard,expert}` | présent, grille 1 col. (2 col. ≥ 420 px) | présent (grille 2 col. compactée) | présent + aperçu plateau à gauche |
+| Persona de bot — 4 cartes (Novice Li, Maître Zhang, Commandant Chen, Fairy-Stockfish 14) — `solo-difficulty-{easy,medium,hard,expert}` (+ badge play `solo-difficulty-{persona}-saved-badge` si une partie est sauvegardée contre ce bot) | présent, grille 1 col. (2 col. ≥ 420 px) | présent (grille 2 col. compactée) | présent + aperçu plateau à gauche |
 | Côté — `solo-side-red` / `solo-side-random` / `solo-side-black` (`SegmentedControl`) | présent | présent | présent |
 | Cadence — `Select#time-control` (illimitée, préréglages, « Personnalisée ») + `btn-edit-custom-cadence` (seulement si cadence personnalisée) | présent | présent (hint « prochaine partie » masqué) | présent + hint sous le sélecteur |
 | Rythme de réponse — `Select#solo-response-pace` | présent | présent | présent |

@@ -54,6 +54,8 @@ export interface SetupScreenProps {
   readonly difficulty: BotDifficulty;
   /** Selects one of the four built-in bot personas (`humanVsBot`). */
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
+  /** Personas holding a suspended `humanVsBot` match (play badges in the picker). */
+  readonly suspendedHumanVsBotPersonas?: readonly BotPresetDifficulty[] | undefined;
   /** Current custom-bot search settings (`lab`). */
   readonly customSettings: BotCustomSettings;
   /** Minimum response delay of the next solo game in milliseconds (`1000` by default). */
@@ -98,6 +100,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onSideChange,
   difficulty,
   onDifficultyChange,
+  suspendedHumanVsBotPersonas,
   customSettings,
   onOpenCustomSettings,
   soloPaceMs = null,
@@ -245,6 +248,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 customSettings={customSettings}
                 onDifficultyChange={onDifficultyChange}
                 isFallbackActive={isFallbackActive}
+                suspendedPersonas={suspendedHumanVsBotPersonas}
               />
             </div>
 

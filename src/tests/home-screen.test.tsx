@@ -439,6 +439,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       expect(byTestId('board-area')).toBeNull();
       expect(byTestId('home-saved-toast')).toBeNull();
       expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+      // The discarded save no longer badges the bot on the setup screen.
+      await clickTestId('home-action-humanVsBot');
+      expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
     } finally {
       width.mockRestore();
     }
@@ -459,6 +463,9 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
 
     await clickTestId('home-action-humanVsBot');
+    // The setup picker badges the bot holding the saved game (play badge).
+    expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+    expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
     await clickTestId('solo-difficulty-easy');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');

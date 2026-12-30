@@ -229,6 +229,49 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('setup-screen')?.textContent).toContain(TRANSLATIONS.en.ui.lab.title);
   });
 
+  it('badges only the personas holding a suspended humanVsBot match', () => {
+    const renderPicker = (
+      personas: readonly ('easy' | 'medium' | 'hard' | 'expert')[] | undefined,
+    ) => {
+      act(() => {
+        root.render(
+          <ThemeProvider>
+            <LanguageProvider>
+              <SetupScreen
+                mode="humanVsBot"
+                onGoHome={vi.fn()}
+                playerSide="red"
+                onSideChange={vi.fn()}
+                difficulty="medium"
+                onDifficultyChange={vi.fn()}
+                suspendedHumanVsBotPersonas={personas}
+                customSettings={DEFAULT_BOT_CUSTOM_SETTINGS}
+                onOpenCustomSettings={vi.fn()}
+                timeControl={TIME_CONTROLS[2]!}
+                onTimeControlChange={vi.fn()}
+                engineMode="fairy-stockfish-nnue"
+                onOpenAnalysisSettings={vi.fn()}
+                labAids={LAB_AIDS_AT_START}
+                onLabAidChange={vi.fn()}
+                isFallbackActive={false}
+                onStartGame={vi.fn()}
+              />
+            </LanguageProvider>
+          </ThemeProvider>,
+        );
+      });
+    };
+
+    renderPicker(['hard']);
+    expect(byTestId('solo-difficulty-hard-saved-badge')).not.toBeNull();
+    expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
+    expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
+    expect(byTestId('solo-difficulty-expert-saved-badge')).toBeNull();
+
+    renderPicker(undefined);
+    expect(byTestId('solo-difficulty-hard-saved-badge')).toBeNull();
+  });
+
   it('configures humanVsBot, guards mid-game reconfigure, hides board on setup return, and replays on board', async () => {
     act(() => {
       root.render(<App />);

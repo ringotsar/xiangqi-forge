@@ -1041,6 +1041,9 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await page.reload();
     await xiangqi.gotoHome();
     await xiangqi.openModeFromHome('humanVsBot');
+    // The setup picker badges the bot holding the saved game (play badge).
+    await expect(page.getByTestId('solo-difficulty-easy-saved-badge')).toBeVisible();
+    await expect(page.getByTestId('solo-difficulty-medium-saved-badge')).toHaveCount(0);
     await page.getByTestId('solo-difficulty-easy').click();
     await page.getByTestId('solo-side-red').click();
     await xiangqi.soloStartBtn.click();

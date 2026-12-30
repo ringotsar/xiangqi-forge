@@ -48,6 +48,7 @@ export function SetupRoute({
     humanVsBotDraft,
     setHumanVsBotDraft,
     findSuspendedHumanVsBot,
+    suspendedHumanVsBotMatches,
     humanVsBotSaveFailed,
     setHumanVsBotSaveFailed,
     suspendCurrentHumanVsBot,
@@ -146,6 +147,9 @@ export function SetupRoute({
         labAids={labAids}
         onLabAidChange={onLabAidChange}
         isFallbackActive={engineAnalysis.isFallbackActive}
+        suspendedHumanVsBotPersonas={suspendedHumanVsBotMatches.map(
+          (suspended) => suspended.snapshot.opponent.persona,
+        )}
         onStartGame={startSetupGame}
         onStartSimulation={gameModeController.startBotVsBotGame}
         {...(boardPreview !== undefined ? { boardPreview } : {})}
