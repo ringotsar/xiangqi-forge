@@ -84,9 +84,10 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
       return;
     }
 
+    // Freeze first (M7): if the clock refuses, the pending bot keeps running.
+    if (!freezeClock()) return;
     cancelPendingBot();
     setIsBotThinking(false);
-    if (!freezeClock()) return;
     setHumanVsBotPaused(true);
   }, [
     modeRef,

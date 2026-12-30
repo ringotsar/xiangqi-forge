@@ -195,6 +195,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsPlaying,
     setParsedPgn,
     releaseOpponentEngine,
+    resetHumanVsBotPause,
   });
 
   const { triggerBotMove } = useBotMoveScheduler({
@@ -309,6 +310,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupHumanVsHumanLocalLobby,
     setupBotVsBotLobby,
     enterAnalysisMode,
+    isHumanVsBotPausedRef,
     onGoHome: options.onGoHome,
   });
 
@@ -350,6 +352,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       currentTurn,
       parsedPgn,
       isBotThinking,
+      isHumanVsBotPausedRef,
       actualHumanColor,
       playerSideChoice,
       pickedDifficulty,
@@ -443,6 +446,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       matchStatus,
       isBotThinking,
       totalPlies,
+      isHumanVsBotPaused,
       handleResign,
     });
 

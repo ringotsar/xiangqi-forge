@@ -1485,6 +1485,59 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
       expect(session.totalPlies).toBe(0);
     });
 
+    // Round-2 review B1: the pause lock lives in the handlers themselves, not
+    // only in the inert workspace — no surface or shortcut can bypass it.
+    it('refuses resign, draw, claim and reconfigure through the handlers while paused', async () => {
+      choose({ id: 'custom', initialSeconds: 60, incrementSeconds: 0 });
+      act(() => controller.startSoloGame('red'));
+      playRed();
+      expect(session.totalPlies).toBe(1);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(true);
+
+      // The bot was cancelled, so only the pause lock keeps resign unavailable.
+      expect(controller.canResign).toBe(false);
+      act(() => controller.requestResign());
+      expect(controller.pendingResign).toBe(false);
+      act(() => controller.confirmResign());
+      act(() => controller.handleResign());
+      expect(controller.gameResult).toBeNull();
+
+      act(() => controller.handleOfferDraw());
+      expect(controller.gameResult).toBeNull();
+      act(() => controller.handleClaim60MovesDraw());
+      expect(controller.gameResult).toBeNull();
+
+      act(() => controller.requestReconfigure());
+      expect(controller.pendingModeChange).toBeNull();
+      expect(controller.gameMode).toBe('humanVsBot');
+      expect(controller.matchStatus).toBe('playing');
+      expect(session.totalPlies).toBe(1);
+    });
+
+    // Round-2 review B2: a game ending while paused must not leave the flag set.
+    it('clears the pause flag when the game ends', async () => {
+      choose({ id: 'custom', initialSeconds: 60, incrementSeconds: 0 });
+      act(() => controller.startSoloGame('red'));
+      playRed();
+      await advance(2_000);
+      act(() => controller.toggleHumanVsBotPause());
+      expect(controller.isHumanVsBotPaused).toBe(true);
+
+      act(() =>
+        controller.handleGameOver({
+          winner: 'black',
+          reason: 'resignation',
+          resultScore: '0-1',
+          terminationCode: 'resignation',
+          totalPlies: 1,
+          date: '2026.11.09',
+        }),
+      );
+      expect(controller.matchStatus).toBe('ended');
+      expect(controller.isHumanVsBotPaused).toBe(false);
+    });
+
     it('discards a late bot answer received while paused and replays the move on resume', async () => {
       const resolvers: Array<(move: { uci: string }) => void> = [];
       vi.mocked(opponentEngine.requestMove).mockImplementation(

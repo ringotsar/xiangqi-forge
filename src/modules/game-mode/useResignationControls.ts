@@ -18,6 +18,8 @@ export interface ResignationControlsOptions {
   matchStatus: MatchStatus;
   isBotThinking: boolean;
   totalPlies: number;
+  /** Pause lock (round-2 review B1): resignation is not offered while paused. */
+  isHumanVsBotPaused?: boolean | undefined;
   handleResign: () => void;
 }
 
@@ -29,7 +31,8 @@ export function useResignationControls(options: ResignationControlsOptions): {
   confirmResign: () => void;
   cancelResign: () => void;
 } {
-  const { gameMode, matchStatus, isBotThinking, totalPlies, handleResign } = options;
+  const { gameMode, matchStatus, isBotThinking, totalPlies, isHumanVsBotPaused, handleResign } =
+    options;
 
   // Resignation is irreversible and reachable from three surfaces (desktop
   // panel, mobile action bar, local panel): the rule lives here, once, and the
@@ -38,6 +41,7 @@ export function useResignationControls(options: ResignationControlsOptions): {
 
   /** Resigning is offered on the player's turn of a started match. */
   const canResign =
+    !isHumanVsBotPaused &&
     matchStatus === 'playing' &&
     !isBotThinking &&
     (gameMode === 'humanVsHumanLocal' || (isSoloMode(gameMode) && totalPlies > 0));

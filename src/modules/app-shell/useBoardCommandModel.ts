@@ -39,8 +39,6 @@ export function useBoardCommandModel({
   boardCommands: ReturnType<typeof boardCommandsFor>;
   canFlipBoard: boolean;
   activeLabAidCount: number;
-  isHumanVsBotPaused: boolean;
-  canLeave: boolean;
 } {
   const isSimulationRunning =
     gameModeController.gameMode === 'botVsBot' && gameModeController.matchStatus === 'playing';
@@ -70,8 +68,12 @@ export function useBoardCommandModel({
   // While paused, resigning is inert like every other match action (PMB-06).
   const canResign = !isHumanVsBotPaused && gameModeController.canResign;
   // Leaving saves a resumable snapshot, which only the preset personas cover (PMB-07).
+  // While paused the bar's leave is locked like the other match actions; quitting
+  // then goes through the veil's own button, which keeps saving the frozen snapshot.
   const canLeave =
-    gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
+    !isHumanVsBotPaused &&
+    gameModeController.gameMode === 'humanVsBot' &&
+    gameModeController.botDifficulty !== 'custom';
   const requestResign = gameModeController.requestResign;
   const boardCommands = boardCommandsFor({
     mode: gameModeController.gameMode,
@@ -101,7 +103,5 @@ export function useBoardCommandModel({
     boardCommands,
     canFlipBoard,
     activeLabAidCount,
-    isHumanVsBotPaused,
-    canLeave,
   };
 }
