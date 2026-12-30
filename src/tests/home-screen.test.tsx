@@ -448,6 +448,39 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     }
   });
 
+  // Pause veil (2026-12-30): everything below the header is greyed and inert,
+  // the header (menu/logo) stays usable, and the covered pause button keeps
+  // its Pause icon and label — resuming happens through the veil only.
+  it('dims and inerts the whole workspace below the header while paused', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+
+      await clickTestId('btn-humanVsBot-pause');
+      const veil = byTestId('mobile-pause-veil');
+      expect(veil).not.toBeNull();
+      // The veil covers the workspace root, not the board area alone.
+      expect(byTestId('board-area')?.contains(veil)).toBe(false);
+      expect(document.querySelector('main')?.closest('[inert]')).not.toBeNull();
+      expect(byTestId('mobile-header')?.closest('[inert]')).toBeNull();
+      const pauseButton = byTestId('btn-humanVsBot-pause');
+      expect(pauseButton?.textContent).toContain('Pause');
+      expect(pauseButton?.textContent).not.toContain('Reprendre');
+
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+      expect(document.querySelector('main')?.closest('[inert]')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   // PMB-07: starting against a bot holding a saved game offers continue/new;
   // the new-game choice replaces only that bot's save.
   it('offers continue or new game when starting against a bot with a saved game', async () => {

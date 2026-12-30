@@ -215,239 +215,242 @@ export function BoardWorkspace({
     </div>
   );
   const isMergedLandscapeRail = isLandscapeMobile && isHeightLimitedLandscape;
+  const isHumanVsBotPaused =
+    gameModeController.isHumanVsBotPaused &&
+    gameModeController.gameMode === 'humanVsBot' &&
+    gameModeController.matchStatus === 'playing';
 
   return (
     <>
       {/* Main Content Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <main
-          className={`flex-1 max-w-7xl w-full mx-auto px-0 py-2 sm:px-0 sm:py-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
-            isLandscapeMobile ? 'flex flex-row' : 'flex flex-col lg:grid lg:grid-cols-12'
-          }`}
-        >
-          {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
-          <section className="lg:col-span-7 flex flex-col gap-1.5 sm:gap-3 min-h-0 overflow-hidden flex-1">
-            {/* Game Context Header (desktop inline; inside the Moves sheet on mobile) */}
-            {isDesktopViewport && !isSolo && (
-              <GameContextBar metadata={gameSession.parsedPgn.metadata} />
-            )}
-
-            {/* Game Review Banner (desktop inline; inside the Moves sheet on mobile) */}
-            {isDesktopViewport &&
-              gameModeController.gameMode === 'analysis' &&
-              gameReviewSession.isGameReviewBannerVisible &&
-              gameReviewSession.gameReviewData && (
-                <GameReviewBanner
-                  review={gameReviewSession.gameReviewData}
-                  currentPly={gameSession.currentPly}
-                  totalPlies={gameSession.totalPlies}
-                  onSelectPly={gameSession.goToPly}
-                  onOpenFullSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
-                  onDismiss={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
-                  redName={redDisplayName}
-                  blackName={blackDisplayName}
-                />
+      <div className="relative flex-1 flex flex-col min-w-0 min-h-0">
+        <div inert={isHumanVsBotPaused} className="flex flex-1 flex-col min-h-0">
+          <main
+            className={`flex-1 max-w-7xl w-full mx-auto px-0 py-2 sm:px-0 sm:py-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
+              isLandscapeMobile ? 'flex flex-row' : 'flex flex-col lg:grid lg:grid-cols-12'
+            }`}
+          >
+            {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
+            <section className="lg:col-span-7 flex flex-col gap-1.5 sm:gap-3 min-h-0 overflow-hidden flex-1">
+              {/* Game Context Header (desktop inline; inside the Moves sheet on mobile) */}
+              {isDesktopViewport && !isSolo && (
+                <GameContextBar metadata={gameSession.parsedPgn.metadata} />
               )}
 
-            {/* Mobile compact eval strip (D11 / W-17): shown only when the engine banner aid is active */}
-            {!isDesktopViewport && !isLandscapeMobile && aids.engineBanner && (
-              <CompactEvalStrip
-                evaluation={engineAnalysis.displayedEvaluation}
-                engineStatus={engineAnalysis.engineStatus}
-                onOpenDetails={() => {
-                  setMobileSheetTab('analysis');
-                  setMobileSheetOpen(true);
-                }}
-                onOpenSettings={() => {
-                  setMobileSheetOpen(false);
-                  setIsGeneralSettingsOpen(true);
-                }}
-              />
-            )}
-
-            {/* No stage card (user request, 2026-12-27): board and compartments
-                are drawn directly on the app background — the padding and border
-                it carried now go to the fitted SVG height. */}
-            <div
-              data-testid="board-area"
-              data-fen={gameSession.currentGame.getFen()}
-              data-ply={gameSession.currentPly}
-              ref={boardStageRef}
-              className={`board-stage relative flex flex-1 min-h-0 items-center justify-center gap-2 sm:gap-3 ${
-                gameModeController.isHumanVsBotPaused ? 'pointer-events-none' : ''
-              }`}
-            >
-              {gameModeController.isHumanVsBotPaused &&
-                gameModeController.gameMode === 'humanVsBot' &&
-                gameModeController.matchStatus === 'playing' && (
-                  <MobilePauseVeil
-                    onResume={gameModeController.toggleHumanVsBotPause}
-                    onQuit={() => {
-                      onLeaveHumanVsBot();
-                    }}
-                    quitDisabled={!canLeaveHumanVsBot}
-                    quitDisabledReason={
-                      canLeaveHumanVsBot ? undefined : t('ui.board.quitCustomUnavailable')
-                    }
-                    onOpenSettings={() => {
-                      setMobileSheetTab('options');
-                      setMobileSheetOpen(true);
-                    }}
+              {/* Game Review Banner (desktop inline; inside the Moves sheet on mobile) */}
+              {isDesktopViewport &&
+                gameModeController.gameMode === 'analysis' &&
+                gameReviewSession.isGameReviewBannerVisible &&
+                gameReviewSession.gameReviewData && (
+                  <GameReviewBanner
+                    review={gameReviewSession.gameReviewData}
+                    currentPly={gameSession.currentPly}
+                    totalPlies={gameSession.totalPlies}
+                    onSelectPly={gameSession.goToPly}
+                    onOpenFullSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
+                    onDismiss={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
+                    redName={redDisplayName}
+                    blackName={blackDisplayName}
                   />
                 )}
-              {/* Responsive Vector Xiangqi Board (the eval bar now rides
-                  beside the board inside XiangqiBoard, so stacked
-                  compartments span its width too — 2026-12-29). */}
-              <div
-                className="board-frame min-w-0 flex-1 min-h-0"
-                // Side layout: the frame must also hold the right-hand
-                // compartments column, beyond the usual 520px board cap.
-                style={isHeightLimitedLandscape ? { maxWidth: '800px' } : undefined}
-              >
-                <XiangqiBoard
-                  board={gameSession.currentGame.getBoard()}
-                  isFlipped={isFlipped}
-                  redPlayer={redPlayer}
-                  blackPlayer={blackPlayer}
-                  redClock={redClock}
-                  blackClock={blackClock}
-                  styleMode={styleMode}
-                  boardTheme={currentBoardTheme}
-                  pieceTheme={currentPieceTheme}
-                  showCoordinates={showCoordinates}
-                  compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
-                  sideColumnContent={isMergedLandscapeRail ? landscapeRailContent : undefined}
-                  evaluationBar={
-                    aids.evaluationBar ? (
-                      <div
-                        className="board-eval-bar shrink-0"
-                        style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
-                      >
-                        <EvaluationBar
-                          evaluation={engineAnalysis.displayedEvaluation}
-                          isFlipped={isFlipped}
-                        />
-                      </div>
-                    ) : undefined
-                  }
-                  lastMove={gameSession.lastMove}
-                  pvMove={
-                    aids.bestMoveArrow
-                      ? (engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null)
-                      : null
-                  }
-                  isInCheck={gameSession.isInCheck}
-                  activeTurn={gameSession.currentTurn}
-                  gameEnded={gameModeController.matchStatus === MatchStatus.ENDED}
-                  isPaused={gameModeController.isHumanVsBotPaused}
-                  selectedPos={gameSession.selectedSquare}
-                  legalDestinations={gameSession.legalDestinations}
-                  animated={!gameSession.isJump}
-                  onSquareClick={gameModeController.handleSquareClick}
-                  onPieceDrop={gameModeController.handlePieceDrop}
+
+              {/* Mobile compact eval strip (D11 / W-17): shown only when the engine banner aid is active */}
+              {!isDesktopViewport && !isLandscapeMobile && aids.engineBanner && (
+                <CompactEvalStrip
+                  evaluation={engineAnalysis.displayedEvaluation}
+                  engineStatus={engineAnalysis.engineStatus}
+                  onOpenDetails={() => {
+                    setMobileSheetTab('analysis');
+                    setMobileSheetOpen(true);
+                  }}
+                  onOpenSettings={() => {
+                    setMobileSheetOpen(false);
+                    setIsGeneralSettingsOpen(true);
+                  }}
                 />
-              </div>
-            </div>
-          </section>
-
-          {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) — desktop only */}
-          {isDesktopViewport && (
-            <BoardSideColumn
-              sessions={sessions}
-              windows={windows}
-              isLab={isLab}
-              isFlipped={isFlipped}
-              onFlip={onFlip}
-              onOpenThemeSelector={openPopover}
-              styleMode={styleMode}
-              canUndo={canUndo}
-              boardCommands={boardCommands}
-              aids={aids}
-              labAids={labAids}
-              onLabAidChange={onLabAidChange}
-              onSoloSideChange={onSoloSideChange}
-              canShowDetailedBanner={canShowDetailedBanner}
-              showAnalysisBanner={showAnalysisBanner}
-              isPlaying={isPlaying}
-              togglePlay={togglePlay}
-              onDownloadPgn={onDownloadPgn}
-              onStartHumanVsBotGameWithChoice={onStartHumanVsBotGameWithChoice}
-              isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
-            />
-          )}
-
-          {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
-          {!isDesktopViewport && (
-            <>
-              {isLandscapeMobile && !isMergedLandscapeRail ? (
-                <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
-                  {landscapeEvalStrip}
-                  {humanVsBotSaveAlert}
-                  {mobileActionBar}
-                </div>
-              ) : isLandscapeMobile ? null : (
-                <>
-                  <MobileMoveStrip
-                    isPaused={gameModeController.isHumanVsBotPaused}
-                    mainLine={gameSession.parsedPgn.mainLine}
-                    currentPly={gameSession.currentPly}
-                    styleMode={styleMode}
-                    onSelectPly={gameSession.goToPly}
-                    onOpenMoveList={() => {
-                      setMobileSheetTab('moves');
-                      setMobileSheetOpen(true);
-                    }}
-                  />
-                  {humanVsBotSaveAlert}
-                  {mobileActionBar}
-                </>
               )}
 
-              <MobileBoardSheet
-                isOpen={mobileSheetOpen}
-                activeTab={mobileSheetTab}
-                onSelectTab={setMobileSheetTab}
-                onClose={() => setMobileSheetOpen(false)}
-                gameMode={gameModeController.gameMode}
-                matchStatus={gameModeController.matchStatus}
+              {/* No stage card (user request, 2026-12-27): board and compartments
+                are drawn directly on the app background — the padding and border
+                it carried now go to the fitted SVG height. */}
+              <div
+                data-testid="board-area"
+                data-fen={gameSession.currentGame.getFen()}
+                data-ply={gameSession.currentPly}
+                ref={boardStageRef}
+                className="board-stage relative flex flex-1 min-h-0 items-center justify-center gap-2 sm:gap-3"
+              >
+                {/* Responsive Vector Xiangqi Board (the eval bar now rides
+                  beside the board inside XiangqiBoard, so stacked
+                  compartments span its width too — 2026-12-29). */}
+                <div
+                  className="board-frame min-w-0 flex-1 min-h-0"
+                  // Side layout: the frame must also hold the right-hand
+                  // compartments column, beyond the usual 520px board cap.
+                  style={isHeightLimitedLandscape ? { maxWidth: '800px' } : undefined}
+                >
+                  <XiangqiBoard
+                    board={gameSession.currentGame.getBoard()}
+                    isFlipped={isFlipped}
+                    redPlayer={redPlayer}
+                    blackPlayer={blackPlayer}
+                    redClock={redClock}
+                    blackClock={blackClock}
+                    styleMode={styleMode}
+                    boardTheme={currentBoardTheme}
+                    pieceTheme={currentPieceTheme}
+                    showCoordinates={showCoordinates}
+                    compartmentsLayout={isHeightLimitedLandscape ? 'side' : 'stacked'}
+                    sideColumnContent={isMergedLandscapeRail ? landscapeRailContent : undefined}
+                    evaluationBar={
+                      aids.evaluationBar ? (
+                        <div
+                          className="board-eval-bar shrink-0"
+                          style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
+                        >
+                          <EvaluationBar
+                            evaluation={engineAnalysis.displayedEvaluation}
+                            isFlipped={isFlipped}
+                          />
+                        </div>
+                      ) : undefined
+                    }
+                    lastMove={gameSession.lastMove}
+                    pvMove={
+                      aids.bestMoveArrow
+                        ? (engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null)
+                        : null
+                    }
+                    isInCheck={gameSession.isInCheck}
+                    activeTurn={gameSession.currentTurn}
+                    gameEnded={gameModeController.matchStatus === MatchStatus.ENDED}
+                    isPaused={gameModeController.isHumanVsBotPaused}
+                    selectedPos={gameSession.selectedSquare}
+                    legalDestinations={gameSession.legalDestinations}
+                    animated={!gameSession.isJump}
+                    onSquareClick={gameModeController.handleSquareClick}
+                    onPieceDrop={gameModeController.handlePieceDrop}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) — desktop only */}
+            {isDesktopViewport && (
+              <BoardSideColumn
+                sessions={sessions}
+                windows={windows}
+                isLab={isLab}
+                isFlipped={isFlipped}
+                onFlip={onFlip}
+                onOpenThemeSelector={openPopover}
                 styleMode={styleMode}
+                canUndo={canUndo}
+                boardCommands={boardCommands}
                 aids={aids}
                 labAids={labAids}
                 onLabAidChange={onLabAidChange}
-                onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
-                isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
-                onReconfigure={() => gameModeController.requestReconfigure()}
-                canOfferDraw={canOfferDraw}
-                canClaim60MovesDraw={canClaim60}
-                onOfferDraw={gameModeController.handleOfferDraw}
-                parsedPgn={gameSession.parsedPgn}
-                mainLine={gameSession.parsedPgn.mainLine}
-                currentPly={gameSession.currentPly}
-                totalPlies={gameSession.totalPlies}
-                onSelectPly={gameSession.goToPly}
-                onAnnotateMove={gameSession.annotateMove}
-                playbackSpeed={gameSession.playbackSpeed}
-                onSpeedChange={gameSession.setPlaybackSpeed}
-                engineSettings={engineAnalysis.engineSettings}
-                evalHistory={engineAnalysis.evalHistory}
-                gameReviewData={gameReviewSession.gameReviewData}
-                isGameReviewBannerVisible={gameReviewSession.isGameReviewBannerVisible}
-                isReviewLoading={gameReviewSession.isReviewLoading}
-                redName={redDisplayName}
-                blackName={blackDisplayName}
-                onStartReview={gameReviewSession.startGameReview}
-                onOpenReviewSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
-                onDismissReviewBanner={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
+                onSoloSideChange={onSoloSideChange}
+                canShowDetailedBanner={canShowDetailedBanner}
+                showAnalysisBanner={showAnalysisBanner}
+                isPlaying={isPlaying}
+                togglePlay={togglePlay}
                 onDownloadPgn={onDownloadPgn}
-                onOpenDatabase={windows.openDatabaseModal}
-                onOpenImport={windows.openImportModal}
-                canFlipBoard={canFlipBoard}
-                isFlipped={isFlipped}
-                onFlipBoard={onFlip}
+                onStartHumanVsBotGameWithChoice={onStartHumanVsBotGameWithChoice}
+                isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
               />
-            </>
-          )}
-        </main>
+            )}
+
+            {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
+            {!isDesktopViewport && (
+              <>
+                {isLandscapeMobile && !isMergedLandscapeRail ? (
+                  <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
+                    {landscapeEvalStrip}
+                    {humanVsBotSaveAlert}
+                    {mobileActionBar}
+                  </div>
+                ) : isLandscapeMobile ? null : (
+                  <>
+                    <MobileMoveStrip
+                      isPaused={gameModeController.isHumanVsBotPaused}
+                      mainLine={gameSession.parsedPgn.mainLine}
+                      currentPly={gameSession.currentPly}
+                      styleMode={styleMode}
+                      onSelectPly={gameSession.goToPly}
+                      onOpenMoveList={() => {
+                        setMobileSheetTab('moves');
+                        setMobileSheetOpen(true);
+                      }}
+                    />
+                    {humanVsBotSaveAlert}
+                    {mobileActionBar}
+                  </>
+                )}
+              </>
+            )}
+          </main>
+        </div>
+        {isHumanVsBotPaused && (
+          <MobilePauseVeil
+            onResume={gameModeController.toggleHumanVsBotPause}
+            onQuit={() => {
+              onLeaveHumanVsBot();
+            }}
+            quitDisabled={!canLeaveHumanVsBot}
+            quitDisabledReason={
+              canLeaveHumanVsBot ? undefined : t('ui.board.quitCustomUnavailable')
+            }
+            onOpenSettings={() => {
+              setMobileSheetTab('options');
+              setMobileSheetOpen(true);
+            }}
+          />
+        )}
+        {!isDesktopViewport && (
+          <MobileBoardSheet
+            isOpen={mobileSheetOpen}
+            activeTab={mobileSheetTab}
+            onSelectTab={setMobileSheetTab}
+            onClose={() => setMobileSheetOpen(false)}
+            gameMode={gameModeController.gameMode}
+            matchStatus={gameModeController.matchStatus}
+            styleMode={styleMode}
+            aids={aids}
+            labAids={labAids}
+            onLabAidChange={onLabAidChange}
+            onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
+            isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
+            onReconfigure={() => gameModeController.requestReconfigure()}
+            canOfferDraw={canOfferDraw}
+            canClaim60MovesDraw={canClaim60}
+            onOfferDraw={gameModeController.handleOfferDraw}
+            parsedPgn={gameSession.parsedPgn}
+            mainLine={gameSession.parsedPgn.mainLine}
+            currentPly={gameSession.currentPly}
+            totalPlies={gameSession.totalPlies}
+            onSelectPly={gameSession.goToPly}
+            onAnnotateMove={gameSession.annotateMove}
+            playbackSpeed={gameSession.playbackSpeed}
+            onSpeedChange={gameSession.setPlaybackSpeed}
+            engineSettings={engineAnalysis.engineSettings}
+            evalHistory={engineAnalysis.evalHistory}
+            gameReviewData={gameReviewSession.gameReviewData}
+            isGameReviewBannerVisible={gameReviewSession.isGameReviewBannerVisible}
+            isReviewLoading={gameReviewSession.isReviewLoading}
+            redName={redDisplayName}
+            blackName={blackDisplayName}
+            onStartReview={gameReviewSession.startGameReview}
+            onOpenReviewSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
+            onDismissReviewBanner={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
+            onDownloadPgn={onDownloadPgn}
+            onOpenDatabase={windows.openDatabaseModal}
+            onOpenImport={windows.openImportModal}
+            canFlipBoard={canFlipBoard}
+            isFlipped={isFlipped}
+            onFlipBoard={onFlip}
+          />
+        )}
       </div>
     </>
   );

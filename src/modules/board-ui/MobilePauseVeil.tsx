@@ -1,14 +1,15 @@
 /**
- * Non-modal pause veil over the board zone of a paused humanVsBot match (PMB-06).
+ * Non-modal pause veil over the board workspace of a paused humanVsBot match (PMB-06).
  *
  * @remarks
  * Rendered only while a human-vs-bot match is paused (clock frozen by
- * `MatchClock.freeze`): it covers the board area (compartments included)
- * with a flat dark dim — no backdrop blur, which low-end devices pay for
+ * `MatchClock.freeze`): mounted at the board-workspace root, it covers everything below
+ * the app header/sidebar (board, compartments, strip, action bar,
+ * desktop side column) with a flat dark dim — no backdrop blur, which low-end devices pay for
  * dearly — and offers resume as the primary action and quit as
  * the secondary one. Deliberately NOT a `ModalShell`: the match keeps its
- * place behind the veil, the status bar stays untouched, and there is no
- * focus trap — the app remains usable around the board. Quitting from the
+ * place behind the veil, there is no focus trap — the header/sidebar stay usable, and
+ * the options sheet or settings opened from the veil sit above it. Quitting from the
  * veil saves the frozen snapshot first (PMB-07); when no snapshot can be
  * cut (custom difficulty) the quit action stays visible but disabled with
  * its accessible reason.
@@ -32,7 +33,7 @@ export interface MobilePauseVeilProps {
   quitDisabledReason?: string | undefined;
 }
 
-/** Pause veil covering the board zone while a humanVsBot match is paused. */
+/** Pause veil covering the board workspace while a humanVsBot match is paused. */
 export function MobilePauseVeil({
   onResume,
   onQuit,

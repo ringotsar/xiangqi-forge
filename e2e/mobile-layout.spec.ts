@@ -994,6 +994,34 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
+  // Pause (2026-12-30): the veil greys and inerts everything below the header;
+  // the header (menu/logo) stays usable and the covered pause button keeps its
+  // Pause icon — resuming happens through the veil only.
+  test('the pause veil dims and inerts everything below the header', async ({ page }) => {
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    await page.getByTestId('btn-humanVsBot-pause').click();
+    await expect(page.getByTestId('mobile-pause-veil')).toBeVisible();
+    const coverage = await page.evaluate(() => {
+      const veil = document.querySelector('[data-testid="mobile-pause-veil"]');
+      const boardArea = document.querySelector('[data-testid="board-area"]');
+      return {
+        veilOutsideBoard: veil !== null && boardArea !== null && !boardArea.contains(veil),
+        mainInert: document.querySelector('main')?.closest('[inert]') !== null,
+        headerFree:
+          document.querySelector('[data-testid="mobile-header"]')?.closest('[inert]') === null,
+      };
+    });
+    expect(coverage).toEqual({ veilOutsideBoard: true, mainInert: true, headerFree: true });
+
+    await page.getByTestId('btn-pause-resume').click();
+    await expect(page.getByTestId('mobile-pause-veil')).toHaveCount(0);
+    await xiangqi.expectNoViewportScroll();
+  });
+
   // PMB-07: Quitter saves into the bot's slot without confirmation and lands
   // home with a toast; Annuler discards the save without resuming (2026-12-30).
   test('Quitter saves without confirmation and the toast Annuler discards the save', async ({

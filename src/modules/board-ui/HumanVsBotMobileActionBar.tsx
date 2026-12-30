@@ -3,7 +3,9 @@
  * 500-line cap of `MobileBoardActionBar`).
  *
  * @remarks
- * In play: Annuler · Pause/Reprendre · Quitter · Nulle · Abandon · Paramètres
+ * In play: Annuler · Pause · Quitter · Nulle · Abandon · Paramètres (paused:
+ * the bar sits inert under the veil and the button keeps its Pause icon
+ * and label — resuming happens through the veil; 2026-12-30)
  * in `Button shape="compact"` primitives, labels hidden under 400 px (the
  * `aria-label` always carries the name). Ended: Rejouer (primary) · Revue ·
  * Réglages · Paramètres. In the landscape rail the parent adds the full-width
@@ -17,7 +19,6 @@ import {
   List,
   LogOut,
   Pause,
-  Play,
   RotateCcw,
   Settings,
   Sparkles,
@@ -142,7 +143,10 @@ export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps>
   }
 
   const leaveDisabled = !can('leave');
-  const pauseLabel = isHumanVsBotPaused ? t('ui.board.shortResume') : t('ui.board.shortPause');
+  // Frozen while paused (user report, 2026-12-30): under the veil the bar is
+  // inert and greyed, so the button keeps its Pause icon and label instead of
+  // switching to a play/resume affordance; resuming happens through the veil.
+  const pauseLabel = t('ui.board.shortPause');
 
   return (
     <>
@@ -174,11 +178,7 @@ export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps>
           aria-label={pauseLabel}
           className="flex-1"
         >
-          {isHumanVsBotPaused ? (
-            <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
-          )}
+          <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className={LABEL_SMALL_HIDDEN}>{pauseLabel}</span>
         </Button>
       )}

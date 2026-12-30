@@ -417,7 +417,20 @@ describe('MobileBoardActionBar', () => {
     expect(onPauseToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('reads resume while the humanVsBot match is paused', () => {
+  // User correction (2026-12-30): while paused the bar sits inert under the
+  // veil — the pause button keeps its Pause icon and label, no play switch.
+  it('keeps the Pause icon and label while the humanVsBot match is paused', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        isHumanVsBotPaused: false,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    const playingIcon = host.querySelector('[data-testid="btn-humanVsBot-pause"] svg')?.outerHTML;
+
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -429,7 +442,9 @@ describe('MobileBoardActionBar', () => {
     );
     const pause = host.querySelector('[data-testid="btn-humanVsBot-pause"]');
     expect(pause?.getAttribute('aria-pressed')).toBe('true');
-    expect(pause?.textContent).toContain('Reprendre');
+    expect(pause?.textContent).toContain('Pause');
+    expect(pause?.textContent).not.toContain('Reprendre');
+    expect(pause?.querySelector('svg')?.outerHTML).toBe(playingIcon);
   });
 
   it('keeps hardware keyboard shortcuts inert while the humanVsBot match is paused', () => {

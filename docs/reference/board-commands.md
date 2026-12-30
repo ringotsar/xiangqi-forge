@@ -48,7 +48,9 @@ construit la liste une fois et la remet aux trois surfaces.
 n'affiche donc pas d'`undo` définitivement désactivé, le panneau propose une relecture à la place.
 
 Une partie `humanVsBot` en cours ajoute deux commandes au groupe `match`/`session` (PMB-06/07) :
-`pause` (gel de l'horloge, voile non-modal ; seule la barre mobile la dessine) et `leave`,
+`pause` (gel de l'horloge ; voile plein espace sous l'en-tête/la sidebar,
+arrière-plan inerte et grisé, en-tête/sidebar exceptés ; seule la barre mobile
+la dessine, icône « Pause » inchangée pendant la pause — reprise via le voile) et `leave`,
 Quitter (sauvegarde par persona puis retour accueil ; visible mais désactivée quand aucun
 instantané ne peut être pris — difficulté `custom`, réservée au lab — avec un motif accessible).
 Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication et l'abandon sont désactivés (l'horloge

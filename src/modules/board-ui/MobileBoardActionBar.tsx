@@ -64,7 +64,7 @@ export interface MobileBoardActionBarProps {
   onUndo: () => void;
   /** Toggles the humanVsBot pause (human-vs-bot only, PMB-06); the pause button renders only when offered. */
   onPauseToggle?: () => void;
-  /** True while the humanVsBot match is paused: the board is inert and the button reads "resume". */
+  /** True while the humanVsBot match is paused: the workspace is inert under the veil and the bar button keeps its Pause icon/label. */
   isHumanVsBotPaused?: boolean;
   /** Quitter (PMB-07): saves the humanVsBot match and returns home; renders only when offered. */
   onLeave?: () => void;
@@ -128,7 +128,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // A paused humanVsBot match is inert, hardware keyboard included (PMB-06);
-      // resuming happens through the veil or the bar's own button.
+      // resuming happens through the veil only (the bar sits under it).
       if (isHumanVsBotPaused) {
         return;
       }
