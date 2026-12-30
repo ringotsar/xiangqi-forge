@@ -994,9 +994,9 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
-  // PMB-07: Quitter saves into the bot's slot without confirmation, lands home
-  // with a toast, and Annuler brings the live game straight back.
-  test('Quitter saves without confirmation and the toast Annuler resumes the game', async ({
+  // PMB-07: Quitter saves into the bot's slot without confirmation and lands
+  // home with a toast; Annuler discards the save without resuming (2026-12-30).
+  test('Quitter saves without confirmation and the toast Annuler discards the save', async ({
     page,
   }) => {
     await xiangqi.gotoHome();
@@ -1014,8 +1014,11 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     );
     expect(saved).not.toBeNull();
 
-    await page.getByTestId('home-saved-toast-undo').click();
-    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+    await page.getByTestId('home-saved-toast-discard').click();
+    // Discarding the save stays home: toast gone, slot emptied, no board back.
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await expect(page.getByTestId('home-saved-toast')).toHaveCount(0);
+    await expect(xiangqi.boardArea).toHaveCount(0);
     const cleared = await page.evaluate(() =>
       localStorage.getItem('xiangqi-forge_suspended_humanvsbot_v1:easy'),
     );

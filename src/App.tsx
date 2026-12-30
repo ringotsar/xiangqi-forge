@@ -348,10 +348,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           suspendedHumanVsBotMatches={humanVsBotSuspense.suspendedHumanVsBotMatches}
           onResumeSuspendedHumanVsBot={humanVsBotSuspense.resumeSuspendedHumanVsBot}
           savedNoticePersona={humanVsBotSuspense.savedNoticePersona}
-          onUndoSavedNotice={() => {
-            if (humanVsBotSuspense.savedNoticePersona)
-              humanVsBotSuspense.resumeSuspendedHumanVsBot(humanVsBotSuspense.savedNoticePersona);
-          }}
+          onDiscardSavedNotice={humanVsBotSuspense.discardSavedNotice}
           onDismissSavedNotice={() => humanVsBotSuspense.setSavedNoticePersona(null)}
           onOpenDatabase={windows.openDatabaseModal}
           onOpenImport={windows.openImportModal}

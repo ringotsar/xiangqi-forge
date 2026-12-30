@@ -67,8 +67,8 @@ export interface HomeScreenProps {
     ((persona: SuspendedHumanVsBotPersona) => boolean) | undefined;
   /** Persona whose just-saved match shows the saved toast, when any. */
   readonly savedNoticePersona?: SuspendedHumanVsBotPersona | null | undefined;
-  /** Brings the just-saved match back to the board (toast Annuler). */
-  readonly onUndoSavedNotice?: (() => void) | undefined;
+  /** Discards the just-saved match (toast Annuler); the app stays home. */
+  readonly onDiscardSavedNotice?: (() => void) | undefined;
   /** Dismisses the saved toast without resuming. */
   readonly onDismissSavedNotice?: (() => void) | undefined;
   readonly onOpenSettings: () => void;
@@ -129,7 +129,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   suspendedHumanVsBotMatches,
   onResumeSuspendedHumanVsBot,
   savedNoticePersona,
-  onUndoSavedNotice,
+  onDiscardSavedNotice,
   onDismissSavedNotice,
   onOpenSettings,
   onOpenLicense,
@@ -470,8 +470,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span className="text-sm font-bold text-text-primary">{t('ui.board.savedNotice')}</span>
             <button
               type="button"
-              data-testid="home-saved-toast-undo"
-              onClick={onUndoSavedNotice}
+              data-testid="home-saved-toast-discard"
+              onClick={onDiscardSavedNotice}
               className={`min-h-11 px-2 text-sm font-bold text-brand-cinnabar ${FOCUS_OUTLINE_CLASS}`}
             >
               {t('ui.board.savedUndo')}

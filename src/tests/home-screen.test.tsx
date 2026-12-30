@@ -413,9 +413,9 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-resume-humanVsBot-easy')).toBeNull();
   });
 
-  // PMB-07: Quitter on mobile saves into the bot's slot, lands home with a
-  // toast, and Annuler brings the saved game straight back to the board.
-  it('leaves via Quitter, shows the saved toast and Annuler resumes the game', async () => {
+  // PMB-07: Quitter on mobile saves into the bot's slot and lands home with a
+  // toast; Annuler discards the save without resuming (2026-12-30).
+  it('leaves via Quitter, shows the saved toast and Annuler discards the save', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
     try {
@@ -433,8 +433,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       expect(byTestId('home-saved-toast')).not.toBeNull();
       expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
 
-      await clickTestId('home-saved-toast-undo');
-      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      await clickTestId('home-saved-toast-discard');
+      // Discarding the save stays home: no board back, slot emptied, toast gone.
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('board-area')).toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
       expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
     } finally {
       width.mockRestore();
