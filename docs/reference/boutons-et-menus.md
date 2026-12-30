@@ -78,7 +78,7 @@ Identique sur les trois portées (seuls la grille et les espacements changent, �
 
 | Contrôle | `testid` | Note |
 |---|---|---|
-| Reprendre la partie en attente | `home-resume-solo` | **monté seulement si une partie solo est suspendue** ; en cas d'échec, message `role="alert"` (`ui.home.resumeSoloError`) |
+| Reprendre la partie en attente | `home-resume-humanVsBot-<persona>` | **monté seulement si une partie `humanVsBot` est suspendue** ; en cas d'échec, message `role="alert"` (`ui.home.resumeHumanVsBotError`) |
 | Partie locale à deux | `home-more-humanVsHumanLocal` | mode secondaire |
 | Bot contre bot | `home-more-botVsBot` | mode secondaire |
 | Parties mémorables (bibliothèque) | `home-more-database` | ouvre `PgnImportModal` onglet bibliothèque |
@@ -134,7 +134,7 @@ Commun aux quatre (`SetupScreen.tsx` + `SetupRoute.tsx`, montage identique sur l
 
 | Contrôle | `testid` | Note |
 |---|---|---|
-| Retour à l'accueil / annuler le brouillon | `setup-back-home` | libellé « Retour » ou « Annuler » selon le contexte (`draftingSolo`) |
+| Retour à l'accueil / annuler le brouillon | `setup-back-home` | libellé « Retour » ou « Annuler » selon le contexte (`draftingHumanVsBot`) |
 | Icône + nom du mode | (badge, non interactif) | masquée sous 360 px |
 | Modale de cadence personnalisée | `custom-cadence-modal` (+ `custom-cadence-close`, champs `#custom-minutes` / `#custom-increment`, `custom-cadence-submit`) | ouverte depuis le sélecteur de cadence des modes concernés ; focus piégé, Escape ferme |
 
@@ -221,7 +221,7 @@ Statut de partie : `idle` (l'analyse n'a pas de cycle « terminé »). État de 
 
 État « partie terminée » : **sans objet** — l'analyse ne produit pas de résultat ; la fenêtre `GameOverModal` ne s'ouvre pas ici. La revue se termine par « Analyse libre » ou « Rejouer » dans `GameReviewModal` (§7.4).
 
-### 5.2 Contre l'ordinateur (`humanVsBot`) — partie solo
+### 5.2 Contre l'ordinateur (`humanVsBot`) — la partie
 
 Écran `board` après `setup` (§4.1). Statut `playing` (**en cours**) ou `ended` (**terminé**). Mode solo (`isSoloMode`) : les aides moteur sont masquées (fair play), pas de `GameContextBar` desktop.
 
@@ -382,7 +382,7 @@ Partagée par les trois surfaces d'abandon (panneau desktop, barre d'action mobi
 
 ### 7.3 `InterruptGameModal` (interruption) — `interrupt-game-modal`, responsive
 
-S'ouvre quand un changement de mode ou un retour accueil couperait une partie **en cours** (sidebar, `sidebar-go-home`, accueil → carte de mode, etc.). Boutons : `interrupt-game-close-btn` (✕), `interrupt-game-cancel-btn` (« Continuer la partie »), `interrupt-game-confirm-btn` (« Interrompre et changer », ambre). Carte de transition `interrupt-game-target-badge` (non interactive, mode courant → cible). Le texte descriptif dépend du contexte : `soloSave === 'save'` (« sera sauvegardée sur cet appareil », `interruptModal.suspendSolo`), `replace` (« remplacera la partie solo déjà sauvegardée », `replaceSuspendedSolo`), `failed` (panneau d'erreur de sauvegarde, `suspendSoloError`), ou `draftingSolo` (brouillon solo en préparation, `prepareSolo`) ; sinon description générique `interruptModal.description`. La fermeture par ✕ et le bouton « Continuer la partie » appellent la même résolution (`cancelPendingModeChange`) ; « Interrompre et changer » appelle `confirmMatchTransition`.
+S'ouvre quand un changement de mode ou un retour accueil couperait une partie **en cours** (sidebar, `sidebar-go-home`, accueil → carte de mode, etc.). Boutons : `interrupt-game-close-btn` (✕), `interrupt-game-cancel-btn` (« Continuer la partie »), `interrupt-game-confirm-btn` (« Interrompre et changer », ambre). Carte de transition `interrupt-game-target-badge` (non interactive, mode courant → cible). Le texte descriptif dépend du contexte : `humanVsBotSave === 'save'` (« sera sauvegardée sur cet appareil », `interruptModal.suspendHumanVsBot`), `replace` (« remplacera la partie solo déjà sauvegardée », `replaceSuspendedHumanVsBot`), `failed` (panneau d'erreur de sauvegarde, `suspendHumanVsBotError`), ou `draftingHumanVsBot` (brouillon `humanVsBot` en préparation, `prepareHumanVsBot`) ; sinon description générique `interruptModal.description`. La fermeture par ✕ et le bouton « Continuer la partie » appellent la même résolution (`cancelPendingModeChange`) ; « Interrompre et changer » appelle `confirmMatchTransition`.
 
 ### 7.4 `GameReviewModal` (résumé de revue) — `role="dialog"`, sans `testid`
 
