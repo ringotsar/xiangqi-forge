@@ -16,6 +16,7 @@ import {
   type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import { BOT_PRESET_DIFFICULTIES } from '@xiangqi-forge/core/solo-game';
+import { getPreferenceStorage } from '../preferences/preference-storage';
 
 const SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT = 'xiangqi-forge_suspended_humanvsbot_v1';
 const MAX_SERIALIZED_LENGTH = 256_000;
@@ -39,7 +40,7 @@ function slotForPersona(persona: SuspendedHumanVsBotPersona): string {
 /** Reads one persona slot; null when absent, oversized or undecodable. */
 function readPersonaSlot(persona: SuspendedHumanVsBotPersona): SuspendedHumanVsBotMatch | null {
   try {
-    const raw = window.localStorage.getItem(slotForPersona(persona));
+    const raw = getPreferenceStorage().getItem(slotForPersona(persona));
     if (!raw || raw.length > MAX_SERIALIZED_LENGTH) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === 'object' && 'snapshot' in parsed) {
@@ -90,7 +91,7 @@ export function saveSuspendedHumanVsBotMatch(
   try {
     const validated = decodeHumanVsBotMatchSnapshot(snapshot);
     if (!validated) return false;
-    window.localStorage.setItem(
+    getPreferenceStorage().setItem(
       slotForPersona(validated.opponent.persona),
       JSON.stringify({ savedAt, snapshot: validated }),
     );
@@ -103,7 +104,7 @@ export function saveSuspendedHumanVsBotMatch(
 /** Returns whether removing one persona's saved match succeeded. */
 export function clearSuspendedHumanVsBotMatch(persona: SuspendedHumanVsBotPersona): boolean {
   try {
-    window.localStorage.removeItem(slotForPersona(persona));
+    getPreferenceStorage().removeItem(slotForPersona(persona));
     return true;
   } catch {
     return false;

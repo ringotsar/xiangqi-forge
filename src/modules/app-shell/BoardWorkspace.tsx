@@ -184,9 +184,6 @@ export function BoardWorkspace({
       }}
     />
   ) : null;
-  const canLeaveHumanVsBot =
-    gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
-
   const isHumanVsBotPaused =
     gameModeController.isHumanVsBotPaused &&
     gameModeController.gameMode === 'humanVsBot' &&
@@ -412,10 +409,6 @@ export function BoardWorkspace({
             onQuit={() => {
               onLeaveHumanVsBot();
             }}
-            quitDisabled={!canLeaveHumanVsBot}
-            quitDisabledReason={
-              canLeaveHumanVsBot ? undefined : t('ui.board.quitCustomUnavailable')
-            }
             onOpenSettings={() => {
               // The options sheet only exists below the desktop viewport;
               // on wider viewports the same consultation opens the general

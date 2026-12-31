@@ -1205,18 +1205,21 @@ sur captures réelles.*
 
 *Décision de l'utilisateur au fil de la revue de la PR #338, qui amende le plan
 initial sur la seule stratégie de test (aucun changement produit).*
-Les cinq scénarios Playwright du plateau mobile contre l'ordinateur —
-visibilité des six actions de la barre, voile de pause, Quitter depuis le voile
-en pause, toast « Supprimer », dialogue Continuer/Nouvelle partie après badge
-play — sont supprimés de `e2e/mobile-layout.spec.ts` : leur couverture existe en
-tests unitaires/intégration (`src/tests/home-screen.test.tsx` : voile et en-tête
-libre, horloge gelée à la reprise, échec de suppression conservé au toast,
-badge + dialogue + reprise après remontage de l'app qui simule un rechargement ;
-`src/tests/mobile-board-action-bar.test.tsx` : les six actions dans l'ordre).
+Un seul scénario Playwright du plateau mobile contre l'ordinateur est
+supprimé de `e2e/mobile-layout.spec.ts` (« a live human-vs-bot match exposes
+undo, draw, resign and moves », `mobile-chrome` 34 → 33) : sa couverture
+existe en tests unitaires/intégration (`src/tests/home-screen.test.tsx` :
+voile et en-tête libre, horloge gelée à la reprise, échec de suppression
+conservé au toast, badge + dialogue + reprise après remontage de l'app qui
+simule un rechargement ; `src/tests/mobile-board-action-bar.test.tsx` : les
+six actions dans l'ordre), et l'assertion `expectNoViewportScroll()` sur la
+barre solo en partie réelle est rendue au test existant du même fichier
+(revue passe 6). Les quatre autres scénarios cités à l'origine (six actions,
+voile, Quitter en pause, toast) n'avaient jamais été écrits en e2e.
 Seul l'audit d'accessibilité `axe` en navigateur réel
 (`e2e/accessibility.spec.ts`, barre en partie, voile de pause, toast d'accueil)
 reste en E2E, car il exige un rendu réel. Compteurs Playwright mobiles après
-retrait : `mobile-chrome` 38 → 33 scénarios, `mobile-safari` 16 inchangé (aucun
+retrait : `mobile-chrome` 34 → 33 scénarios, `mobile-safari` 16 inchangé (aucun
 scénario `@webkit` retiré).
 
 ### Addendum du 2026-12-30 (2) — entrée de reprise retirée du menu Plus
@@ -1319,3 +1322,11 @@ boutons, donc aucun double déclenchement n’est possible. La surbrillance
 style d’appui des boutons « Continuer » / « Démarrer la partie » est borné
 aux pointeurs fins (`pointer-fine:active:`), jamais appliqué sur tactile.
 La vérification sur appareil réel du nouveau comportement reste à faire.
+
+**Branche « Quitter désactivé en difficulté sur-mesure » retirée (revue passe 6).**
+Présentée comme livrée en PMB-07, elle était inatteignable : la pause et
+« Quitter » n'existent qu'en `humanVsBot`, où la difficulté est toujours un
+bot prédéfini ; en `lab` ces commandes ne sont pas dessinées. La clé i18n,
+les props du dialogue et de la barre mobile, et les phrases de doc
+correspondantes (`board-commands.md`) sont supprimées ; les gardes internes
+(jamais d'instantané en `custom`) restent, sans surface visible.

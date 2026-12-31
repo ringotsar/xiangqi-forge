@@ -95,11 +95,11 @@ export const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
                 {hasSavedGame && (
                   <span
                     data-testid={`solo-difficulty-${preset}-saved-badge`}
-                    title={t('ui.board.savedNotice')}
+                    title={t('ui.board.savedGameExists')}
                     className="absolute -bottom-1 -right-1 flex w-5 h-5 items-center justify-center rounded-full border border-border-success bg-surface-success text-text-success shadow-sm"
                   >
                     <Play aria-hidden="true" className="w-3 h-3 fill-current translate-x-px" />
-                    <span className="sr-only">{t('ui.board.savedNotice')}</span>
+                    <span className="sr-only">{t('ui.board.savedGameExists')}</span>
                   </span>
                 )}
               </span>

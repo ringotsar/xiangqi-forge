@@ -440,7 +440,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={onDiscardSavedNotice}
               className={`min-h-11 px-2 text-sm font-bold text-brand-cinnabar ${FOCUS_OUTLINE_CLASS}`}
             >
-              {t('ui.board.savedUndo')}
+              {t('ui.board.savedDiscard')}
             </button>
             <button
               type="button"

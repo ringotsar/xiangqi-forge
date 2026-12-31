@@ -457,7 +457,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           activeLabAidCount={commands.activeLabAidCount}
           onLeaveHumanVsBot={humanVsBotSuspense.leaveHumanVsBotMatch}
           humanVsBotSaveFailed={humanVsBotSuspense.humanVsBotSaveFailed}
-          onClearHumanVsBotSaveFailed={() => humanVsBotSuspense.setHumanVsBotSaveFailed(false)}
+          onClearHumanVsBotSaveFailed={humanVsBotSuspense.clearHumanVsBotSaveFailed}
           onDownloadPgn={handleDownloadPgn}
           styleMode={styleMode}
           currentBoardTheme={currentBoardTheme}

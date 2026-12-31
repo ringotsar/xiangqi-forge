@@ -143,6 +143,21 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
+  // Review passe 6 (arbitrage C) : a step flip unmounts the clicked footer
+  // button; focus must land on the new step's heading, both ways.
+  it('moves focus to the new step heading on every step flip', async () => {
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('solo-side-red')).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId('setup-step-heading'));
+
+    await clickTestId('solo-settings-back-btn');
+    expect(byTestId('solo-continue-btn')).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId('setup-step-heading'));
+  });
+
   it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
       root.render(<App />);

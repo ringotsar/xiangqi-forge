@@ -68,8 +68,6 @@ export interface MobileBoardActionBarProps {
   isHumanVsBotPaused?: boolean;
   /** Quitter (PMB-07): saves the humanVsBot match and returns home; renders only when offered. */
   onLeave?: () => void;
-  /** Accessible reason shown when Quitter is disabled (custom difficulty). */
-  leaveDisabledReason?: string | undefined;
   onOfferDraw: () => void;
   onClaim60MovesDraw: () => void;
   onResign: () => void;
@@ -101,7 +99,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   onPauseToggle,
   isHumanVsBotPaused = false,
   onLeave,
-  leaveDisabledReason,
   onOfferDraw,
   onClaim60MovesDraw,
   onResign,
@@ -391,7 +388,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           onUndo={onUndo}
           onPauseToggle={onPauseToggle}
           onLeave={onLeave}
-          leaveDisabledReason={leaveDisabledReason}
           onResign={onResign}
           onRestart={onRestart}
           onReconfigure={onReconfigure}

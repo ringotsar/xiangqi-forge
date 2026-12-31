@@ -72,6 +72,7 @@ export interface UiDictionary {
     simulationPaceHint: string;
     simulationPaceMixed: string;
     paceLabel: string;
+    stepSettingsTitle: string;
     botChoiceContinue: string;
     backToBotChoice: string;
     paceDefault: string;
@@ -103,9 +104,9 @@ export interface UiDictionary {
     pauseTitle: string;
     resumeClockError: string;
     pauseSettingsLocked: string;
-    quitCustomUnavailable: string;
     savedNotice: string;
-    savedUndo: string;
+    savedDiscard: string;
+    savedGameExists: string;
     shortReplay: string;
     shortSetup: string;
     shortRestart: string;

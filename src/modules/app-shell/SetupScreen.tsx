@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
@@ -141,6 +141,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [customModalKey, setCustomModalKey] = useState(0);
   const [internalHumanVsBotStep, setInternalHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
   const humanVsBotSetupStep = humanVsBotStep ?? internalHumanVsBotStep;
+  // A step flip unmounts the clicked footer button: move focus to the new
+  // step's (visually hidden) heading so keyboard and screen-reader users
+  // land at the top of the new step instead of falling back to <body>.
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevHumanVsBotStepRef = useRef(humanVsBotSetupStep);
+  useEffect(() => {
+    if (prevHumanVsBotStepRef.current === humanVsBotSetupStep) return;
+    prevHumanVsBotStepRef.current = humanVsBotSetupStep;
+    stepHeadingRef.current?.focus();
+  }, [humanVsBotSetupStep]);
   const setHumanVsBotSetupStep = onHumanVsBotStepChange ?? setInternalHumanVsBotStep;
 
   // Step flips swap the footer buttons at the same spot. The platform
@@ -274,6 +284,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-visible overscroll-contain flex flex-col gap-3.5 sm:gap-4">
             {isBotStep ? (
               <div className="setup-col-primary">
+                <h2
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  data-testid="setup-step-heading"
+                  className="sr-only"
+                >
+                  {t('soloGame.botSelectionTitle')}
+                </h2>
                 <BotPersonaPicker
                   difficulty={difficulty}
                   customSettings={customSettings}
@@ -284,6 +302,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </div>
             ) : (
               <div className="setup-col-secondary flex flex-col gap-3.5">
+                <h2
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  data-testid="setup-step-heading"
+                  className="sr-only"
+                >
+                  {t('ui.setup.stepSettingsTitle')}
+                </h2>
                 <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
                 <CadencePicker
                   timeControl={timeControl}

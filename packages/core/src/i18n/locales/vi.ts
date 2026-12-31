@@ -57,7 +57,7 @@ export const vi = {
       resumeChoiceNewGame: 'Ván mới đấu với bot này',
       resumeChoiceSavedLabel: 'Đã lưu lúc',
       resumeChoiceSide: 'Bên của bạn',
-      resumeChoiceMoves: 'Số nước đã chơi',
+      resumeChoiceMoves: 'Số nửa nước đã chơi',
       resumeChoiceCadence: 'Thời gian ván đấu',
       moreTitle: 'Chế độ & công cụ khác',
       moreSubtitle: 'Chế độ nâng cao, thư viện và nhập PGN',
@@ -74,6 +74,7 @@ export const vi = {
       simulationPaceHint: 'Sau đó mỗi bên có thể tinh chỉnh độ trễ riêng trong mục Nâng cao.',
       simulationPaceMixed: 'Đặt riêng từng bên',
       paceLabel: 'Độ trễ phản hồi tối thiểu',
+      stepSettingsTitle: 'Cài đặt ván đấu',
       botChoiceContinue: 'Tiếp tục',
       backToBotChoice: 'Chọn bot khác',
       paceDefault: 'Mặc định của bot',
@@ -107,9 +108,9 @@ export const vi = {
       pauseTitle: 'Ván đấu tạm dừng',
       resumeClockError: 'Không thể khởi động lại đồng hồ. Ván đấu vẫn đang tạm dừng.',
       pauseSettingsLocked: 'Cài đặt ván bị khóa khi tạm dừng',
-      quitCustomUnavailable: 'Không lưu được ở độ khó tùy chỉnh',
       savedNotice: 'Đã lưu ván đấu',
-      savedUndo: 'Xóa',
+      savedDiscard: 'Xóa',
+      savedGameExists: 'Ván đã lưu đối đầu bot này',
       shortReplay: 'Đấu lại',
       shortSetup: 'Cài đặt',
       shortRestart: 'Ván mới',
@@ -818,7 +819,8 @@ export const vi = {
     prepareHumanVsBot:
       'Ván đấu và đồng hồ vẫn chạy trong lúc chuẩn bị. Hủy để trở lại ván hiện tại.',
     suspendHumanVsBot: 'Ván đấu này sẽ được lưu trên thiết bị này.',
-    replaceSuspendedHumanVsBot: 'Ván đấu này sẽ thay thế ván đấu với máy đã lưu trên thiết bị này.',
+    replaceSuspendedHumanVsBot:
+      'Ván đấu này sẽ thay thế ván đã lưu đối đầu với bot này trên thiết bị này.',
     suspendHumanVsBotError: 'Không thể lưu ván đấu. Ván hiện tại vẫn mở.',
     title: 'Ngắt ván cờ hiện tại?',
     description:

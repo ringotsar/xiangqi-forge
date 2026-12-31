@@ -110,22 +110,14 @@ describe('HumanVsBotPauseDialog', () => {
     expect(button('btn-pause-quit')).toBeNull();
   });
 
-  it('keeps quit visible but disabled with its reason when saving is unavailable', () => {
-    const reason = 'Sauvegarde indisponible en difficulté sur-mesure';
-    render({
-      onResume: vi.fn(),
-      onQuit: vi.fn(),
-      quitDisabled: true,
-      quitDisabledReason: reason,
-    });
+  it('always enables quit when a leave handler is provided', () => {
+    render({ onResume: vi.fn(), onQuit: vi.fn() });
 
     const quit = button('btn-pause-quit');
     expect(quit).not.toBeNull();
-    expect(quit?.hasAttribute('disabled')).toBe(true);
+    expect(quit?.hasAttribute('disabled')).toBe(false);
     expect(quit?.textContent).toContain('Quitter');
-    const describedBy = quit?.getAttribute('aria-describedby');
-    expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy ?? '')?.textContent).toContain(reason);
+    expect(quit?.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('offers Paramètres for consultation while paused', () => {

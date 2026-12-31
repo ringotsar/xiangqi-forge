@@ -54,8 +54,8 @@ sidebar, arrière-plan inerte et grisé — mobile : feuille basse
 seule la barre mobile la dessine, icône « Pause » inchangée pendant la pause —
 reprise via le dialogue) et `leave`,
 Quitter (sauvegarde par persona puis retour accueil — avant 2 coups joués, départ sans
-sauvegarde ni toast ; visible mais désactivée quand aucun
-instantané ne peut être pris — difficulté `custom`, réservée au lab — avec un motif accessible).
+sauvegarde ni toast ; toujours active en `humanVsBot`, où la difficulté est par construction
+un bot prédéfini — en `lab` ni la pause ni quitter n'existent).
 Pendant la pause en `humanVsBot`, `undo`, la nulle, la revendication, l'abandon et `leave` de la barre sont
 désactivés (l'horloge est gelée et le bot a été annulé) ; seul le bouton Quitter du dialogue de pause reste actif et
 sauvegarde l'instantané gelé (si au moins 2 coups joués) avant de naviguer.

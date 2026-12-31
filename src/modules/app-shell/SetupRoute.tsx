@@ -89,7 +89,7 @@ export function SetupRoute({
       // Start of the drafted game: suspend the live match it replaces, only
       // now (backing out of the draft leaves it untouched). A failed save
       // keeps the setup open instead of losing the live match unsaved.
-      if (!suspendCurrentHumanVsBot()) return;
+      if (suspendCurrentHumanVsBot().failed) return;
       gameModeController.setTimeControl(humanVsBotDraft.control);
       gameModeController.setPlayerSideChoice(humanVsBotDraft.side);
       gameModeController.setBotDifficulty(humanVsBotDraft.difficulty);

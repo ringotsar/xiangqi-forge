@@ -13,9 +13,9 @@
  * is a no-op — so an accidental tap, or Escape closing a settings sheet
  * stacked above, cannot unpause by surprise; only the primary action
  * resumes. Settings open above the dialog for consultation while paused.
- * Quitting saves the frozen snapshot first (PMB-07); when no snapshot can
- * be cut (custom difficulty) the quit action stays visible but disabled
- * with its accessible reason.
+ * Quitting saves the frozen snapshot first (PMB-07). The dialog only
+ * exists in `humanVsBot`, where the difficulty is always a preset bot,
+ * so quit is always enabled when offered (review passe 6).
  *
  * @packageDocumentation
  */
@@ -32,10 +32,6 @@ export interface HumanVsBotPauseDialogProps {
   onQuit?: () => void;
   /** Opens the options sheet for consultation while paused; rendered only when provided. */
   onOpenSettings?: () => void;
-  /** True when leaving cannot save (custom difficulty): quit stays disabled. */
-  quitDisabled?: boolean;
-  /** Accessible explanation shown with the disabled quit action. */
-  quitDisabledReason?: string | undefined;
   /** True when the last save attempt failed: an inline alert explains it. */
   saveFailed?: boolean;
   /** Dismisses the save-failure alert. */
@@ -54,8 +50,6 @@ export function HumanVsBotPauseDialog({
   onResume,
   onQuit,
   onOpenSettings,
-  quitDisabled = false,
-  quitDisabledReason,
   saveFailed = false,
   onDismissSaveFailed,
   resumeClockFailed = false,
@@ -136,19 +130,10 @@ export function HumanVsBotPauseDialog({
               variant="secondary"
               data-testid="btn-pause-quit"
               onClick={onQuit}
-              disabled={quitDisabled}
-              aria-describedby={
-                quitDisabled && quitDisabledReason ? 'pause-quit-reason' : undefined
-              }
               className="w-full"
             >
               {t('ui.board.shortQuit')}
             </Button>
-            {quitDisabled && quitDisabledReason && (
-              <p id="pause-quit-reason" className="text-xs text-text-secondary">
-                {quitDisabledReason}
-              </p>
-            )}
           </>
         )}
       </div>

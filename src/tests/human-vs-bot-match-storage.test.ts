@@ -166,17 +166,20 @@ it('ignores malformed or oversized storage and does not overwrite a valid match 
   expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot).toEqual(saved);
 });
 
-it('handles unavailable browser storage without interrupting startup', () => {
+it('falls back to session memory when browser storage is unavailable', () => {
   const saved = snapshot();
   vi.stubGlobal('window', {
     get localStorage() {
       throw new Error('blocked');
     },
   });
+  // Blocked storage (private mode): reads miss, writes land in the session
+  // fallback and stay resumable until reload — nothing throws.
+  expect(loadSuspendedHumanVsBotMatch('hard')).toBeNull();
+  expect(saveSuspendedHumanVsBotMatch(saved)).toBe(true);
+  expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot).toEqual(saved);
+  expect(clearSuspendedHumanVsBotMatch('easy')).toBe(true);
   expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
-  expect(loadAllSuspendedHumanVsBotMatches()).toEqual([]);
-  expect(saveSuspendedHumanVsBotMatch(saved)).toBe(false);
-  expect(clearSuspendedHumanVsBotMatch('easy')).toBe(false);
 });
 
 it('restores a linked move record and uses the saved persona, camp and cadence', () => {

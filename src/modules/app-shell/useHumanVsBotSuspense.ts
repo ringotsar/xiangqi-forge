@@ -78,7 +78,11 @@ export function useHumanVsBotSuspense({
   dismissSavedNotice: () => void;
   willSuspendHumanVsBot: boolean;
   willPrepareHumanVsBot: boolean;
-  suspendCurrentHumanVsBot: () => boolean;
+  suspendCurrentHumanVsBot: () => {
+    persona: SuspendedHumanVsBotPersona | null;
+    failed: boolean;
+  };
+  clearHumanVsBotSaveFailed: () => void;
   leaveHumanVsBotMatch: () => boolean;
   confirmMatchTransition: () => void;
   /** Discards the just-saved match behind the home toast (stays home). */
@@ -119,7 +123,10 @@ export function useHumanVsBotSuspense({
   ): SuspendedHumanVsBotMatch | null =>
     suspendedHumanVsBotMatches.find((match) => match.snapshot.opponent.persona === persona) ?? null;
 
-  const suspendCurrentHumanVsBot = (): boolean => {
+  const suspendCurrentHumanVsBot = (): {
+    persona: SuspendedHumanVsBotPersona | null;
+    failed: boolean;
+  } => {
     const snapshot = gameModeController.captureHumanVsBotMatch();
     const gameInProgress =
       gameModeController.gameMode === 'humanVsBot' && gameModeController.matchStatus === 'playing';
@@ -128,31 +135,30 @@ export function useHumanVsBotSuspense({
     if (!snapshot || gameModeController.botDifficulty === 'custom') {
       if (gameInProgress) {
         setHumanVsBotSaveFailed(true);
-        return false;
+        return { persona: null, failed: true };
       }
       setHumanVsBotSaveFailed(false);
-      return true;
+      return { persona: null, failed: false };
     }
     const progress = snapshotProgress(snapshot);
     if (!progress) {
       // A captured snapshot always reparses (built from the live record);
       // anything else is treated as a failed save rather than losing the match.
       setHumanVsBotSaveFailed(true);
-      return false;
+      return { persona: null, failed: true };
     }
     if (progress.plies < MIN_PLIES_TO_SAVE || progress.plies > MAX_SUSPENDED_PLIES) {
-      // Outside the savable range, leaving proceeds without saving (see
-      // leaveHumanVsBotMatch for the matching toast suppression): too short
-      // to be worth a slot, or beyond the safety cap, where a pathological
-      // game must never trap the player — the live game and its draw rules
-      // are unaffected either way.
+      // Outside the savable range, leaving proceeds without saving (no toast
+      // either): too short to be worth a slot, or beyond the safety cap,
+      // where a pathological game must never trap the player — the live game
+      // and its draw rules are unaffected either way.
       gameModeController.cancelPendingBot();
       setHumanVsBotSaveFailed(false);
-      return true;
+      return { persona: null, failed: false };
     }
     if (!saveSuspendedHumanVsBotMatch(snapshot)) {
       setHumanVsBotSaveFailed(true);
-      return false;
+      return { persona: null, failed: true };
     }
     // Capture, save and cancel run in one synchronous block: no engine answer
     // can slip between the snapshot and the cancellation. Cancelling only
@@ -160,20 +166,13 @@ export function useHumanVsBotSuspense({
     gameModeController.cancelPendingBot();
     setHumanVsBotSaveFailed(false);
     refreshSuspendedHumanVsBotMatches();
-    return true;
+    return { persona: snapshot.opponent.persona, failed: false };
   };
 
   const leaveHumanVsBotMatch = (): boolean => {
-    const snapshot = gameModeController.captureHumanVsBotMatch();
-    if (!suspendCurrentHumanVsBot()) return false;
-    const plies = snapshot ? snapshotProgress(snapshot)?.plies : undefined;
-    if (
-      snapshot &&
-      plies !== undefined &&
-      plies >= MIN_PLIES_TO_SAVE &&
-      plies <= MAX_SUSPENDED_PLIES
-    )
-      setSavedNoticePersona(snapshot.opponent.persona);
+    const { persona, failed } = suspendCurrentHumanVsBot();
+    if (failed) return false;
+    if (persona) setSavedNoticePersona(persona);
     gameModeController.resetModeState();
     setMobileSheetOpen(false);
     setIsAtHome(true);
@@ -192,7 +191,7 @@ export function useHumanVsBotSuspense({
       gameModeController.cancelPendingModeChange();
       return;
     }
-    if (!willSuspendHumanVsBot || suspendCurrentHumanVsBot())
+    if (!willSuspendHumanVsBot || !suspendCurrentHumanVsBot().failed)
       gameModeController.confirmPendingModeChange();
   };
 
@@ -256,7 +255,7 @@ export function useHumanVsBotSuspense({
     if (!loadSuspendedHumanVsBotMatch(request.suspended.snapshot.opponent.persona)) return;
     // Resuming replaces the live match: suspend it first so it stays
     // resumable; a failed save aborts the resume instead of losing it.
-    if (!suspendCurrentHumanVsBot()) return;
+    if (suspendCurrentHumanVsBot().failed) return;
     resumeSuspendedHumanVsBot(request.suspended.snapshot.opponent.persona);
   };
 
@@ -273,6 +272,10 @@ export function useHumanVsBotSuspense({
     setResumeChoiceRequest(null);
     takePendingStart();
   };
+
+  const clearHumanVsBotSaveFailed = useCallback(() => {
+    setHumanVsBotSaveFailed(false);
+  }, []);
 
   const dismissSavedNotice = useCallback(() => {
     setSavedNoticePersona(null);
@@ -291,6 +294,7 @@ export function useHumanVsBotSuspense({
     willSuspendHumanVsBot,
     willPrepareHumanVsBot,
     suspendCurrentHumanVsBot,
+    clearHumanVsBotSaveFailed,
     leaveHumanVsBotMatch,
     confirmMatchTransition,
     discardSavedNotice,

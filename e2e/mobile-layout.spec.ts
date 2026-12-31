@@ -546,6 +546,11 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
     await xiangqi.expectNoViewportScroll();
+    // Live solo bar in real use (assertion restored after the deleted e2e
+    // scenario, review passe 6): pause and quit are present on the board.
+    await expect(xiangqi.humanVsBotPauseBtn).toBeVisible();
+    await expect(xiangqi.humanVsBotQuitBtn).toBeVisible();
+    await xiangqi.expectNoViewportScroll();
     const optionsSheetBtn = page.getByTestId('btn-mobile-sheet-options');
     await expectTouchTargets([optionsSheetBtn]);
     await optionsSheetBtn.click();

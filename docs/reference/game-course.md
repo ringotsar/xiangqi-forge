@@ -49,7 +49,8 @@ Un coup trouvé tôt par le bot est retenu par une minuterie possédée par `use
 un redémarrage, une expiration, un changement de mode ou un démontage le règle immédiatement au lieu
 de jouer un coup dans la partie suivante. L'attente court depuis le début du tour du bot, est
 plafonnée par le temps de réflexion accordé au coup (qui laisse déjà une marge avant l'expiration),
-et ne retarde jamais l'humain. La pause `humanVsBot`
+et ne retarde jamais l'humain. L'état gelé de la pendule vit dans `MatchClock`
+(`isFrozen()`, soldes gelés dans la capture) : aucun état React ne le duplique. La pause `humanVsBot`
 (`useHumanVsBotPauseControls`) règle l'attente de la même façon : horloge
 gelée, requête du bot annulée, reprise explicite par le dialogue de pause.
 

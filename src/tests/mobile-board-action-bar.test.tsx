@@ -501,15 +501,13 @@ describe('MobileBoardActionBar', () => {
     );
   });
 
-  // PMB-07: Quitter stays visible but disabled with its reason in custom difficulty.
-  it('disables Quitter with its accessible reason when leaving cannot save', () => {
-    const reason = 'Sauvegarde indisponible en difficulté sur-mesure';
+  // Quitter stays visible but disabled when the command model forbids leaving.
+  it('disables Quitter when leaving cannot save', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
         matchStatus: 'playing',
         canLeave: false,
-        leaveDisabledReason: reason,
         onPauseToggle: vi.fn(),
         onLeave: vi.fn(),
       }),
@@ -517,7 +515,7 @@ describe('MobileBoardActionBar', () => {
     const quit = host.querySelector<HTMLButtonElement>('[data-testid="btn-humanVsBot-quit"]');
     expect(quit).not.toBeNull();
     expect(quit?.disabled).toBe(true);
-    expect(quit?.getAttribute('aria-label')).toContain(reason);
+    expect(quit?.getAttribute('aria-label')).toContain('Quitter');
   });
 
   it('calls the leave handler on Quitter click', () => {

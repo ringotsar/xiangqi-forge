@@ -144,7 +144,7 @@ E2E selectors, accessible roles and analysis `data-*` attributes are a contract:
 
 ### 5.5 Persistence
 
-Read storage defensively: corrupt or absent values must not throw at startup; validate against a schema and use a default. Reuse existing key namespaces, without introducing a third. Declare preferences in `preferences/registry.ts`; use its storage helpers and keys, preserve historical keys, and do not read literal keys in feature modules. The theme pre-paint script is the sole exception and a test keeps it aligned.
+Read storage defensively: corrupt or absent values must not throw at startup; validate against a schema and use a default. Reuse existing key namespaces, without introducing a third. Declare preferences in `preferences/registry.ts`; use its storage helpers and keys, preserve historical keys, and do not read literal keys in feature modules. Per-persona suspended-match storage is the one deliberate exception to the registry, but access still goes through `getPreferenceStorage()` (probe plus in-session memory fallback) — never raw `window.localStorage` in feature modules. The theme pre-paint script is the sole exception and a test keeps it aligned.
 
 Classify each setting using [`docs/reference/settings-taxonomy.md`](./docs/reference/settings-taxonomy.md).
 Getting this wrong is a visible defect, and these rules have each been broken once: a setup draft is not an effective match configuration; the board never offers a "next game" form; a frozen value is not unfrozen by a global setting—changed engine threads/hash apply to the *next* match, never the running search (§5.7).

@@ -40,7 +40,6 @@ export interface HumanVsBotMobileActionBarProps {
   onUndo: () => void;
   onPauseToggle?: (() => void) | undefined;
   onLeave?: (() => void) | undefined;
-  leaveDisabledReason?: string | undefined;
   onResign: () => void;
   onRestart: () => void;
   onReconfigure: () => void;
@@ -62,7 +61,6 @@ export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps>
   onUndo,
   onPauseToggle,
   onLeave,
-  leaveDisabledReason,
   onResign,
   onRestart,
   onReconfigure,
@@ -190,14 +188,8 @@ export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps>
           data-testid="btn-humanVsBot-quit"
           onClick={onLeave}
           disabled={leaveDisabled}
-          title={
-            leaveDisabled && leaveDisabledReason ? leaveDisabledReason : t('ui.board.shortQuit')
-          }
-          aria-label={
-            leaveDisabled && leaveDisabledReason
-              ? `${t('ui.board.shortQuit')}. ${leaveDisabledReason}`
-              : t('ui.board.shortQuit')
-          }
+          title={t('ui.board.shortQuit')}
+          aria-label={t('ui.board.shortQuit')}
           className="flex-1"
         >
           <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
