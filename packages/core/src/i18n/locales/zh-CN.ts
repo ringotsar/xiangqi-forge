@@ -104,6 +104,7 @@ export const zhCN = {
       shortQuit: '退出',
       shortSettings: '设置',
       pauseTitle: '对局暂停',
+      resumeClockError: '无法重新启动计时钟。棋局仍处于暂停状态。',
       pauseSettingsLocked: '暂停期间对局设置已锁定',
       quitCustomUnavailable: '自定义难度无法保存',
       savedNotice: '对局已保存',

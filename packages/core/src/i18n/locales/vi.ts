@@ -105,6 +105,7 @@ export const vi = {
       shortQuit: 'Thoát',
       shortSettings: 'Cài đặt',
       pauseTitle: 'Ván đấu tạm dừng',
+      resumeClockError: 'Không thể khởi động lại đồng hồ. Ván đấu vẫn đang tạm dừng.',
       pauseSettingsLocked: 'Cài đặt ván bị khóa khi tạm dừng',
       quitCustomUnavailable: 'Không lưu được ở độ khó tùy chỉnh',
       savedNotice: 'Đã lưu ván đấu',

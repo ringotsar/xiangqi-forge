@@ -101,6 +101,7 @@ export interface UiDictionary {
     shortQuit: string;
     shortSettings: string;
     pauseTitle: string;
+    resumeClockError: string;
     pauseSettingsLocked: string;
     quitCustomUnavailable: string;
     savedNotice: string;

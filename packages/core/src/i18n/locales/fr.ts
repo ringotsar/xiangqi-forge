@@ -106,6 +106,7 @@ export const fr = {
       shortQuit: 'Quitter',
       shortSettings: 'Paramètres',
       pauseTitle: 'Partie en pause',
+      resumeClockError: 'Impossible de relancer la pendule. La partie reste en pause.',
       pauseSettingsLocked: 'Réglages de la partie verrouillés pendant la pause',
       quitCustomUnavailable: 'Sauvegarde indisponible en difficulté sur-mesure',
       savedNotice: 'Partie sauvegardée',

@@ -104,6 +104,7 @@ export const zhTW = {
       shortQuit: '退出',
       shortSettings: '設定',
       pauseTitle: '對局暫停',
+      resumeClockError: '無法重新啟動計時鐘。棋局仍處於暫停狀態。',
       pauseSettingsLocked: '暫停期間對局設定已鎖定',
       quitCustomUnavailable: '自訂難度無法儲存',
       savedNotice: '對局已儲存',

@@ -107,6 +107,7 @@ export const ru = {
       shortQuit: 'Выйти',
       shortSettings: 'Настройки',
       pauseTitle: 'Партия на паузе',
+      resumeClockError: 'Не удалось возобновить часы. Партия остаётся на паузе.',
       pauseSettingsLocked: 'Настройки партии заблокированы во время паузы',
       quitCustomUnavailable: 'Сохранение недоступно при пользовательской сложности',
       savedNotice: 'Партия сохранена',

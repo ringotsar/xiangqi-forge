@@ -107,6 +107,7 @@ export const de = {
       shortQuit: 'Beenden',
       shortSettings: 'Einstellungen',
       pauseTitle: 'Partie pausiert',
+      resumeClockError: 'Die Uhr konnte nicht wieder gestartet werden. Die Partie bleibt pausiert.',
       pauseSettingsLocked: 'Spieleinstellungen während der Pause gesperrt',
       quitCustomUnavailable: 'Speichern bei benutzerdefinierter Stufe nicht verfügbar',
       savedNotice: 'Partie gespeichert',

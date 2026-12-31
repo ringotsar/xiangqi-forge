@@ -34,7 +34,7 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 - [x] Relecture — lecteurs vérifiés un à un : thème/langue/habillage (`src/modules/theme`, `src/modules/i18n`), son (`audio/settings-storage.ts`), moteur (`engine/settings-storage.ts`), disposition (`preferences/desktop-layout-storage.ts`), bandeau (`preferences/analysis-display-storage.ts`), reprise `humanVsBot` (`solo-game/human-vs-bot-match-storage.ts`).
 
 **2. Contrats versionnés, valeurs par défaut et cloisonnement**
-- [x] Code — chaque famille possède sa clé versionnée et ses valeurs par défaut : `xiangqi-forge_desktop_layout_v1`, `xiangqi-forge_analysis_banner_v1`, `xiangqi-forge_stockfish_settings_v1`, instantané `humanVsBot` `version: 1`.
+- [x] Code — chaque famille possède sa clé versionnée et ses valeurs par défaut : `xiangqi-forge_desktop_layout_v1`, `xiangqi-forge_analysis_banner_v1`, `xiangqi-forge_stockfish_settings_v1`, instantané `humanVsBot` `version: 2` (movetext PGN en notation UCI ; aucune migration — le jeu n’a jamais été publié et l’ancien code de migration a été supprimé le 2026-12-31).
 - [x] Code — repli sur stockage indisponible : `try/catch` sur chaque lecteur, magasin mémoire pour le moteur (`settings-storage.ts`).
 - [x] Code — lecture rétrocompatible : `xiangqi_sidebar_collapsed` reste lu en repli, sans réécriture au démarrage.
 - [x] Code — les schémas et bornes restent dans le cœur (`@xiangqi-forge/core`), les accès navigateur dans la couche web.
@@ -153,8 +153,8 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 ### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
 
 **1. Instantané versionné**
-- [x] Code — `HumanVsBotMatchSnapshot` : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges.
-- [x] Code — validation à la lecture : rejeu de l’historique, refus des incohérences (trait, FEN, coup illégal, position terminée) et des horloges expirées, sans bloquer l’accueil.
+- [x] Code — `HumanVsBotMatchSnapshot` (schéma v2) : movetext PGN en notation UCI (historique complet, sans trait ni FEN stockés — les deux sont dérivés au rejeu), couleur humaine, persona et configuration effective, cadence et état des deux horloges.
+- [x] Code — validation à la lecture : rejeu strict du movetext (coup illégal, PGN partiellement illisible ou partie déjà terminée = refus), horloges expirées refusées, sans bloquer l’accueil.
 - [x] Tests — `human-vs-bot-match-storage.test.ts` (aller-retour, versions inconnues, historique illégal, stockage indisponible).
 
 **2. Sauvegarde et mise de côté**

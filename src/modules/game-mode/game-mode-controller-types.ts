@@ -94,6 +94,10 @@ export interface GameModeController {
   readonly isHumanVsBotPaused: boolean;
   /** Pauses or resumes the live humanVsBot match: freezes/unfreezes the clock and cancels/re-arms the bot. */
   readonly toggleHumanVsBotPause: () => void;
+  /** True when the last resume attempt could not unfreeze the clock (the match stays paused). */
+  readonly humanVsBotResumeClockFailed: boolean;
+  /** Dismisses the resume-clock failure alert of the pause dialog. */
+  readonly clearHumanVsBotResumeClockFailed: () => void;
   /** Invalidates any bot search in flight (used before cutting a humanVsBot snapshot). */
   readonly cancelPendingBot: () => void;
   readonly drawOfferNotification: string | null;

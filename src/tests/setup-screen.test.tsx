@@ -143,9 +143,6 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
-  // Review passe 3, M5: the anti-stuck-highlight blur on step change must
-  // fire on pointer activation only — keyboard activation keeps focus.
-
   it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
       root.render(<App />);

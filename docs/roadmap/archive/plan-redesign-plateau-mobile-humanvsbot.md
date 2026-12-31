@@ -1309,3 +1309,13 @@ calculé sur le bot de la partie en cours (B1bis), porte D2 à 0 demi-coup,
 blur clavier vs pointeur (M5), alerte d'échec dans la pause. Mineurs :
 fermeture du toast « Partie sauvegardée » stabilisée (le minuteur de 5 s
 ne se réinitialise plus à chaque rendu).
+
+**Retrait du verrouillage du pied d’écran du setup (même jour, `997bb77`).**
+Le blocage `pointer-events` de 150 ms et le floutage daté du focus qui
+accompagnaient l’addendum (4) ci-dessus sont supprimés : la plateforme
+délivre le clic d’un appui une seule fois, avant le montage des nouveaux
+boutons, donc aucun double déclenchement n’est possible. La surbrillance
+« appuyé » collée (signalée sur Galaxy S26) est traitée à la source : le
+style d’appui des boutons « Continuer » / « Démarrer la partie » est borné
+aux pointeurs fins (`pointer-fine:active:`), jamais appliqué sur tactile.
+La vérification sur appareil réel du nouveau comportement reste à faire.

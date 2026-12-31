@@ -55,6 +55,13 @@ export interface HumanVsBotResumeChoiceRequest {
 export const MIN_PLIES_TO_SAVE = 2;
 
 /** Draft, suspend and resume state of the humanVsBot matches. */
+/** True when the difficulty owns a suspended-match slot (built-in bots only). */
+function isSuspendedHumanVsBotPersona(
+  difficulty: BotDifficulty,
+): difficulty is SuspendedHumanVsBotPersona {
+  return (BOT_PRESET_DIFFICULTIES as readonly string[]).includes(difficulty);
+}
+
 export function useHumanVsBotSuspense({
   gameModeController,
   setIsAtHome,
@@ -213,6 +220,8 @@ export function useHumanVsBotSuspense({
     return cleared;
   };
 
+  // Narrows to the personas that own a suspended-match slot; a membership
+  // test alone would leave the call below needing a cast.
   const startHumanVsBotGameWithChoice = (
     persona: BotDifficulty,
     startNewGame: () => void,
@@ -222,8 +231,8 @@ export function useHumanVsBotSuspense({
     // (reconfigure draft): its slot now holds that game, so offering to
     // resume it would only ask about the game just left.
     const saved =
-      BOT_PRESET_DIFFICULTIES.some((preset) => preset === persona) && persona !== skipPersona
-        ? findSuspendedHumanVsBot(persona as SuspendedHumanVsBotPersona)
+      isSuspendedHumanVsBotPersona(persona) && persona !== skipPersona
+        ? findSuspendedHumanVsBot(persona)
         : null;
     if (!saved) {
       startNewGame();

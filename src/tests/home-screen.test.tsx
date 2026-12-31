@@ -77,7 +77,7 @@ function seedSuspendedSave(persona: 'easy' | 'medium' | 'hard' | 'expert'): void
   };
   expect(saveSuspendedHumanVsBotMatch(seeded)).toBe(true);
 }
-import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
+import { MatchClock, TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -861,6 +861,45 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
         alert?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
       expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Review passe 4, arbitrage 7 : if the clock refuses to unfreeze on
+  // resume, the match stays paused and the dialog explains it.
+  it('keeps the match paused with an alert when the clock refuses to unfreeze', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+
+      const unfreeze = vi.spyOn(MatchClock.prototype, 'unfreeze').mockReturnValue(false);
+      try {
+        await clickTestId('btn-pause-resume');
+        // Still paused; the failure is explained inside the dialog.
+        expect(byTestId('mobile-pause-veil')).not.toBeNull();
+        const alert = byTestId('humanVsBot-resume-clock-alert');
+        expect(alert?.textContent).toContain('Impossible de relancer la pendule');
+        await act(async () => {
+          alert?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        expect(byTestId('humanVsBot-resume-clock-alert')).toBeNull();
+        expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      } finally {
+        unfreeze.mockRestore();
+      }
+
       await clickTestId('btn-pause-resume');
       expect(byTestId('mobile-pause-veil')).toBeNull();
     } finally {

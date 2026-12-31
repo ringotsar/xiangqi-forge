@@ -423,22 +423,23 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     triggerBotMove,
   });
 
-  const { toggleHumanVsBotPause } = useHumanVsBotPauseControls({
-    currentGame,
-    parsedPgn,
-    isHumanVsBotPaused,
-    isHumanVsBotPausedRef,
-    setHumanVsBotPaused,
-    modeRef,
-    matchStatusRef,
-    gameResultRef,
-    humanColorRef,
-    freezeClock: matchClock.freeze,
-    unfreezeClock: matchClock.unfreeze,
-    cancelPendingBot,
-    setIsBotThinking,
-    triggerBotMove,
-  });
+  const { toggleHumanVsBotPause, humanVsBotResumeClockFailed, clearHumanVsBotResumeClockFailed } =
+    useHumanVsBotPauseControls({
+      currentGame,
+      parsedPgn,
+      isHumanVsBotPaused,
+      isHumanVsBotPausedRef,
+      setHumanVsBotPaused,
+      modeRef,
+      matchStatusRef,
+      gameResultRef,
+      humanColorRef,
+      freezeClock: matchClock.freeze,
+      unfreezeClock: matchClock.unfreeze,
+      cancelPendingBot,
+      setIsBotThinking,
+      triggerBotMove,
+    });
 
   const { canResign, pendingResign, requestResign, confirmResign, cancelResign } =
     useResignationControls({
@@ -512,6 +513,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     isBotVsBotPaused,
     toggleBotVsBotPause,
     isHumanVsBotPaused,
+    humanVsBotResumeClockFailed,
+    clearHumanVsBotResumeClockFailed,
     toggleHumanVsBotPause,
     cancelPendingBot,
     get drawOfferNotification(): string | null {

@@ -106,6 +106,7 @@ export const es = {
       shortQuit: 'Salir',
       shortSettings: 'Ajustes',
       pauseTitle: 'Partida en pausa',
+      resumeClockError: 'No se pudo reanudar el reloj. La partida sigue en pausa.',
       pauseSettingsLocked: 'Ajustes de partida bloqueados durante la pausa',
       quitCustomUnavailable: 'Guardado no disponible con dificultad personalizada',
       savedNotice: 'Partida guardada',

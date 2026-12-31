@@ -106,6 +106,7 @@ export const en = {
       shortQuit: 'Quit',
       shortSettings: 'Settings',
       pauseTitle: 'Game paused',
+      resumeClockError: 'Could not restart the clock. The game stays paused.',
       pauseSettingsLocked: 'Match settings locked while paused',
       quitCustomUnavailable: 'Saving unavailable for a custom difficulty',
       savedNotice: 'Game saved',

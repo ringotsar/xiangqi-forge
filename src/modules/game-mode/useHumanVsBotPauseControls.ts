@@ -13,7 +13,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, type MutableRefObject } from 'react';
+import { useCallback, useState, type MutableRefObject } from 'react';
 import type { XiangqiGame, PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
@@ -44,6 +44,9 @@ export interface HumanVsBotPauseControlsOptions extends Omit<
 /** The solo match's pause toggle. */
 export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptions): {
   toggleHumanVsBotPause: () => void;
+  /** True when the last resume attempt could not unfreeze the clock. */
+  humanVsBotResumeClockFailed: boolean;
+  clearHumanVsBotResumeClockFailed: () => void;
 } {
   const {
     currentGame,
@@ -71,12 +74,24 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
    * set. Resuming unfreezes the clock and, when the bot is to move, asks it
    * for its move again from the unchanged position.
    */
+  const [humanVsBotResumeClockFailed, setResumeClockFailed] = useState(false);
+  const clearHumanVsBotResumeClockFailed = useCallback(() => {
+    setResumeClockFailed(false);
+  }, []);
+
   const toggleHumanVsBotPause = useCallback(() => {
     if (modeRef.current !== 'humanVsBot' || matchStatusRef.current !== 'playing') return;
     if (gameResultRef.current) return;
 
     if (isHumanVsBotPausedRef.current) {
-      unfreezeClock();
+      // Mirror of the freeze guard below: if the clock refuses to unfreeze,
+      // stay paused (and surface the failure) instead of re-arming the bot
+      // against an inconsistent clock.
+      if (!unfreezeClock()) {
+        setResumeClockFailed(true);
+        return;
+      }
+      setResumeClockFailed(false);
       setHumanVsBotPaused(false);
       if (currentGame.getTurn() !== humanColorRef.current) {
         void triggerBotMove(currentGame, parsedPgn.mainLine);
@@ -86,6 +101,7 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
 
     // Freeze first (M7): if the clock refuses, the pending bot keeps running.
     if (!freezeClock()) return;
+    setResumeClockFailed(false);
     cancelPendingBot();
     setIsBotThinking(false);
     setHumanVsBotPaused(true);
@@ -105,5 +121,9 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
     freezeClock,
   ]);
 
-  return { toggleHumanVsBotPause };
+  return {
+    toggleHumanVsBotPause,
+    humanVsBotResumeClockFailed,
+    clearHumanVsBotResumeClockFailed,
+  };
 }

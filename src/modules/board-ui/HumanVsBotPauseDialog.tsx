@@ -40,6 +40,10 @@ export interface HumanVsBotPauseDialogProps {
   saveFailed?: boolean;
   /** Dismisses the save-failure alert. */
   onDismissSaveFailed?: () => void;
+  /** True when the last resume attempt could not unfreeze the clock. */
+  resumeClockFailed?: boolean;
+  /** Dismisses the resume-clock failure alert. */
+  onDismissResumeClockFailed?: () => void;
 }
 
 /** Dismissal (backdrop tap, Escape) must not resume the match by surprise. */
@@ -54,6 +58,8 @@ export function HumanVsBotPauseDialog({
   quitDisabledReason,
   saveFailed = false,
   onDismissSaveFailed,
+  resumeClockFailed = false,
+  onDismissResumeClockFailed,
 }: HumanVsBotPauseDialogProps) {
   const { t } = useI18n();
   const isSmallViewport = useIsSmallViewport();
@@ -75,6 +81,25 @@ export function HumanVsBotPauseDialog({
               type="button"
               aria-label={t('ui.common.close')}
               onClick={onDismissSaveFailed}
+              className="flex min-h-11 min-w-11 items-center justify-center"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {resumeClockFailed && (
+        <div
+          role="alert"
+          data-testid="humanVsBot-resume-clock-alert"
+          className="mt-4 flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
+        >
+          <span className="flex-1">{t('ui.board.resumeClockError')}</span>
+          {onDismissResumeClockFailed && (
+            <button
+              type="button"
+              aria-label={t('ui.common.close')}
+              onClick={onDismissResumeClockFailed}
               className="flex min-h-11 min-w-11 items-center justify-center"
             >
               <X className="w-4 h-4" aria-hidden="true" />

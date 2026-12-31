@@ -396,6 +396,8 @@ export function BoardWorkspace({
             onResume={gameModeController.toggleHumanVsBotPause}
             saveFailed={humanVsBotSaveFailed}
             onDismissSaveFailed={onClearHumanVsBotSaveFailed}
+            resumeClockFailed={gameModeController.humanVsBotResumeClockFailed}
+            onDismissResumeClockFailed={gameModeController.clearHumanVsBotResumeClockFailed}
             onQuit={() => {
               onLeaveHumanVsBot();
             }}
