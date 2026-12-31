@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
@@ -143,19 +143,25 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const humanVsBotSetupStep = humanVsBotStep ?? internalHumanVsBotStep;
   const setHumanVsBotSetupStep = onHumanVsBotStepChange ?? setInternalHumanVsBotStep;
 
-  // Step flips come from a tap on the previous step's footer button, at
-  // (nearly) the same spot as this footer's buttons: without suppression the
-  // freshly mounted button inherits the tap's pressed/hover visuals (user
-  // report, 2026-12-30). Keep the footer non-interactive until the gesture
-  // tail ends; the timeout covers keyboard-only step changes (no pointerup).
-  const [footerPointerBlocked, setFooterPointerBlocked] = useState(false);
-  const previousHumanVsBotStepRef = useRef<HumanVsBotSetupStep | null>(null);
+  // Step flips come from a tap on the previous step's footer button (or the
+  // resume dialog's), at (nearly) the same spot as this footer's buttons:
+  // the freshly mounted button inherits the tap's pressed visuals — mobile
+  // browsers latch :active at the tap point on mount, before any effect
+  // runs (user report, 2026-12-30). Block the footer during render (first
+  // paint included) until the gesture tail ends; the timeout covers
+  // keyboard-only step changes (no pointerup). The blur drops any focus a
+  // browser may have transferred to a surviving element.
+  const [blockedStep, setBlockedStep] = useState<HumanVsBotSetupStep | null>(null);
+  const [prevHumanVsBotStep, setPrevHumanVsBotStep] = useState(humanVsBotSetupStep);
+  if (prevHumanVsBotStep !== humanVsBotSetupStep) {
+    setPrevHumanVsBotStep(humanVsBotSetupStep);
+    setBlockedStep(humanVsBotSetupStep);
+  }
+  const footerPointerBlocked = blockedStep !== null && blockedStep === humanVsBotSetupStep;
   useEffect(() => {
-    const previousStep = previousHumanVsBotStepRef.current;
-    previousHumanVsBotStepRef.current = humanVsBotSetupStep;
-    if (previousStep === null || previousStep === humanVsBotSetupStep) return;
-    setFooterPointerBlocked(true);
-    const restore = () => setFooterPointerBlocked(false);
+    if (!footerPointerBlocked) return;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const restore = () => setBlockedStep(null);
     const timer = window.setTimeout(restore, 150);
     window.addEventListener('pointerup', restore, { once: true });
     window.addEventListener('pointercancel', restore, { once: true });
@@ -164,7 +170,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       window.removeEventListener('pointerup', restore);
       window.removeEventListener('pointercancel', restore);
     };
-  }, [humanVsBotSetupStep]);
+  }, [footerPointerBlocked]);
 
   const openCustomCadenceModal = () => {
     setCustomModalKey((prev) => prev + 1);
