@@ -136,7 +136,9 @@ test.describe('Accessibility', () => {
     // Audit the home saved toast after quitting the match. Two plies must be
     // played first: leaving earlier writes no save (and shows no toast).
     await xiangqi.playMove(1, 2, 4, 2);
-    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
+    // The move list lives in the closed bottom sheet on mobile: wait on the
+    // board ply counter instead of the (hidden) move row.
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2', { timeout: 15_000 });
     await xiangqi.humanVsBotQuitBtn.click();
     await expect(xiangqi.homeSavedToast).toBeVisible();
     await expectNoViolations(
