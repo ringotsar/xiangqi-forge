@@ -488,6 +488,7 @@ export function useMatchSetup({
     // Leaving a match for analysis: the bot will not move again in it.
     releaseOpponentEngine();
     resetSimulationPause();
+    resetHumanVsBotPause();
     clearGameOverModalTimer();
     setIsBotThinking(false);
     setGameMode('analysis');
@@ -502,6 +503,7 @@ export function useMatchSetup({
     cancelPendingBot,
     releaseOpponentEngine,
     resetSimulationPause,
+    resetHumanVsBotPause,
     clearGameOverModalTimer,
     setIsBotThinking,
     setGameMode,

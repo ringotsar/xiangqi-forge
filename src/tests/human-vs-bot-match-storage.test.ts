@@ -128,10 +128,37 @@ it('rejects histories beyond the safety cap, but still counts their plies', () =
   expect(snapshotProgress({ ...saved, pgn: shuttle })?.plies).toBe(MAX_SUSPENDED_PLIES + 1);
 });
 
+it('rejects a movetext that already finished the game by triple repetition, under the cap', () => {
+  const saved = snapshot();
+  const cycle = [
+    { from: { col: 1, row: 0 }, to: { col: 2, row: 2 } },
+    { from: { col: 7, row: 9 }, to: { col: 6, row: 7 } },
+    { from: { col: 2, row: 2 }, to: { col: 1, row: 0 } },
+    { from: { col: 6, row: 7 }, to: { col: 7, row: 9 } },
+  ];
+  // Eight plies: the initial position occurs for the third time, so the
+  // replay ends the game before the movetext does.
+  const repetition = movesToUciMovetext(Array.from({ length: 8 }, (_, i) => cycle[i % 4]!));
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, pgn: repetition })).toBeNull();
+});
+
+it('rejects a non-standard FEN header and an oversized movetext', () => {
+  const saved = snapshot();
+  expect(
+    decodeHumanVsBotMatchSnapshot({
+      ...saved,
+      pgn: '[FEN "4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1"]\n\n1. b3e3 *',
+    }),
+  ).toBeNull();
+  const oversized = `1. b3e3 h8e8 {${'x'.repeat(17_000)}}\n*`;
+  expect(oversized.length).toBeGreaterThan(16_384);
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, pgn: oversized })).toBeNull();
+});
+
 it('ignores malformed or oversized storage and does not overwrite a valid match with an invalid one', () => {
-  localStorage.setItem(SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT, '{');
+  localStorage.setItem(`${SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT}:easy`, '{');
   expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
-  localStorage.setItem(SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT, ' '.repeat(256_001));
+  localStorage.setItem(`${SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT}:easy`, ' '.repeat(256_001));
   expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   const saved = snapshot();
   expect(saveSuspendedHumanVsBotMatch(saved)).toBe(true);

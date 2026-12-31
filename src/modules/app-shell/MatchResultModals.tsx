@@ -139,12 +139,14 @@ export function MatchResultModals({
         targetMode={gameModeController.pendingModeChange}
         draftingHumanVsBot={willPrepareHumanVsBot}
         humanVsBotSave={
-          willSuspendHumanVsBot && liveSavable
+          willSuspendHumanVsBot
             ? humanVsBotSaveFailed
               ? 'failed'
-              : hasSuspendedForBot
-                ? 'replace'
-                : 'save'
+              : liveSavable
+                ? hasSuspendedForBot
+                  ? 'replace'
+                  : 'save'
+                : undefined
             : undefined
         }
         onConfirm={confirmMatchTransition}

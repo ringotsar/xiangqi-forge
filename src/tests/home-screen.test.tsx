@@ -868,6 +868,44 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     }
   });
 
+  // Review passe 5, bug 3 : a save failure already shown in the pause
+  // dialog must not resurface at the next pause after resuming.
+  it('does not resurface a shown save failure at the next pause', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+
+      const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      try {
+        await clickTestId('btn-pause-quit');
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(byTestId('humanVsBot-save-failed-alert')).not.toBeNull();
+
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+      expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   // Review passe 4, arbitrage 7 : if the clock refuses to unfreeze on
   // resume, the match stays paused and the dialog explains it.
   it('keeps the match paused with an alert when the clock refuses to unfreeze', async () => {

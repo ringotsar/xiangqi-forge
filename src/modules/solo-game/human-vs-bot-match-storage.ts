@@ -3,10 +3,11 @@
  *
  * @remarks
  * Each preset bot persona owns one slot (`xiangqi-forge_suspended_humanvsbot_v1:<persona>`)
- * holding a wrapper `{ savedAt, snapshot }`: `savedAt` is slot metadata (the
- * v1 snapshot schema is unchanged) used to sort the home entries and to date
- * the start-of-game choice. Every read decodes through the core schema, so a corrupt or
- * foreign blob can never be resumed.
+ * holding a wrapper `{ savedAt, snapshot }`: `savedAt` is slot metadata used
+ * to date the start-of-game choice (an unreadable stamp reads as unknown).
+ * The snapshot is schema v2 (PGN movetext in UCI notation; see
+ * `@xiangqi-forge/core/game-mode`). Every read decodes through the core
+ * schema, so a corrupt or foreign blob can never be resumed.
  *
  * @packageDocumentation
  */

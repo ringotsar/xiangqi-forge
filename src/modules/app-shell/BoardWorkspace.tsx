@@ -10,6 +10,7 @@
  *
  * @packageDocumentation
  */
+import { useEffect, useRef } from 'react';
 import { MatchStatus } from '@xiangqi-forge/core/game-mode';
 import { X } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -211,6 +212,16 @@ export function BoardWorkspace({
         </button>
       </div>
     ) : null;
+
+  // A save failure already shown inside the pause dialog must not resurface
+  // at the next pause: resuming clears the flag (the workspace copy of the
+  // alert is not mounted in the desktop column).
+  const wasHumanVsBotPausedRef = useRef(isHumanVsBotPaused);
+  useEffect(() => {
+    const wasPaused = wasHumanVsBotPausedRef.current;
+    wasHumanVsBotPausedRef.current = isHumanVsBotPaused;
+    if (wasPaused && !isHumanVsBotPaused) onClearHumanVsBotSaveFailed();
+  }, [isHumanVsBotPaused, onClearHumanVsBotSaveFailed]);
 
   const landscapeRailContent = (
     <div className="flex min-h-0 flex-col gap-2">

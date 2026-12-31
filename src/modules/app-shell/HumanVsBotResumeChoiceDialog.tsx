@@ -4,8 +4,8 @@
  * @remarks
  * Shown when a new humanVsBot game is about to start against a preset persona with a
  * suspended match in its slot: the player either resumes that game (same
- * position, same remaining time) or starts fresh, which replaces only that
- * bot's save. The details line up the bot's name, the player's camp, whose
+ * position, same remaining time) or starts fresh, leaving that bot's save
+ * untouched (only the next save for that bot, at 2+ plies, overwrites it). The details line up the bot's name, the player's camp, whose
  * turn it is, the time control, the move count and the localized save date
  * (`savedAt` slot metadata; saves whose slot carries no readable date omit it).
  * On phones it rises as a `BottomSheetDialog` drawer (square bottom corners

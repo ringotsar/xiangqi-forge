@@ -13,7 +13,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
 import type { XiangqiGame, PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
@@ -55,6 +55,7 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
     matchStatusRef,
     gameResultRef,
     humanColorRef,
+    isHumanVsBotPaused,
     isHumanVsBotPausedRef,
     setHumanVsBotPaused,
     freezeClock,
@@ -75,6 +76,11 @@ export function useHumanVsBotPauseControls(options: HumanVsBotPauseControlsOptio
    * for its move again from the unchanged position.
    */
   const [humanVsBotResumeClockFailed, setResumeClockFailed] = useState(false);
+  // A failed unfreeze must not outlive the match: any pause reset (new
+  // match, game over) clears the alert with the pause itself.
+  useEffect(() => {
+    if (!isHumanVsBotPaused) setResumeClockFailed(false);
+  }, [isHumanVsBotPaused]);
   const clearHumanVsBotResumeClockFailed = useCallback(() => {
     setResumeClockFailed(false);
   }, []);

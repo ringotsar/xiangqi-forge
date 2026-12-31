@@ -54,14 +54,14 @@ export interface HumanVsBotResumeChoiceRequest {
 /** Minimum plies before a left match is worth a save slot (user decision, 2026-12-30). */
 export const MIN_PLIES_TO_SAVE = 2;
 
-/** Draft, suspend and resume state of the humanVsBot matches. */
 /** True when the difficulty owns a suspended-match slot (built-in bots only). */
 function isSuspendedHumanVsBotPersona(
   difficulty: BotDifficulty,
 ): difficulty is SuspendedHumanVsBotPersona {
-  return (BOT_PRESET_DIFFICULTIES as readonly string[]).includes(difficulty);
+  return BOT_PRESET_DIFFICULTIES.some((preset) => preset === difficulty);
 }
 
+/** Draft, suspend and resume state of the humanVsBot matches. */
 export function useHumanVsBotSuspense({
   gameModeController,
   setIsAtHome,
@@ -220,8 +220,6 @@ export function useHumanVsBotSuspense({
     return cleared;
   };
 
-  // Narrows to the personas that own a suspended-match slot; a membership
-  // test alone would leave the call below needing a cast.
   const startHumanVsBotGameWithChoice = (
     persona: BotDifficulty,
     startNewGame: () => void,
