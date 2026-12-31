@@ -191,13 +191,12 @@ it('restores a linked move record and uses the saved persona, camp and cadence',
   expect(restored.record.allNodes.get(last!.id)).toBe(last);
 });
 
-it.each([
-  ['hce', 'fairy-stockfish-hce'],
-  ['nnue', 'fairy-stockfish-nnue'],
-] as const)('migrates the saved solo engine %s to %s', (legacy, current) => {
+it('rejects saved snapshots carrying a former engine name', () => {
   const saved = snapshot();
   expect(
-    decodeHumanVsBotMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: legacy } })
-      ?.opponent.engine,
-  ).toBe(current);
+    decodeHumanVsBotMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: 'hce' } }),
+  ).toBeNull();
+  expect(
+    decodeHumanVsBotMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: 'nnue' } }),
+  ).toBeNull();
 });
