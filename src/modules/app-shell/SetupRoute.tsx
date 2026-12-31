@@ -55,7 +55,6 @@ export function SetupRoute({
     setHumanVsBotSaveFailed,
     suspendCurrentHumanVsBot,
     startHumanVsBotGameWithChoice,
-    replacementPersona,
   } = humanVsBotSuspense;
 
   const [humanVsBotStep, setHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
@@ -76,39 +75,19 @@ export function SetupRoute({
   let startSetupGame: () => void;
   if (humanVsBotDraft) {
     startSetupGame = () => {
-      // The live game was already suspended at bot confirmation (step 1).
-      // The armed replacement bot also skips the choice dialog here: its
-      // « Nouvelle partie » answer is already given, erase pending at 2 plies.
-      const suspendedPersona = gameModeController.botDifficulty;
-      const skipPersona =
-        replacementPersona === humanVsBotDraft.difficulty
-          ? replacementPersona
-          : suspendedPersona !== 'custom'
-            ? suspendedPersona
-            : undefined;
-      startHumanVsBotGameWithChoice(
-        humanVsBotDraft.difficulty,
-        () => {
-          gameModeController.setTimeControl(humanVsBotDraft.control);
-          gameModeController.setPlayerSideChoice(humanVsBotDraft.side);
-          gameModeController.setBotDifficulty(humanVsBotDraft.difficulty);
-          gameModeController.startSoloGame(humanVsBotDraft.side, humanVsBotDraft.difficulty);
-          setHumanVsBotDraft(null);
-        },
-        skipPersona,
-      );
+      // The live game was already suspended at bot confirmation (step 1),
+      // where the saved-game choice was also asked: start directly.
+      gameModeController.setTimeControl(humanVsBotDraft.control);
+      gameModeController.setPlayerSideChoice(humanVsBotDraft.side);
+      gameModeController.setBotDifficulty(humanVsBotDraft.difficulty);
+      gameModeController.startSoloGame(humanVsBotDraft.side, humanVsBotDraft.difficulty);
+      setHumanVsBotDraft(null);
     };
   } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
     startSetupGame = gameModeController.startHumanVsHumanLocalGame;
   } else {
-    startSetupGame = () =>
-      startHumanVsBotGameWithChoice(
-        gameModeController.botDifficulty,
-        () => gameModeController.startSoloGame(gameModeController.playerSideChoice),
-        // Armed replacement bot: « Nouvelle partie » was already chosen and
-        // the save is erased at two plies — the start must not re-ask.
-        replacementPersona === gameModeController.botDifficulty ? replacementPersona : undefined,
-      );
+    // The bot choice — and its saved-game choice — happened at step 1.
+    startSetupGame = () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
   }
 
   let humanVsBotSaveNotice: 'save' | 'replace' | 'failed' | undefined;

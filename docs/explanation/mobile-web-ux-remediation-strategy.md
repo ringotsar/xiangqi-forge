@@ -19,9 +19,9 @@ spécialise ce cadrage pour `humanVsBot` : plateau prioritaire (`PMB-03`), bande
 et Quitter avec une sauvegarde par persona de bot, choisie au démarrage (`PMB-07`) ; le toast
 « Partie sauvegardée » de l'accueil propose « Supprimer », qui efface le slot du bot et reste à
 l'accueil (décision du 2026-12-30, revue PR #338) ; avant 2 coups joués, Quitter ne
-sauvegarde rien, et « Nouvelle partie » dans le dialogue de reprise n'efface la sauvegarde
-du bot que lorsque la partie de remplacement atteint 2 coups — la quitter avant conserve
-l'ancienne sauvegarde (décision du 2026-12-30). Voir aussi
+sauvegarde rien, et « Nouvelle partie » dans le dialogue de reprise laisse la sauvegarde
+du bot en place : elle est écrasée par la prochaine sauvegarde de ce bot, et quitter la
+nouvelle partie avant 2 coups ne sauvegarde rien (décision du 2026-12-30). Voir aussi
 [`board-commands.md`](../reference/board-commands.md) pour les commandes `pause` et `leave`.
 
 ## 1. Pourquoi traiter l'ergonomie web maintenant (avant `C-03+`)

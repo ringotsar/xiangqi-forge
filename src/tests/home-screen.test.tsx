@@ -702,8 +702,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
   });
 
   // PMB-07: starting against a bot holding a saved game offers continue/new;
-  // the new-game choice erases that bot's save only once the replacement
-  // game reaches two plies (user decision, 2026-12-30).
+  // the new-game choice leaves that bot's save untouched — the next
+  // suspension overwrites it (user decision, 2026-12-30).
   it('offers continue or new game when starting against a bot with a saved game', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));
@@ -740,14 +740,20 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickTestId('solo-start-btn');
     expect(byTestId('board-area')).not.toBeNull();
     expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
-    // Two plies into the replacement game: the old save is finally erased.
+    // Reaching two plies does not erase either: the slot is overwritten
+    // only when the new game is itself saved on leaving.
     await playTwoPlies();
-    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    const replacementFen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    // Leaving saves the replacement game over the old slot.
+    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(replacementFen);
   });
 
-  // User decision (2026-12-30): « Nouvelle partie » keeps the saved game
-  // until the replacement game reaches two plies — leaving the replacement
-  // game at one ply neither writes a new save nor erases the old one.
+  // User decision (2026-12-30): « Nouvelle partie » leaves the saved game
+  // untouched — leaving the replacement game at one ply saves nothing, so
+  // the old save survives until a later suspension overwrites it.
   it('keeps the saved game when the replacement game is left before two plies', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));

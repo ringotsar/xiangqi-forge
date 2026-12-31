@@ -161,7 +161,6 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameModeController,
     setIsAtHome,
     setMobileSheetOpen: windows.setMobileSheetOpen,
-    totalPlies: gameSession.totalPlies,
   });
 
   // Active top-level screen (D11): home | setup | board
