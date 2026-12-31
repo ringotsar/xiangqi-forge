@@ -11,7 +11,10 @@
  * `panelClassName` (background, border, padding, max width…) — never width
  * or radius, which belong to the sheet. Behaviour (focus trap, Escape,
  * backdrop dismissal, body scroll lock, keyboard inset) stays with
- * {@link ModalShell}.
+ * {@link ModalShell}. The panel shape lives in
+ * {@link BOTTOM_SHEET_PANEL_CLASS} so non-modal veils that must present as
+ * sheets within a region (the paused-match veil) share the exact geometry
+ * without taking on modal behaviour.
  *
  * @packageDocumentation
  */
@@ -31,6 +34,15 @@ export interface BottomSheetDialogProps extends Omit<ModalShellProps, 'align' | 
   readonly panelClassName?: string | undefined;
 }
 
+/**
+ * Classes of the sheet panel shape: full width, top corners rounded on
+ * phones (square bottom corners, flush with the bottom edge), fully
+ * rounded as a centered card from `sm`. Shared with non-modal sheet
+ * presentations (e.g. the paused-match veil) so both geometries stay
+ * identical.
+ */
+export const BOTTOM_SHEET_PANEL_CLASS = 'w-full rounded-t-3xl sm:rounded-3xl';
+
 /** Dialog that rises as a bottom sheet on phones and centers above `sm`. */
 export const BottomSheetDialog: React.FC<BottomSheetDialogProps> = ({
   panelClassName,
@@ -39,6 +51,6 @@ export const BottomSheetDialog: React.FC<BottomSheetDialogProps> = ({
   <ModalShell
     {...shellProps}
     align="responsive"
-    panelClassName={`w-full rounded-t-3xl sm:rounded-3xl${panelClassName ? ` ${panelClassName}` : ''}`}
+    panelClassName={`${BOTTOM_SHEET_PANEL_CLASS}${panelClassName ? ` ${panelClassName}` : ''}`}
   />
 );

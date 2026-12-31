@@ -112,4 +112,27 @@ describe('MobilePauseVeil', () => {
     });
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
+
+  it('presents as a bottom sheet on phones and a centered card from sm', () => {
+    render({ onResume: vi.fn() });
+    const veil = host.querySelector('[data-testid="mobile-pause-veil"]');
+    expect(veil).not.toBeNull();
+    const veilTokens = (veil?.className ?? '').split(/\s+/).filter(Boolean);
+    expect(veilTokens).toContain('items-end');
+    expect(veilTokens).toContain('sm:items-center');
+    expect(veilTokens).toContain('p-0');
+    expect(veilTokens).toContain('sm:p-4');
+
+    const card = veil?.firstElementChild as HTMLElement | null;
+    const cardTokens = (card?.className ?? '').split(/\s+/).filter(Boolean);
+    // Sheet geometry shared with BottomSheetDialog: square bottom corners on
+    // phones (flush with the workspace bottom), full radius from sm.
+    expect(cardTokens).toContain('w-full');
+    expect(cardTokens).toContain('rounded-t-3xl');
+    expect(cardTokens).toContain('sm:rounded-3xl');
+    expect(cardTokens).not.toContain('rounded-3xl');
+    expect(cardTokens).not.toContain('rounded-b-3xl');
+    expect(cardTokens).toContain('sm:max-w-xs');
+    expect(cardTokens).not.toContain('max-w-xs');
+  });
 });
