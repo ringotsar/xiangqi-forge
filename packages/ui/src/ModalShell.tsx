@@ -117,8 +117,13 @@ export interface ModalShellProps {
   /** Extra `data-*` attributes kept on the backdrop for tests and styling. */
   readonly dataAttributes?: Record<string, string | number | boolean | undefined> | undefined;
   readonly closeOnBackdrop?: boolean | undefined;
-  /** `responsive` uses a bottom sheet on phones and a centered dialog above `sm`. */
-  readonly align?: 'center' | 'responsive' | undefined;
+  /**
+   * `center` always centers; `responsive` uses a bottom sheet on phones and
+   * a centered dialog above `sm`; `bottom` anchors a drawer at the bottom
+   * edge at every width (mobile-only presentations such as
+   * {@link BottomSheetDialog}).
+   */
+  readonly align?: 'center' | 'responsive' | 'bottom' | undefined;
 }
 
 /**
@@ -211,7 +216,13 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   if (!isOpen) return null;
 
-  const alignmentClass = align === 'center' ? 'items-center' : 'items-end sm:items-center';
+  const alignmentClass =
+    align === 'center'
+      ? 'items-center'
+      : align === 'bottom'
+        ? 'items-end'
+        : 'items-end sm:items-center';
+  const paddingClass = align === 'bottom' ? 'p-0' : 'p-0 sm:p-4';
 
   return (
     <div
@@ -222,7 +233,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
       data-testid={testId}
       {...dataAttributes}
-      className={`fixed inset-0 z-50 flex ${alignmentClass} justify-center p-0 sm:p-4 ${backdropClassName}`}
+      className={`fixed inset-0 z-50 flex ${alignmentClass} justify-center ${paddingClass} ${backdropClassName}`}
       onPointerDown={(event) => {
         pointerDownInsideRef.current = event.target !== event.currentTarget;
       }}

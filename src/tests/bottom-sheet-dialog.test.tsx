@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Covers the bottom-sheet dialog wrapper: responsive placement, sheet
- * panel shape (square bottom corners on phones) and appearance merging.
+ * Covers the bottom-sheet dialog wrapper: always-bottom placement, sheet
+ * panel shape (square bottom corners) and appearance merging.
  * Behaviour inherited from ModalShell is covered by modal-shell.test.tsx.
  *
  * @packageDocumentation
@@ -62,32 +62,34 @@ describe('BottomSheetDialog', () => {
     expect(host.querySelector('[data-testid="sheet"]')).toBeNull();
   });
 
-  it('anchors the backdrop like a sheet: bottom on phones, centered from sm', () => {
+  it('anchors the backdrop at the bottom edge at every width (mobile drawer)', () => {
     const { dialog } = renderSheet();
     const tokens = classTokens(dialog);
     expect(tokens).toContain('items-end');
-    expect(tokens).toContain('sm:items-center');
+    expect(tokens).toContain('p-0');
     expect(tokens).not.toContain('items-center');
+    expect(tokens).not.toContain('sm:items-center');
+    expect(tokens).not.toContain('sm:p-4');
   });
 
-  it('gives the panel square bottom corners on phones and full radius from sm', () => {
+  it('gives the panel square bottom corners (top corners rounded only)', () => {
     const { panel } = renderSheet();
     const tokens = classTokens(panel);
     expect(tokens).toContain('w-full');
     expect(tokens).toContain('rounded-t-3xl');
-    expect(tokens).toContain('sm:rounded-3xl');
     expect(tokens).not.toContain('rounded-3xl');
     expect(tokens).not.toContain('rounded-b-3xl');
+    expect(tokens).not.toContain('sm:rounded-3xl');
   });
 
   it('merges the caller appearance classes after the sheet shape', () => {
-    const { panel } = renderSheet({ panelClassName: 'max-w-sm p-5 shadow-xl' });
+    const { panel } = renderSheet({ panelClassName: 'bg-surface-sheet p-5 shadow-xl' });
     const tokens = classTokens(panel);
-    expect(tokens).toContain('max-w-sm');
+    expect(tokens).toContain('bg-surface-sheet');
     expect(tokens).toContain('p-5');
     expect(tokens).toContain('shadow-xl');
     expect(panel.className.indexOf('rounded-t-3xl')).toBeLessThan(
-      panel.className.indexOf('max-w-sm'),
+      panel.className.indexOf('bg-surface-sheet'),
     );
   });
 });

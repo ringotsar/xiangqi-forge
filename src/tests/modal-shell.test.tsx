@@ -58,6 +58,16 @@ describe('ModalShell', () => {
     expect(host.querySelector('[data-testid="shell"]')).toBeNull();
   });
 
+  it('align="bottom" anchors the panel at the bottom edge at every width', () => {
+    const { dialog } = renderShell({ align: 'bottom' });
+    const tokens = dialog.className.split(/\s+/).filter(Boolean);
+    expect(tokens).toContain('items-end');
+    expect(tokens).toContain('p-0');
+    expect(tokens).not.toContain('items-center');
+    expect(tokens).not.toContain('sm:items-center');
+    expect(tokens).not.toContain('sm:p-4');
+  });
+
   it('exposes the dialog semantics and caller data attributes', () => {
     const { dialog } = renderShell({
       labelledBy: 'shell-title',
