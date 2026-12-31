@@ -21,6 +21,14 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/**
+ * Stack of open shells, in mount order. Only the topmost shell answers
+ * keyboard events: with two dialogs stacked (e.g. settings opened from
+ * the pause dialog), the lower shell's handlers would otherwise steal
+ * focus on every Tab/Shift+Tab and both would close on Escape.
+ */
+const modalStack: symbol[] = [];
+
 /** Keeps the body locked while at least one shell is open. */
 let scrollLockCount = 0;
 let savedScrollY = 0;
@@ -148,6 +156,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   align = 'responsive',
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const [stackId] = useState(() => Symbol('modal-shell'));
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const pointerDownInsideRef = useRef(false);
@@ -159,6 +168,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
 
+    modalStack.push(stackId);
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
@@ -168,6 +178,8 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A shell opened above this one owns the keyboard until it closes.
+      if (modalStack[modalStack.length - 1] !== stackId) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -204,6 +216,8 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      const stackIndex = modalStack.indexOf(stackId);
+      if (stackIndex >= 0) modalStack.splice(stackIndex, 1);
       unlockBodyScroll();
       const previous = previouslyFocusedRef.current;
       if (previous && typeof previous.focus === 'function') {

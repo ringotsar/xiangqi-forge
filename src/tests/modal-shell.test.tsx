@@ -68,6 +68,54 @@ describe('ModalShell', () => {
     expect(tokens).not.toContain('sm:p-4');
   });
 
+  it('only the topmost stacked shell answers Escape and wraps Tab', () => {
+    const onOuterClose = vi.fn();
+    const onInnerClose = vi.fn();
+    act(() => {
+      root.render(
+        <>
+          <ModalShell isOpen testId="outer" onClose={onOuterClose}>
+            <button type="button">Outer first</button>
+            <button type="button">Outer last</button>
+          </ModalShell>
+          <ModalShell isOpen testId="inner" onClose={onInnerClose}>
+            <button type="button">Inner first</button>
+            <button type="button">Inner last</button>
+          </ModalShell>
+        </>,
+      );
+    });
+    const innerFirst = Array.from(host.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Inner first',
+    )!;
+    innerFirst.focus();
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }),
+      );
+    });
+    expect(document.activeElement?.textContent).toBe('Inner last');
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onInnerClose).toHaveBeenCalledTimes(1);
+    expect(onOuterClose).not.toHaveBeenCalled();
+
+    // Once the inner shell unmounts, the outer one answers again.
+    act(() => {
+      root.render(
+        <ModalShell isOpen testId="outer" onClose={onOuterClose}>
+          <button type="button">Outer first</button>
+          <button type="button">Outer last</button>
+        </ModalShell>,
+      );
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onOuterClose).toHaveBeenCalledTimes(1);
+  });
+
   it('exposes the dialog semantics and caller data attributes', () => {
     const { dialog } = renderShell({
       labelledBy: 'shell-title',
