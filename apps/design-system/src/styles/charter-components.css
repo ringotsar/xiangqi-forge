@@ -309,13 +309,13 @@ html.dark .theme-light .sample-button:not(.primary)::after {
 }
 
 .demo-icon-btn--neutral {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
+  background: #fffdf9;
+  border-color: #e6ddd0;
   color: #334155;
 }
 
 .demo-icon-btn--neutral:hover {
-  background: #e2e8f0;
+  background: #f3ecdd;
 }
 
 .demo-icon-btn--ghost {
@@ -338,12 +338,12 @@ html.dark .theme-light .sample-button:not(.primary)::after {
 }
 
 .demo-icon-btn--accent {
-  background: #f59e0b;
-  color: #020617;
+  background: #c81d24;
+  color: #ffffff;
 }
 
 .demo-icon-btn--accent:hover {
-  background: #fbbf24;
+  background: #b80d14;
 }
 
 .theme-dark .demo-icon-btn--neutral {

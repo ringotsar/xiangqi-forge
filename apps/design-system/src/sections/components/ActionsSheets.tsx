@@ -189,7 +189,7 @@ export const ActionsSheets: React.FC = () => {
               ), <code>ghost</code>, <code>danger</code> (<HexSwatch hex="#FEF2F2" /> bordure{' '}
               <HexSwatch hex="#FECACA" /> texte <HexSwatch hex="#B91C1C" /> / sombre fond{' '}
               <HexSwatch hex="#33161A" /> texte <HexSwatch hex="#FCA5A5" />) et <code>accent</code>{' '}
-              (<HexSwatch hex="#C81D24" /> / <HexSwatch hex="#EF4444" /> au survol, texte blanc).
+              (<HexSwatch hex="#C81D24" /> / <HexSwatch hex="#B80D14" /> au survol, texte blanc).
             </p>
             <p>
               <strong>

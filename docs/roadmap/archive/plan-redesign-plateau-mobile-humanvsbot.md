@@ -237,7 +237,9 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   **Sécurité anti-tap accidentel (revue du 2026-12-27)** : l'accueil affiche alors un toast
   « Partie sauvegardée » avec action **Supprimer** (~5 s) qui efface le slot du bot et reste à
   l'accueil (décision du 2026-12-30, revue PR #338 : « Annuler » laissait croire à un retour à la
-  partie) ; fermer la croix du toast conserve la sauvegarde, toujours reprenable depuis l'accueil.
+  partie) ; fermer la croix du toast conserve la sauvegarde, toujours reprenable depuis
+  l'écran de préparation du bot (l'entrée du menu « Plus » de l'accueil a été
+  retirée le 2026-12-30).
   **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
@@ -743,7 +745,7 @@ complète de validation et la clôture.
 - [x] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
   tests) ; E2E mobile `humanVsBot` rejouée aux formats 390×844, 360×740, 320×568, 844×390 avec
   zéro scroll asserté et cellule ≥ 38 px CSS à 390 px mesurée par la spec ou la capture.
-- [x] Validation — passe complète des baselines visuelles `W-13`
+- [ ] Validation — passe complète des baselines visuelles `W-13` (non exécutée : revue passe 2 du 2026-12-31, à faire en CI avec relecture humaine des captures ; idem pour la campagne appareil réel `G0-Android` du même point)
   (`test:e2e:visual:update`, validées par relecture humaine, jamais en aveugle ; les lots
   `PMB-02` à `PMB-05` ont déjà régénéré leurs propres surfaces dans leur changement — ici seul
   le reliquat du chantier 2 est confirmé), captures
@@ -1240,3 +1242,37 @@ la réponse du bot en attente. Le dialogue de reprise au démarrage affiche en
 plus qui a le trait (`snapshot.turn`, libellé `ui.timeControl.toMove`) et la
 cadence (`snapshot.clock.control` via `describeLocalizedControl`, clé
 `ui.home.resumeChoiceCadence`).
+
+### Addendum du 2026-12-30 (4) — préparation `humanVsBot` en deux écrans
+
+*Décision de l'utilisateur (revue de la PR #338).* L'écran de préparation
+solo passe en deux étapes : étape 1, choix du bot et un seul bouton
+« Continuer » (`solo-continue-btn`) ; sans sauvegarde pour ce bot, l'étape 2
+(camp, cadence, rythme, « Démarrer ») s'ouvre ; avec sauvegarde, le dialogue
+de reprise (`humanVsBot-resume-choice-dialog`) se présente d'abord, et
+« Nouvelle partie » mène à l'étape 2. « Choisir un autre bot »
+(`solo-settings-back-btn`) ramène à l'étape 1 ; un verrouillage du pied
+d'écran pendant la transition empêche la surbrillance collée du bouton de
+retour au tactile (correctifs `7bc4dc2`, `4b9c2b4`, `9d30490`, confirmés sur
+appareil réel).
+
+### Addendum du 2026-12-30 (5) — « Nouvelle partie » n'efface plus la sauvegarde
+
+*Décision de l'utilisateur (revue de la PR #338).* Le mécanisme d'effacement
+différé surveillé (`d6eb442`) est abandonné au profit d'une règle simple :
+« Nouvelle partie » ne touche à rien ; la sauvegarde suivante du bot (à
+2 coups joués ou plus) écrase l'ancien emplacement par construction. Quitter
+la nouvelle partie avant 2 coups conserve donc l'ancienne sauvegarde, sans
+toast « partie sauvegardée » (correctif `78bc3ad`).
+
+### Addendum du 2026-12-31 — pause : dialogue modal (feuille basse mobile, modale centrée desktop)
+
+*Revues PR #338 (`deaa174`, `e2a6919`, `0e1cc34`, `19e5289`).* Le voile de
+pause non-modal (en-tête accessible) est remplacé par un vrai dialogue :
+`BottomSheetDialog` (mobile uniquement, packages/ui) branché par viewport,
+modale centrée desktop via `ModalShell` ; le fond et Échap ne reprennent pas
+la partie, l'en-tête est couvert pendant la pause (choix explicite). Le
+registre d'empilement de `ModalShell` et les correctifs de la revue passe 2
+(suspension différée au lancement effectif, Paramètres desktop vers les
+réglages généraux, bouton Analyser verrouillé en pause) sont consignés dans
+le corps de la PR #338.
