@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, FlaskConical, SlidersHorizontal, Sparkles, Upload } from 'lucide-react';
 
-type NavMode = 'solo' | 'analysis' | 'lab';
+type NavMode = 'humanVsBot' | 'analysis' | 'lab';
 
 /** Renders the accessible collapsible sidebar navigation prototype. */
 export const SidebarNavDemo: React.FC = () => {
@@ -63,7 +63,7 @@ export const SidebarNavDemo: React.FC = () => {
     readonly label: string;
     readonly Icon: typeof Bot;
   }[] = [
-    { id: 'solo', label: "Jouer contre l'IA", Icon: Bot },
+    { id: 'humanVsBot', label: "Jouer contre l'IA", Icon: Bot },
     { id: 'analysis', label: 'Analyse et revue', Icon: Sparkles },
     { id: 'lab', label: 'Laboratoire', Icon: FlaskConical },
   ];

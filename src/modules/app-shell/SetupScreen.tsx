@@ -4,7 +4,9 @@
  * @remarks
  * Displayed on mobile (portrait from 320×568 and landscape 844×390) and desktop while
  * `matchStatus === MatchStatus.SETUP` for the three configurable modes:
- * `humanVsBot`, `humanVsHumanLocal`, and `lab` (`WA-UX-005`). Keeps the Xiangqi board
+ * `humanVsBot`, `humanVsHumanLocal`, and `lab` (`WA-UX-005`). The `humanVsBot`
+ * setup runs in two steps (user decision, 2026-12-30): bot choice first with a
+ * single continue button, then side/time-control/pace settings. Keeps the Xiangqi board
  * hidden until the player launches the match, holds custom time-control editing inside
  * a focus-trapped `ModalShell` so the screen never scrolls, and enforces ≥44 px touch
  * targets throughout.
@@ -12,9 +14,9 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
-import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
   createSimulationSetup,
@@ -38,13 +40,16 @@ import { BotPersonaPicker } from '../board-ui/SetupBotPersonaPicker';
 import { LabAnalysisCard, LabOpponentCard } from '../board-ui/SetupLabCards';
 import { useIsDesktopViewport } from '../board-ui/useBoardViewport';
 
+/** Steps of the two-step `humanVsBot` setup: bot choice, then game settings. */
+export type HumanVsBotSetupStep = 'bot' | 'settings';
+
 /** Props governing the unified boardless setup screen across all three configurable modes. */
 export interface SetupScreenProps {
   /** Active configurable mode (`humanVsBot`, `humanVsHumanLocal`, or `lab`). */
   readonly mode: SetupMode;
   /** Returns to the landing screen (`home`). */
-  readonly draftingSolo?: boolean;
-  readonly soloSaveNotice?: 'save' | 'replace' | 'failed';
+  readonly draftingHumanVsBot?: boolean;
+  readonly humanVsBotSaveNotice?: 'save' | 'replace' | 'failed';
   readonly onGoHome: () => void;
   /** Current side preference for solo modes. */
   readonly playerSide: PlayerSideChoice;
@@ -54,6 +59,18 @@ export interface SetupScreenProps {
   readonly difficulty: BotDifficulty;
   /** Selects one of the four built-in bot personas (`humanVsBot`). */
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
+  /** Current `humanVsBot` setup step (internal state when omitted). */
+  readonly humanVsBotStep?: HumanVsBotSetupStep | undefined;
+  /** Moves between the `humanVsBot` setup steps (controlled mode). */
+  readonly onHumanVsBotStepChange?: ((step: HumanVsBotSetupStep) => void) | undefined;
+  /**
+   * Step-1 continue button (`humanVsBot`): the route confirms the bot choice —
+   * saved-game choice dialog when the bot holds a save, settings step otherwise.
+   * Defaults to switching straight to the settings step.
+   */
+  readonly onConfirmBotChoice?: (() => void) | undefined;
+  /** Personas holding a suspended `humanVsBot` match (play badges in the picker). */
+  readonly suspendedHumanVsBotPersonas?: readonly BotPresetDifficulty[] | undefined;
   /** Current custom-bot search settings (`lab`). */
   readonly customSettings: BotCustomSettings;
   /** Minimum response delay of the next solo game in milliseconds (`1000` by default). */
@@ -83,21 +100,25 @@ export interface SetupScreenProps {
   readonly boardPreview?: React.ReactNode;
 }
 
-const SOLO_SAVE_NOTICE_KEYS = {
-  failed: 'interruptModal.suspendSoloError',
-  replace: 'interruptModal.replaceSuspendedSolo',
-  save: 'interruptModal.suspendSolo',
+const HUMAN_VS_BOT_SAVE_NOTICE_KEYS = {
+  failed: 'interruptModal.suspendHumanVsBotError',
+  replace: 'interruptModal.replaceSuspendedHumanVsBot',
+  save: 'interruptModal.suspendHumanVsBot',
 } as const;
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   mode,
   onGoHome,
-  draftingSolo,
-  soloSaveNotice,
+  draftingHumanVsBot,
+  humanVsBotSaveNotice,
   playerSide,
   onSideChange,
+  humanVsBotStep,
+  onHumanVsBotStepChange,
+  onConfirmBotChoice,
   difficulty,
   onDifficultyChange,
+  suspendedHumanVsBotPersonas,
   customSettings,
   onOpenCustomSettings,
   soloPaceMs = null,
@@ -118,6 +139,27 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [isCustomCadenceOpen, setIsCustomCadenceOpen] = useState(false);
   const [simulation, setSimulation] = useState(createSimulationSetup);
   const [customModalKey, setCustomModalKey] = useState(0);
+  const [internalHumanVsBotStep, setInternalHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
+  const humanVsBotSetupStep = humanVsBotStep ?? internalHumanVsBotStep;
+  // A step flip unmounts the clicked footer button: move focus to the new
+  // step's (visually hidden) heading so keyboard and screen-reader users
+  // land at the top of the new step instead of falling back to <body>.
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevHumanVsBotStepRef = useRef(humanVsBotSetupStep);
+  useEffect(() => {
+    if (prevHumanVsBotStepRef.current === humanVsBotSetupStep) return;
+    prevHumanVsBotStepRef.current = humanVsBotSetupStep;
+    stepHeadingRef.current?.focus();
+  }, [humanVsBotSetupStep]);
+  const setHumanVsBotSetupStep = onHumanVsBotStepChange ?? setInternalHumanVsBotStep;
+
+  // Step flips swap the footer buttons at the same spot. The platform
+  // delivers the triggering tap's click exactly once (to the element under
+  // the finger, or a common ancestor), so the freshly mounted button can
+  // never receive it — no click blocking needed. The pressed visual is
+  // gated to fine pointers below: on touch devices some browsers latch
+  // :active on the element mounted at the tap point (user report,
+  // 2026-12-30, Galaxy S26), so the style simply never applies there.
 
   const openCustomCadenceModal = () => {
     setCustomModalKey((prev) => prev + 1);
@@ -180,8 +222,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       type="button"
       variant="primary"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
-      aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
-      className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 active:scale-[0.99] ${current.startBtnClass}`}
+      aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
+      className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 pointer-fine:active:scale-[0.99] ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
       <span className="truncate">{current.startLabel}</span>
@@ -233,41 +275,92 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
     if (mode === 'humanVsBot') {
       const showSplitPreview = isDesktopViewport && Boolean(boardPreview);
+      const isBotStep = humanVsBotSetupStep === 'bot';
       const card = (
         <div
           data-testid="solo-panel"
           className="setup-card w-full max-w-lg max-h-full bg-surface-card border border-border-warm rounded-3xl p-4 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-3 sm:gap-4"
         >
           <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-visible overscroll-contain flex flex-col gap-3.5 sm:gap-4">
-            <div className="setup-col-primary">
-              <BotPersonaPicker
-                difficulty={difficulty}
-                customSettings={customSettings}
-                onDifficultyChange={onDifficultyChange}
-                isFallbackActive={isFallbackActive}
-              />
-            </div>
-
-            <div className="setup-col-secondary flex flex-col gap-3.5">
-              <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
-              <CadencePicker
-                timeControl={timeControl}
-                onTimeControlChange={onTimeControlChange}
-                onOpenCustomModal={openCustomCadenceModal}
-              />
-              {onSoloPaceChange && (
-                <ResponsePaceSelect
-                  id="solo-response-pace"
-                  selectTestId="solo-response-pace"
-                  label={t('ui.setup.paceLabel')}
-                  value={soloPaceMs ?? 1000}
-                  onChange={onSoloPaceChange}
-                  hint={t('ui.setup.paceHint')}
+            {isBotStep ? (
+              <div className="setup-col-primary">
+                <h2
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  data-testid="setup-step-heading"
+                  className="sr-only"
+                >
+                  {t('soloGame.botSelectionTitle')}
+                </h2>
+                <BotPersonaPicker
+                  difficulty={difficulty}
+                  customSettings={customSettings}
+                  onDifficultyChange={onDifficultyChange}
+                  isFallbackActive={isFallbackActive}
+                  suspendedPersonas={suspendedHumanVsBotPersonas}
                 />
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="setup-col-secondary flex flex-col gap-3.5">
+                <h2
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  data-testid="setup-step-heading"
+                  className="sr-only"
+                >
+                  {t('ui.setup.stepSettingsTitle')}
+                </h2>
+                <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
+                <CadencePicker
+                  timeControl={timeControl}
+                  onTimeControlChange={onTimeControlChange}
+                  onOpenCustomModal={openCustomCadenceModal}
+                />
+                {onSoloPaceChange && (
+                  <ResponsePaceSelect
+                    id="solo-response-pace"
+                    selectTestId="solo-response-pace"
+                    label={t('ui.setup.paceLabel')}
+                    value={soloPaceMs ?? 1000}
+                    onChange={onSoloPaceChange}
+                    hint={t('ui.setup.paceHint')}
+                  />
+                )}
+              </div>
+            )}
           </div>
-          <div className="shrink-0">{startButton}</div>
+          <div className="shrink-0 flex flex-col gap-2">
+            {isBotStep ? (
+              <Button
+                data-testid="solo-continue-btn"
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  if (onConfirmBotChoice) onConfirmBotChoice();
+                  else setHumanVsBotSetupStep('settings');
+                }}
+                aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
+                className="setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 pointer-fine:active:scale-[0.99]"
+              >
+                <span className="truncate">{t('ui.setup.botChoiceContinue')}</span>
+                <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />
+              </Button>
+            ) : (
+              <>
+                <Button
+                  data-testid="solo-settings-back-btn"
+                  type="button"
+                  variant="discreet"
+                  onClick={() => setHumanVsBotSetupStep('bot')}
+                  className="w-full min-h-11 px-3 text-xs font-bold gap-1.5"
+                >
+                  <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{t('ui.setup.backToBotChoice')}</span>
+                </Button>
+                {startButton}
+              </>
+            )}
+          </div>
         </div>
       );
 
@@ -340,13 +433,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[44rem] h-[26rem] bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.08)_0%,rgba(239,68,68,0.03)_45%,rgba(239,68,68,0)_75%)] dark:bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(239,68,68,0.13)_0%,rgba(239,68,68,0.05)_45%,rgba(239,68,68,0)_75%)]" />
       </div>
 
-      {soloSaveNotice && (
+      {humanVsBotSaveNotice && (
         <p
-          id="setup-solo-save-notice"
-          role={soloSaveNotice === 'failed' ? 'alert' : undefined}
+          id="setup-humanVsBot-save-notice"
+          role={humanVsBotSaveNotice === 'failed' ? 'alert' : undefined}
           className="px-3 pb-1 text-center text-xs text-slate-700 dark:text-slate-200"
         >
-          {t(SOLO_SAVE_NOTICE_KEYS[soloSaveNotice])}
+          {t(HUMAN_VS_BOT_SAVE_NOTICE_KEYS[humanVsBotSaveNotice])}
         </p>
       )}
       {/* Compact zero-scroll top bar: ← Home and mode title */}
@@ -355,13 +448,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           data-testid="setup-back-home"
           variant="discreet"
           onClick={onGoHome}
-          aria-label={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
-          title={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
+          aria-label={t(
+            draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.returnToHome',
+          )}
+          title={t(draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.returnToHome')}
           className="min-w-11 min-h-11 px-3 text-xs font-bold gap-1.5 shrink-0"
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
           <span className="hidden min-[400px]:inline truncate max-w-[6rem]">
-            {t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.navLabel')}
+            {t(draftingHumanVsBot ? 'ui.setup.cancelHumanVsBotDraft' : 'ui.home.navLabel')}
           </span>
         </Button>
 

@@ -49,7 +49,11 @@ describe('IconButton', () => {
     });
     const btn = host.querySelector('button')!;
     expect(btn.disabled).toBe(true);
-    expect(btn.className).toContain('text-red-700');
+    expect(btn.className).toContain('text-text-danger');
+    expect(btn.className).toContain('bg-surface-danger');
+    expect(btn.className).not.toContain('slate-');
+    expect(btn.className).not.toContain('red-');
+    expect(btn.className).not.toContain('amber-');
     act(() => {
       btn.click();
     });

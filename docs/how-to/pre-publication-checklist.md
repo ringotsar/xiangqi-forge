@@ -78,8 +78,10 @@
 > et la clé d'ancienne disposition `xiangqi_sidebar_collapsed`, désormais migrée et non plus
 > écrite), et une ancienne clé y figurait encore. La liste vit donc à un seul endroit —
 > [`src/modules/preferences/registry.ts`](../../src/modules/preferences/registry.ts) pour les
-> préférences, `src/modules/preferences/sound-settings.ts` pour le son et
-> `packages/core/src/engine/settings.ts` pour les réglages moteur.
+> préférences (dont la bannière d'analyse), `src/modules/preferences/sound-settings.ts` pour le
+> son, `packages/core/src/engine/settings.ts` pour les réglages moteur et
+> [`src/modules/solo-game/human-vs-bot-match-storage.ts`](../../src/modules/solo-game/human-vs-bot-match-storage.ts)
+> pour les parties suspendues `humanVsBot`, hors registre (revue PR #338, M6).
 > `src/tests/docs-integrity.test.ts` échoue si ce document réintroduit une clé absente du registre
 > ou un total faux.
 

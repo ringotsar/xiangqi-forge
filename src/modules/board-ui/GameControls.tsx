@@ -103,6 +103,8 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
       canClaimDraw60: false,
       canResign: false,
       isReviewLoading: false,
+      isHumanVsBotPaused: false,
+      canLeave: false,
     });
   const can = (id: Parameters<typeof isBoardCommandEnabled>[1]): boolean =>
     isBoardCommandEnabled(boardCommands, id);

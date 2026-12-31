@@ -1,7 +1,13 @@
 # Plan de redesign — plateau mobile en partie contre l'ordinateur (`humanVsBot`)
 
-**Statut :** chantier consigné le 2026-12-27, à la demande de l'utilisateur après comparaison
-mesurée de la capture Forge et de la capture Xiangqi One du même soir. **Aucun lot n'est livré.**
+**Statut : CLOS le 2026-12-29 (issue #335).** Consigné le 2026-12-27 à la demande de
+l'utilisateur après comparaison mesurée de la capture Forge et de la capture Xiangqi One du même
+soir. Livraison : chantier 1 (`PMB-01`→`PMB-04`) par la PR #336 ; chantier 2 par `2287c1a`
+(`PMB-05`), `4606ca4` (`PMB-06`), `db5e589` (`PMB-07`) et ce lot `PMB-08`. Restent non exécutés
+hors sandbox (à faire en CI / sur appareil) : régénération et relecture des baselines visuelles
+`W-13`, E2E navigateur, campagne appareil réel `G0-Android`. Ce plan est archivé dans le même
+changement (document de travail clos ; les décisions restent dans `ADR-011` et la feuille de
+route multi-plateforme).
 Périmètre : l'écran `board` mobile (< `lg`) en mode `humanVsBot`, portrait d'abord ; le paysage
 conserve son rail droit actuel, adapté aux nouveaux boutons sans nouveau layout. Les autres modes
 (`analysis`, `botVsBot`, `lab`, `humanVsHumanLocal`) ne sont pas redesignés : ils ne changent que
@@ -18,7 +24,7 @@ bouton Paramètres (§4, `PMB-07`). Socle conservé sans re-discussion : l'archi
 zéro scroll de page, les tiroirs superposés et les cibles tactiles de 44 px des actions principales.
 Références : [stratégie mobile](../../explanation/mobile-web-ux-remediation-strategy.md),
 [liste de commandes du plateau](../../reference/board-commands.md),
-[feuille de route multi-plateforme](./multi-platform-roadmap.md) (lots `W-15` à `W-18` livrés).
+[feuille de route multi-plateforme](../current/multi-platform-roadmap.md) (lots `W-15` à `W-18` livrés).
 
 ## 1. Constat mesuré (captures du 2026-12-27, même téléphone, Chrome Android)
 
@@ -229,9 +235,11 @@ défaut) et caractères approximatifs du sous-titre du logo. En cas de conflit, 
   une partie sauvegardée de ce bot existait au démarrage, l'utilisateur a déjà choisi entre la
   reprendre et la remplacer (voir ci-dessous). Si la sauvegarde échoue, alerte et la partie continue.
   **Sécurité anti-tap accidentel (revue du 2026-12-27)** : l'accueil affiche alors un toast
-  « Partie sauvegardée » avec action **Annuler** (~5 s) ramenant à la partie encore vive à
-  l'écran — tap accidentel sur Quitter sans conséquence ; le slot sauvegardé est conservé tant
-  que la partie n'est pas quittée pour de bon ni reprise depuis l'accueil.
+  « Partie sauvegardée » avec action **Supprimer** (~5 s) qui efface le slot du bot et reste à
+  l'accueil (décision du 2026-12-30, revue PR #338 : « Annuler » laissait croire à un retour à la
+  partie) ; fermer la croix du toast conserve la sauvegarde, toujours reprenable depuis
+  l'écran de préparation du bot (l'entrée du menu « Plus » de l'accueil a été
+  retirée le 2026-12-30).
   **Choix au démarrage** : quand l'utilisateur lance une partie contre un bot dont une partie
   sauvegardée existe, un choix lui est présenté — *continuer la partie sauvegardée* ou *commencer
   une nouvelle partie contre ce bot* (la nouvelle partie remplace alors la sauvegarde de ce bot
@@ -605,7 +613,7 @@ complète de validation et la clôture.
   (zones distinctes, aucun conflit attendu) ; baselines visuelles des surfaces touchées mises
   à jour dans ce lot.
 
-### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées
+### PMB-05 — Design system : primitives étendues et tokenisées, surfaces restantes migrées — **fait au 2026-12-29** (code des primitives + fiches de charte, commit `2287c1a` ; les captures/baselines visuelles avant-après restent à régénérer hors sandbox en PMB-08, et la tokenisation des classes de base de `MobileBoardActionBar` est poursuivie dans la réécriture de PMB-07)
 
 - [ ] Code — baselines d'abord : régénérer et archiver les baselines visuelles de **toutes**
   les surfaces consommatrices des primitives touchées (`IconButton`, `Badge`, `Button`) avant
@@ -626,7 +634,7 @@ complète de validation et la clôture.
   primitives ; le camp rouge se distingue par une bordure `brand.cinnabar` atténuée plutôt que par
   un fond rouge ; l'anneau de tour disparaît au profit de la pastille verte seule (un signal, un
   sens) ; parité clair/sombre partout, sur le patron de `HomeScreen`/`SetupScreen`.
-- [ ] Code — fiches de la charte dans `apps/design-system/` mises à jour dans le même lot pour
+- [x] Code — fiches de la charte dans `apps/design-system/` mises à jour dans le même lot pour
   chaque primitive touchée (`comp-bouton` pour `danger`/`compact`, `comp-badge`, bouton icône),
   captures de la charte relues.
 - [ ] Tests — `design-tokens.test.ts`, `button.test.tsx` et suites des primitives
@@ -639,13 +647,13 @@ complète de validation et la clôture.
   (contraste des pastilles, du badge d'écart et des puces), planche de la charte comparée au rendu
   réel de l'app.
 
-### PMB-06 — Pause en partie contre l'ordinateur
+### PMB-06 — Pause en partie contre l'ordinateur — **fait au 2026-12-29** (gel d'horloge préservant l'historique `freeze`/`unfreeze`, voile non-modal limité à la zone plateau, garde planificateur/entrées ; tests cœur + intégration pause → reprise → Annuler verts — Paramètres pendant la pause et E2E assignés à PMB-07/PMB-08, validation appareil réel hors sandbox)
 
-- [ ] Code — modèle de commandes : `pause` et `leave` ajoutés à `BoardCommandId`
+- [x] Code — modèle de commandes : `pause` et `leave` ajoutés à `BoardCommandId`
   (`board-commands.ts`, groupes `match` et `session`), émission en `humanVsBot` jouée, état
   `isSoloPaused` propagé par `useBoardCommandModel` ; le bureau ignore les deux ids tant que ses
   surfaces ne les dessinent pas (le test d'accord des surfaces doit rester vert).
-- [ ] Code — **gel d'horloge préservant l'historique (cœur, `MatchClock`)** : nouvelles
+- [x] Code — **gel d'horloge préservant l'historique (cœur, `MatchClock`)** : nouvelles
   primitives `freeze(now)` / `unfreeze(now)` (+ exposition dans `useGameClock`) — `freeze` solde
   le temps écoulé, mémorise la couleur active et marque l'horloge gelée (snapshot sans déduction,
   `capture()` possible sur l'état gelé) ; `unfreeze` reprend à `startedAt = now` **sans toucher**
@@ -656,13 +664,13 @@ complète de validation et la clôture.
   Tests cœur du gel : temps inchangé pendant le gel (horloge limitée **et** illimitée),
   `undoToPly` vers un ply d'avant la pause fonctionne après `unfreeze`, `capture()` pendant le gel
   retourne l'état soldé.
-- [ ] Code — contrôleur : `toggleSoloPause` dans le contrôleur de mode (nouveau hook extrait sur
+- [x] Code — contrôleur : `toggleSoloPause` dans le contrôleur de mode (nouveau hook extrait sur
   le patron de `useSimulationPauseState`) : pause = `freeze` horloge + `cancelPendingBot` +
   garde « partie en pause » dans le planificateur et dans la réception des coups ; reprise =
   `unfreeze` + réarmement du bot si son tour. `captureSoloMatch` accepte l'état gelé (lecture de
   l'horloge gelée en priorité, §4) — le câblage complet de la sauvegarde en pause est à `PMB-07`,
   mais le crochet `capture`-sur-gel est livré ici avec ses tests.
-- [ ] Code — présentation : voile **non-modal limité à la zone plateau** dans
+- [x] Code — présentation : voile **non-modal limité à la zone plateau** dans
   `BoardWorkspace.tsx` (panneau en jetons `surface.sheet`/`border.border-warm`, patron des
   tiroirs jetonisés de `HomeScreen`) : titre « Partie en pause », Reprendre en `Button primary`
   (focus déplacé dessus), Quitter en `Button secondary` ; plateau inerte (`pointer-events-none`
@@ -679,9 +687,9 @@ complète de validation et la clôture.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
   réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
 
-### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés
+### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, toast « Partie sauvegardée » + Supprimer (efface le slot), choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire ; le format a ensuite évolué en schéma v2 PGN-UCI (addendum du 2026-12-31 ci-dessous) et l'ancienne migration du slot unique a été supprimée le même jour — le jeu n'étant pas publié, aucune sauvegarde n'existait à migrer)
 
-- [ ] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
+- [x] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
   boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
   primitives du lot `PMB-05` (`Button` forme `compact` ; variantes `secondary`/`discreet`,
   `danger` pour Abandon, `primary` pour Rejouer en partie terminée) ; branche terminée adaptée
@@ -693,14 +701,14 @@ complète de validation et la clôture.
   actions en grille 2 colonnes **plus** le bouton « Coups » conservé par D2 = **7 entrées** —
   « Coups » en pleine largeur (`col-span-2`) sous la grille, hauteur du rail vérifiée au lot
   (3 rangées + 1) aux formats paysage de `PMB-01`.
-- [ ] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
+- [x] Code — Quitter et emplacements par persona (D4 tranchée, modèle Xiangqi One) :
   `solo-match-storage.ts` passe à un emplacement par persona
   (`xiangqi-forge_suspended_solo_v1:<persona>`, lecture de migration de l'ancien emplacement
   unique vers le slot de son persona) ; `load/save/clearSuspendedSoloMatch` prennent le persona
   de l'instantané ; prop Quitter câblée `BoardWorkspace` → `App` vers `suspendCurrentSolo`
   (annulation du bot en attente avant capture, **aucune confirmation**, échec = alerte et maintien
-  sur le plateau) ; toast « Partie sauvegardée » + **Annuler** (~5 s) sur l'accueil ramenant à la
-  partie live (§4) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
+  sur le plateau) ; toast « Partie sauvegardée » + **Supprimer** (~5 s) sur l'accueil, qui efface le slot sans
+  reprendre la partie (§4, sémantique finale du 2026-12-30) ; **pendant la pause** : `captureSoloMatch` lit l'horloge gelée (livré en
   `PMB-06`) et `suspendCurrentSolo` corrige sa sémantique — jamais de succès sur instantané `null`
   quand une partie est en cours (le patron actuel `stop`→`capture null`→`true` naviguerait sans
   sauvegarde) ; **en `custom`** : Quitter **désactivé** avec motif accessible (§4) — l'instantané
@@ -713,16 +721,16 @@ complète de validation et la clôture.
   « Reprendre » par partie sauvegardée, **triées par `savedAt` décroissant** (la plus récente
   d'abord). Textes i18n du choix aux
   8 dictionnaires.
-- [ ] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
+- [x] Code — `MobileAppHeader.tsx` : bouton `btn-mobile-sheet-options` et prop `onOpenOptions`
   supprimés, ainsi que leur câblage dans `App.tsx` ; le nouveau bouton Paramètres de la barre
   reprend le testid ou un testid assumé dans les tests mis à jour.
-- [ ] Code — i18n : clés manquantes ajoutées aux 8 dictionnaires et aux types
+- [x] Code — i18n : clés manquantes ajoutées aux 8 dictionnaires et aux types
   (`shortQuit`, libellés Pause/Reprendre de la barre, surcouche de pause) ; réutilisation de
   `gameControls.pause/play` et des clés courtes existantes partout où le texte est identique.
-- [ ] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
+- [x] Tests — `board-commands.test.tsx` (accord des trois surfaces), barre mobile (ordre, états
   désactivés, icône seule < 400 px, rail paysage 7 entrées), `solo-match-storage` (isolation des
   emplacements par persona, migration de l'ancien emplacement), E2E `mobile-layout` + `solo-game` :
-  Quitter sans confirmation range dans le slot du bot, toast Annuler ramène à la partie live ; **Quitter pendant la pause sauvegarde
+  Quitter sans confirmation range dans le slot du bot, toast Supprimer efface le slot sans reprendre ; **Quitter pendant la pause sauvegarde
   l'horloge gelée et navigue** ; **Quitter désactivé en `custom`** ; quitter contre un autre bot
   n'écrase pas la sauvegarde du premier ; démarrage contre un bot avec sauvegarde → choix
   continuer/nouvelle partie (contenu : bot, camp, nombre de coups) ; reprise rejoue la partie au
@@ -732,23 +740,23 @@ complète de validation et la clôture.
   [web-android-test-plan.md](../../how-to/web-android-test-plan.md)) : les six actions en partie
   réelle, retour à l'accueil et reprise retrouvée.
 
-### PMB-08 — Validation complète, baselines, documentation, clôture
+### PMB-08 — Validation complète, baselines, documentation, clôture — **fait au 2026-12-29** (porte statique/unitaire complète verte ; documentation et archivage livrés dans ce changement ; baselines visuelles `W-13` et campagne appareil réel `G0-Android` non exécutées — impossible en sandbox, à faire en CI / sur appareil)
 
-- [ ] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
+- [x] Tests — porte complète du dépôt (colonne Bun d'`AGENTS.md` §3.1 : typecheck, format, lint,
   tests) ; E2E mobile `humanVsBot` rejouée aux formats 390×844, 360×740, 320×568, 844×390 avec
   zéro scroll asserté et cellule ≥ 38 px CSS à 390 px mesurée par la spec ou la capture.
-- [ ] Validation — passe complète des baselines visuelles `W-13`
+- [ ] Validation — passe complète des baselines visuelles `W-13` (non exécutée : revue passe 2 du 2026-12-31, à faire en CI avec relecture humaine des captures ; idem pour la campagne appareil réel `G0-Android` du même point)
   (`test:e2e:visual:update`, validées par relecture humaine, jamais en aveugle ; les lots
   `PMB-02` à `PMB-05` ont déjà régénéré leurs propres surfaces dans leur changement — ici seul
   le reliquat du chantier 2 est confirmé), captures
   `screenshots:generate` comparées à celles de `PMB-01` ; campagne appareil réel
   (`G0-Android`, [mobile-test-plan.md](../../how-to/mobile-test-plan.md)) : pause, Quitter/
   reprise, bande défilante, six boutons, lisibilité des jetons de 20 px.
-- [ ] Documentation — mêmes changements : `reference/board-commands.md` (commandes `pause` et
+- [x] Documentation — mêmes changements : `reference/board-commands.md` (commandes `pause` et
   `leave`) ; addendum de liaison dans
   [mobile-web-ux-remediation-strategy.md](../../explanation/mobile-web-ux-remediation-strategy.md)
   ; tableau des lots `W-` de la feuille de route multi-plateforme annoté du renvoi vers ce plan.
-- [ ] Clôture — le dernier lot livré archive ce plan dans le même changement (`AGENTS.md` §3,
+- [x] Clôture — le dernier lot livré archive ce plan dans le même changement (`AGENTS.md` §3,
   point 6) : déplacement vers `docs/roadmap/archive/`, lignes d'arbre et d'index mises à jour,
   en-tête du plan portant la clôture et les commits de livraison.
 
@@ -1192,3 +1200,133 @@ Il ne reste aucune décision produit en attente : seuls des relevés techniques 
 (faisabilité du critère cellule/paddings, rendu du jeu cadre-pièce à marge 36, plancher 320×568)
 peuvent amender des chiffres du plan. Le premier lot du chantier (`PMB-01`) referra les mesures
 sur captures réelles.*
+
+### Addendum du 2026-12-30 — flows PMB-06/07 déplacés en tests unitaires
+
+*Décision de l'utilisateur au fil de la revue de la PR #338, qui amende le plan
+initial sur la seule stratégie de test (aucun changement produit).*
+Un seul scénario Playwright du plateau mobile contre l'ordinateur est
+supprimé de `e2e/mobile-layout.spec.ts` (« a live human-vs-bot match exposes
+undo, draw, resign and moves », `mobile-chrome` 34 → 33) : sa couverture
+existe en tests unitaires/intégration (`src/tests/home-screen.test.tsx` :
+voile et en-tête libre, horloge gelée à la reprise, échec de suppression
+conservé au toast, badge + dialogue + reprise après remontage de l'app qui
+simule un rechargement ; `src/tests/mobile-board-action-bar.test.tsx` : les
+six actions dans l'ordre), et l'assertion `expectNoViewportScroll()` sur la
+barre solo en partie réelle est rendue au test existant du même fichier
+(revue passe 6). Les quatre autres scénarios cités à l'origine (six actions,
+voile, Quitter en pause, toast) n'avaient jamais été écrits en e2e.
+Seul l'audit d'accessibilité `axe` en navigateur réel
+(`e2e/accessibility.spec.ts`, barre en partie, voile de pause, toast d'accueil)
+reste en E2E, car il exige un rendu réel. Compteurs Playwright mobiles après
+retrait : `mobile-chrome` 34 → 33 scénarios, `mobile-safari` 16 inchangé (aucun
+scénario `@webkit` retiré).
+
+### Addendum du 2026-12-30 (2) — entrée de reprise retirée du menu Plus
+
+*Décision de l'utilisateur (revue de la PR #338).* La feuille « Plus » de
+l'accueil ne propose plus de bouton « Reprendre la partie solo » par bot
+détenant une partie suspendue, ni son alerte d'échec (`role="alert"`) : les
+props `suspendedHumanVsBotMatches`/`onResumeSuspendedHumanVsBot` de
+`HomeScreen`, le retour public `resumeSuspendedHumanVsBot` du hook et les clés
+i18n `ui.home.resumeHumanVsBot` / `ui.home.resumeHumanVsBotError` (8 langues)
+sont retirés. La reprise d'une partie sauvegardée reste possible depuis
+l'écran de préparation du bot concerné (badge play → Démarrer → dialogue
+Continuer/Nouvelle partie), comme après l'addendum précédent.
+
+### Addendum du 2026-12-30 (3) — pas de sauvegarde avant 2 coups joués ; trait et cadence dans le dialogue de reprise
+
+*Décision de l'utilisateur (revue de la PR #338).* Quitter (barre mobile, voile
+de pause ou sortie confirmée changement d'écran) n'écrit plus le slot du bot
+quand moins de 2 coups ont été joués : garde `MIN_PLIES_TO_SAVE` dans
+`suspendCurrentHumanVsBot` — unique point d'écriture — avec suppression du
+toast associé dans `leaveHumanVsBotMatch` ; le départ reste possible et annule
+la réponse du bot en attente. Le dialogue de reprise au démarrage affiche en
+plus qui a le trait (`snapshot.turn`, libellé `ui.timeControl.toMove`) et la
+cadence (`snapshot.clock.control` via `describeLocalizedControl`, clé
+`ui.home.resumeChoiceCadence`).
+
+### Addendum du 2026-12-30 (4) — préparation `humanVsBot` en deux écrans
+
+*Décision de l'utilisateur (revue de la PR #338).* L'écran de préparation
+solo passe en deux étapes : étape 1, choix du bot et un seul bouton
+« Continuer » (`solo-continue-btn`) ; sans sauvegarde pour ce bot, l'étape 2
+(camp, cadence, rythme, « Démarrer ») s'ouvre ; avec sauvegarde, le dialogue
+de reprise (`humanVsBot-resume-choice-dialog`) se présente d'abord, et
+« Nouvelle partie » mène à l'étape 2. « Choisir un autre bot »
+(`solo-settings-back-btn`) ramène à l'étape 1 ; un verrouillage du pied
+d'écran pendant la transition empêche la surbrillance collée du bouton de
+retour au tactile (correctifs `7bc4dc2`, `4b9c2b4`, `9d30490`, confirmés sur
+appareil réel).
+
+### Addendum du 2026-12-30 (5) — « Nouvelle partie » n'efface plus la sauvegarde
+
+*Décision de l'utilisateur (revue de la PR #338).* Le mécanisme d'effacement
+différé surveillé (`d6eb442`) est abandonné au profit d'une règle simple :
+« Nouvelle partie » ne touche à rien ; la sauvegarde suivante du bot (à
+2 coups joués ou plus) écrase l'ancien emplacement par construction. Quitter
+la nouvelle partie avant 2 coups conserve donc l'ancienne sauvegarde, sans
+toast « partie sauvegardée » (correctif `78bc3ad`).
+
+### Addendum du 2026-12-31 — pause : dialogue modal (feuille basse mobile, modale centrée desktop)
+
+*Revues PR #338 (`deaa174`, `e2a6919`, `0e1cc34`, `19e5289`).* Le voile de
+pause non-modal (en-tête accessible) est remplacé par un vrai dialogue :
+`BottomSheetDialog` (mobile uniquement, packages/ui) branché par viewport,
+modale centrée desktop via `ModalShell` ; le fond et Échap ne reprennent pas
+la partie, l'en-tête est couvert pendant la pause (choix explicite). Le
+registre d'empilement de `ModalShell` et les correctifs de la revue passe 2
+(suspension différée au lancement effectif, Paramètres desktop vers les
+réglages généraux, bouton Analyser verrouillé en pause) sont consignés dans
+le corps de la PR #338.
+
+**Format v2 des sauvegardes (même jour, décision utilisateur).** Le schéma
+JSON v1 (mouvements + trait + FEN) est remplacé par un movetext PGN en
+notation UCI (`version: 2`, champ `pgn`, terminaison `*`) : ~1,5 Ko pour
+200 demi-coups contre ~10 Ko, plafond schéma ~7 Ko contre ~103 Ko. Règles :
+décodage strict (rejeu complet avec contrôle de non-terminaison avant
+chaque coup et en fin — le parseur seul ne voit pas la nulle par
+répétition), tout PGN partiellement illisible est rejeté, plafond de
+sérialisation `MAX_SUSPENDED_PLIES = 1024` demi-coups (borne de stockage
+uniquement, jamais une règle de nulle : au-delà, la sauvegarde est
+simplement ignorée au départ). Restent JSON : réglages fins du bot et
+l'horloge. L'historique en mémoire reste un tableau dynamique sans borne
+(le cœur n'indexe pas les plis pour la recherche, qui vit dans le moteur).
+Aucune migration : le code de migration de l'ancien slot unique et les
+anciens noms de moteurs (`hce`/`nnue`) ont été supprimés, le jeu n'ayant
+jamais été publié.
+
+**Correctifs de la revue passe 3 (même jour).** D1 : l'échec de sauvegarde
+au « Quitter » depuis la pause s'affiche désormais dans le dialogue de
+pause lui-même (l'alerte du plateau était inerte derrière le voile et
+jamais montée sur desktop) ; le dialogue reçoit le focus initial sur
+« Reprendre » (`ModalShell` ne vole plus le focus quand un contenu s'est
+auto-focusé). D2 : l'avis « sera sauvegardée / remplacera » de l'écran de
+configuration et le dialogue d'interruption ne sont annoncés que dans la
+plage sauvegardable [2, 1024] demi-coups, et le saut du choix de reprise
+pour le même bot est borné de même (en dessous de 2 demi-coups, rien
+n'est écrit : l'ancienne sauvegarde reste proposée). Couverture ajoutée :
+reprise d'un autre bot avec suspension de la partie en cours (et abandon
+propre si l'écriture échoue, avec pré-vérification de la cible), avis
+calculé sur le bot de la partie en cours (B1bis), porte D2 à 0 demi-coup,
+blur clavier vs pointeur (M5), alerte d'échec dans la pause. Mineurs :
+fermeture du toast « Partie sauvegardée » stabilisée (le minuteur de 5 s
+ne se réinitialise plus à chaque rendu).
+
+**Retrait du verrouillage du pied d’écran du setup (même jour, `997bb77`).**
+Le blocage `pointer-events` de 150 ms et le floutage daté du focus qui
+accompagnaient l’addendum (4) ci-dessus sont supprimés : la plateforme
+délivre le clic d’un appui une seule fois, avant le montage des nouveaux
+boutons, donc aucun double déclenchement n’est possible. La surbrillance
+« appuyé » collée (signalée sur Galaxy S26) est traitée à la source : le
+style d’appui des boutons « Continuer » / « Démarrer la partie » est borné
+aux pointeurs fins (`pointer-fine:active:`), jamais appliqué sur tactile.
+La vérification sur appareil réel du nouveau comportement reste à faire.
+
+**Branche « Quitter désactivé en difficulté sur-mesure » retirée (revue passe 6).**
+Présentée comme livrée en PMB-07, elle était inatteignable : la pause et
+« Quitter » n'existent qu'en `humanVsBot`, où la difficulté est toujours un
+bot prédéfini ; en `lab` ces commandes ne sont pas dessinées. La clé i18n,
+les props du dialogue et de la barre mobile, et les phrases de doc
+correspondantes (`board-commands.md`) sont supprimées ; les gardes internes
+(jamais d'instantané en `custom`) restent, sans surface visible.

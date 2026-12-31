@@ -200,3 +200,29 @@ describe('MobileMoveStrip permanent band (PMB-04)', () => {
     }
   });
 });
+
+it('is inert while paused so the history cannot be browsed mid-pause', () => {
+  const mainLine = parsePgn('1. C2=5').mainLine;
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    act(() => {
+      root.render(
+        <LanguageProvider>
+          <MobileMoveStrip
+            mainLine={mainLine}
+            currentPly={1}
+            styleMode="traditional"
+            onSelectPly={vi.fn()}
+            isPaused
+          />
+        </LanguageProvider>,
+      );
+    });
+    expect(host.querySelector('[data-testid="mobile-move-strip"]')?.hasAttribute('inert')).toBe(
+      true,
+    );
+  } finally {
+    act(() => root.unmount());
+  }
+});

@@ -14,11 +14,70 @@ import {
   modeUsesSetupScreen,
   resolveAppScreen,
   shouldRunEngineOnScreen,
+  movesToUciMovetext,
+  restoreHumanVsBotMatch,
+  snapshotProgress,
   type GameMode,
+  type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import App from '../App';
+import { HumanVsBotResumeChoiceDialog } from '../modules/app-shell/HumanVsBotResumeChoiceDialog';
+import { LanguageProvider } from '../modules/i18n';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
+import {
+  loadAllSuspendedHumanVsBotMatches,
+  loadSuspendedHumanVsBotMatch,
+  saveSuspendedHumanVsBotMatch,
+  type SuspendedHumanVsBotMatch,
+} from '../modules/solo-game/human-vs-bot-match-storage';
+
+/** Restored FEN of a loaded suspended snapshot (position equality checks). */
+function snapshotFen(snapshot: HumanVsBotMatchSnapshot): string | null {
+  return (
+    restoreHumanVsBotMatch(snapshot, {
+      labels: {
+        humanName: 'Vous',
+        localRedName: 'Rouge',
+        localBlackName: 'Noir',
+        eventVsBot: 'Contre {bot}',
+        eventLocal: 'Locale',
+        eventSimulation: 'Simulation',
+        sideRed: 'Rouge',
+        sideBlack: 'Noir',
+      },
+      describeBot: (persona) => ({ name: persona, title: 'Robot', elo: 0 }),
+      now: new Date(),
+    })?.game.getFen() ?? null
+  );
+}
+
+function loadedFen(persona: 'easy' | 'medium' | 'hard' | 'expert'): string | null {
+  const loaded = loadSuspendedHumanVsBotMatch(persona);
+  return loaded ? snapshotFen(loaded.snapshot) : null;
+}
+
+/** Seeds a one-ply suspended game (bot to move) for the given persona. */
+function seedSuspendedSave(persona: 'easy' | 'medium' | 'hard' | 'expert'): void {
+  const seeded: HumanVsBotMatchSnapshot = {
+    version: 2,
+    humanColor: 'red',
+    opponent: {
+      persona,
+      nodes: 2000,
+      depth: 4,
+      movetimeMs: 1200,
+      minMoveDelayMs: 600,
+      multiPv: 4,
+      skillLevel: 3,
+      engine: 'fairy-stockfish-hce',
+    },
+    clock: { control: TIME_CONTROLS[0]!, remainingMs: { red: 60_000, black: 60_000 } },
+    pgn: movesToUciMovetext([{ from: { col: 1, row: 0 }, to: { col: 2, row: 2 } }]),
+  };
+  expect(saveSuspendedHumanVsBotMatch(seeded)).toBe(true);
+}
+import { MatchClock, TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -149,6 +208,35 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       el.click();
     });
     await settleScreen();
+  }
+
+  /**
+   * Plays Red's cannon to the centre and waits for the mocked bot reply
+   * (black cannon h8e8), so the game reaches 2 plies — the minimum a save
+   * is written for (user decision, 2026-12-30).
+   */
+  async function clickIntersection(id: string): Promise<void> {
+    const el = byTestId(id);
+    if (!el) {
+      throw new Error(`element not found: [data-testid="${id}"]`);
+    }
+    await act(async () => {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await settleScreen();
+  }
+
+  async function playTwoPlies(): Promise<void> {
+    vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'h8e8' });
+    await clickIntersection('intersection-1-2');
+    await clickIntersection('intersection-4-2');
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      if (byTestId('board-area')?.getAttribute('data-ply') === '2') return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    throw new Error('bot reply never arrived: data-ply did not reach 2');
   }
 
   function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
@@ -385,14 +473,16 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('resumes a solo match from the home menu after remounting the app', async () => {
+  it('resumes a humanVsBot match via the start choice after remounting the app', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));
     await clickTestId('home-action-humanVsBot');
     await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
-    const fen = byTestId('board-area')?.getAttribute('data-fen');
+    await playTwoPlies();
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
     expect(fen).toBeTruthy();
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-cancel-btn');
@@ -402,14 +492,811 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
 
     act(() => root.render(<App key="reloaded" />));
+    // The home More sheet no longer offers a resume entry (user decision,
+    // 2026-12-30): resuming goes through the bot setup start choice.
     await clickTestId('home-btn-more');
-    await clickTestId('home-resume-solo');
+    expect(byTestId('home-resume-humanVsBot-easy')).toBeNull();
+    await clickTestId('home-more-close');
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    // Wider viewports (happy-dom default): centered modal card, not the mobile drawer.
+    const resumeBackdropTokens = (byTestId('humanVsBot-resume-choice-dialog')?.className ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(resumeBackdropTokens).toContain('items-center');
+    const resumePanelTokens = (
+      byTestId('humanVsBot-resume-choice-dialog')?.firstElementChild?.className ?? ''
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(resumePanelTokens).toContain('rounded-3xl');
+    expect(resumePanelTokens).toContain('max-w-sm');
+    vi.mocked(opponentEngine.requestMove).mockClear();
+    await clickTestId('humanVsBot-resume-choice-continue');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
     expect(byTestId('setup-screen')).toBeNull();
+    // Turn is Red's again: resuming must not ask the bot for a move.
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
     act(() => root.render(<App key="reloaded-again" />));
-    await clickTestId('home-btn-more');
-    expect(byTestId('home-resume-solo')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  });
+
+  // PMB-07: Quitter on mobile saves into the bot's slot and lands home with a
+  // toast; Supprimer discards the save without resuming (2026-12-30).
+  it('leaves via Quitter, shows the saved toast and Supprimer discards the save', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+      expect(byTestId('btn-humanVsBot-quit')).not.toBeNull();
+
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      expect(loadedFen('easy')).toBe(fen);
+
+      await clickTestId('home-saved-toast-discard');
+      // Discarding the save stays home: no board back, slot emptied, toast gone.
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('board-area')).toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+      // The discarded save no longer badges the bot on the setup screen.
+      await clickTestId('home-action-humanVsBot');
+      expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review B3: when clearing the slot fails, the toast stays so the
+  // save is not silently lost; a retry after storage recovers discards it.
+  it('keeps the saved toast when discarding the save fails storage-side', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+
+      const removeSpy = vi.spyOn(window.localStorage, 'removeItem').mockImplementation(() => {
+        throw new Error('storage unavailable');
+      });
+      await clickTestId('home-saved-toast-discard');
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      removeSpy.mockRestore();
+      expect(loadSuspendedHumanVsBotMatch('easy')).not.toBeNull();
+
+      await clickTestId('home-saved-toast-discard');
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review M3: quitting from the veil while paused saves the frozen
+  // clock; resuming from home restores the same ply and remaining time.
+  it('saves the frozen clock when quitting while paused and resumes at the same ply and time', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      const cadence = document.querySelector<HTMLElement>('#time-control');
+      expect(cadence).not.toBeNull();
+      act(() => {
+        cadence?.click();
+      });
+      const blitz = document.querySelector<HTMLElement>(
+        `li[role="option"][data-value="${TIME_CONTROLS[1]!.id}"]`,
+      );
+      expect(blitz).not.toBeNull();
+      act(() => {
+        blitz?.click();
+      });
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+      expect(byTestId('clock-red')?.textContent).toMatch(/^03:0[012]$/);
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      await clickTestId('btn-pause-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      const suspended = loadSuspendedHumanVsBotMatch('easy');
+      expect(suspended ? snapshotFen(suspended.snapshot) : null).toBe(fen);
+      expect(suspended ? snapshotProgress(suspended.snapshot)?.plies : undefined).toBe(2);
+      // Frozen capture: Red carries the +2 s increment for the played move;
+      // both clocks ticked only until the veil pause.
+      const frozenRed = suspended?.snapshot.clock.remainingMs.red ?? 0;
+      expect(frozenRed).toBeLessThanOrEqual(182_000);
+      expect(frozenRed).toBeGreaterThan(179_000);
+      const frozenBlack = suspended?.snapshot.clock.remainingMs.black ?? 0;
+      expect(frozenBlack).toBeLessThanOrEqual(182_000);
+      expect(frozenBlack).toBeGreaterThan(179_000);
+
+      // Resume path since 2026-12-30: the setup start choice dialog (the
+      // home More sheet resume entry was removed by user decision).
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
+      expect(dialogText).toContain('Au trait');
+      expect(dialogText).toContain('Blitz');
+      await clickTestId('humanVsBot-resume-choice-continue');
+      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('2');
+      expect(byTestId('clock-red')?.textContent).toMatch(/^03:0[012]$/);
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review M3: quitting against another bot never overwrites the
+  // first bot's suspended game.
+  it('keeps the first bot save intact when quitting against another bot', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const easyFen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      const easyBefore = loadSuspendedHumanVsBotMatch('easy');
+      expect(easyBefore ? snapshotFen(easyBefore.snapshot) : null).toBe(easyFen);
+
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-medium');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      expect(byTestId('board-area')).not.toBeNull();
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+
+      expect(loadSuspendedHumanVsBotMatch('easy')).toEqual(easyBefore);
+      expect(loadSuspendedHumanVsBotMatch('medium')).not.toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Round-2 review M1: an out-of-range savedAt must never crash the choice
+  // dialog render; the date line simply disappears. The fabricated snapshot
+  // also pins the turn (black to move) and cadence (blitz) rows.
+  it('renders the resume choice dialog with an out-of-range savedAt', () => {
+    const suspended = {
+      savedAt: Number.POSITIVE_INFINITY,
+      snapshot: {
+        opponent: { persona: 'easy' },
+        humanColor: 'red',
+        pgn: movesToUciMovetext([
+          { from: { col: 1, row: 2 }, to: { col: 4, row: 2 } },
+          { from: { col: 7, row: 7 }, to: { col: 4, row: 7 } },
+          { from: { col: 4, row: 2 }, to: { col: 4, row: 1 } },
+        ]),
+        clock: {
+          control: { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 },
+          remainingMs: { red: 170_000, black: 160_000 },
+        },
+      },
+    } as unknown as SuspendedHumanVsBotMatch;
+    act(() => {
+      root.render(
+        <LanguageProvider>
+          <HumanVsBotResumeChoiceDialog
+            suspended={suspended}
+            onContinue={vi.fn()}
+            onNewGame={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    expect(byTestId('humanVsBot-resume-choice-continue')).not.toBeNull();
+    const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
+    expect(dialogText).toContain('Au trait');
+    expect(dialogText).toContain('Noir');
+    expect(dialogText).toContain('Blitz');
+  });
+
+  // Pause dialog (2026-12-30, refonte 2026-12-31): on phones the pause is a
+  // bottom-sheet dialog covering the header too, over an inert workspace;
+  // resuming happens through the dialog only.
+  it('dims and inerts the whole workspace below the header while paused', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+
+      await clickTestId('btn-humanVsBot-pause');
+      const veil = byTestId('mobile-pause-veil');
+      expect(veil).not.toBeNull();
+      // The veil covers the workspace root, not the board area alone.
+      expect(byTestId('board-area')?.contains(veil)).toBe(false);
+      expect(document.querySelector('main')?.closest('[inert]')).not.toBeNull();
+      expect(byTestId('mobile-header')?.closest('[inert]')).toBeNull();
+      const pauseButton = byTestId('btn-humanVsBot-pause');
+      expect(pauseButton?.textContent).toContain('Pause');
+      expect(pauseButton?.textContent).not.toContain('Reprendre');
+
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+      expect(document.querySelector('main')?.closest('[inert]')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Wider viewports: the pause dialog's Paramètres opens the general
+  // settings dialog (the mobile options sheet does not exist there).
+  it('opens the general settings from the pause dialog on wider viewports', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    let viewportWidth = 390;
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => viewportWidth);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      // Widen past the desktop breakpoint while paused: the dialog becomes
+      // the centered modal and Paramètres must open the general settings.
+      viewportWidth = 1280;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      await clickTestId('btn-pause-settings');
+      expect(byTestId('general-settings-dialog')).not.toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // B1 regression (review passe 2): entering the reconfiguration draft must
+  // not suspend the live match — backing out leaves it untouched (no phantom
+  // save, bot still answers).
+  it('does not suspend the live match when a reconfiguration draft is backed out', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+    // Reconfigure: interrupt -> confirm -> setup draft -> step 2 -> back out.
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('setup-screen')).not.toBeNull();
+    await clickTestId('solo-continue-btn');
+    await clickTestId('setup-back-home');
+    expect(byTestId('board-area')).not.toBeNull();
+    // The live match was never suspended: no phantom save in any slot.
+    expect(loadAllSuspendedHumanVsBotMatches()).toEqual([]);
+
+    // The bot is still alive: the next human move gets a reply.
+    vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'a6a5' });
+    await clickIntersection('intersection-0-3');
+    await clickIntersection('intersection-0-4');
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      if (byTestId('board-area')?.getAttribute('data-ply') === '4') break;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('4');
+  });
+
+  // D1 (review passe 3): a failed pause-quit save must surface inside the
+  // pause dialog itself — the workspace alert is inert behind the veil.
+  it('surfaces a failed pause-quit save inside the pause dialog', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+
+      const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      try {
+        await clickTestId('btn-pause-quit');
+      } finally {
+        setItem.mockRestore();
+      }
+      // Still paused; the failure is explained inside the dialog, dismissible.
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      const alert = byTestId('humanVsBot-save-failed-alert');
+      expect(alert?.textContent).toContain('Impossible de sauvegarder');
+      await act(async () => {
+        alert?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Review passe 5, bug 3 : a save failure already shown in the pause
+  // dialog must not resurface at the next pause after resuming.
+  it('does not resurface a shown save failure at the next pause', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+
+      const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      try {
+        await clickTestId('btn-pause-quit');
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(byTestId('humanVsBot-save-failed-alert')).not.toBeNull();
+
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+      expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      expect(byTestId('humanVsBot-save-failed-alert')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Review passe 4, arbitrage 7 : if the clock refuses to unfreeze on
+  // resume, the match stays paused and the dialog explains it.
+  it('keeps the match paused with an alert when the clock refuses to unfreeze', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+
+      const unfreeze = vi.spyOn(MatchClock.prototype, 'unfreeze').mockReturnValue(false);
+      try {
+        await clickTestId('btn-pause-resume');
+        // Still paused; the failure is explained inside the dialog.
+        expect(byTestId('mobile-pause-veil')).not.toBeNull();
+        const alert = byTestId('humanVsBot-resume-clock-alert');
+        expect(alert?.textContent).toContain('Impossible de relancer la pendule');
+        await act(async () => {
+          alert?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        expect(byTestId('humanVsBot-resume-clock-alert')).toBeNull();
+        expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      } finally {
+        unfreeze.mockRestore();
+      }
+
+      await clickTestId('btn-pause-resume');
+      expect(byTestId('mobile-pause-veil')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Review passe 3, coverage (1): resuming bot B's save from the choice
+  // dialog suspends the live game against bot A first.
+  it('suspends the live game when resuming another bot save from the choice dialog', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'a6a5' });
+    seedSuspendedSave('medium');
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-difficulty-medium');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    await clickTestId('humanVsBot-resume-choice-continue');
+
+    const easySave = loadSuspendedHumanVsBotMatch('easy');
+    expect(snapshotProgress(easySave!.snapshot)?.plies).toBe(2);
+    expect(loadSuspendedHumanVsBotMatch('medium')).toBeNull();
+    expect(byTestId('board-area')).not.toBeNull();
+  });
+
+  // Review passe 3, coverage (1) abort branch: if suspending the live game
+  // fails, the resume is abandoned and the live match stays untouched.
+  it('aborts the resume and keeps the live game when suspending it fails', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    seedSuspendedSave('medium');
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-difficulty-medium');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+
+    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    try {
+      await clickTestId('humanVsBot-resume-choice-continue');
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    expect(loadSuspendedHumanVsBotMatch('medium')).not.toBeNull();
+    expect(byTestId('setup-screen')).not.toBeNull();
+
+    await clickTestId('setup-back-home');
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('2');
+    vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'a6a5' });
+    await clickIntersection('intersection-0-3');
+    await clickIntersection('intersection-0-4');
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      if (byTestId('board-area')?.getAttribute('data-ply') === '4') break;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('4');
+  });
+
+  // Review passe 3, coverage (2) / B1bis: the save notice predicts the slot
+  // of the *live* game's bot, even when another bot is selected.
+  it('predicts the save notice from the live bot, not the chosen one', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    seedSuspendedSave('easy');
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('humanVsBot-resume-choice-new');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-difficulty-medium');
+    expect(document.getElementById('setup-humanVsBot-save-notice')?.textContent).toContain(
+      'remplacera',
+    );
+  });
+
+  // D2 (review passe 3): below two plies nothing will be saved, so no notice
+  // is promised and the old same-bot save is offered again (no skip).
+  it('shows no save notice and offers the old save again below two plies', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    seedSuspendedSave('easy');
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('humanVsBot-resume-choice-new');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(document.getElementById('setup-humanVsBot-save-notice')).toBeNull();
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+  });
+
+  // PMB-07: starting against a bot holding a saved game offers continue/new;
+  // the new-game choice leaves that bot's save untouched — the next
+  // suspension overwrites it (user decision, 2026-12-30).
+  it('offers continue or new game when starting against a bot with a saved game', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(loadedFen('easy')).toBe(fen);
+
+    await clickTestId('home-action-humanVsBot');
+    // The setup picker badges the bot holding the saved game (play badge).
+    expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+    expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    expect(byTestId('humanVsBot-resume-choice-continue')?.textContent).toContain('Continuer');
+    expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Rouge');
+    expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Au trait');
+    expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Temps illimité');
+
+    await clickTestId('humanVsBot-resume-choice-new');
+    // Nouvelle partie lands on the settings step (step 2) without erasing:
+    // the saved game survives the choice and the start at zero plies.
+    expect(byTestId('board-area')).toBeNull();
+    expect(byTestId('solo-side-red')).not.toBeNull();
+    expect(loadedFen('easy')).toBe(fen);
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    expect(byTestId('board-area')).not.toBeNull();
+    expect(loadedFen('easy')).toBe(fen);
+    // Reaching two plies does not erase either: the slot is overwritten
+    // only when the new game is itself saved on leaving.
+    await playTwoPlies();
+    expect(loadedFen('easy')).toBe(fen);
+    const replacementFen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    // Leaving saves the replacement game over the old slot.
+    expect(loadedFen('easy')).toBe(replacementFen);
+  });
+
+  // User decision (2026-12-30): « Nouvelle partie » leaves the saved game
+  // untouched — leaving the replacement game at one ply saves nothing, so
+  // the old save survives until a later suspension overwrites it.
+  it('keeps the saved game when the replacement game is left before two plies', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(loadedFen('easy')).toBe(fen);
+
+    // Replacement game: a single ply, bot reply withheld, then leave.
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('humanVsBot-resume-choice-new');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise(() => {}));
+    await clickIntersection('intersection-1-2');
+    await clickIntersection('intersection-4-2');
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
+    expect(loadedFen('easy')).toBe(fen);
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('home-screen')).not.toBeNull();
+    expect(byTestId('home-saved-toast')).toBeNull();
+    expect(loadedFen('easy')).toBe(fen);
+
+    // The saved game is still offered: badge on the picker, dialog on continue.
+    await clickTestId('home-action-humanVsBot');
+    expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    await clickTestId('humanVsBot-resume-choice-continue');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  });
+
+  it('resumes the saved game from the start choice dialog', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
+
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('humanVsBot-resume-choice-continue');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  });
+
+  // Radical review (2026-12-30): the paused-quit flows left Playwright for
+  // unit coverage — a remount stands in for a page reload (storage survives),
+  // then the setup badge and the continue/new choice replay the same path.
+  it('badges and resumes a paused-quit save after remounting the app', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      expect(fen).toBeTruthy();
+
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      await clickTestId('btn-pause-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+
+      // Simulated reload: a fresh tree over the same storage.
+      act(() => root.render(<App key="reloaded-paused-save" />));
+      await clickTestId('home-action-humanVsBot');
+      expect(byTestId('solo-difficulty-easy-saved-badge')).not.toBeNull();
+      expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+      await clickTestId('humanVsBot-resume-choice-continue');
+      expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('2');
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // Regression (user report, 2026-12-30): the saved-match toast is a notice
+  // about the save just written. Starting a replacement game without
+  // dismissing it must consume it — quitting the replacement before two
+  // plies writes nothing, so no toast may reappear on home.
+  it('does not show the saved toast again after a replacement game left before two plies', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      expect(loadedFen('easy')).toBe(fen);
+
+      // Replacement game started without dismissing the toast: one ply, quit.
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('humanVsBot-resume-choice-new');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise(() => {}));
+      await clickIntersection('intersection-1-2');
+      await clickIntersection('intersection-4-2');
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
+      await clickTestId('btn-humanVsBot-quit');
+
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadedFen('easy')).toBe(fen);
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // User decision (2026-12-30): leaving a match before two plies are played
+  // writes no save — no slot, no toast, no badge — but leaving still works.
+  it('does not save a match left before two plies are played', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+
+      // 0 plies: Quitter leaves without saving.
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+      // 1 ply: Red has moved; the bot reply never arrives (default mock).
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await clickIntersection('intersection-1-2');
+      await clickIntersection('intersection-4-2');
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+      await clickTestId('home-action-humanVsBot');
+      expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
+    } finally {
+      width.mockRestore();
+    }
   });
 
   it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', async () => {

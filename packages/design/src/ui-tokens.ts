@@ -15,7 +15,9 @@
  * components apply the opacity modifier.
  *
  * The cold `slate` surfaces of the app shell (`index.html`, `App.tsx`, setup and
- * board screens) are deliberately out of scope (decision A1): they stay on
+ * board screens) were deliberately out of scope (decision A1) until the PMB-05
+ * migration decided otherwise for the mobile board surfaces (header, action bar,
+ * move strip), which now read these tokens; the remaining shell surfaces stay on
  * Tailwind's built-in `slate-*` palette until their own migration is decided.
  *
  * @packageDocumentation

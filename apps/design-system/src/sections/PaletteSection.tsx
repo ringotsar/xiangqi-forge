@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { HexSwatch } from '../components/HexSwatch';
 import { repoFileUrl } from '../lib/repo-links';
 import { DarkPaletteSubsection } from './palette/DarkPaletteSubsection';
+import { StateTokensTable } from './palette/StateTokensTable';
 import {
   BOARD_DEFAULT_PALETTE,
   BoardPaletteTable,
@@ -68,6 +69,11 @@ export const PaletteSection: React.FC = () => {
         existants. Un fond à 100 % évite qu&apos;un paysage modifie le contraste sous le texte.
       </p>
       <UsagePaletteTable />
+      <p>
+        Les états danger et succès disposent de leurs propres jetons sémantiques (fond, survol,
+        bordure, texte), lus depuis <code>UI_INTERFACE_TOKENS</code> comme le reste de la palette :
+      </p>
+      <StateTokensTable />
       <p>
         Ne pas transmettre un état par la couleur seule : ajouter un libellé et, si utile, une
         icône. Pour le détail des états, voir §6.5.

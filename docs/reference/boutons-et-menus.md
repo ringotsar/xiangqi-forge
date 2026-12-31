@@ -73,12 +73,12 @@ Identique sur les trois portées (seuls la grille et les espacements changent, �
 | Analyse | carte — `home-action-analysis` | `ui.home.analysis` |
 | « Plus » | pilule — `home-btn-more` (`aria-haspopup="dialog"`) → feuille/dialogue `home-more-modal` | voir §3.1.1 |
 | Logo / tagline / séparateur losange | non interactifs | |
+| Toast « Partie sauvegardée » | `home-saved-toast` (~5 s après Quitter, si la partie a au moins 2 coups joués) : `home-saved-toast-discard` (« Supprimer ») efface le slot du bot et reste à l'accueil ; la croix ferme le toast et conserve la sauvegarde | |
 
 #### 3.1.1 Feuille « Plus » (`home-more-modal`, `ModalShell`)
 
 | Contrôle | `testid` | Note |
 |---|---|---|
-| Reprendre la partie en attente | `home-resume-solo` | **monté seulement si une partie solo est suspendue** ; en cas d'échec, message `role="alert"` (`ui.home.resumeSoloError`) |
 | Partie locale à deux | `home-more-humanVsHumanLocal` | mode secondaire |
 | Bot contre bot | `home-more-botVsBot` | mode secondaire |
 | Parties mémorables (bibliothèque) | `home-more-database` | ouvre `PgnImportModal` onglet bibliothèque |
@@ -134,7 +134,7 @@ Commun aux quatre (`SetupScreen.tsx` + `SetupRoute.tsx`, montage identique sur l
 
 | Contrôle | `testid` | Note |
 |---|---|---|
-| Retour à l'accueil / annuler le brouillon | `setup-back-home` | libellé « Retour » ou « Annuler » selon le contexte (`draftingSolo`) |
+| Retour à l'accueil / annuler le brouillon | `setup-back-home` | libellé « Retour » ou « Annuler » selon le contexte (`draftingHumanVsBot`) |
 | Icône + nom du mode | (badge, non interactif) | masquée sous 360 px |
 | Modale de cadence personnalisée | `custom-cadence-modal` (+ `custom-cadence-close`, champs `#custom-minutes` / `#custom-increment`, `custom-cadence-submit`) | ouverte depuis le sélecteur de cadence des modes concernés ; focus piégé, Escape ferme |
 
@@ -142,13 +142,22 @@ Différences CSS (§2) : en paysage ≤ 520 px la carte passe en deux colonnes (
 
 ### 4.1 Contre l'ordinateur (`humanVsBot`)
 
+Préparation en **deux étapes** (2026-12-30) : étape 1, choix du bot puis
+**Continuer** (`solo-continue-btn`) — ou dialogue de reprise si ce bot a une
+partie sauvegardée ; étape 2, camp, cadence, rythme et **Démarrer**
+(`solo-start-btn`), avec **Choisir un autre bot** (`solo-settings-back-btn`)
+pour revenir à l'étape 1.
+
 | Contrôle | Téléphone | Tél. paysage | Desktop |
 |---|---|---|---|
-| Persona de bot — 4 cartes (Novice Li, Maître Zhang, Commandant Chen, Fairy-Stockfish 14) — `solo-difficulty-{easy,medium,hard,expert}` | présent, grille 1 col. (2 col. ≥ 420 px) | présent (grille 2 col. compactée) | présent + aperçu plateau à gauche |
-| Côté — `solo-side-red` / `solo-side-random` / `solo-side-black` (`SegmentedControl`) | présent | présent | présent |
+| Persona de bot — 4 cartes (Novice Li, Maître Zhang, Commandant Chen, Fairy-Stockfish 14) — `solo-difficulty-{easy,medium,hard,expert}` (+ badge play `solo-difficulty-{persona}-saved-badge` si une partie est sauvegardée contre ce bot) | présent, grille 1 col. (2 col. ≥ 420 px) | présent (grille 2 col. compactée) | présent + aperçu plateau à gauche |
+| Continuer — `solo-continue-btn` (« Continuer », étape 1 → étape 2 ou dialogue de reprise) | présent | présent | présent |
+| Côté — `solo-side-red` / `solo-side-random` / `solo-side-black` (`SegmentedControl`, étape 2) | présent | présent | présent |
 | Cadence — `Select#time-control` (illimitée, préréglages, « Personnalisée ») + `btn-edit-custom-cadence` (seulement si cadence personnalisée) | présent | présent (hint « prochaine partie » masqué) | présent + hint sous le sélecteur |
 | Rythme de réponse — `Select#solo-response-pace` | présent | présent | présent |
-| Démarrer — `solo-start-btn` (« Démarrer la partie ») | présent | présent (`min-h-11`, compacté) | présent |
+| Retour à l'étape 1 — `solo-settings-back-btn` (« Choisir un autre bot », étape 2) | présent | présent | présent |
+| Démarrer — `solo-start-btn` (« Démarrer la partie », étape 2) | présent | présent (`min-h-11`, compacté) | présent |
+| Dialogue de reprise (si sauvegarde du bot choisi) | `humanVsBot-resume-choice-dialog` : `humanVsBot-resume-choice-continue` / `humanVsBot-resume-choice-new` (bot, camp, trait, cadence, coups, date de sauvegarde ; « Nouvelle partie » laisse la sauvegarde en place, écrasée à la prochaine sauvegarde du bot) | identique | identique |
 
 ### 4.2 Partie locale à deux (`humanVsHumanLocal`)
 
@@ -221,7 +230,7 @@ Statut de partie : `idle` (l'analyse n'a pas de cycle « terminé »). État de 
 
 État « partie terminée » : **sans objet** — l'analyse ne produit pas de résultat ; la fenêtre `GameOverModal` ne s'ouvre pas ici. La revue se termine par « Analyse libre » ou « Rejouer » dans `GameReviewModal` (§7.4).
 
-### 5.2 Contre l'ordinateur (`humanVsBot`) — partie solo
+### 5.2 Contre l'ordinateur (`humanVsBot`) — la partie
 
 Écran `board` après `setup` (§4.1). Statut `playing` (**en cours**) ou `ended` (**terminé**). Mode solo (`isSoloMode`) : les aides moteur sont masquées (fair play), pas de `GameContextBar` desktop.
 
@@ -230,7 +239,8 @@ Statut de partie : `idle` (l'analyse n'a pas de cycle « terminé »). État de 
 | **En cours** — barre A | absent | absent | présent : `btn-toggle-coordinates`, `btn-toggle-sound`, thème, **`btn-undo-move`** (dés. si reprise impossible), **sans** restart, **sans** flip |
 | **En cours** — bandeau B | absent | absent | présent, **sans** `btn-play-pause` ni sélecteur de vitesse (partie humaine : pas de relecture pendant que l'horloge tourne) |
 | **En cours** — panneau solo (`SoloGamePanel`) | absent (remplacé par barre d'action) | absent | colonne droite présent : `solo-download-pgn-btn` (dés. si 0 coup), **`solo-claim-draw-60-btn`** (si nulle 60 coups revendiquable), **`solo-resign-btn`** (dés. si aucun coup joué / bot en train de réfléchir), **`solo-draw-btn`** (dés. dans les mêmes cas), **`solo-start-btn`** (« Nouvelle partie » → écran de configuration) |
-| **En cours** — barre d'action E | présent (barre) : `btn-undo-move` (si proposé), action nulle — `solo-claim-draw-60-btn` (si revendiquable, bouton émeraude) sinon `solo-draw-btn` (dés. si indisponible), `solo-resign-btn` (danger, dés. si indisponible), `btn-mobile-sheet-moves` (avec badge) ; **sans** aides, **sans** lecture/pause | rail présent (grille 2 col.), mêmes boutons | absent |
+| **En cours** — barre d'action E | présent (barre, six actions) : `btn-undo-move` (si proposé), `btn-humanVsBot-pause` (icône Pause inchangée pendant la pause, barre inerte sous le dialogue de pause), `btn-humanVsBot-quit`, action nulle — `solo-claim-draw-60-btn` (si revendiquable, bouton émeraude) sinon `solo-draw-btn` (dés. si indisponible), `solo-resign-btn` (danger, dés. si indisponible), `btn-mobile-sheet-options` ; **sans** aides, **sans** lecture/pause, **sans** bouton Coups en portrait (couvert par le bandeau C) | rail présent (grille 2 col.), mêmes actions + Coups pleine largeur | absent |
+| **En cours** — dialogue de pause | présent si partie `humanVsBot` en pause, dialogue plein écran (en-tête couvert, contenu inerte) : mobile = feuille basse `BottomSheetDialog`, desktop = modale centrée ; `btn-pause-resume` (primaire), `btn-pause-settings`, `btn-pause-quit` (dés. + motif si difficulté `custom`) ; tap sur le fond et Échap ne reprennent pas la partie | identique | présent si pause conservée après élargissement (colonne latérale inerte aussi) |
 | **En cours** — feuille F | onglets `moves` + `options` ; onglet `moves` : revue + `btn-sheet-download-pgn` (si `totalPlies > 0`), **sans** `btn-sheet-open-database` / `btn-sheet-open-import` / `select-playback-speed` ; nulle de secours `solo-draw-btn` (si nulle 60 coups revendiquable) ; coups C ; onglet `options` : **`solo-start-btn`** (« Nouvelle partie »), `mobile-open-general-settings`, `btn-toggle-sound`, **sans** `btn-sheet-flip-board` | identique | absente |
 | **En cours** — coups C + annotation | feuille | feuille | colonne droite présent |
 | **En cours** — aides (D) | toutes masquées | toutes masquées | toutes masquées |
@@ -325,6 +335,8 @@ Propriétaire de ces règles : `boardCommandsFor` (`src/modules/board-ui/board-c
 |---|---|---|---|---|---|
 | `first` / `prev` / `next` / `last` | ● | ● | ● | ● | ● |
 | `playPause` | ● | — | — | ● | — |
+| `pause` | — | ● | — | — | — |
+| `leave` | — | ● | — | — | — |
 | `undo` | — | ● | ● | — | ● |
 | `draw` (offre) | — | ● | ● | — | ● |
 | `claimDraw` (60 coups) | — | ● | ● | — | ● |
@@ -334,6 +346,8 @@ Propriétaire de ces règles : `boardCommandsFor` (`src/modules/board-ui/board-c
 | `review` | — | — | — | — | — |
 | `aids` | — | — | — | — | ● |
 | `flip` | ● | — | — | ● | — |
+
+Pendant la pause `humanVsBot`, `undo`, `draw`, `claimDraw`, `resign`, `leave` et `reconfigure` sont désactivées ; seul le bouton Quitter du dialogue de pause reste actif.
 
 ### 6.2 Terminé (`ended`)
 
@@ -382,7 +396,7 @@ Partagée par les trois surfaces d'abandon (panneau desktop, barre d'action mobi
 
 ### 7.3 `InterruptGameModal` (interruption) — `interrupt-game-modal`, responsive
 
-S'ouvre quand un changement de mode ou un retour accueil couperait une partie **en cours** (sidebar, `sidebar-go-home`, accueil → carte de mode, etc.). Boutons : `interrupt-game-close-btn` (✕), `interrupt-game-cancel-btn` (« Continuer la partie »), `interrupt-game-confirm-btn` (« Interrompre et changer », ambre). Carte de transition `interrupt-game-target-badge` (non interactive, mode courant → cible). Le texte descriptif dépend du contexte : `soloSave === 'save'` (« sera sauvegardée sur cet appareil », `interruptModal.suspendSolo`), `replace` (« remplacera la partie solo déjà sauvegardée », `replaceSuspendedSolo`), `failed` (panneau d'erreur de sauvegarde, `suspendSoloError`), ou `draftingSolo` (brouillon solo en préparation, `prepareSolo`) ; sinon description générique `interruptModal.description`. La fermeture par ✕ et le bouton « Continuer la partie » appellent la même résolution (`cancelPendingModeChange`) ; « Interrompre et changer » appelle `confirmMatchTransition`.
+S'ouvre quand un changement de mode ou un retour accueil couperait une partie **en cours** (sidebar, `sidebar-go-home`, accueil → carte de mode, etc.). Boutons : `interrupt-game-close-btn` (✕), `interrupt-game-cancel-btn` (« Continuer la partie »), `interrupt-game-confirm-btn` (« Interrompre et changer », ambre). Carte de transition `interrupt-game-target-badge` (non interactive, mode courant → cible). Le texte descriptif dépend du contexte : `humanVsBotSave === 'save'` (« sera sauvegardée sur cet appareil », `interruptModal.suspendHumanVsBot`), `replace` (« remplacera la partie sauvegardée contre ce bot », `replaceSuspendedHumanVsBot`), `failed` (panneau d'erreur de sauvegarde, `suspendHumanVsBotError`), ou `draftingHumanVsBot` (brouillon `humanVsBot` en préparation, `prepareHumanVsBot`) ; sinon description générique `interruptModal.description`. La fermeture par ✕ et le bouton « Continuer la partie » appellent la même résolution (`cancelPendingModeChange`) ; « Interrompre et changer » appelle `confirmMatchTransition`.
 
 ### 7.4 `GameReviewModal` (résumé de revue) — `role="dialog"`, sans `testid`
 

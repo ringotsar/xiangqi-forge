@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { Bot, Check, Flame, Sprout, Swords } from 'lucide-react';
+import { Bot, Check, Flame, Play, Sprout, Swords } from 'lucide-react';
 import {
   BOT_PRESET_DIFFICULTIES,
   getDifficultyConfig,
@@ -23,6 +23,8 @@ interface BotPersonaPickerProps {
   readonly customSettings: BotCustomSettings;
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
   readonly isFallbackActive: boolean;
+  /** Preset personas holding a suspended match (play badge on their card). */
+  readonly suspendedPersonas?: readonly BotPresetDifficulty[] | undefined;
 }
 
 const PRESET_ICON: Readonly<
@@ -39,6 +41,7 @@ export const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
   customSettings,
   onDifficultyChange,
   isFallbackActive,
+  suspendedPersonas,
 }) => {
   const { t, language } = useI18n();
   const activeConfig = getDifficultyConfig(difficulty, customSettings, language);
@@ -64,6 +67,7 @@ export const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
           const botName = t(`soloGame.bots.${preset}.name`);
           const botTitle = t(`soloGame.bots.${preset}.title`);
           const Icon = PRESET_ICON[preset];
+          const hasSavedGame = suspendedPersonas?.includes(preset) ?? false;
           return (
             <button
               key={preset}
@@ -77,15 +81,27 @@ export const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
                   : 'bg-surface-card hover:bg-surface-sheet-item-hover text-text-primary border-border-warm shadow-[0_2px_8px_rgba(15,23,42,0.03)]'
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
-                  isSelected
-                    ? 'bg-surface-badge-warm border-[#b91c1c]/40 dark:border-red-400/50 text-[#991b1b] dark:text-red-950'
-                    : 'bg-surface-badge-warm border-border-badge-warm text-brand-ink dark:text-slate-950'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
+              <span className="relative shrink-0">
+                <span
+                  aria-hidden="true"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border transition-colors ${
+                    isSelected
+                      ? 'bg-surface-badge-warm border-[#b91c1c]/40 dark:border-red-400/50 text-[#991b1b] dark:text-red-950'
+                      : 'bg-surface-badge-warm border-border-badge-warm text-brand-ink dark:text-slate-950'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </span>
+                {hasSavedGame && (
+                  <span
+                    data-testid={`solo-difficulty-${preset}-saved-badge`}
+                    title={t('ui.board.savedGameExists')}
+                    className="absolute -bottom-1 -right-1 flex w-5 h-5 items-center justify-center rounded-full border border-border-success bg-surface-success text-text-success shadow-sm"
+                  >
+                    <Play aria-hidden="true" className="w-3 h-3 fill-current translate-x-px" />
+                    <span className="sr-only">{t('ui.board.savedGameExists')}</span>
+                  </span>
+                )}
               </span>
               <span className="flex-1 min-w-0 pr-4">
                 <span className="block text-sm font-bold leading-tight truncate text-text-primary">

@@ -35,6 +35,8 @@ interface UseGameOverControllerOptions {
   setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
   /** Frees the opponent's worker once no move request depends on it. */
   releaseOpponentEngine?: (() => void) | undefined;
+  /** Clears the humanVsBot pause flag so an ended match never stays paused (B2). */
+  resetHumanVsBotPause?: (() => void) | undefined;
 }
 
 /** Owns the result guard, PGN headers and cancellable modal timer. */
@@ -48,6 +50,7 @@ export function useGameOverController({
   setIsPlaying,
   setParsedPgn,
   releaseOpponentEngine,
+  resetHumanVsBotPause,
 }: UseGameOverControllerOptions) {
   const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
   const [gameResult, setGameResultState] = useState<GameResult | null>(null);
@@ -83,6 +86,7 @@ export function useGameOverController({
       stopClock();
       cancelPendingBot();
       setIsBotThinking(false);
+      resetHumanVsBotPause?.();
       setSelectedSquare(null);
       setIsPlaying(false);
       clearGameOverModalTimer();
@@ -135,6 +139,7 @@ export function useGameOverController({
       matchStatusRef,
       setIsBotThinking,
       releaseOpponentEngine,
+      resetHumanVsBotPause,
     ],
   );
 

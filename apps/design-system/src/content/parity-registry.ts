@@ -169,7 +169,7 @@ export const PARITY_REGISTRY: readonly ParityEntry[] = [
     section: '6.16',
     title: 'Fenêtre de dialogue et feuille mobile (ModalShell)',
     status: 'partial',
-    appFiles: ['packages/ui/src/ModalShell.tsx'],
+    appFiles: ['packages/ui/src/ModalShell.tsx', 'packages/ui/src/BottomSheetDialog.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
       'ModalShell existe dans @xiangqi-forge/ui ; la fiche conserve un <dialog> natif local pour préserver le contrat DOM/CSS cible (#demo-component-dialog) de la charte.',

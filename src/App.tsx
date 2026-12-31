@@ -57,10 +57,11 @@ import {
 } from './modules/game-mode';
 import { useAppWindows } from './modules/app-shell/useAppWindows';
 import { useBoardCommandModel } from './modules/app-shell/useBoardCommandModel';
-import { useSoloSuspense } from './modules/app-shell/useSoloSuspense';
+import { useHumanVsBotSuspense } from './modules/app-shell/useHumanVsBotSuspense';
 import type { AppSessions } from './modules/app-shell/app-shell-types';
 import { ScreenFallback } from './modules/app-shell/ScreenFallback';
 import { MobileAppHeader } from './modules/app-shell/MobileAppHeader';
+import { HumanVsBotResumeChoiceDialog } from './modules/app-shell/HumanVsBotResumeChoiceDialog';
 
 // Screens reached by an action are requested at that moment, so a visitor who stays
 // on the landing screen never downloads the board, the setup forms, the result
@@ -155,17 +156,27 @@ const XiangqiForgeAppContent: React.FC = () => {
     },
   });
 
-  // Drafts and suspended copies of solo matches across routes
-  const solo = useSoloSuspense({
+  // Drafts and suspended copies of humanVsBot matches across routes
+  const humanVsBotSuspense = useHumanVsBotSuspense({
     gameModeController,
     setIsAtHome,
     setMobileSheetOpen: windows.setMobileSheetOpen,
   });
 
   // Active top-level screen (D11): home | setup | board
-  const appScreen = solo.soloDraft
+  const appScreen = humanVsBotSuspense.humanVsBotDraft
     ? 'setup'
     : resolveAppScreen(isAtHome, gameModeController.gameMode, gameModeController.matchStatus);
+
+  // The saved-match toast only lives while staying on home: leaving for the
+  // setup or a board consumes it, so it cannot resurrect on a later return
+  // home (e.g. after a replacement game left before two plies, which wrote
+  // no save). Landing home from a save sets it in the same batch, while the
+  // screen is already 'home', so the notice itself is unaffected.
+  const setSavedNoticePersona = humanVsBotSuspense.setSavedNoticePersona;
+  useEffect(() => {
+    if (appScreen !== 'home') setSavedNoticePersona(null);
+  }, [appScreen, setSavedNoticePersona]);
 
   // 3. Engine Analysis & Evaluation Session (strictly limited to the active `board` screen)
   const engineAnalysis = useEngineAnalysis({
@@ -344,7 +355,9 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <HomeScreen
           onSelectMode={handleSelectModeFromHome}
-          onResumeSolo={solo.suspendedSolo ? solo.resumeSuspendedSolo : undefined}
+          savedNoticePersona={humanVsBotSuspense.savedNoticePersona}
+          onDiscardSavedNotice={humanVsBotSuspense.discardSavedNotice}
+          onDismissSavedNotice={humanVsBotSuspense.dismissSavedNotice}
           onOpenDatabase={windows.openDatabaseModal}
           onOpenImport={windows.openImportModal}
           onOpenSettings={() => windows.setIsGeneralSettingsOpen(true)}
@@ -355,20 +368,32 @@ const XiangqiForgeAppContent: React.FC = () => {
     );
   }
 
+  const resumeChoiceDialog = humanVsBotSuspense.resumeChoiceRequest ? (
+    <HumanVsBotResumeChoiceDialog
+      suspended={humanVsBotSuspense.resumeChoiceRequest.suspended}
+      onContinue={humanVsBotSuspense.chooseResumeChoiceContinue}
+      onNewGame={humanVsBotSuspense.chooseResumeChoiceNewGame}
+      onCancel={humanVsBotSuspense.cancelResumeChoice}
+    />
+  ) : null;
+
   if (appScreen === 'setup' && modeUsesSetupScreen(gameModeController.gameMode)) {
     return (
-      <Suspense fallback={<ScreenFallback />}>
-        <SetupRoute
-          mode={gameModeController.gameMode}
-          sessions={sessions}
-          windows={windows}
-          solo={solo}
-          onSoloSideChange={handleSoloSideChange}
-          labAids={labAids}
-          onLabAidChange={handleLabAidChange}
-          sharedModals={sharedModals}
-        />
-      </Suspense>
+      <>
+        <Suspense fallback={<ScreenFallback />}>
+          <SetupRoute
+            mode={gameModeController.gameMode}
+            sessions={sessions}
+            windows={windows}
+            humanVsBotSuspense={humanVsBotSuspense}
+            onSoloSideChange={handleSoloSideChange}
+            labAids={labAids}
+            onLabAidChange={handleLabAidChange}
+            sharedModals={sharedModals}
+          />
+        </Suspense>
+        {resumeChoiceDialog}
+      </>
     );
   }
 
@@ -385,10 +410,6 @@ const XiangqiForgeAppContent: React.FC = () => {
         isFlipped={isFlipped}
         onFlip={handleFlip}
         onOpenMenu={() => windows.setMobileMenuOpen(true)}
-        onOpenOptions={() => {
-          windows.setMobileSheetTab('options');
-          windows.setMobileSheetOpen(true);
-        }}
       />
 
       {/* The sidebar, the workspace and the result windows are all fetched on
@@ -434,6 +455,9 @@ const XiangqiForgeAppContent: React.FC = () => {
           canOfferDraw={commands.canOfferDraw}
           canClaim60={commands.canClaim60}
           activeLabAidCount={commands.activeLabAidCount}
+          onLeaveHumanVsBot={humanVsBotSuspense.leaveHumanVsBotMatch}
+          humanVsBotSaveFailed={humanVsBotSuspense.humanVsBotSaveFailed}
+          onClearHumanVsBotSaveFailed={humanVsBotSuspense.clearHumanVsBotSaveFailed}
           onDownloadPgn={handleDownloadPgn}
           styleMode={styleMode}
           currentBoardTheme={currentBoardTheme}
@@ -441,9 +465,11 @@ const XiangqiForgeAppContent: React.FC = () => {
           showCoordinates={showCoordinates}
         />
 
+        {resumeChoiceDialog}
+
         <MatchResultModals
           sessions={sessions}
-          solo={solo}
+          humanVsBotSuspense={humanVsBotSuspense}
           player={player}
           isSolo={isSolo}
           currentPgnText={currentPgnText}

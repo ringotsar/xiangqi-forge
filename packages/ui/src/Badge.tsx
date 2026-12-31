@@ -21,15 +21,11 @@ export interface BadgeProps {
 }
 
 const BADGE_TONE_CLASSES: Readonly<Record<BadgeTone, string>> = {
-  neutral:
-    'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
-  warm: 'bg-surface-badge-warm text-slate-900 border-border-badge-warm',
-  accent:
-    'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-  success:
-    'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-  danger:
-    'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800',
+  neutral: 'bg-surface-card-muted text-text-secondary border-border-warm',
+  warm: 'bg-surface-badge-warm text-text-badge-warm border-border-badge-warm',
+  accent: 'bg-surface-badge-warm text-brand-cinnabar border-border-badge-warm',
+  success: 'bg-surface-success text-text-success border-border-success',
+  danger: 'bg-surface-danger text-text-danger border-border-danger',
 };
 
 /**

@@ -28,8 +28,8 @@ export interface InterruptGameModalProps {
   readonly isOpen: boolean;
   readonly currentMode: GameMode;
   readonly targetMode: NavigationTarget | null;
-  readonly draftingSolo?: boolean;
-  readonly soloSave?: 'save' | 'replace' | 'failed' | undefined;
+  readonly draftingHumanVsBot?: boolean;
+  readonly humanVsBotSave?: 'save' | 'replace' | 'failed' | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -60,8 +60,8 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
   isOpen,
   currentMode,
   targetMode,
-  soloSave,
-  draftingSolo,
+  humanVsBotSave,
+  draftingHumanVsBot,
   onConfirm,
   onCancel,
 }) => {
@@ -127,14 +127,14 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
           className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed"
         >
           {t(
-            soloSave === 'save'
-              ? 'interruptModal.suspendSolo'
-              : soloSave === 'replace'
-                ? 'interruptModal.replaceSuspendedSolo'
-                : soloSave === 'failed'
-                  ? 'interruptModal.suspendSoloError'
-                  : draftingSolo
-                    ? 'interruptModal.prepareSolo'
+            humanVsBotSave === 'save'
+              ? 'interruptModal.suspendHumanVsBot'
+              : humanVsBotSave === 'replace'
+                ? 'interruptModal.replaceSuspendedHumanVsBot'
+                : humanVsBotSave === 'failed'
+                  ? 'interruptModal.suspendHumanVsBotError'
+                  : draftingHumanVsBot
+                    ? 'interruptModal.prepareHumanVsBot'
                     : 'interruptModal.description',
           )}
         </p>

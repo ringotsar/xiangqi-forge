@@ -132,10 +132,15 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.gotoHome();
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
+  await xiangqi.soloContinueBtn.click();
   await page.getByTestId('solo-side-red').click();
   await xiangqi.selectTimeControl('bullet');
   await xiangqi.soloStartBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+
+  // Two plies must be played before a save is written (user decision).
+  await xiangqi.playMove(1, 2, 4, 2);
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2', { timeout: 15_000 });
 
   await page.getByTestId('sidebar-go-home').click();
   await page.getByTestId('interrupt-game-cancel-btn').click();
@@ -144,9 +149,15 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await page.getByTestId('interrupt-game-confirm-btn').click();
   await expect(xiangqi.homeScreen).toBeVisible();
   await page.reload();
-  await xiangqi.homeMoreBtn.click();
-  await page.getByTestId('home-resume-solo').click();
-  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+  await xiangqi.gotoHome();
+  await xiangqi.openModeFromHome('humanVsBot');
+  await page.getByTestId('solo-difficulty-easy').click();
+  await xiangqi.soloContinueBtn.click();
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toBeVisible();
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Au trait');
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Bullet');
+  await xiangqi.humanVsBotResumeChoiceContinueBtn.click();
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2');
   await expect(xiangqi.setupScreen).toHaveCount(0);
   await xiangqi.expectNoViewportScroll();
 });
@@ -154,15 +165,21 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
 test.describe('Solo setup layout stability', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  const controlIds = [
+  // Two-step solo setup (2026-12-30): bot choices on step 1, side / pace /
+  // start controls on step 2 — measured in two phases.
+  const step1ControlIds = [
     'solo-difficulty-easy',
     'solo-difficulty-medium',
     'solo-difficulty-hard',
     'solo-difficulty-expert',
+    'solo-continue-btn',
+  ];
+  const step2ControlIds = [
     'solo-side-red',
     'solo-side-black',
     'solo-response-pace',
     'solo-start-btn',
+    'solo-settings-back-btn',
   ];
 
   const viewports = [
@@ -200,28 +217,39 @@ test.describe('Solo setup layout stability', () => {
             } else {
               await setViewportAndWait(page, viewport);
             }
-            const geometry = () =>
+            const geometry = (ids: string[]) =>
               page.evaluate(
-                (ids) =>
-                  ids.map((id) => {
+                (evaluatedIds) =>
+                  evaluatedIds.map((id) => {
                     const element = document.querySelector(`[data-testid="${id}"]`);
                     if (!element) throw new Error(`Missing setup control: ${id}`);
                     const { x, y, width, height } = element.getBoundingClientRect();
                     return { x, y, width, height };
                   }),
-                controlIds,
+                ids,
               );
-            const initial = await geometry();
+            const initial = await geometry(step1ControlIds);
             if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
               for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
                 const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
                 await selected.focus();
                 await page.keyboard.press('Enter');
                 await expect(selected).toHaveAttribute('aria-pressed', 'true');
-                expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+                expect(await geometry(step1ControlIds), `${language}: ${difficulty}`).toEqual(
+                  initial,
+                );
               }
             }
             await xiangqi.expectNoViewportScroll();
+
+            // Step 2 (side, pace, start) keeps the same no-scroll contract;
+            // walk back to step 1 so the next viewport starts there.
+            await xiangqi.soloContinueBtn.click();
+            await expect(xiangqi.soloSideRed).toBeVisible();
+            await geometry(step2ControlIds);
+            await xiangqi.expectNoViewportScroll();
+            await xiangqi.soloSettingsBackBtn.click();
+            await expect(xiangqi.soloDifficultyEasy).toBeVisible();
           });
         }
 

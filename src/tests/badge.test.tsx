@@ -47,8 +47,16 @@ describe('Badge', () => {
     const badges = host.querySelectorAll('span');
     expect(badges).toHaveLength(4);
     expect(badges[0].className).toContain('bg-surface-badge-warm');
-    expect(badges[1].className).toContain('bg-amber-100');
-    expect(badges[2].className).toContain('bg-emerald-50');
-    expect(badges[3].className).toContain('bg-red-50');
+    expect(badges[1].className).toContain('bg-surface-badge-warm');
+    expect(badges[1].className).toContain('text-brand-cinnabar');
+    expect(badges[2].className).toContain('bg-surface-success');
+    expect(badges[2].className).toContain('text-text-success');
+    expect(badges[3].className).toContain('bg-surface-danger');
+    expect(badges[3].className).toContain('text-text-danger');
+    for (const badge of badges) {
+      expect(badge.className).not.toContain('slate-');
+      expect(badge.className).not.toContain('amber-');
+      expect(badge.className).not.toContain('emerald-');
+    }
   });
 });

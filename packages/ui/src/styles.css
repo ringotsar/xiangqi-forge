@@ -33,6 +33,7 @@
   --color-brand-highlight: #ef4444;
   --color-brand-ink: #0f172a;
   --color-border-badge-warm: #f3dfbe;
+  --color-border-danger: #fecaca;
   --color-border-warm: #e6ddd0;
   --color-border-warm-muted: #ddd3c3;
   --color-border-warm-strong: #e6ddd0;
@@ -41,6 +42,11 @@
   --color-surface-card-hover: #ffffff;
   --color-surface-card-muted: #ede6da;
   --color-surface-card-muted-hover: #e5ddd0;
+  --color-surface-danger: #fef2f2;
+  --color-surface-danger-hover: #fee2e2;
+  --color-surface-success: #ecfdf5;
+  --color-surface-success-hover: #d1fae5;
+  --color-border-success: #a7f3d0;
   --color-surface-canvas: #faf6ee;
   --color-surface-paper: #faf6ee;
   --color-surface-paper-end: #f4ede0;
@@ -48,6 +54,9 @@
   --color-surface-sheet-item: #faf6ee;
   --color-surface-sheet-item-hover: #f4ede0;
   --color-text-accroche: #3f4652;
+  --color-text-badge-warm: #0f172a;
+  --color-text-danger: #b91c1c;
+  --color-text-success: #047857;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
   --color-focus-ring: #b91c1c;
@@ -62,6 +71,7 @@
   --color-brand-highlight: #ef4444;
   --color-brand-ink: #f8fafc;
   --color-border-badge-warm: #f5d6a7;
+  --color-border-danger: #7f1d1d;
   --color-border-warm: #263145;
   --color-border-warm-muted: #283449;
   --color-border-warm-strong: #2a3548;
@@ -70,6 +80,11 @@
   --color-surface-card-hover: #1a2436;
   --color-surface-card-muted: #1e293b;
   --color-surface-card-muted-hover: #1b2538;
+  --color-surface-danger: #33161a;
+  --color-surface-danger-hover: #401b21;
+  --color-surface-success: #052e22;
+  --color-surface-success-hover: #064e3b;
+  --color-border-success: #065f46;
   --color-surface-canvas: #1e293b;
   --color-surface-paper: #0b111e;
   --color-surface-paper-end: #070b14;
@@ -77,6 +92,9 @@
   --color-surface-sheet-item: #141c2b;
   --color-surface-sheet-item-hover: #1c273b;
   --color-text-accroche: #cbd5e1;
+  --color-text-badge-warm: #0f172a;
+  --color-text-danger: #fca5a5;
+  --color-text-success: #6ee7b7;
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
   --color-focus-ring: #f87171;
@@ -158,7 +176,8 @@
 
 .ui-btn-primary,
 .ui-btn-secondary,
-.ui-btn-discreet {
+.ui-btn-discreet,
+.ui-btn-danger {
   transition:
     background-color 120ms,
     border-color 120ms,
@@ -187,14 +206,21 @@ html.dark .ui-btn-secondary:not(.theme-light *)::after,
     box-shadow 120ms;
 }
 
-.ui-btn-primary:not(:disabled):hover {
-  background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14);
-  box-shadow: 0 12px 28px -6px rgba(185, 28, 28, 0.54);
+/* Hover states only on hover-capable devices: on touch, the emulated mouse
+   position sticks :hover to whatever mounts under the last tap (e.g. the
+   setup step-2 back button right after tapping Continuer). */
+@media (hover: hover) {
+  .ui-btn-primary:not(:disabled):hover {
+    background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14);
+    box-shadow: 0 12px 28px -6px rgba(185, 28, 28, 0.54);
+  }
 }
 
-.ui-btn-primary:not(:disabled):hover::after {
-  background: rgba(0, 0, 0, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5);
+@media (hover: hover) {
+  .ui-btn-primary:not(:disabled):hover::after {
+    background: rgba(0, 0, 0, 0.09);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5);
+  }
 }
 
 .ui-btn-primary:not(:disabled):active {
@@ -207,13 +233,15 @@ html.dark .ui-btn-secondary:not(.theme-light *)::after,
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):hover,
-.theme-light .ui-btn-secondary:not(:disabled):hover {
-  background-color: #f6efe3;
-  border-color: #d5c8b5;
-  box-shadow:
-    inset 0 0 0 1px rgba(15, 23, 42, 0.08),
-    0 4px 12px rgba(15, 23, 42, 0.08);
+@media (hover: hover) {
+  html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):hover,
+  .theme-light .ui-btn-secondary:not(:disabled):hover {
+    background-color: #f6efe3;
+    border-color: #d5c8b5;
+    box-shadow:
+      inset 0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 4px 12px rgba(15, 23, 42, 0.08);
+  }
 }
 
 html:not(.dark) .ui-btn-secondary:not(.theme-dark *):not(:disabled):active,
@@ -229,11 +257,13 @@ html:not(.dark) .ui-btn-discreet:not(.theme-dark *),
   box-shadow: none;
 }
 
-html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):hover,
-.theme-light .ui-btn-discreet:not(:disabled):hover {
-  background-color: #e3d9c8;
-  border-color: #cbbda7;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
+@media (hover: hover) {
+  html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):hover,
+  .theme-light .ui-btn-discreet:not(:disabled):hover {
+    background-color: #e3d9c8;
+    border-color: #cbbda7;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
+  }
 }
 
 html:not(.dark) .ui-btn-discreet:not(.theme-dark *):not(:disabled):active,
@@ -259,12 +289,14 @@ html.dark .ui-btn-secondary:not(.theme-light *) .home-action-hint,
   color: #c2d0e6;
 }
 
-html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):hover::after,
-html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):hover::after,
-.theme-dark .ui-btn-secondary:not(:disabled):hover::after,
-.theme-dark .ui-btn-discreet:not(:disabled):hover::after {
-  background: rgba(165, 190, 225, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
+@media (hover: hover) {
+  html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):hover::after,
+  html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):hover::after,
+  .theme-dark .ui-btn-secondary:not(:disabled):hover::after,
+  .theme-dark .ui-btn-discreet:not(:disabled):hover::after {
+    background: rgba(165, 190, 225, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
+  }
 }
 
 html.dark .ui-btn-secondary:not(.theme-light *):not(:disabled):active,
@@ -307,6 +339,7 @@ html.dark .ui-btn-discreet:not(.theme-light *):not(:disabled):active::after,
   .ui-btn-primary,
   .ui-btn-secondary,
   .ui-btn-discreet,
+  .ui-btn-danger,
   .ui-btn-primary::after,
   .ui-btn-discreet::after,
   html.dark .ui-btn-secondary:not(.theme-light *)::after,
@@ -435,13 +468,20 @@ html.dark .ui-segmented-btn {
   color: #94a3b8;
 }
 
-.ui-segmented-btn:hover,
+@media (hover: hover) {
+  .ui-segmented-btn:hover {
+    color: #0f172a;
+  }
+}
+
 .ui-segmented-btn[aria-checked='true'] {
   color: #0f172a;
 }
 
-html.dark .ui-segmented-btn:not([aria-checked='true']):hover {
-  color: #f8fafc;
+@media (hover: hover) {
+  html.dark .ui-segmented-btn:not([aria-checked='true']):hover {
+    color: #f8fafc;
+  }
 }
 
 html.dark .ui-segmented-btn[aria-checked='true'] {

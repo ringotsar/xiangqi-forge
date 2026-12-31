@@ -37,10 +37,10 @@ import {
   botVsBotGameRecord,
   soloGameRecord,
   twoPlayerGameRecord,
-  restoreSoloMatch,
+  restoreHumanVsBotMatch,
   lockSimulationSetup,
   type SimulationSetup,
-  type SoloMatchSnapshot,
+  type HumanVsBotMatchSnapshot,
   type RecordedBot,
   type RecordLabels,
 } from '@xiangqi-forge/core/game-mode';
@@ -75,6 +75,7 @@ interface UseMatchSetupOptions {
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
   resetSimulationPause: () => void;
+  resetHumanVsBotPause: () => void;
   /** Presentation pace chosen for the next solo game; `null` plays the persona's own. */
   soloResponsePaceRef: MutableRefObject<number | null>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
@@ -120,6 +121,7 @@ export function useMatchSetup({
   setDrawOfferNotification,
   setIsPlaying,
   resetSimulationPause,
+  resetHumanVsBotPause,
   soloResponsePaceRef,
   simulationRef,
   soloOpponentRef,
@@ -176,6 +178,7 @@ export function useMatchSetup({
     (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing', restoring = false) => {
       cancelPendingBot();
       resetSimulationPause();
+      resetHumanVsBotPause();
       soloOpponentRef.current = null;
       soloResourcesRef.current = null;
       setResumePly(0);
@@ -203,6 +206,7 @@ export function useMatchSetup({
     [
       cancelPendingBot,
       resetSimulationPause,
+      resetHumanVsBotPause,
       soloOpponentRef,
       soloResourcesRef,
       setResumePly,
@@ -225,9 +229,9 @@ export function useMatchSetup({
     ],
   );
 
-  const resumeSoloGame = useCallback(
-    (value: SoloMatchSnapshot): boolean => {
-      const restored = restoreSoloMatch(value, {
+  const resumeHumanVsBotGame = useCallback(
+    (value: HumanVsBotMatchSnapshot): boolean => {
+      const restored = restoreHumanVsBotMatch(value, {
         labels: recordLabels(),
         describeBot: recordedBot,
         now: new Date(),
@@ -250,11 +254,11 @@ export function useMatchSetup({
       humanColorRef.current = snapshot.humanColor;
       onBoardFlipChange?.(snapshot.humanColor === 'black');
       setTimeControl(snapshot.clock.control);
-      resumeClock(snapshot.clock, snapshot.turn, ply);
+      resumeClock(snapshot.clock, game.getTurn(), ply);
       latestPlyRef.current = ply;
       setParsedPgn(record);
       setCurrentPly(ply);
-      if (snapshot.turn !== snapshot.humanColor) void triggerBotMove(game, record.mainLine);
+      if (game.getTurn() !== snapshot.humanColor) void triggerBotMove(game, record.mainLine);
       return true;
     },
     [
@@ -484,6 +488,7 @@ export function useMatchSetup({
     // Leaving a match for analysis: the bot will not move again in it.
     releaseOpponentEngine();
     resetSimulationPause();
+    resetHumanVsBotPause();
     clearGameOverModalTimer();
     setIsBotThinking(false);
     setGameMode('analysis');
@@ -498,6 +503,7 @@ export function useMatchSetup({
     cancelPendingBot,
     releaseOpponentEngine,
     resetSimulationPause,
+    resetHumanVsBotPause,
     clearGameOverModalTimer,
     setIsBotThinking,
     setGameMode,
@@ -511,7 +517,7 @@ export function useMatchSetup({
   ]);
 
   return {
-    resumeSoloGame,
+    resumeHumanVsBotGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,

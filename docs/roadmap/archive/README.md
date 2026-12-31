@@ -6,6 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`plan-redesign-plateau-mobile-humanvsbot.md`](./plan-redesign-plateau-mobile-humanvsbot.md) | 2026-12-29 | — (chantier clos : huit lots PMB-01→PMB-08, issue #335 ; chantier 1 par PR #336, chantier 2 par `2287c1a`/`4606ca4`/`db5e589` + PMB-08 ; plateau mobile solo prioritaire, bande de coups, pause par gel d'horloge, barre à six actions, Quitter par persona ; baselines `W-13` et campagne `G0-Android` restent à exécuter en CI / sur appareil) |
 | [`plan-acceleration-tests-e2e.md`](./plan-acceleration-tests-e2e.md) | 2026-12-22 | — (chantier clos : six lots livrés, `ADR-031` ; total séquentiel local `CI=1` ramené de 320,7 s à 208,6 s (−35,0 %), dont `chromium-ui` −35,1 %, `chromium-engine` −44,7 % sans sharding, `mobile-chrome` −35,5 % et `chromium-design` −3,2 %, 0 échec et 0 instabilité) |
 | [`plan-design-system-spa.md`](./plan-design-system-spa.md) | 2026-12-21 | — (chantier clos : huit lots livrés, `ADR-030` ; `@xiangqi-forge/ui` extrait, application compilée `apps/design-system/` validée 21/21 sous Playwright `chromium-design`, CI sélective + `design.alpha` + promotion unifiée dans `promote.yml`, ancien HTML statique retiré) |
 | [`plan-migration-bun-1-5.md`](./plan-migration-bun-1-5.md) | 2026-12-19 | — (chantier clos : Bun `1.5.0` adopté sur `package.json` et les 5 workflows CI, `bun fmt`, `bun check` et `bun lint` + test `agents-line-limit` activés ; Lot 5 initialement classé no-go puis supplanté par la PR #299 — `bun test` adopté avec `TD-002`) |

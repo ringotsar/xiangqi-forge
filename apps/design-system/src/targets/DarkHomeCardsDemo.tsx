@@ -48,7 +48,7 @@ export const DarkHomeCardsDemo: React.FC = () => {
                 </span>
                 <span className="dark-home-text">
                   <span className="dark-home-title">Jouer vs Robot</span>
-                  <span className="dark-home-detail">Partie solo rapide</span>
+                  <span className="dark-home-detail">Partie contre l'ordinateur rapide</span>
                 </span>
               </button>
               <button

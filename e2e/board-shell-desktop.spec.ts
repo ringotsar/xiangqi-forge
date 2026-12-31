@@ -64,6 +64,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
             : mode === 'humanVsHumanLocal'
               ? xiangqi.humanVsHumanLocalStartBtn
               : xiangqi.soloStartBtn;
+        if (mode === 'humanVsBot') await xiangqi.soloContinueBtn.click();
         await startBtn.click();
       }
       await expect(xiangqi.boardSvg).toBeVisible();

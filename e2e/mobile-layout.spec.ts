@@ -194,6 +194,7 @@ test.describe('Mobile layout', () => {
         });
         await xiangqi.gotoHome();
         await xiangqi.openModeFromHome(mode);
+        if (mode === 'humanVsBot') await xiangqi.soloContinueBtn.click();
         await xiangqi.selectTimeControl('blitz');
         if (mode === 'humanVsBot') {
           await xiangqi.selectSoloResponsePace('0');
@@ -475,6 +476,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
         const startBtn =
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
+        if (mode === 'humanVsBot') await xiangqi.soloContinueBtn.click();
 
         for (const vp of viewports) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -514,6 +516,12 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.setupBackHomeBtn,
       page.getByTestId('solo-difficulty-easy'),
       page.getByTestId('solo-difficulty-expert'),
+      xiangqi.soloContinueBtn,
+    ]);
+    await xiangqi.soloContinueBtn.click();
+    await expectTouchTargets([
+      xiangqi.setupBackHomeBtn,
+      xiangqi.soloSettingsBackBtn,
       page.getByTestId('solo-side-red'),
       page.getByTestId('solo-side-random'),
       page.getByTestId('solo-side-black'),
@@ -537,6 +545,11 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
+    await xiangqi.expectNoViewportScroll();
+    // Live solo bar in real use (assertion restored after the deleted e2e
+    // scenario, review passe 6): pause and quit are present on the board.
+    await expect(xiangqi.humanVsBotPauseBtn).toBeVisible();
+    await expect(xiangqi.humanVsBotQuitBtn).toBeVisible();
     await xiangqi.expectNoViewportScroll();
     const optionsSheetBtn = page.getByTestId('btn-mobile-sheet-options');
     await expectTouchTargets([optionsSheetBtn]);
@@ -631,6 +644,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
             });
           }
           // Setup ends on 320x568 so the live board mounts cold on the tightest mobile format.
+          if (mode.id === 'humanVsBot') await xiangqi.soloContinueBtn.click();
           if (mode.hasClocks) {
             await xiangqi.selectTimeControl('blitz');
           }
@@ -733,7 +747,8 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
       await page.setViewportSize(PORTRAIT_VIEWPORT);
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome('humanVsBot');
-      await page.getByTestId('solo-start-btn').click();
+      await xiangqi.soloContinueBtn.click();
+      await xiangqi.soloStartBtn.click();
       await expect(xiangqi.boardSvg).toBeVisible();
 
       // Finding of the PREF-07 campaign: the app never writes to the History API,
@@ -965,29 +980,6 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await page.keyboard.press('Escape');
     await expect(settings).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
-  });
-
-  test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
-    await xiangqi.gotoHome();
-    await xiangqi.openModeFromHome('humanVsBot');
-    await xiangqi.soloStartBtn.click();
-    await expect(xiangqi.boardSvg).toBeVisible();
-
-    for (const id of [
-      'btn-undo-move',
-      'solo-draw-btn',
-      'solo-resign-btn',
-      'btn-mobile-sheet-moves',
-    ]) {
-      await expect(page.getByTestId(id)).toBeVisible();
-    }
-    await page.getByTestId('btn-mobile-sheet-options').click();
-    await page.getByTestId('solo-start-btn').click();
-    await expect(page.getByTestId('interrupt-game-modal')).toBeVisible();
-    await page.getByTestId('interrupt-game-cancel-btn').click();
-    await expect(xiangqi.boardSvg).toBeVisible();
-    await expect(page.getByTestId('setup-screen')).toHaveCount(0);
-    await xiangqi.expectNoViewportScroll();
   });
 
   test('botVsBot mode exposes play/pause, restart and navigation', async ({ page }) => {

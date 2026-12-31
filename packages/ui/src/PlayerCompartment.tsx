@@ -70,10 +70,12 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
     <div
       data-testid={`captured-piece-token-${group.color}-${group.type}`}
       title={tooltip}
-      className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110 flex-shrink-0"
-      style={{ width: 22, height: 22 }}
+      className="relative flex h-[22px] w-[22px] shrink-0 items-center justify-center select-none group cursor-help transition-transform hover:scale-110 lg:h-[35px] lg:w-[35px]"
     >
-      <svg width="22" height="22" viewBox="-28 -28 56 56" className="overflow-visible">
+      <svg
+        viewBox="-28 -28 56 56"
+        className="h-[22px] w-[22px] shrink-0 overflow-visible lg:h-[35px] lg:w-[35px]"
+      >
         <PieceArtwork piece={piece} radius={24} pieceTheme={pieceTheme} styleMode={propStyleMode} />
       </svg>
 
@@ -81,7 +83,7 @@ export const MiniPieceToken = React.memo(function MiniPieceToken({
       {group.count > 1 && (
         <span
           data-testid={`captured-count-${group.color}-${group.type}`}
-          className={`absolute -bottom-0.5 -right-1 min-w-[12px] h-[12px] px-0.5 flex items-center justify-center text-[8px] leading-none font-extrabold rounded-full shadow-md border ${
+          className={`absolute -bottom-0.5 -right-1 min-w-[12px] h-[12px] px-0.5 flex items-center justify-center text-[8px] lg:h-[15px] lg:min-w-[15px] lg:text-[9px] leading-none font-extrabold rounded-full shadow-md border ${
             isRed
               ? 'bg-red-600 text-white border-white dark:border-slate-800'
               : 'bg-slate-700 text-white border-white dark:border-slate-800'
@@ -213,7 +215,7 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
       data-testid={`player-compartment-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} flex h-14 w-full min-w-0 items-center gap-x-3 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:h-[66px] sm:text-sm`}
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} flex h-14 w-full min-w-0 items-center gap-x-3 rounded-lg border border-border-warm bg-surface-card px-3 py-1.5 text-xs text-text-primary select-none transition-colors duration-200 sm:h-[66px] sm:text-sm lg:h-[82px]`}
     >
       {/* Avatar disc (PMB-02, unified 2026-12-28): same round disc for both
           camps at every width, spanning both rows — 42px on mobile, 52px at
@@ -344,16 +346,18 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           badge sits alone at row 2's right end (see below, pushed by
           ml-auto). Two stacked flex rows at every width: locked heights
           per camp — 56px on mobile (rows 20+2+20, py 12, borders 2; 42px
-          disc), 66px at sm+ desktop (rows 24+4+24, py 12, borders 2; 52px
-          disc) — so neither the clock/thinking badge in row 1 nor the
+          disc), 66px at sm+ (rows 24+4+24, py 12, borders 2; 52px disc),
+          82px at lg+ desktop (rows 24+4+40, py 12, borders 2; 35px
+          captured tokens, i.e. a ~30px piece disc) — so neither the
+          clock/thinking badge in row 1 nor the
           captures list in row 2 can ever stretch a compartment past the
           other camp's. Rows are width-independent (flex, user request
           2026-12-29): unlike the former 3-column grid, row 2 is not taxed
           by the clock's width, so a full captures row + advantage badge
           fits without clipping the last token (22px tokens since
-          2026-12-29: the h-6 captures container still caps the disc and
-          the count badge overflow tightened to 2px so it stays flush
-          inside); only genuine overflow
+          2026-12-29, 35px at lg+ desktop: the captures container caps the
+          disc at its height and the count badge overflow stays tightened
+          to 2px flush inside); only genuine overflow
           scrolls (single line, scrollbar hidden, tokens pinned to the row
           top — no vertical centering inside a scroll container, capture
           image-3, 2026-12-28), and the end padding keeps the last token
@@ -365,11 +369,11 @@ export const PlayerCompartment: React.FC<PlayerCompartmentProps> = ({
           liseré (border) at every width. */}
         <div
           data-testid="player-compartment-row-2"
-          className="flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:h-6"
+          className="flex h-5 min-w-0 flex-nowrap items-start gap-1.5 sm:h-6 lg:h-10"
         >
           <div
             data-testid={`captured-pieces-list-${position}`}
-            className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex h-6 min-w-0 flex-[0_1_auto] flex-nowrap items-start gap-1 overflow-x-auto overflow-y-hidden pb-1 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:h-10"
           >
             {/* No "aucune prise" mention (user request, 2026-12-28): an empty
               list simply renders nothing in its reserved row. */}

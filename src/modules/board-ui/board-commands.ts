@@ -61,6 +61,8 @@ export type BoardCommandId =
   | 'next'
   | 'last'
   | 'undo'
+  | 'pause'
+  | 'leave'
   | 'draw'
   | 'claimDraw'
   | 'resign'
@@ -75,8 +77,8 @@ export type BoardCommandId =
  *
  * @remarks
  * - `navigation` — walk the move history, and replay where a replay is allowed;
- * - `match` — act on the match being played (undo, draw, resign);
- * - `session` — leave or revisit a match (restart, reconfigure, review, aids);
+ * - `match` — act on the match being played (undo, humanVsBot pause, draw, resign);
+ * - `session` — leave or revisit a match (humanVsBot leave, restart, reconfigure, review, aids);
  * - `board` — how the board is drawn (flip).
  */
 export type BoardCommandGroup = 'navigation' | 'match' | 'session' | 'board';
@@ -100,6 +102,10 @@ export interface BoardCommandState {
   readonly canClaimDraw60: boolean;
   readonly canResign: boolean;
   readonly isReviewLoading: boolean;
+  /** True while the humanVsBot match is paused (PMB-06): board inert, clock frozen. */
+  readonly isHumanVsBotPaused: boolean;
+  /** False when leaving cannot save the humanVsBot match (custom difficulty, PMB-07). */
+  readonly canLeave: boolean;
 }
 
 /**
@@ -134,10 +140,21 @@ export function boardCommandsFor(state: BoardCommandState): readonly BoardComman
     matchStatus === 'playing';
   if (isLiveHumanMatch) {
     add('undo', 'match', state.canUndo);
+    // The humanVsBot pause toggle exists only against the bot (PMB-06); the desktop
+    // surfaces simply do not draw it, and the mobile bar does.
+    if (mode === 'humanVsBot') {
+      add('pause', 'match', true);
+    }
     add('draw', 'match', state.canOfferDraw);
     // The claimable draw replaces the offered one, but both rules stay here.
     add('claimDraw', 'match', state.canClaimDraw60);
     add('resign', 'match', state.canResign);
+  }
+
+  // Leaving saves the humanVsBot match (PMB-07); unavailable when no snapshot can
+  // be cut (custom difficulty), where the command stays visible but disabled.
+  if (mode === 'humanVsBot' && matchStatus === 'playing') {
+    add('leave', 'session', state.canLeave);
   }
 
   const hasEnded = matchStatus === 'ended';

@@ -12,6 +12,18 @@
 
 ---
 
+**Addendum (2026-12-29) — plateau mobile en `humanVsBot` refait :** le plan
+[`plan-redesign-plateau-mobile-humanvsbot.md`](../roadmap/archive/plan-redesign-plateau-mobile-humanvsbot.md)
+spécialise ce cadrage pour `humanVsBot` : plateau prioritaire (`PMB-03`), bande défilante de coups
+(`PMB-04`), pause en `humanVsBot` par gel d'horloge sous dialogue modal — feuille basse sur mobile, modale centrée sur desktop (`PMB-06` ; le voile non-modal initial a été remplacé le 2026-12-31), barre du bas à six actions
+et Quitter avec une sauvegarde par persona de bot, choisie au démarrage (`PMB-07`) ; le toast
+« Partie sauvegardée » de l'accueil propose « Supprimer », qui efface le slot du bot et reste à
+l'accueil (décision du 2026-12-30, revue PR #338) ; avant 2 coups joués, Quitter ne
+sauvegarde rien, et « Nouvelle partie » dans le dialogue de reprise laisse la sauvegarde
+du bot en place : elle est écrasée par la prochaine sauvegarde de ce bot, et quitter la
+nouvelle partie avant 2 coups ne sauvegarde rien (décision du 2026-12-30). Voir aussi
+[`board-commands.md`](../reference/board-commands.md) pour les commandes `pause` et `leave`.
+
 ## 1. Pourquoi traiter l'ergonomie web maintenant (avant `C-03+`)
 
 1. **La Phase 0 initiale a réglé la conformité technique, pas la structure d'écran.**  

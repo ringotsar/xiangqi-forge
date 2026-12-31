@@ -3,20 +3,24 @@
  * window.
  *
  * @remarks
- * Extracted from `App.tsx` (lot 10), JSX unchanged. A drafted solo match
- * starts from its draft (after suspending the current one); a local match
- * starts directly; a live solo game reconfigures through the same screen.
+ * Extracted from `App.tsx` (lot 10), JSX unchanged. A drafted humanVsBotSuspense match
+ * starts from its draft (the live game is suspended only when the new game
+ * actually starts); a local match starts directly; a live humanVsBot game
+ * reconfigures through the same screen.
  *
  * @packageDocumentation
  */
+import { useState } from 'react';
 import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
 import { useBoardPieceTheme } from '../board-ui/board-theme-context';
-import { SetupScreen } from './SetupScreen';
+import { SetupScreen, type HumanVsBotSetupStep } from './SetupScreen';
 import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';
-import type { useSoloSuspense } from './useSoloSuspense';
+import type { useHumanVsBotSuspense } from './useHumanVsBotSuspense';
+import { MIN_PLIES_TO_SAVE } from './useHumanVsBotSuspense';
+import { MAX_SUSPENDED_PLIES } from '@xiangqi-forge/core/game-mode';
 
 const INITIAL_PREVIEW_BOARD = parseFen().board;
 
@@ -25,7 +29,7 @@ export interface SetupRouteProps {
   mode: SetupMode;
   sessions: AppSessions;
   windows: AppWindows;
-  solo: ReturnType<typeof useSoloSuspense>;
+  humanVsBotSuspense: ReturnType<typeof useHumanVsBotSuspense>;
   onSoloSideChange: (side: PlayerSideChoice) => void;
   labAids: AnalysisAidSwitches;
   onLabAidChange: (aid: AnalysisAid, on: boolean) => void;
@@ -37,7 +41,7 @@ export function SetupRoute({
   mode,
   sessions,
   windows,
-  solo,
+  humanVsBotSuspense,
   onSoloSideChange,
   labAids,
   onLabAidChange,
@@ -45,43 +49,79 @@ export function SetupRoute({
 }: SetupRouteProps) {
   const { gameModeController, engineAnalysis } = sessions;
   const {
-    soloDraft,
-    setSoloDraft,
-    suspendedSolo,
-    soloSaveFailed,
-    setSoloSaveFailed,
-    suspendCurrentSolo,
-  } = solo;
+    humanVsBotDraft,
+    setHumanVsBotDraft,
+    findSuspendedHumanVsBot,
+    suspendedHumanVsBotMatches,
+    humanVsBotSaveFailed,
+    setHumanVsBotSaveFailed,
+    suspendCurrentHumanVsBot,
+    startHumanVsBotGameWithChoice,
+  } = humanVsBotSuspense;
+
+  const [humanVsBotStep, setHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
+
+  // Step 1 (bot choice) of the two-step humanVsBot setup: confirm the bot —
+  // the saved-game choice dialog when that bot holds a save, the settings
+  // step otherwise (also after choosing a new game in the dialog). The live
+  // match being reconfigured is NOT suspended here: backing out must leave
+  // it untouched (bot included) — suspension happens at the actual starts
+  // (step-2 start below, or resuming a save in the choice dialog). The live
+  // persona is still passed as skipPersona so a same-bot reconfigure never
+  // offers the slot that the imminent suspension will overwrite.
+  // The live match is only actually saved when its length is in the savable
+  // range (MIN..MAX plies): outside it, suspension writes nothing, so both
+  // the save notice and the same-bot skip below must stay silent/inactive.
+  const livePlyCount = gameModeController.totalPlies;
+  const liveSavable = livePlyCount >= MIN_PLIES_TO_SAVE && livePlyCount <= MAX_SUSPENDED_PLIES;
+
+  const confirmHumanVsBotBotChoice = () => {
+    const persona = humanVsBotDraft?.difficulty ?? gameModeController.botDifficulty;
+    const livePersona = gameModeController.botDifficulty;
+    const suspendedPersona =
+      humanVsBotDraft && livePersona !== 'custom' && liveSavable ? livePersona : undefined;
+    startHumanVsBotGameWithChoice(persona, () => setHumanVsBotStep('settings'), suspendedPersona);
+  };
 
   let startSetupGame: () => void;
-  if (soloDraft) {
+  if (humanVsBotDraft) {
     startSetupGame = () => {
-      if (!suspendCurrentSolo()) return;
-      gameModeController.setTimeControl(soloDraft.control);
-      gameModeController.setPlayerSideChoice(soloDraft.side);
-      gameModeController.setBotDifficulty(soloDraft.difficulty);
-      gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
-      setSoloDraft(null);
+      // Start of the drafted game: suspend the live match it replaces, only
+      // now (backing out of the draft leaves it untouched). A failed save
+      // keeps the setup open instead of losing the live match unsaved.
+      if (suspendCurrentHumanVsBot().failed) return;
+      gameModeController.setTimeControl(humanVsBotDraft.control);
+      gameModeController.setPlayerSideChoice(humanVsBotDraft.side);
+      gameModeController.setBotDifficulty(humanVsBotDraft.difficulty);
+      gameModeController.startSoloGame(humanVsBotDraft.side, humanVsBotDraft.difficulty);
+      setHumanVsBotDraft(null);
     };
   } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
     startSetupGame = gameModeController.startHumanVsHumanLocalGame;
   } else {
+    // The bot choice — and its saved-game choice — happened at step 1.
     startSetupGame = () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
   }
 
-  let soloSaveNotice: 'save' | 'replace' | 'failed' | undefined;
-  if (soloDraft) {
-    if (soloSaveFailed) {
-      soloSaveNotice = 'failed';
-    } else if (suspendedSolo) {
-      soloSaveNotice = 'replace';
-    } else {
-      soloSaveNotice = 'save';
+  let humanVsBotSaveNotice: 'save' | 'replace' | 'failed' | undefined;
+  if (humanVsBotDraft) {
+    if (humanVsBotSaveFailed) {
+      humanVsBotSaveNotice = 'failed';
+    } else if (liveSavable) {
+      // The notice predicts the slot the *live* game's suspension will write
+      // (its own bot), not the chosen bot's slot — and only when that game is
+      // actually savable; outside the range nothing is written, so announcing
+      // a save or an overwrite would be wrong.
+      humanVsBotSaveNotice =
+        gameModeController.botDifficulty !== 'custom' &&
+        findSuspendedHumanVsBot(gameModeController.botDifficulty)
+          ? 'replace'
+          : 'save';
     }
   }
 
   const { styleMode, currentBoardTheme, currentPieceTheme, showCoordinates } = useBoardPieceTheme();
-  const activeSide = soloDraft?.side ?? gameModeController.playerSideChoice;
+  const activeSide = humanVsBotDraft?.side ?? gameModeController.playerSideChoice;
   const boardPreview =
     mode === 'humanVsBot' ? (
       <XiangqiBoard
@@ -101,29 +141,33 @@ export function SetupRoute({
       <SetupScreen
         mode={mode}
         onGoHome={() => {
-          if (soloDraft) {
-            setSoloDraft(null);
-            setSoloSaveFailed(false);
+          if (humanVsBotDraft) {
+            setHumanVsBotDraft(null);
+            setHumanVsBotSaveFailed(false);
           } else gameModeController.requestGoHome();
         }}
-        draftingSolo={soloDraft !== null}
-        {...(soloSaveNotice !== undefined ? { soloSaveNotice } : {})}
+        draftingHumanVsBot={humanVsBotDraft !== null}
+        {...(humanVsBotSaveNotice !== undefined ? { humanVsBotSaveNotice } : {})}
         playerSide={activeSide}
-        onSideChange={soloDraft ? (side) => setSoloDraft({ ...soloDraft, side }) : onSoloSideChange}
-        difficulty={soloDraft?.difficulty ?? gameModeController.botDifficulty}
+        onSideChange={
+          humanVsBotDraft
+            ? (side) => setHumanVsBotDraft({ ...humanVsBotDraft, side })
+            : onSoloSideChange
+        }
+        difficulty={humanVsBotDraft?.difficulty ?? gameModeController.botDifficulty}
         onDifficultyChange={
-          soloDraft
-            ? (difficulty) => setSoloDraft({ ...soloDraft, difficulty })
+          humanVsBotDraft
+            ? (difficulty) => setHumanVsBotDraft({ ...humanVsBotDraft, difficulty })
             : gameModeController.setBotDifficulty
         }
         customSettings={gameModeController.customBotSettings}
         onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
         soloPaceMs={gameModeController.soloResponsePaceMs}
         onSoloPaceChange={gameModeController.setSoloResponsePaceMs}
-        timeControl={soloDraft?.control ?? gameModeController.timeControl}
+        timeControl={humanVsBotDraft?.control ?? gameModeController.timeControl}
         onTimeControlChange={
-          soloDraft
-            ? (control) => setSoloDraft({ ...soloDraft, control })
+          humanVsBotDraft
+            ? (control) => setHumanVsBotDraft({ ...humanVsBotDraft, control })
             : gameModeController.setTimeControl
         }
         engineMode={engineAnalysis.engineSettings.engineMode}
@@ -131,6 +175,12 @@ export function SetupRoute({
         labAids={labAids}
         onLabAidChange={onLabAidChange}
         isFallbackActive={engineAnalysis.isFallbackActive}
+        humanVsBotStep={humanVsBotStep}
+        onHumanVsBotStepChange={setHumanVsBotStep}
+        onConfirmBotChoice={confirmHumanVsBotBotChoice}
+        suspendedHumanVsBotPersonas={suspendedHumanVsBotMatches.map(
+          (suspended) => suspended.snapshot.opponent.persona,
+        )}
         onStartGame={startSetupGame}
         onStartSimulation={gameModeController.startBotVsBotGame}
         {...(boardPreview !== undefined ? { boardPreview } : {})}

@@ -11,7 +11,11 @@ export { SetupRoute, type SetupRouteProps } from './SetupRoute';
 export { MatchResultModals, type MatchResultModalsProps } from './MatchResultModals';
 export { useAppWindows } from './useAppWindows';
 export { useBoardCommandModel, type BoardCommandModelInput } from './useBoardCommandModel';
-export { useSoloSuspense, type SoloMatchDraft, type SoloSuspenseInput } from './useSoloSuspense';
+export {
+  useHumanVsBotSuspense,
+  type HumanVsBotMatchDraft,
+  type HumanVsBotSuspenseInput,
+} from './useHumanVsBotSuspense';
 export type {
   AppSessions,
   AppWindows,

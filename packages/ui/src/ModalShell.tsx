@@ -21,6 +21,14 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/**
+ * Stack of open shells, in mount order. Only the topmost shell answers
+ * keyboard events: with two dialogs stacked (e.g. settings opened from
+ * the pause dialog), the lower shell's handlers would otherwise steal
+ * focus on every Tab/Shift+Tab and both would close on Escape.
+ */
+const modalStack: symbol[] = [];
+
 /** Keeps the body locked while at least one shell is open. */
 let scrollLockCount = 0;
 let savedScrollY = 0;
@@ -117,8 +125,13 @@ export interface ModalShellProps {
   /** Extra `data-*` attributes kept on the backdrop for tests and styling. */
   readonly dataAttributes?: Record<string, string | number | boolean | undefined> | undefined;
   readonly closeOnBackdrop?: boolean | undefined;
-  /** `responsive` uses a bottom sheet on phones and a centered dialog above `sm`. */
-  readonly align?: 'center' | 'responsive' | undefined;
+  /**
+   * `center` always centers; `responsive` uses a bottom sheet on phones and
+   * a centered dialog above `sm`; `bottom` anchors a drawer at the bottom
+   * edge at every width (mobile-only presentations such as
+   * {@link BottomSheetDialog}).
+   */
+  readonly align?: 'center' | 'responsive' | 'bottom' | undefined;
 }
 
 /**
@@ -143,6 +156,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   align = 'responsive',
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const [stackId] = useState(() => Symbol('modal-shell'));
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const pointerDownInsideRef = useRef(false);
@@ -154,15 +168,23 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
 
+    modalStack.push(stackId);
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const panel = panelRef.current;
     if (panel && typeof panel.focus === 'function') {
-      panel.focus({ preventScroll: true });
+      // Child content may have autofocused a control on mount; only fall
+      // back to the panel itself when focus is not already inside it.
+      const active = document.activeElement;
+      if (!(active instanceof Node) || !panel.contains(active)) {
+        panel.focus({ preventScroll: true });
+      }
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A shell opened above this one owns the keyboard until it closes.
+      if (modalStack[modalStack.length - 1] !== stackId) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -199,19 +221,27 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      const stackIndex = modalStack.indexOf(stackId);
+      if (stackIndex >= 0) modalStack.splice(stackIndex, 1);
       unlockBodyScroll();
       const previous = previouslyFocusedRef.current;
       if (previous && typeof previous.focus === 'function') {
         previous.focus({ preventScroll: true });
       }
     };
-  }, [isOpen]);
+  }, [isOpen, stackId]);
 
   const keyboardInset = useKeyboardInset(isOpen);
 
   if (!isOpen) return null;
 
-  const alignmentClass = align === 'center' ? 'items-center' : 'items-end sm:items-center';
+  const alignmentClass =
+    align === 'center'
+      ? 'items-center'
+      : align === 'bottom'
+        ? 'items-end'
+        : 'items-end sm:items-center';
+  const paddingClass = align === 'bottom' ? 'p-0' : 'p-0 sm:p-4';
 
   return (
     <div
@@ -222,7 +252,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
       data-testid={testId}
       {...dataAttributes}
-      className={`fixed inset-0 z-50 flex ${alignmentClass} justify-center p-0 sm:p-4 ${backdropClassName}`}
+      className={`fixed inset-0 z-50 flex ${alignmentClass} justify-center ${paddingClass} ${backdropClassName}`}
       onPointerDown={(event) => {
         pointerDownInsideRef.current = event.target !== event.currentTarget;
       }}

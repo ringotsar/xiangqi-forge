@@ -50,6 +50,8 @@ interface UseMatchActionsOptions {
   currentTurn: PieceColor;
   parsedPgn: ParsedPgn;
   isBotThinking: boolean;
+  /** Pause lock (round-2 review B1): no match action runs while paused. */
+  isHumanVsBotPausedRef?: MutableRefObject<boolean> | undefined;
   actualHumanColor: PieceColor;
   playerSideChoice: PlayerSideChoice;
   pickedDifficulty: BotPresetDifficulty;
@@ -87,6 +89,7 @@ export function useMatchActions({
   currentTurn,
   parsedPgn,
   isBotThinking,
+  isHumanVsBotPausedRef,
   actualHumanColor,
   playerSideChoice,
   pickedDifficulty,
@@ -114,6 +117,7 @@ export function useMatchActions({
 }: UseMatchActionsOptions) {
   /** Undo the appropriate ply or pair of plies, restoring the clock first. */
   const handleUndo = useCallback(() => {
+    if (isHumanVsBotPausedRef?.current) return;
     if (gameMode === 'botVsBot') return;
     if (isLiveGame(gameMode)) {
       if (
@@ -178,6 +182,7 @@ export function useMatchActions({
   }, [
     gameMode,
     isBotThinking,
+    isHumanVsBotPausedRef,
     currentPly,
     parsedPgn.mainLine,
     checkClock,
@@ -234,6 +239,7 @@ export function useMatchActions({
 
   /** Resign a running game, unless the bot is still making its move. */
   const handleResign = useCallback(() => {
+    if (isHumanVsBotPausedRef?.current) return;
     if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
     handleGameOver(
       resignationResult(
@@ -244,6 +250,7 @@ export function useMatchActions({
   }, [
     gameMode,
     isBotThinking,
+    isHumanVsBotPausedRef,
     actualHumanColor,
     currentTurn,
     currentPly,
@@ -254,6 +261,7 @@ export function useMatchActions({
 
   /** Offer a draw to the opponent or agree one between local players. */
   const handleOfferDraw = useCallback(() => {
+    if (isHumanVsBotPausedRef?.current) return;
     if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
 
     if (currentPly < 10) {
@@ -316,6 +324,7 @@ export function useMatchActions({
   }, [
     gameMode,
     isBotThinking,
+    isHumanVsBotPausedRef,
     currentPly,
     currentGame,
     handleGameOver,
@@ -332,12 +341,22 @@ export function useMatchActions({
 
   /** Claim the 60-move draw only when the current position qualifies. */
   const handleClaim60MovesDraw = useCallback(() => {
+    if (isHumanVsBotPausedRef?.current) return;
     if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
     if (!currentGame.canClaim60MovesDraw()) return;
 
     currentGame.claim60MovesDraw();
     handleGameOver(claimedDrawResult(null, { totalPlies: currentPly }));
-  }, [gameMode, isBotThinking, checkClock, currentGame, currentPly, handleGameOver, gameResultRef]);
+  }, [
+    gameMode,
+    isBotThinking,
+    isHumanVsBotPausedRef,
+    checkClock,
+    currentGame,
+    currentPly,
+    handleGameOver,
+    gameResultRef,
+  ]);
 
   return { handleUndo, handleRestart, handleResign, handleOfferDraw, handleClaim60MovesDraw };
 }

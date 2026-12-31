@@ -1,5 +1,5 @@
 /**
- * Snapshot of a live solo match, so the user can leave and resume it.
+ * Snapshot of a live humanVsBot match, so the user can leave and resume it.
  *
  * @remarks
  * Extracted from `useGameModeController`, which passes its session refs and
@@ -14,7 +14,7 @@ import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
-import type { SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import { movesToUciMovetext, type HumanVsBotMatchSnapshot } from '@xiangqi-forge/core/game-mode';
 import {
   getDifficultyConfig,
   type BotPresetDifficulty,
@@ -27,7 +27,7 @@ import { opponentResourcesFrom } from '../engine/opponent-engine';
 import type { useGameClock } from '../time-control/useGameClock';
 
 /** Session state the snapshot is cut from. */
-export interface SoloMatchSnapshotOptions {
+export interface HumanVsBotMatchSnapshotOptions {
   modeRef: MutableRefObject<GameMode>;
   matchStatusRef: MutableRefObject<MatchStatus>;
   gameResultRef: MutableRefObject<GameResult | null>;
@@ -40,9 +40,9 @@ export interface SoloMatchSnapshotOptions {
   captureClock: ReturnType<typeof useGameClock>['capture'];
 }
 
-/** Cuts a resumable snapshot of the live solo match. */
-export function useSoloMatchSnapshot(options: SoloMatchSnapshotOptions): {
-  captureSoloMatch: () => SoloMatchSnapshot | null;
+/** Cuts a resumable snapshot of the live humanVsBot match. */
+export function useHumanVsBotMatchSnapshot(options: HumanVsBotMatchSnapshotOptions): {
+  captureHumanVsBotMatch: () => HumanVsBotMatchSnapshot | null;
 } {
   const {
     modeRef,
@@ -58,7 +58,7 @@ export function useSoloMatchSnapshot(options: SoloMatchSnapshotOptions): {
   } = options;
 
   /** Capture the live head, even when the player is browsing an earlier move. */
-  const captureSoloMatch = (): SoloMatchSnapshot | null => {
+  const captureHumanVsBotMatch = (): HumanVsBotMatchSnapshot | null => {
     if (
       modeRef.current !== 'humanVsBot' ||
       matchStatusRef.current !== 'playing' ||
@@ -68,7 +68,6 @@ export function useSoloMatchSnapshot(options: SoloMatchSnapshotOptions): {
     }
     const clock = captureClock();
     if (!clock || parsedPgn.initialFen !== INITIAL_XIANGQI_FEN) return null;
-    const head = parsedPgn.mainLine.at(-1);
     const {
       nodes,
       depth,
@@ -79,11 +78,8 @@ export function useSoloMatchSnapshot(options: SoloMatchSnapshotOptions): {
       drawAcceptanceThresholdCp,
     } = getDifficultyConfig(pickedDifficulty, customBotSettings);
     return {
-      version: 1,
+      version: 2,
       humanColor: humanColorRef.current,
-      turn: head?.turn === 'red' ? 'black' : 'red',
-      moves: parsedPgn.mainLine.map(({ move: { from, to } }) => ({ from, to })),
-      fen: head?.move.fenAfter ?? parsedPgn.initialFen,
       opponent: {
         persona: pickedDifficulty,
         nodes,
@@ -102,8 +98,9 @@ export function useSoloMatchSnapshot(options: SoloMatchSnapshotOptions): {
           opponentResourcesFrom(engineService.getSettings()).engine,
       },
       clock,
+      pgn: movesToUciMovetext(parsedPgn.mainLine.map((node) => node.move)),
     };
   };
 
-  return { captureSoloMatch };
+  return { captureHumanVsBotMatch };
 }

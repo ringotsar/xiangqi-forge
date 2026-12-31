@@ -65,6 +65,11 @@ test.describe('Accessibility', () => {
         await page.getByTestId('lab-aid-evaluationBar').click();
       }
       await expectNoViolations(new AxeBuilder({ page }), testInfo);
+      if (mode === 'humanVsBot') {
+        // Step 2 (side / cadence / pace settings) gets its own audit.
+        await xiangqi.soloContinueBtn.click();
+        await expectNoViolations(new AxeBuilder({ page }), testInfo);
+      }
       if (mode === 'humanVsHumanLocal') {
         await xiangqi.selectTimeControl('custom');
         await expect(xiangqi.customCadenceModal).toBeVisible();
@@ -110,11 +115,36 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
     await page.getByTestId('btn-close-mobile-sheet').click();
 
-    // Audit a live solo match action bar (visible text labels + count badge).
-    await xiangqi.selectGameMode('lab');
+    // Audit a live humanVsBot match action bar (visible text labels + count badge).
+    await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloContinueBtn.click();
+    await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+    // Audit the pause dialog state (dialog, autofocus resume), then resume.
+    await xiangqi.humanVsBotPauseBtn.click();
+    await expect(xiangqi.pauseVeil).toBeVisible();
+    await expectNoViolations(
+      new AxeBuilder({ page }).include('[data-testid="mobile-pause-veil"]'),
+      testInfo,
+    );
+    await xiangqi.pauseResumeBtn.click();
+    await expect(xiangqi.pauseVeil).toHaveCount(0);
+
+    // Audit the home saved toast after quitting the match. Two plies must be
+    // played first: leaving earlier writes no save (and shows no toast).
+    await xiangqi.playMove(1, 2, 4, 2);
+    // The move list lives in the closed bottom sheet on mobile: wait on the
+    // board ply counter instead of the (hidden) move row.
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2', { timeout: 15_000 });
+    await xiangqi.humanVsBotQuitBtn.click();
+    await expect(xiangqi.homeSavedToast).toBeVisible();
+    await expectNoViolations(
+      new AxeBuilder({ page }).include('[data-testid="home-saved-toast"]'),
+      testInfo,
+    );
   });
 
   test('engine settings dialog', async ({ page }, testInfo) => {

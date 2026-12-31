@@ -41,9 +41,12 @@ Les difficultés parmi lesquelles un joueur choisit sont les quatre de `BOT_PRES
 choisie, si bien que les types refusent `setBotDifficulty('custom')`.
 
 `humanVsBot` n'affiche aucun réglage de recherche de l'adversaire : on n'en ajoute pas là, on l'ajoute
-au laboratoire. Son seul choix lié à l'adversaire est le délai minimal de réponse
+au laboratoire. Ni la pause ni la mise de côté (« Quitter ») n'existent au laboratoire :
+les commandes `pause` et `leave` ne sont ajoutées qu'en `humanVsBot`, où la difficulté est
+toujours un bot prédéfini — une partie en difficulté sur-mesure ne se met donc ni en pause
+ni en sauvegarde, par construction. Son seul choix lié à l'adversaire est le délai minimal de réponse
 (`ResponsePaceSelect`, `setSoloResponsePaceMs`), qui ne règle que la cadence d'un coup déjà trouvé par
-le bot et est stocké avec l'instantané solo ; la préparation simulée partage un tel délai entre les
+le bot et est stocké avec l'instantané de la partie ; la préparation simulée partage un tel délai entre les
 deux camps.
 
 ## 5. Une partie en cours garde l'adversaire avec lequel elle a commencé

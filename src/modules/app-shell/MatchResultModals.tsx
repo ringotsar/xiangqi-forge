@@ -13,14 +13,16 @@ import { GameOverModal, CustomDifficultyModal } from '../solo-game';
 import { GameReviewModal } from '../game-review';
 import { ResignConfirmModal, InterruptGameModal, usePlayerDisplay } from '../game-mode';
 import type { AppSessions, SharedModalsSlot } from './app-shell-types';
-import type { useSoloSuspense } from './useSoloSuspense';
+import type { useHumanVsBotSuspense } from './useHumanVsBotSuspense';
+import { MIN_PLIES_TO_SAVE } from './useHumanVsBotSuspense';
+import { MAX_SUSPENDED_PLIES } from '@xiangqi-forge/core/game-mode';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
 
 /** Props of {@link MatchResultModals}. */
 export interface MatchResultModalsProps {
   sessions: AppSessions;
-  solo: ReturnType<typeof useSoloSuspense>;
+  humanVsBotSuspense: ReturnType<typeof useHumanVsBotSuspense>;
   player: PlayerDisplay;
   isSolo: boolean;
   currentPgnText: string;
@@ -31,7 +33,7 @@ export interface MatchResultModalsProps {
 /** The game-over, review and confirmation windows of the board route. */
 export function MatchResultModals({
   sessions,
-  solo,
+  humanVsBotSuspense,
   player,
   isSolo,
   currentPgnText,
@@ -40,13 +42,21 @@ export function MatchResultModals({
 }: MatchResultModalsProps) {
   const { gameSession, gameModeController, gameReviewSession } = sessions;
   const {
-    willPrepareSolo,
-    willSuspendSolo,
-    soloSaveFailed,
-    suspendedSolo,
-    setSoloSaveFailed,
+    willPrepareHumanVsBot,
+    willSuspendHumanVsBot,
+    humanVsBotSaveFailed,
+    findSuspendedHumanVsBot,
+    setHumanVsBotSaveFailed,
     confirmMatchTransition,
-  } = solo;
+  } = humanVsBotSuspense;
+  const botDifficulty = gameModeController.botDifficulty;
+  const hasSuspendedForBot =
+    botDifficulty !== 'custom' && findSuspendedHumanVsBot(botDifficulty) !== null;
+  // The interrupt notice promises a save only when the live game is in the
+  // savable range (see SetupRoute); outside it, suspension writes nothing.
+  const liveSavable =
+    gameModeController.totalPlies >= MIN_PLIES_TO_SAVE &&
+    gameModeController.totalPlies <= MAX_SUSPENDED_PLIES;
   return (
     <>
       {/* Game Over Modal with direct PGN download */}
@@ -127,19 +137,21 @@ export function MatchResultModals({
         isOpen={gameModeController.pendingModeChange !== null}
         currentMode={gameModeController.gameMode}
         targetMode={gameModeController.pendingModeChange}
-        draftingSolo={willPrepareSolo}
-        soloSave={
-          willSuspendSolo
-            ? soloSaveFailed
+        draftingHumanVsBot={willPrepareHumanVsBot}
+        humanVsBotSave={
+          willSuspendHumanVsBot
+            ? humanVsBotSaveFailed
               ? 'failed'
-              : suspendedSolo
-                ? 'replace'
-                : 'save'
+              : liveSavable
+                ? hasSuspendedForBot
+                  ? 'replace'
+                  : 'save'
+                : undefined
             : undefined
         }
         onConfirm={confirmMatchTransition}
         onCancel={() => {
-          setSoloSaveFailed(false);
+          setHumanVsBotSaveFailed(false);
           gameModeController.cancelPendingModeChange();
         }}
       />

@@ -20,6 +20,11 @@ raison que [`engine-boundary.md`](./engine-boundary.md). Aucune règle n'a été
 | `useBotMoveScheduler.ts` | requête à l'adversaire, cadence, annulation |
 | `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, lobbies et démarrages par mode, transition vers l'analyse |
 | `useMatchActions.ts` | annulation d'un coup (`undo`), redémarrage, abandon, contrôles de nulle |
+| `useHumanVsBotPauseState.ts` | indicateur de pause d'une partie `humanVsBot` en cours (PMB-06) |
+| `useHumanVsBotPauseControls.ts` | pause/reprise de la partie en cours (gel de l'horloge, annulation du bot) |
+| `useModeResetState.ts` | réinitialisation du mode et démontage du contrôleur (`resetModeState`) |
+| `useSoloSelectionState.ts` | sélections de préparation solo (camp humain, couleur effective, persona et cadence choisis) |
+| `useTimeControlState.ts` | sélection de cadence et drapeaux d'horloge du contrôleur |
 
 Le redémarrage passe par ces mêmes démarrages de session ; `undo` restaure l'horloge avant de
 modifier le PGN.
@@ -44,7 +49,10 @@ Un coup trouvé tôt par le bot est retenu par une minuterie possédée par `use
 un redémarrage, une expiration, un changement de mode ou un démontage le règle immédiatement au lieu
 de jouer un coup dans la partie suivante. L'attente court depuis le début du tour du bot, est
 plafonnée par le temps de réflexion accordé au coup (qui laisse déjà une marge avant l'expiration),
-et ne retarde jamais l'humain.
+et ne retarde jamais l'humain. L'état gelé de la pendule vit dans `MatchClock`
+(`isFrozen()`, soldes gelés dans la capture) : aucun état React ne le duplique. La pause `humanVsBot`
+(`useHumanVsBotPauseControls`) règle l'attente de la même façon : horloge
+gelée, requête du bot annulée, reprise explicite par le dialogue de pause.
 
 ## 4. Les sessions sans pendule
 

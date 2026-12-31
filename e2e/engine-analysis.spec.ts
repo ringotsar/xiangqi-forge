@@ -518,6 +518,7 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.selectGameMode('humanVsBot');
     // Longest thinking time, so that the engine is changed while the bot is still computing.
     await page.getByTestId('solo-difficulty-expert').click();
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
 
@@ -560,6 +561,7 @@ test.describe('Engine analysis with the real engine', () => {
     // A bot that chooses among several lines, and searches long enough for the
     // two searches of the same position to overlap.
     await page.getByTestId('solo-difficulty-hard').click();
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
 
@@ -654,6 +656,7 @@ test.describe('Mode-specific analysis visibility with real engine', () => {
     await expect(xiangqi.evaluationBar).toHaveCount(0);
 
     await page.getByTestId('solo-difficulty-easy').click();
+    await xiangqi.soloContinueBtn.click();
     await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
     await expectNoAnalysisAid(xiangqi, await xiangqi.captureAnalysis());

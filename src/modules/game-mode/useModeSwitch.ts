@@ -33,6 +33,8 @@ interface UseModeSwitchOptions {
   setupHumanVsHumanLocalLobby: () => void;
   setupBotVsBotLobby: () => void;
   enterAnalysisMode: () => void;
+  /** Pause lock (round-2 review B1bis): setup cannot reopen while paused. */
+  isHumanVsBotPausedRef?: MutableRefObject<boolean> | undefined;
   onGoHome?: (() => void) | undefined;
 }
 
@@ -49,6 +51,7 @@ export function useModeSwitch({
   setupHumanVsHumanLocalLobby,
   setupBotVsBotLobby,
   enterAnalysisMode,
+  isHumanVsBotPausedRef,
   onGoHome,
 }: UseModeSwitchOptions) {
   const [pendingModeChange, setPendingModeChangeState] = useState<NavigationTarget | null>(null);
@@ -133,6 +136,7 @@ export function useModeSwitch({
    */
   const requestReconfigure = useCallback(
     (force: boolean = false) => {
+      if (isHumanVsBotPausedRef?.current) return;
       const activeMode = modeRef.current ?? gameMode;
       if (!modeUsesSetupScreen(activeMode)) return;
       if (!force && checkIsGameInProgress()) {
@@ -141,7 +145,14 @@ export function useModeSwitch({
       }
       applyModeChange(activeMode);
     },
-    [modeRef, gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange],
+    [
+      modeRef,
+      gameMode,
+      checkIsGameInProgress,
+      applyModeChange,
+      setPendingModeChange,
+      isHumanVsBotPausedRef,
+    ],
   );
 
   const confirmPendingModeChange = useCallback(() => {

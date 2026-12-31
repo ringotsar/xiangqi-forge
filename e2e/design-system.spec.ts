@@ -131,7 +131,9 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const secondary = page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)');
+  const secondary = page.locator(
+    '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+  );
   const discreet = page.locator('#comp-bouton .sample-button.discreet');
   await secondary.scrollIntoViewIfNeeded();
 
@@ -157,7 +159,7 @@ test('keeps light feedback out of the dark button preview', async ({ page }) => 
   const preview = page.locator('#button-theme-preview');
   await expect(preview).toHaveClass(/theme-dark/);
   for (const selector of [
-    '.sample-button:not(.primary):not(.discreet)',
+    '.sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
     '.sample-button.discreet',
   ]) {
     const button = preview.locator(selector);
@@ -304,7 +306,9 @@ test('disables press movement when reduced motion is preferred', async ({ page }
 
   for (const locator of [
     page.locator('#comp-bouton .sample-button.primary'),
-    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator(
+      '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+    ),
     page.locator('#comp-bouton .sample-button.discreet'),
     page.locator('#demo-component-card'),
   ]) {
@@ -316,7 +320,9 @@ test('disables press movement when reduced motion is preferred', async ({ page }
   }
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
   for (const locator of [
-    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator(
+      '#comp-bouton .sample-button:not(.primary):not(.discreet):not(.danger):not(.compact)',
+    ),
     page.locator('#comp-bouton .sample-button.discreet'),
   ]) {
     await locator.hover();
@@ -1089,7 +1095,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(navStatus).toHaveAttribute('aria-live', 'polite');
   const analysisNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="analysis"]');
   const labNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="lab"]');
-  const soloNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="solo"]');
+  const humanVsBotNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="humanVsBot"]');
   await expect(analysisNavItem).toHaveAttribute('aria-current', 'page');
   await expect(analysisNavItem.locator('.demo-nav-marker')).toBeVisible();
   await labNavItem.click();
@@ -1104,10 +1110,10 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(componentNav).toHaveAttribute('data-collapsed', 'true');
   await expect(page.locator('#demo-nav-toggle')).toHaveAttribute('aria-pressed', 'true');
   await expect(labNavItem.locator('.demo-nav-marker')).toBeVisible();
-  await soloNavItem.focus();
-  await expect(page.locator('#demo-nav-tip-solo')).toBeVisible();
+  await humanVsBotNavItem.focus();
+  await expect(page.locator('#demo-nav-tip-humanVsBot')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#demo-nav-tip-solo')).toBeHidden();
+  await expect(page.locator('#demo-nav-tip-humanVsBot')).toBeHidden();
   await page.locator('#demo-nav-toggle').click();
   await expect(componentNav).toHaveAttribute('data-collapsed', 'false');
   await analysisNavItem.click();
@@ -1441,7 +1447,7 @@ for (const width of [1280, 390]) {
       const box = await button.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
     }
-    for (const mode of ['solo', 'lab', 'analysis']) {
+    for (const mode of ['humanVsBot', 'lab', 'analysis']) {
       const modeButton = page.locator(
         `#demo-component-nav .demo-nav-item[data-nav-mode="${mode}"]`,
       );
@@ -1459,7 +1465,7 @@ for (const width of [1280, 390]) {
       expect(box?.width).toBeGreaterThanOrEqual(44);
       expect(box?.height).toBeGreaterThanOrEqual(44);
     }
-    for (const mode of ['solo', 'analysis']) {
+    for (const mode of ['humanVsBot', 'analysis']) {
       const modeButton = page.locator(
         `#demo-component-nav .demo-nav-item[data-nav-mode="${mode}"]`,
       );
@@ -1964,8 +1970,8 @@ test('tooltip hover bridges stay continuous for real pointer movement (WCAG 1.4.
   await page.locator('#demo-nav-toggle').click();
   await expect(page.locator('#demo-component-nav')).toHaveAttribute('data-collapsed', 'true');
   await verifyHoverBridge(
-    page.locator('#demo-component-nav .demo-nav-item[data-nav-mode="solo"]'),
-    page.locator('#demo-nav-tip-solo'),
+    page.locator('#demo-component-nav .demo-nav-item[data-nav-mode="humanVsBot"]'),
+    page.locator('#demo-nav-tip-humanVsBot'),
   );
 });
 

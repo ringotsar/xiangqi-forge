@@ -49,7 +49,9 @@ export function useBoardCommandModel({
   const togglePlay = isSimulationRunning
     ? gameModeController.toggleBotVsBotPause
     : gameSession.togglePlay;
+  const isHumanVsBotPaused = gameModeController.isHumanVsBotPaused;
   const canUndo =
+    !isHumanVsBotPaused &&
     gameSession.currentPly > 0 &&
     (!isSolo || Math.max(0, gameSession.currentPly - 2) >= gameModeController.resumePly) &&
     gameSession.currentPly === gameSession.totalPlies &&
@@ -57,12 +59,21 @@ export function useBoardCommandModel({
     gameModeController.gameMode !== 'botVsBot' &&
     gameModeController.gameResult === null;
   const canOfferDraw =
+    !isHumanVsBotPaused &&
     gameModeController.matchStatus === 'playing' &&
     (gameModeController.gameMode === 'humanVsHumanLocal' || gameSession.totalPlies > 0) &&
     !gameModeController.isBotThinking;
-  const canClaim60 = gameModeController.canClaim60MovesDraw;
+  const canClaim60 = !isHumanVsBotPaused && gameModeController.canClaim60MovesDraw;
   // The controller owns the rule and the confirmation, so all three surfaces share it.
-  const canResign = gameModeController.canResign;
+  // While paused, resigning is inert like every other match action (PMB-06).
+  const canResign = !isHumanVsBotPaused && gameModeController.canResign;
+  // Leaving saves a resumable snapshot, which only the preset personas cover (PMB-07).
+  // While paused the bar's leave is locked like the other match actions; quitting
+  // then goes through the pause dialog's own button, which keeps saving the frozen snapshot.
+  const canLeave =
+    !isHumanVsBotPaused &&
+    gameModeController.gameMode === 'humanVsBot' &&
+    gameModeController.botDifficulty !== 'custom';
   const requestResign = gameModeController.requestResign;
   const boardCommands = boardCommandsFor({
     mode: gameModeController.gameMode,
@@ -74,6 +85,8 @@ export function useBoardCommandModel({
     canClaimDraw60: canClaim60,
     canResign,
     isReviewLoading: gameReviewSession.isReviewLoading,
+    isHumanVsBotPaused,
+    canLeave,
   });
   const canFlipBoard = isBoardCommandEnabled(boardCommands, 'flip');
   const activeLabAidCount = Object.values(labAids).filter(Boolean).length;

@@ -31,10 +31,10 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 
 **1. Cartographier l’état et les clés stockées**
 - [x] Code — tableau d’inventaire ci-dessous : portée, clé, valeur par défaut et décision de migration pour chaque famille.
-- [x] Relecture — lecteurs vérifiés un à un : thème/langue/habillage (`src/modules/theme`, `src/modules/i18n`), son (`audio/settings-storage.ts`), moteur (`engine/settings-storage.ts`), disposition (`preferences/desktop-layout-storage.ts`), bandeau (`preferences/analysis-display-storage.ts`), reprise solo (`solo-game/solo-match-storage.ts`).
+- [x] Relecture — lecteurs vérifiés un à un : thème/langue/habillage (`src/modules/theme`, `src/modules/i18n`), son (`audio/settings-storage.ts`), moteur (`engine/settings-storage.ts`), disposition (`preferences/desktop-layout-storage.ts`), bandeau (`preferences/analysis-display-storage.ts`), reprise `humanVsBot` (`solo-game/human-vs-bot-match-storage.ts`).
 
 **2. Contrats versionnés, valeurs par défaut et cloisonnement**
-- [x] Code — chaque famille possède sa clé versionnée et ses valeurs par défaut : `xiangqi-forge_desktop_layout_v1`, `xiangqi-forge_analysis_banner_v1`, `xiangqi-forge_stockfish_settings_v1`, instantané solo `version: 1`.
+- [x] Code — chaque famille possède sa clé versionnée et ses valeurs par défaut : `xiangqi-forge_desktop_layout_v1`, `xiangqi-forge_analysis_banner_v1`, `xiangqi-forge_stockfish_settings_v1`, instantané `humanVsBot` `version: 2` (movetext PGN en notation UCI ; aucune migration — le jeu n’a jamais été publié et l’ancien code de migration a été supprimé le 2026-12-31).
 - [x] Code — repli sur stockage indisponible : `try/catch` sur chaque lecteur, magasin mémoire pour le moteur (`settings-storage.ts`).
 - [x] Code — lecture rétrocompatible : `xiangqi_sidebar_collapsed` reste lu en repli, sans réécriture au démarrage.
 - [x] Code — les schémas et bornes restent dans le cœur (`@xiangqi-forge/core`), les accès navigateur dans la couche web.
@@ -45,7 +45,7 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 - [x] Code — aucune clé ne change : les neuf clés historiques sont conservées, `xiangqi_sidebar_collapsed` reste lu via `legacyKeys`, et le pré-affichage du thème dans `index.html` pointe sur la même clé.
 - [x] Tests — `preferences.test.ts` (32 tests) : inventaire et cloisons, clés historiques figées une à une, alignement de `index.html`, lecture prioritaire/legacy/corrompue, écriture sous la clé courante, stockage bloqué en lecture comme en écriture, familles déléguées (coordonnées `1`/`0`, volume hors bornes sans réactivation du son, migration de la disposition, bandeau), instantané par portée, `removePreference`.
 - [x] Tests — `module-boundaries.test.ts` : la couche `preferences` n’importe ni React ni un module d’interface.
-- [x] Tests — `desktop-layout-storage.test.ts`, `engine-settings.test.ts`, `sound-settings-storage.test.ts`, `solo-match-storage.test.ts`, `theme.test.ts` couvrent lecture, défauts, valeurs invalides et stockage indisponible.
+- [x] Tests — `desktop-layout-storage.test.ts`, `engine-settings.test.ts`, `sound-settings-storage.test.ts`, `human-vs-bot-match-storage.test.ts`, `theme.test.ts` couvrent lecture, défauts, valeurs invalides et stockage indisponible.
 - [ ] Validation — exercer le contrat sur navigateur réel (stockage bloqué, mode privé) : à faire avec la validation navigateur du lot.
 - [ ] Validation — export/import d’un profil portable : hors périmètre, aucun consommateur ; le contrat rend le format possible, il ne le livre pas.
 
@@ -153,27 +153,27 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 ### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
 
 **1. Instantané versionné**
-- [x] Code — `SoloSnapshotV1` : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges.
-- [x] Code — validation à la lecture : rejeu de l’historique, refus des incohérences (trait, FEN, coup illégal, position terminée) et des horloges expirées, sans bloquer l’accueil.
-- [x] Tests — `solo-match-storage.test.ts` (aller-retour, versions inconnues, historique illégal, stockage indisponible).
+- [x] Code — `HumanVsBotMatchSnapshot` (schéma v2) : movetext PGN en notation UCI (historique complet, sans trait ni FEN stockés — les deux sont dérivés au rejeu), couleur humaine, persona et configuration effective, cadence et état des deux horloges.
+- [x] Code — validation à la lecture : rejeu strict du movetext (coup illégal, PGN partiellement illisible ou partie déjà terminée = refus), horloges expirées refusées, sans bloquer l’accueil.
+- [x] Tests — `human-vs-bot-match-storage.test.ts` (aller-retour, versions inconnues, historique illégal, stockage indisponible).
 
 **2. Sauvegarde et mise de côté**
 - [x] Code — sauvegarde aux transitions stables ; le match est conservé si la nouvelle préparation est annulée, mis de côté à la confirmation d’un nouveau lancement.
-- [x] Code — **Reprendre** exposé hors plateau (**Accueil → Plus → Reprendre la partie solo**), avec avertissement de remplacement ; échec d’écriture → le match reste à l’écran.
-- [x] Tests — `setup-screen.test.tsx`, `home-screen.test.tsx`, `solo-match-storage.test.ts`.
+- [x] Code — **Reprendre** exposé hors plateau (écran de préparation du bot concerné : badge play sur sa carte persona → dialogue Continuer/Nouvelle partie ; l'entrée « Plus → Reprendre la partie solo » a été retirée le 2026-12-30), avec avertissement de remplacement ; échec d’écriture → le match reste à l’écran.
+- [x] Tests — `setup-screen.test.tsx`, `home-screen.test.tsx`, `human-vs-bot-match-storage.test.ts`.
 - [x] Validation E2E — `e2e/setup.spec.ts:112` : sortie confirmée puis reprise après rechargement, vert en CI.
 - [ ] Validation — rechargement réel sur appareil, avec onglet suspendu puis reprise.
 
 **3. Restauration**
 - [x] Code — pas de temps hors écran facturé : `MatchClock.resume` repart des temps capturés.
 - [x] Code — aucune recherche obsolète réutilisée : la requête en vol est annulée, une seule est relancée si le bot a le trait.
-- [x] Code — un abandon n’est jamais reprenable (`captureSoloMatch` renvoie `null` dès qu’un résultat existe).
-- [x] Tests — `game-clock-integration.test.tsx` (« resumes a saved bot turn with fresh timing and exactly one request using the saved opponent », « does not capture a solo game after resignation »), `solo-match-storage.test.ts`.
+- [x] Code — un abandon n’est jamais reprenable (`captureHumanVsBotMatch` renvoie `null` dès qu’un résultat existe).
+- [x] Tests — `game-clock-integration.test.tsx` (« resumes a saved bot turn with fresh timing and exactly one request using the saved opponent », « does not capture a solo game after resignation »), `human-vs-bot-match-storage.test.ts`.
 - [ ] Validation — reprise depuis l’historique sur navigateur, puis appareil physique.
 
 **Premier incrément :** contrat v1 et stockage local d’un seul match humain contre IA. La lecture rejoue l’historique depuis la position standard et refuse les incohérences (trait, FEN, coups illégaux ou position terminée) et les horloges expirées. Le format conserve la persona et les paramètres effectifs du bot, sans données de recherche en cours ni limites matérielles. La restauration reconstruit également une partie jouable et un historique navigable avec la persona et la cadence sauvegardées. Le contrôleur peut restaurer ce record et relancer une seule recherche si le bot a le trait. La pendule sait capturer les deux temps sans modifier le match, puis repartir du trait sauvegardé sans facturer le temps hors jeu. Le point de reprise est le premier point d’annulation disponible : les temps des tours plus anciens ne sont pas inventés. Les commandes du plateau respectent cette limite.
 
-**Capture côté contrôleur :** la capture prend la dernière position effectivement jouée même si le joueur consulte l’historique, lit la pendule à l’instant de l’action et ignore les matchs qui ne sont plus actifs ou dont le temps est dépassé. Elle ne modifie pas la navigation et ne relance pas le bot. Le retour confirmé à l’accueil ou le lancement d’une nouvelle partie enregistre un emplacement local, avec avertissement en cas de remplacement. **Accueil → Plus → Reprendre la partie solo** consomme cet emplacement. Si l’écriture échoue, le match reste à l’écran. La préparation solo utilise un brouillon indépendant. La pendule et le bot continuent pendant la préparation, comme annoncé avant son ouverture. Revenir à la partie ne change ni ses réglages ni l’emplacement sauvegardé.
+**Capture côté contrôleur :** la capture prend la dernière position effectivement jouée même si le joueur consulte l’historique, lit la pendule à l’instant de l’action et ignore les matchs qui ne sont plus actifs ou dont le temps est dépassé. Elle ne modifie pas la navigation et ne relance pas le bot. Le retour confirmé à l’accueil ou le lancement d’une nouvelle partie enregistre un emplacement local, avec avertissement en cas de remplacement. L'écran de préparation du bot concerné (badge play → dialogue de reprise) consomme cet emplacement. Si l’écriture échoue, le match reste à l’écran. La préparation solo utilise un brouillon indépendant. La pendule et le bot continuent pendant la préparation, comme annoncé avant son ouverture. Revenir à la partie ne change ni ses réglages ni l’emplacement sauvegardé.
 
 ### PREF-05 — Ajouter une préparation IA contre IA
 

@@ -23,12 +23,11 @@ export interface IconButtonProps extends Omit<
 
 const ICON_VARIANT_CLASSES: Readonly<Record<IconButtonVariant, string>> = {
   neutral:
-    'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
-  ghost:
-    'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300',
+    'bg-surface-card hover:bg-surface-card-hover text-text-secondary hover:text-text-primary border border-border-warm',
+  ghost: 'bg-transparent hover:bg-surface-card-muted text-text-secondary hover:text-text-primary',
   danger:
-    'bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900',
-  accent: 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-transparent',
+    'bg-surface-danger hover:bg-surface-danger-hover text-text-danger border border-border-danger',
+  accent: 'bg-brand-cinnabar hover:bg-brand-cinnabar-end text-white border border-transparent',
 };
 
 /**

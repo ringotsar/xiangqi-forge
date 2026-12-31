@@ -83,7 +83,7 @@ it.each([
   },
 );
 
-it('shows the avatar turn ring only while the game is live', () => {
+it('shows the avatar turn ring only while the game is live and not paused', () => {
   // Once the match has ended nobody is to move: gameEnded suppresses the
   // rotating trait ring on both compartments (user report, 2026-12-29).
   const live = ReactDOMServer.renderToStaticMarkup(
@@ -95,4 +95,11 @@ it('shows the avatar turn ring only while the game is live', () => {
     <XiangqiBoard {...shared} showCapturedPieces={true} gameEnded={true} />,
   );
   expect(ended).not.toContain('avatar-turn-ring');
+
+  // A humanVsBot pause freezes the game: nobody is to move either, so the
+  // ring disappears as well (user report, 2026-12-30).
+  const paused = ReactDOMServer.renderToStaticMarkup(
+    <XiangqiBoard {...shared} showCapturedPieces={true} isPaused={true} />,
+  );
+  expect(paused).not.toContain('avatar-turn-ring');
 });

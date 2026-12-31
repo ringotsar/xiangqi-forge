@@ -17,5 +17,5 @@ export * from './bot-move';
 export * from './game-flow';
 export * from './game-records';
 export * from './player-display';
-export * from './solo-snapshot';
+export * from './human-vs-bot-snapshot';
 export * from './simulation-setup';

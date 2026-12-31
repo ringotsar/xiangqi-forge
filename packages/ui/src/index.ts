@@ -40,6 +40,11 @@ export {
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export {
+  BOTTOM_SHEET_PANEL_CLASS,
+  BottomSheetDialog,
+  type BottomSheetDialogProps,
+} from './BottomSheetDialog';
+export {
   PlayerCompartment,
   MiniPieceToken,
   type PlayerCompartmentLabels,

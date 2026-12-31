@@ -22,7 +22,7 @@ import type {
 } from '../solo-game';
 import type { getDifficultyConfig } from '../solo-game';
 import type { TimeControl, ClockSnapshot } from '@xiangqi-forge/core/time-control';
-import type { SimulationSetup, SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import type { SimulationSetup, HumanVsBotMatchSnapshot } from '@xiangqi-forge/core/game-mode';
 import type { OpponentEngineKind } from '../engine/opponent-engine';
 
 /** Current game state and actions required by the mode controller. */
@@ -52,9 +52,11 @@ export interface GameModeController {
   readonly timeControl: TimeControl;
   readonly setTimeControl: (control: TimeControl) => void;
   readonly clock: ClockSnapshot;
-  readonly resumeSoloGame: (snapshot: SoloMatchSnapshot) => boolean;
+  readonly resumeHumanVsBotGame: (snapshot: HumanVsBotMatchSnapshot) => boolean;
   readonly resumePly: number;
-  readonly captureSoloMatch: () => SoloMatchSnapshot | null;
+  /** Plies of the live game head (the count a suspension would persist). */
+  readonly totalPlies: number;
+  readonly captureHumanVsBotMatch: () => HumanVsBotMatchSnapshot | null;
   readonly gameMode: GameMode;
   readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
   readonly isSoloGame: boolean;
@@ -88,6 +90,16 @@ export interface GameModeController {
   readonly botMoveEngineKinds: Record<PieceColor, OpponentEngineKind>;
   readonly isBotVsBotPaused: boolean;
   readonly toggleBotVsBotPause: () => void;
+  /** True while the live humanVsBot match is paused (clock frozen, board inert, PMB-06). */
+  readonly isHumanVsBotPaused: boolean;
+  /** Pauses or resumes the live humanVsBot match: freezes/unfreezes the clock and cancels/re-arms the bot. */
+  readonly toggleHumanVsBotPause: () => void;
+  /** True when the last resume attempt could not unfreeze the clock (the match stays paused). */
+  readonly humanVsBotResumeClockFailed: boolean;
+  /** Dismisses the resume-clock failure alert of the pause dialog. */
+  readonly clearHumanVsBotResumeClockFailed: () => void;
+  /** Invalidates any bot search in flight (used before cutting a humanVsBot snapshot). */
+  readonly cancelPendingBot: () => void;
   readonly drawOfferNotification: string | null;
   readonly setDrawOfferNotification: (notification: string | null) => void;
   readonly clearGameOverModalTimer: () => void;

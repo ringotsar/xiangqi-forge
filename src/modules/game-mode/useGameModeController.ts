@@ -16,7 +16,7 @@ import type {
   GameModeController,
 } from './game-mode-controller-types';
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
-import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   type GameMode,
@@ -25,30 +25,22 @@ import {
   isLiveGame,
   isSoloMode,
 } from './index';
-import {
-  type BotDifficulty,
-  type BotPresetDifficulty,
-  type PlayerSideChoice,
-  type BotCustomSettings,
-  DEFAULT_BOT_CUSTOM_SETTINGS,
-  type GameResult,
-} from '../solo-game';
-import {
-  DEFAULT_TIME_CONTROL,
-  TimeControlSchema,
-  type TimeControl,
-} from '@xiangqi-forge/core/time-control';
+import { type BotDifficulty, type GameResult } from '../solo-game';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
-import { timeoutResult } from '@xiangqi-forge/core/game-mode';
 import { opponentDifficultyInMode, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import { useModeSwitch } from './useModeSwitch';
 import { useSimulationPauseState } from './useSimulationPauseState';
+import { useHumanVsBotPauseState } from './useHumanVsBotPauseState';
+import { useHumanVsBotPauseControls } from './useHumanVsBotPauseControls';
+import { useSoloSelectionState } from './useSoloSelectionState';
+import { useModeResetState } from './useModeResetState';
+import { useTimeControlState, handleClockFlag } from './useTimeControlState';
 import { useMatchSetup } from './useMatchSetup';
 import { useMirroredState } from './useMirroredState';
 import { useBotPresentation } from './useBotPresentation';
 import { useResignationControls } from './useResignationControls';
-import { useSoloMatchSnapshot } from './useSoloMatchSnapshot';
+import { useHumanVsBotMatchSnapshot } from './useHumanVsBotMatchSnapshot';
 import { useSimulationControls } from './useSimulationControls';
 import { useMoveHandlers } from './useMoveHandlers';
 import { useMatchActions } from './useMatchActions';
@@ -128,6 +120,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     resetSimulationPause,
     pausedSimulationClock,
   } = useSimulationPauseState();
+  const { isHumanVsBotPaused, isHumanVsBotPausedRef, setHumanVsBotPaused, resetHumanVsBotPause } =
+    useHumanVsBotPauseState();
   const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
   /** Engine build and resources frozen for the current solo match. */
@@ -140,23 +134,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [parsedPgn.mainLine.length]);
   const botRequests = useBotRequestGate();
   const { isBotThinking, botMoveEngineKinds, setIsBotThinking, cancelPendingBot } = botRequests;
-  const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
-  const timeControlRef = useRef(timeControl);
-  const setTimeControl = useCallback((control: TimeControl) => {
-    const validated = TimeControlSchema.parse(control);
-    timeControlRef.current = validated;
-    setTimeControlState(validated);
-  }, []);
-  const matchClock = useGameClock((color) => {
-    if (gameResultRef.current || !isLiveGame(modeRef.current)) return;
-    handleGameOver(
-      timeoutResult(
-        { mode: modeRef.current, humanColor: humanColorRef.current, flagged: color },
-        { totalPlies: latestPlyRef.current },
-      ),
-      0,
-    );
-  });
+  const { timeControl, timeControlRef, setTimeControl } = useTimeControlState();
+  const matchClock = useGameClock((color) =>
+    handleClockFlag({ gameResultRef, modeRef, humanColorRef, latestPlyRef, handleGameOver }, color),
+  );
   const {
     start: startClock,
     reset: resetClock,
@@ -167,25 +148,25 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     getRemainingMs,
   } = matchClock;
 
-  const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>(
-    options.initialHumanColor === 'black' ? 'black' : 'red',
-  );
-  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(
-    options.initialHumanColor ?? 'red',
-  );
-  // Difficulty last picked among the bots; the laboratory plays the custom bot whatever it is.
-  const [pickedDifficulty, setBotDifficulty] = useState<BotPresetDifficulty>(
-    options.initialBotDifficulty ?? 'medium',
-  );
-  const botDifficulty = opponentDifficultyInMode(gameMode, pickedDifficulty);
-  const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
-    () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS },
-  );
-  // Default minimum response delay is 1 s; `null` plays the persona's own delay.
-  const soloResponsePace = useMirroredState<number | null>(1000);
-  const soloResponsePaceMs = soloResponsePace.value;
-  const soloResponsePaceRef = soloResponsePace.ref;
-  const setSoloResponsePaceMs = soloResponsePace.set;
+  const {
+    playerSideChoice,
+    setPlayerSideChoice,
+    actualHumanColor,
+    setActualHumanColor,
+    pickedDifficulty,
+    setBotDifficulty,
+    botDifficulty,
+    customBotSettings,
+    setCustomBotSettings,
+    soloResponsePaceMs,
+    soloResponsePaceRef,
+    setSoloResponsePaceMs,
+  } = useSoloSelectionState({
+    gameMode,
+    initialHumanColor: options.initialHumanColor,
+    initialBotDifficulty: options.initialBotDifficulty,
+    initialCustomSettings: options.initialCustomSettings,
+  });
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
   const drawOffer = useMirroredState<string | null>(null);
@@ -214,6 +195,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsPlaying,
     setParsedPgn,
     releaseOpponentEngine,
+    resetHumanVsBotPause,
   });
 
   const { triggerBotMove } = useBotMoveScheduler({
@@ -221,6 +203,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     modeRef,
     gameResultRef,
     isSimulationPausedRef: isBotVsBotPausedRef,
+    isHumanVsBotPausedRef,
     latestPlyRef,
     pickedDifficulty,
     customBotSettings,
@@ -241,7 +224,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   // Match setup follows the result hook and bot scheduler: new sessions can
   // cancel old requests, while a new bot game may immediately request a move.
   const {
-    resumeSoloGame,
+    resumeHumanVsBotGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,
@@ -279,6 +262,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setTimeControl,
     resumeClock: matchClock.resume,
     resetSimulationPause,
+    resetHumanVsBotPause,
     soloResponsePaceRef,
     startClock,
     resetClock,
@@ -291,7 +275,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     t,
   });
 
-  const { captureSoloMatch } = useSoloMatchSnapshot({
+  const { captureHumanVsBotMatch } = useHumanVsBotMatchSnapshot({
     modeRef,
     matchStatusRef,
     gameResultRef,
@@ -326,6 +310,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupHumanVsHumanLocalLobby,
     setupBotVsBotLobby,
     enterAnalysisMode,
+    isHumanVsBotPausedRef,
     onGoHome: options.onGoHome,
   });
 
@@ -336,6 +321,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     parsedPgn,
     gameMode,
     matchStatusRef,
+    isHumanVsBotPausedRef,
     gameResultRef,
     timeControlRef,
     latestPlyRef,
@@ -366,6 +352,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       currentTurn,
       parsedPgn,
       isBotThinking,
+      isHumanVsBotPausedRef,
       actualHumanColor,
       playerSideChoice,
       pickedDifficulty,
@@ -392,34 +379,22 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       formatDecimal,
     });
 
-  /**
-   * Resets mode-specific state when switching to analysis or loading external games.
-   */
-  const resetModeState = useCallback(() => {
-    cancelPendingBot();
-    // Loading another game abandons the match the bot was playing in.
-    releaseOpponentEngine();
-    clearGameOverModalTimer();
-    setIsBotThinking(false);
-    setGameResult(null);
-    setIsGameOverModalOpen(false);
-    setDrawOfferNotification(null);
-    setPendingModeChange(null);
-    setGameMode('analysis');
-    modeRef.current = 'analysis';
-    setMatchStatus('idle');
-    matchStatusRef.current = 'idle';
-    stopClock();
-  }, [
+  const { resetModeState } = useModeResetState({
+    modeRef,
+    matchStatusRef,
     cancelPendingBot,
+    resetHumanVsBotPause,
+    releaseOpponentEngine,
     clearGameOverModalTimer,
     setIsBotThinking,
     setGameResult,
     setIsGameOverModalOpen,
     setDrawOfferNotification,
     setPendingModeChange,
+    setGameMode,
+    setMatchStatus,
     stopClock,
-  ]);
+  });
 
   const { capture: captureClock, resume: resumeClock, stop: freezeClock } = matchClock;
   const { toggleBotVsBotPause } = useSimulationControls({
@@ -448,30 +423,42 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     triggerBotMove,
   });
 
+  const { toggleHumanVsBotPause, humanVsBotResumeClockFailed, clearHumanVsBotResumeClockFailed } =
+    useHumanVsBotPauseControls({
+      currentGame,
+      parsedPgn,
+      isHumanVsBotPaused,
+      isHumanVsBotPausedRef,
+      setHumanVsBotPaused,
+      modeRef,
+      matchStatusRef,
+      gameResultRef,
+      humanColorRef,
+      freezeClock: matchClock.freeze,
+      unfreezeClock: matchClock.unfreeze,
+      cancelPendingBot,
+      setIsBotThinking,
+      triggerBotMove,
+    });
+
   const { canResign, pendingResign, requestResign, confirmResign, cancelResign } =
     useResignationControls({
       gameMode,
       matchStatus,
       isBotThinking,
       totalPlies,
+      isHumanVsBotPaused,
       handleResign,
     });
-
-  useEffect(
-    () => () => {
-      cancelPendingBot();
-      releaseOpponentEngine();
-    },
-    [cancelPendingBot],
-  );
 
   return {
     timeControl,
     setTimeControl,
     clock: matchClock.snapshot,
-    captureSoloMatch,
-    resumeSoloGame,
+    captureHumanVsBotMatch,
+    resumeHumanVsBotGame,
     resumePly,
+    totalPlies,
     // Read the mirror, not the state: `useMatchSetup.applyMode` writes it before asking for a
     // render, and the rest of that handler must see the new mode without waiting for it.
     get gameMode(): GameMode {
@@ -525,6 +512,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     botMoveEngineKinds,
     isBotVsBotPaused,
     toggleBotVsBotPause,
+    isHumanVsBotPaused,
+    humanVsBotResumeClockFailed,
+    clearHumanVsBotResumeClockFailed,
+    toggleHumanVsBotPause,
+    cancelPendingBot,
     get drawOfferNotification(): string | null {
       return drawOfferNotificationRef.current ?? drawOfferNotification;
     },

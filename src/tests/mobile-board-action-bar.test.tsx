@@ -25,6 +25,8 @@ interface BarFacts {
   canClaim60MovesDraw?: boolean;
   canResign?: boolean;
   isReviewLoading?: boolean;
+  isHumanVsBotPaused?: boolean;
+  canLeave?: boolean;
 }
 
 /** Builds the props of the bar, with the command list derived from game facts. */
@@ -42,6 +44,8 @@ function defaultProps(
     canClaim60MovesDraw = false,
     canResign = false,
     isReviewLoading = false,
+    isHumanVsBotPaused = false,
+    canLeave = true,
     ...props
   } = overrides;
 
@@ -60,8 +64,11 @@ function defaultProps(
       canClaimDraw60: canClaim60MovesDraw,
       canResign,
       isReviewLoading,
+      isHumanVsBotPaused,
+      canLeave,
     }),
     isReviewLoading,
+    isHumanVsBotPaused,
     activeLabAidCount: 0,
     onFirst: vi.fn(),
     onPrev: vi.fn(),
@@ -141,7 +148,9 @@ describe('MobileBoardActionBar', () => {
     }
   });
 
-  it('a live human-vs-bot match exposes undo, draw, resign and moves', () => {
+  // PMB-07: six actions in order, no Coups button in the portrait bar
+  // (the permanent strip covers the move list there).
+  it('a live human-vs-bot match exposes the six actions in order', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -151,16 +160,22 @@ describe('MobileBoardActionBar', () => {
         canUndo: true,
         canOfferDraw: true,
         canResign: true,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
       }),
     );
-    for (const id of [
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
       'btn-undo-move',
+      'btn-humanVsBot-pause',
+      'btn-humanVsBot-quit',
       'solo-draw-btn',
       'solo-resign-btn',
-      'btn-mobile-sheet-moves',
-    ]) {
-      expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
-    }
+      'btn-mobile-sheet-options',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')).toBeNull();
   });
 
   it('offers the 60-move claim when eligible instead of the plain draw', () => {
@@ -175,7 +190,8 @@ describe('MobileBoardActionBar', () => {
     expect(host.querySelector('[data-testid="solo-draw-btn"]')).toBeNull();
   });
 
-  it('an ended match exposes replay, reconfigure, review and moves', () => {
+  // PMB-07: ended humanVsBot bar is Rejouer · Revue · Réglages · Paramètres.
+  it('an ended human-vs-bot match exposes replay, review, reconfigure and settings in order', () => {
     render(
       defaultProps({
         gameMode: 'humanVsBot',
@@ -184,14 +200,16 @@ describe('MobileBoardActionBar', () => {
         currentPly: 10,
       }),
     );
-    for (const id of [
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
       'btn-restart-game',
-      'solo-start-btn',
       'btn-mobile-review',
-      'btn-mobile-sheet-moves',
-    ]) {
-      expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
-    }
+      'solo-start-btn',
+      'btn-mobile-sheet-options',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')).toBeNull();
   });
 
   it('the laboratory exposes the aids trigger with an active-aid count badge', () => {
@@ -374,5 +392,208 @@ describe('MobileBoardActionBar', () => {
 
     expect(onPrev).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  // PMB-06: the humanVsBot pause toggle sits right after undo in a live
+  // human-vs-bot match; while paused it reads "resume" and stays pressed.
+  it('exposes the humanVsBot pause toggle in a live human-vs-bot match', () => {
+    const onPauseToggle = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        onPauseToggle,
+      }),
+    );
+    const pause = host.querySelector('[data-testid="btn-humanVsBot-pause"]');
+    expect(pause).not.toBeNull();
+    expect(pause?.getAttribute('aria-pressed')).toBe('false');
+    expect(pause?.textContent).toContain('Pause');
+
+    act(() => {
+      pause?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onPauseToggle).toHaveBeenCalledTimes(1);
+  });
+
+  // User correction (2026-12-30): while paused the bar sits inert under the
+  // veil — the pause button keeps its Pause icon and label, no play switch.
+  it('keeps the Pause icon and label while the humanVsBot match is paused', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        isHumanVsBotPaused: false,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    const playingIcon = host.querySelector('[data-testid="btn-humanVsBot-pause"] svg')?.outerHTML;
+
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        isHumanVsBotPaused: true,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    const pause = host.querySelector('[data-testid="btn-humanVsBot-pause"]');
+    expect(pause?.getAttribute('aria-pressed')).toBe('true');
+    expect(pause?.textContent).toContain('Pause');
+    expect(pause?.textContent).not.toContain('Reprendre');
+    expect(pause?.querySelector('svg')?.outerHTML).toBe(playingIcon);
+  });
+
+  it('keeps hardware keyboard shortcuts inert while the humanVsBot match is paused', () => {
+    const onPrev = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        currentPly: 2,
+        totalPlies: 4,
+        isHumanVsBotPaused: true,
+        onPauseToggle: vi.fn(),
+        onPrev,
+      }),
+    );
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+      );
+    });
+    expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  // PMB-07: the landscape rail keeps Coups full-width under the six actions.
+  it('the landscape rail exposes six humanVsBot actions plus a full-width moves button', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        totalPlies: 3,
+        currentPly: 3,
+        canUndo: true,
+        canOfferDraw: true,
+        canResign: true,
+        layout: 'rail',
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    const ids = [...host.querySelectorAll('[data-testid="mobile-action-bar"] button')].map(
+      (button) => button.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
+      'btn-undo-move',
+      'btn-humanVsBot-pause',
+      'btn-humanVsBot-quit',
+      'solo-draw-btn',
+      'solo-resign-btn',
+      'btn-mobile-sheet-options',
+      'btn-mobile-sheet-moves',
+    ]);
+    expect(host.querySelector('[data-testid="btn-mobile-sheet-moves"]')?.className).toContain(
+      'col-span-2',
+    );
+  });
+
+  // Quitter stays visible but disabled when the command model forbids leaving.
+  it('disables Quitter when leaving cannot save', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canLeave: false,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    const quit = host.querySelector<HTMLButtonElement>('[data-testid="btn-humanVsBot-quit"]');
+    expect(quit).not.toBeNull();
+    expect(quit?.disabled).toBe(true);
+    expect(quit?.getAttribute('aria-label')).toContain('Quitter');
+  });
+
+  it('calls the leave handler on Quitter click', () => {
+    const onLeave = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        onPauseToggle: vi.fn(),
+        onLeave,
+      }),
+    );
+    const quit = host.querySelector('[data-testid="btn-humanVsBot-quit"]');
+    act(() => {
+      quit?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  // PMB-07: Paramètres moved from the header into every mobile bar.
+  it('exposes the settings button in every mobile mode bar', () => {
+    for (const gameMode of ['analysis', 'botVsBot', 'lab', 'humanVsHumanLocal'] as const) {
+      render(defaultProps({ gameMode, matchStatus: 'playing', totalPlies: 2, currentPly: 2 }));
+      expect(
+        host.querySelector('[data-testid="btn-mobile-sheet-options"]'),
+        gameMode,
+      ).not.toBeNull();
+    }
+  });
+
+  it('opens the options sheet from the bar settings button', () => {
+    const onOpenSheet = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+        onOpenSheet,
+      }),
+    );
+    act(() => {
+      host
+        .querySelector('[data-testid="btn-mobile-sheet-options"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onOpenSheet).toHaveBeenCalledWith('options');
+  });
+
+  // PMB-07: under 400 px the humanVsBot labels hide (icon-only) but names stay accessible.
+  it('hides humanVsBot labels under 400px while keeping accessible names', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsBot',
+        matchStatus: 'playing',
+        canUndo: true,
+        canResign: true,
+        onPauseToggle: vi.fn(),
+        onLeave: vi.fn(),
+      }),
+    );
+    for (const id of ['btn-humanVsBot-quit', 'btn-mobile-sheet-options', 'solo-resign-btn']) {
+      const button = host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+      expect(button?.getAttribute('aria-label'), id).toBeTruthy();
+      const label = button?.querySelector('span');
+      expect(label?.className, id).toContain('max-[399px]:hidden');
+    }
+  });
+
+  it('exposes no humanVsBot pause toggle outside human-vs-bot', () => {
+    render(
+      defaultProps({
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'playing',
+        canUndo: true,
+        onPauseToggle: vi.fn(),
+      }),
+    );
+    expect(host.querySelector('[data-testid="btn-humanVsBot-pause"]')).toBeNull();
   });
 });

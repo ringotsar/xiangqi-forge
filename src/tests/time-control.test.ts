@@ -272,3 +272,71 @@ describe('suspended Fischer clocks', () => {
     expect(restored.snapshot(92_000).activeColor).toBeNull();
   });
 });
+
+describe('frozen Fischer clocks (solo pause, PMB-06)', () => {
+  it('settles elapsed time at freeze and deducts nothing while frozen', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('red', 5000)).toBe(true);
+    expect(clock.freeze(9000)).toBe(true);
+    expect(clock.isFrozen()).toBe(true);
+    expect(clock.freeze(20000)).toBe(false);
+    expect(clock.snapshot(60000)).toMatchObject({
+      activeColor: null,
+      remainingMs: { red: 56000, black: 56000 },
+    });
+    expect(clock.checkTimeout(60000)).toBeNull();
+    expect(clock.completeMove('black', 60000)).toBe(false);
+  });
+
+  it('answers capture() with the settled balances while frozen', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.freeze(7000)).toBe(true);
+    expect(clock.capture(60000)).toEqual({
+      control: bullet,
+      remainingMs: { red: 53000, black: 60000 },
+    });
+  });
+
+  it('keeps undo checkpoints from before the pause reachable after unfreeze', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('red', 4000)).toBe(true);
+    expect(clock.completeMove('black', 9000)).toBe(true);
+    expect(clock.freeze(12000)).toBe(true);
+    expect(clock.undoToPly(0, 13000)).toBe(false);
+    expect(clock.unfreeze(60000)).toBe(true);
+    expect(clock.isFrozen()).toBe(false);
+    expect(clock.unfreeze(61000)).toBe(false);
+    // Red to move again at 66s: the pre-pause checkpoint of ply 0 is intact.
+    expect(clock.undoToPly(0, 66000)).toBe(true);
+    expect(clock.snapshot(66000)).toMatchObject({
+      activeColor: 'red',
+      remainingMs: { red: 60000, black: 60000 },
+    });
+  });
+
+  it('freezes and captures an unlimited clock without activating a timed side', () => {
+    const clock = new MatchClock();
+    clock.start(UNLIMITED_TIME_CONTROL, 0);
+    expect(clock.freeze(5000)).toBe(true);
+    expect(clock.completeMove('red', 6000)).toBe(false);
+    expect(clock.capture(60000)).toEqual({
+      control: UNLIMITED_TIME_CONTROL,
+      remainingMs: { red: 0, black: 0 },
+    });
+    expect(clock.unfreeze(60000)).toBe(true);
+    expect(clock.completeMove('red', 60000)).toBe(true);
+  });
+
+  it('refuses to freeze a clock that never started or has flagged', () => {
+    const idle = new MatchClock(bullet);
+    expect(idle.freeze(1000)).toBe(false);
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.checkTimeout(60000)).toBe('red');
+    expect(clock.freeze(60000)).toBe(false);
+    expect(clock.isFrozen()).toBe(false);
+  });
+});

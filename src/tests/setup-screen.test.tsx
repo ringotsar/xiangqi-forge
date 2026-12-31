@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
+import { loadAllSuspendedHumanVsBotMatches } from '../modules/solo-game/human-vs-bot-match-storage';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -143,6 +143,21 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
+  // Review passe 6 (arbitrage C) : a step flip unmounts the clicked footer
+  // button; focus must land on the new step's heading, both ways.
+  it('moves focus to the new step heading on every step flip', async () => {
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('solo-side-red')).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId('setup-step-heading'));
+
+    await clickTestId('solo-settings-back-btn');
+    expect(byTestId('solo-continue-btn')).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId('setup-step-heading'));
+  });
+
   it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
       root.render(<App />);
@@ -229,6 +244,88 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('setup-screen')?.textContent).toContain(TRANSLATIONS.en.ui.lab.title);
   });
 
+  it('badges only the personas holding a suspended humanVsBot match', () => {
+    const renderPicker = (
+      personas: readonly ('easy' | 'medium' | 'hard' | 'expert')[] | undefined,
+    ) => {
+      act(() => {
+        root.render(
+          <ThemeProvider>
+            <LanguageProvider>
+              <SetupScreen
+                mode="humanVsBot"
+                onGoHome={vi.fn()}
+                playerSide="red"
+                onSideChange={vi.fn()}
+                difficulty="medium"
+                onDifficultyChange={vi.fn()}
+                suspendedHumanVsBotPersonas={personas}
+                customSettings={DEFAULT_BOT_CUSTOM_SETTINGS}
+                onOpenCustomSettings={vi.fn()}
+                timeControl={TIME_CONTROLS[2]!}
+                onTimeControlChange={vi.fn()}
+                engineMode="fairy-stockfish-nnue"
+                onOpenAnalysisSettings={vi.fn()}
+                labAids={LAB_AIDS_AT_START}
+                onLabAidChange={vi.fn()}
+                isFallbackActive={false}
+                onStartGame={vi.fn()}
+              />
+            </LanguageProvider>
+          </ThemeProvider>,
+        );
+      });
+    };
+
+    renderPicker(['hard']);
+    expect(byTestId('solo-difficulty-hard-saved-badge')).not.toBeNull();
+    expect(byTestId('solo-difficulty-easy-saved-badge')).toBeNull();
+    expect(byTestId('solo-difficulty-medium-saved-badge')).toBeNull();
+    expect(byTestId('solo-difficulty-expert-saved-badge')).toBeNull();
+
+    renderPicker(undefined);
+    expect(byTestId('solo-difficulty-hard-saved-badge')).toBeNull();
+  });
+
+  it('splits humanVsBot setup into bot choice, then settings, with a way back', async () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    await clickTestId('home-action-humanVsBot');
+    // Step 1: bot choice only, one unique continue button.
+    expect(byTestId('solo-difficulty-easy')).not.toBeNull();
+    expect(byTestId('solo-continue-btn')).not.toBeNull();
+    expect(byTestId('solo-start-btn')).toBeNull();
+    expect(byTestId('solo-side-red')).toBeNull();
+    expect(document.querySelector('#time-control')).toBeNull();
+    expect(byTestId('solo-response-pace')).toBeNull();
+
+    await clickTestId('solo-difficulty-medium');
+    await clickTestId('solo-continue-btn');
+
+    // Step 2: side, cadence and pace settings plus the start button.
+    expect(byTestId('solo-side-red')).not.toBeNull();
+    expect(byTestId('solo-start-btn')).not.toBeNull();
+    expect(byTestId('solo-continue-btn')).toBeNull();
+    expect(byTestId('solo-difficulty-easy')).toBeNull();
+    expect(document.querySelector('#time-control')).not.toBeNull();
+
+    // No click blocking around the flip (platform guarantee: the tap's
+    // click is delivered once, before the new buttons mount). The pressed
+    // visual itself is gated to fine pointers so touch browsers cannot
+    // latch it onto the freshly mounted buttons.
+    const footer = byTestId('solo-settings-back-btn')?.parentElement;
+    expect(footer?.style.pointerEvents).toBe('');
+    expect(byTestId('solo-start-btn')?.className).toContain('pointer-fine:active:scale-[0.99]');
+
+    // Back to step 1 keeps the bot selection.
+    await clickTestId('solo-settings-back-btn');
+    expect(byTestId('solo-difficulty-medium')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId('solo-continue-btn')).not.toBeNull();
+    expect(byTestId('solo-side-red')).toBeNull();
+  });
+
   it('configures humanVsBot, guards mid-game reconfigure, hides board on setup return, and replays on board', async () => {
     act(() => {
       root.render(<App />);
@@ -242,9 +339,14 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('solo-difficulty-custom')).toBeNull();
     expect(byTestId('lab-opponent-settings-btn')).toBeNull();
 
-    // Choose Easy bot, cycle side (black -> random -> red), pick Rapid 5+3 preset
+    // Choose Easy bot, cycle side (black -> random -> red), pick Rapid 5+3 preset.
+    // Two-step setup: side/cadence live on step 2, behind the continue button.
     await clickTestId('solo-difficulty-easy');
     expect(byTestId('solo-difficulty-easy')?.getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId('solo-start-btn')).toBeNull();
+    expect(byTestId('solo-side-red')).toBeNull();
+    await clickTestId('solo-continue-btn');
+    expect(byTestId('solo-side-red')).not.toBeNull();
     await clickTestId('solo-side-black');
     expect(byTestId('solo-side-black')?.getAttribute('aria-checked')).toBe('true');
     await clickTestId('solo-side-random');
@@ -280,13 +382,15 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.pause).toHaveBeenCalled();
 
     // Editing a draft and backing out preserves the live board and does not create a save.
+    await clickTestId('solo-continue-btn');
     const cadence = (byTestId('next-time-control')?.textContent ?? '').trim();
     await clickTestId('solo-side-black');
     await clickTestId('setup-back-home');
     expect(byTestId('board-area')).not.toBeNull();
-    expect(loadSuspendedSoloMatch()).toBeNull();
+    expect(loadAllSuspendedHumanVsBotMatches()).toEqual([]);
     await clickTestId('solo-start-btn');
     await clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-continue-btn');
     expect((byTestId('next-time-control')?.textContent ?? '').trim()).toBe(cadence);
 
     // Switch to Black on setup so the bot opens ply 1 (c2e2), then resign -> replay stays on board -> reconfigure returns to setup
@@ -345,6 +449,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     });
 
     await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-continue-btn');
     const soloPace = byTestId('solo-response-pace')!;
     expect(soloPace).not.toBeNull();
     // Default choice is 1 s; offered choices are none, 1 s, 2 s, 5 s.
