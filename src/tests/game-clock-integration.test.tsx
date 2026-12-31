@@ -20,7 +20,7 @@ import { opponentEngine } from '../modules/engine/opponent-engine';
 import { engineService } from '../modules/engine/engine-service';
 import { DEFAULT_ENGINE_SETTINGS } from '@xiangqi-forge/core/engine';
 import { audioService } from '../modules/audio';
-import { createSimulationSetup } from '@xiangqi-forge/core/game-mode';
+import { createSimulationSetup, movesToUciMovetext } from '@xiangqi-forge/core/game-mode';
 import { TIME_CONTROLS, type TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   BOT_DIFFICULTY_PRESETS,
@@ -1110,18 +1110,15 @@ it('captures the live humanVsBot head and an up-to-date clock while browsing his
   await advance(2_000);
   playRed();
   expect(session.totalPlies).toBe(1);
-  const headFen = session.currentGame.getFen();
   act(() => session.goToFirst());
   expect(session.currentPly).toBe(0);
   vi.setSystemTime(Date.now() + 1_250);
 
   const saved = controller.captureHumanVsBotMatch();
   expect(saved).toMatchObject({
-    version: 1,
+    version: 2,
     humanColor: 'red',
-    turn: 'black',
-    fen: headFen,
-    moves: [{ from: { col: 1, row: 2 }, to: { col: 4, row: 2 } }],
+    pgn: movesToUciMovetext([{ from: { col: 1, row: 2 }, to: { col: 4, row: 2 } }]),
     opponent: { persona: 'medium', nodes: BOT_DIFFICULTY_PRESETS.medium.nodes },
     clock: { control: TIME_CONTROLS[0], remainingMs: { red: 59_000, black: 58_750 } },
   });
@@ -1135,6 +1132,7 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
   choose(TIME_CONTROLS[0]!);
   act(() => controller.startSoloGame('red'));
   playRed();
+  const fenAtCapture = session.currentGame.getFen();
   const captured = controller.captureHumanVsBotMatch()!;
   const saved = {
     ...captured,
@@ -1155,10 +1153,10 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
   expect(controller.botDifficulty).toBe('easy');
   expect(controller.resumePly).toBe(1);
   expect(controller.clock.remainingMs).toEqual(saved.clock.remainingMs);
-  expect(session.currentGame.getFen()).toBe(saved.fen);
+  expect(session.currentGame.getFen()).toBe(fenAtCapture);
   expect(request).toHaveBeenCalledTimes(1);
   expect(request).toHaveBeenLastCalledWith(
-    expect.objectContaining({ engine: 'fairy-stockfish-nnue', nodes: 4321, fen: saved.fen }),
+    expect.objectContaining({ engine: 'fairy-stockfish-nnue', nodes: 4321, fen: fenAtCapture }),
   );
   act(() => controller.handleUndo());
   expect(session.totalPlies).toBe(1);

@@ -57,8 +57,7 @@ function readPersonaSlot(persona: SuspendedHumanVsBotPersona): SuspendedHumanVsB
           : 0;
       return { snapshot, savedAt };
     }
-    const snapshot = decodeHumanVsBotMatchSnapshot(parsed);
-    return snapshot && snapshot.opponent.persona === persona ? { snapshot, savedAt: 0 } : null;
+    return null;
   } catch {
     return null;
   }

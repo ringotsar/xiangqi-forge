@@ -22,6 +22,7 @@ import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import type { GameModeController } from '../game-mode';
 import type { BotDifficulty, BotPresetDifficulty, PlayerSideChoice } from '../solo-game';
 import { BOT_PRESET_DIFFICULTIES } from '@xiangqi-forge/core/solo-game';
+import { MAX_SUSPENDED_PLIES, snapshotProgress } from '@xiangqi-forge/core/game-mode';
 import {
   clearSuspendedHumanVsBotMatch,
   loadAllSuspendedHumanVsBotMatches,
@@ -124,10 +125,19 @@ export function useHumanVsBotSuspense({
       setHumanVsBotSaveFailed(false);
       return true;
     }
-    if (snapshot.moves.length < MIN_PLIES_TO_SAVE) {
-      // Leaving proceeds without saving (see leaveHumanVsBotMatch for the
-      // matching toast suppression): the pending bot is cancelled exactly as
-      // after a successful save, since the match is being left either way.
+    const progress = snapshotProgress(snapshot);
+    if (!progress) {
+      // A captured snapshot always reparses (built from the live record);
+      // anything else is treated as a failed save rather than losing the match.
+      setHumanVsBotSaveFailed(true);
+      return false;
+    }
+    if (progress.plies < MIN_PLIES_TO_SAVE || progress.plies > MAX_SUSPENDED_PLIES) {
+      // Outside the savable range, leaving proceeds without saving (see
+      // leaveHumanVsBotMatch for the matching toast suppression): too short
+      // to be worth a slot, or beyond the safety cap, where a pathological
+      // game must never trap the player — the live game and its draw rules
+      // are unaffected either way.
       gameModeController.cancelPendingBot();
       setHumanVsBotSaveFailed(false);
       return true;
@@ -148,7 +158,13 @@ export function useHumanVsBotSuspense({
   const leaveHumanVsBotMatch = (): boolean => {
     const snapshot = gameModeController.captureHumanVsBotMatch();
     if (!suspendCurrentHumanVsBot()) return false;
-    if (snapshot && snapshot.moves.length >= MIN_PLIES_TO_SAVE)
+    const plies = snapshot ? snapshotProgress(snapshot)?.plies : undefined;
+    if (
+      snapshot &&
+      plies !== undefined &&
+      plies >= MIN_PLIES_TO_SAVE &&
+      plies <= MAX_SUSPENDED_PLIES
+    )
       setSavedNoticePersona(snapshot.opponent.persona);
     gameModeController.resetModeState();
     setMobileSheetOpen(false);

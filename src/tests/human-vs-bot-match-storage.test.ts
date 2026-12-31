@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'bun:test';
 import {
+  MAX_SUSPENDED_PLIES,
   decodeHumanVsBotMatchSnapshot,
+  movesToUciMovetext,
   restoreHumanVsBotMatch,
+  snapshotProgress,
   type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
@@ -23,11 +26,8 @@ function snapshot(persona: SuspendedHumanVsBotPersona = 'easy'): HumanVsBotMatch
   const to = { col: 4, row: 2 };
   expect(game.makeMove(from, to)).not.toBeNull();
   return {
-    version: 1,
+    version: 2,
     humanColor: 'red',
-    turn: game.getTurn(),
-    moves: [{ from, to }],
-    fen: game.getFen(),
     opponent: {
       persona,
       nodes: 2000,
@@ -39,6 +39,7 @@ function snapshot(persona: SuspendedHumanVsBotPersona = 'easy'): HumanVsBotMatch
       engine: 'fairy-stockfish-hce',
     },
     clock: { control: TIME_CONTROLS[0]!, remainingMs: { red: 59_321, black: 60_000 } },
+    pgn: movesToUciMovetext(game.getHistory()),
   };
 }
 
@@ -49,7 +50,7 @@ afterEach(() => {
 
 it('round-trips a valid match, including the bot-to-move state and both clocks', () => {
   const saved = snapshot();
-  expect(saved.turn).toBe('black');
+  expect(snapshotProgress(saved)).toEqual({ plies: 1, turn: 'black' });
   expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   expect(saveSuspendedHumanVsBotMatch(saved, 1_700_000_000_000)).toBe(true);
   expect(loadSuspendedHumanVsBotMatch('easy')).toEqual({
@@ -97,23 +98,34 @@ it('bounds savedAt at the storage boundary (round-2 review M1)', () => {
   expect(loadSuspendedHumanVsBotMatch('easy')?.savedAt).toBe(1234);
 });
 
-it('rejects unsupported versions, flagged clocks, illegal history and mismatched positions', () => {
+it('rejects unsupported versions, flagged clocks and unreadable PGN', () => {
   const saved = snapshot();
-  expect(decodeHumanVsBotMatchSnapshot({ ...saved, version: 2 })).toBeNull();
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, version: 1 })).toBeNull();
   expect(
     decodeHumanVsBotMatchSnapshot({
       ...saved,
       clock: { ...saved.clock, remainingMs: { red: 0, black: 12 } },
     }),
   ).toBeNull();
-  expect(
-    decodeHumanVsBotMatchSnapshot({
-      ...saved,
-      moves: [{ from: { col: 4, row: 4 }, to: { col: 4, row: 5 } }],
-    }),
-  ).toBeNull();
-  expect(decodeHumanVsBotMatchSnapshot({ ...saved, fen: new XiangqiGame().getFen() })).toBeNull();
-  expect(decodeHumanVsBotMatchSnapshot({ ...saved, turn: 'red' })).toBeNull();
+  // A single unreadable token voids the whole stored history.
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, pgn: `${saved.pgn} zzzz` })).toBeNull();
+  // A well-formed token that is illegal in position is rejected too.
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, pgn: '1. e4e5 e4e5 *' })).toBeNull();
+});
+
+it('rejects histories beyond the safety cap, but still counts their plies', () => {
+  const saved = snapshot();
+  const cycle = [
+    { from: { col: 1, row: 0 }, to: { col: 2, row: 2 } },
+    { from: { col: 7, row: 9 }, to: { col: 6, row: 7 } },
+    { from: { col: 2, row: 2 }, to: { col: 1, row: 0 } },
+    { from: { col: 6, row: 7 }, to: { col: 7, row: 9 } },
+  ];
+  const shuttle = movesToUciMovetext(
+    Array.from({ length: MAX_SUSPENDED_PLIES + 1 }, (_, i) => cycle[i % 4]!),
+  );
+  expect(decodeHumanVsBotMatchSnapshot({ ...saved, pgn: shuttle })).toBeNull();
+  expect(snapshotProgress({ ...saved, pgn: shuttle })?.plies).toBe(MAX_SUSPENDED_PLIES + 1);
 });
 
 it('ignores malformed or oversized storage and does not overwrite a valid match with an invalid one', () => {
@@ -123,7 +135,7 @@ it('ignores malformed or oversized storage and does not overwrite a valid match 
   expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
   const saved = snapshot();
   expect(saveSuspendedHumanVsBotMatch(saved)).toBe(true);
-  expect(saveSuspendedHumanVsBotMatch({ ...saved, turn: 'red' })).toBe(false);
+  expect(saveSuspendedHumanVsBotMatch({ ...saved, pgn: '1. e4e5 e4e5 *' })).toBe(false);
   expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot).toEqual(saved);
 });
 
@@ -143,8 +155,9 @@ it('handles unavailable browser storage without interrupting startup', () => {
 it('restores a linked move record and uses the saved persona, camp and cadence', () => {
   const saved = snapshot();
   const game = new XiangqiGame();
-  const second = { from: { col: 1, row: 7 }, to: { col: 4, row: 7 } };
-  for (const { from, to } of [...saved.moves, second])
+  const openingMove = { from: { col: 1, row: 2 }, to: { col: 4, row: 2 } };
+  const secondMove = { from: { col: 1, row: 7 }, to: { col: 4, row: 7 } };
+  for (const { from, to } of [openingMove, secondMove])
     expect(game.makeMove(from, to)).not.toBeNull();
   const describeBot = vi.fn(() => ({ name: 'Persona', title: 'Bot', elo: 1200 }));
   const context = {
@@ -161,15 +174,13 @@ it('restores a linked move record and uses the saved persona, camp and cadence',
       sideBlack: 'Black',
     },
   };
-  expect(restoreHumanVsBotMatch({ ...saved, version: 2 }, context)).toBeNull();
+  expect(restoreHumanVsBotMatch({ ...saved, version: 1 }, context)).toBeNull();
   expect(describeBot).not.toHaveBeenCalled();
   const restored = restoreHumanVsBotMatch(
     {
       ...saved,
       humanColor: 'black',
-      moves: [...saved.moves, second],
-      turn: game.getTurn(),
-      fen: game.getFen(),
+      pgn: movesToUciMovetext([openingMove, secondMove]),
     },
     context,
   )!;

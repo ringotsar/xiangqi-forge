@@ -14,7 +14,11 @@ import {
   modeUsesSetupScreen,
   resolveAppScreen,
   shouldRunEngineOnScreen,
+  movesToUciMovetext,
+  restoreHumanVsBotMatch,
+  snapshotProgress,
   type GameMode,
+  type HumanVsBotMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import App from '../App';
 import { HumanVsBotResumeChoiceDialog } from '../modules/app-shell/HumanVsBotResumeChoiceDialog';
@@ -26,6 +30,31 @@ import {
   loadSuspendedHumanVsBotMatch,
   type SuspendedHumanVsBotMatch,
 } from '../modules/solo-game/human-vs-bot-match-storage';
+
+/** Restored FEN of a loaded suspended snapshot (position equality checks). */
+function snapshotFen(snapshot: HumanVsBotMatchSnapshot): string | null {
+  return (
+    restoreHumanVsBotMatch(snapshot, {
+      labels: {
+        humanName: 'Vous',
+        localRedName: 'Rouge',
+        localBlackName: 'Noir',
+        eventVsBot: 'Contre {bot}',
+        eventLocal: 'Locale',
+        eventSimulation: 'Simulation',
+        sideRed: 'Rouge',
+        sideBlack: 'Noir',
+      },
+      describeBot: (persona) => ({ name: persona, title: 'Robot', elo: 0 }),
+      now: new Date(),
+    })?.game.getFen() ?? null
+  );
+}
+
+function loadedFen(persona: 'easy' | 'medium' | 'hard' | 'expert'): string | null {
+  const loaded = loadSuspendedHumanVsBotMatch(persona);
+  return loaded ? snapshotFen(loaded.snapshot) : null;
+}
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
@@ -492,7 +521,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       await clickTestId('btn-humanVsBot-quit');
       expect(byTestId('home-screen')).not.toBeNull();
       expect(byTestId('home-saved-toast')).not.toBeNull();
-      expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+      expect(loadedFen('easy')).toBe(fen);
 
       await clickTestId('home-saved-toast-discard');
       // Discarding the save stays home: no board back, slot emptied, toast gone.
@@ -575,8 +604,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       await clickTestId('btn-pause-quit');
       expect(byTestId('home-screen')).not.toBeNull();
       const suspended = loadSuspendedHumanVsBotMatch('easy');
-      expect(suspended?.snapshot.fen).toBe(fen);
-      expect(suspended?.snapshot.moves).toHaveLength(2);
+      expect(suspended ? snapshotFen(suspended.snapshot) : null).toBe(fen);
+      expect(suspended ? snapshotProgress(suspended.snapshot)?.plies : undefined).toBe(2);
       // Frozen capture: Red carries the +2 s increment for the played move;
       // both clocks ticked only until the veil pause.
       const frozenRed = suspended?.snapshot.clock.remainingMs.red ?? 0;
@@ -620,7 +649,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       await clickTestId('btn-humanVsBot-quit');
       expect(byTestId('home-screen')).not.toBeNull();
       const easyBefore = loadSuspendedHumanVsBotMatch('easy');
-      expect(easyBefore?.snapshot.fen).toBe(easyFen);
+      expect(easyBefore ? snapshotFen(easyBefore.snapshot) : null).toBe(easyFen);
 
       await clickTestId('home-action-humanVsBot');
       await clickTestId('solo-difficulty-medium');
@@ -648,12 +677,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       snapshot: {
         opponent: { persona: 'easy' },
         humanColor: 'red',
-        turn: 'black',
-        moves: [
+        pgn: movesToUciMovetext([
+          { from: { col: 1, row: 2 }, to: { col: 4, row: 2 } },
           { from: { col: 7, row: 7 }, to: { col: 4, row: 7 } },
-          { from: { col: 7, row: 2 }, to: { col: 4, row: 2 } },
-          { from: { col: 4, row: 7 }, to: { col: 4, row: 6 } },
-        ],
+          { from: { col: 4, row: 2 }, to: { col: 4, row: 1 } },
+        ]),
         clock: {
           control: { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 },
           remainingMs: { red: 170_000, black: 160_000 },
@@ -794,7 +822,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-confirm-btn');
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
 
     await clickTestId('home-action-humanVsBot');
     // The setup picker badges the bot holding the saved game (play badge).
@@ -813,20 +841,20 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     // the saved game survives the choice and the start at zero plies.
     expect(byTestId('board-area')).toBeNull();
     expect(byTestId('solo-side-red')).not.toBeNull();
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
     await clickTestId('solo-side-red');
     await clickTestId('solo-start-btn');
     expect(byTestId('board-area')).not.toBeNull();
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
     // Reaching two plies does not erase either: the slot is overwritten
     // only when the new game is itself saved on leaving.
     await playTwoPlies();
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
     const replacementFen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-confirm-btn');
     // Leaving saves the replacement game over the old slot.
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(replacementFen);
+    expect(loadedFen('easy')).toBe(replacementFen);
   });
 
   // User decision (2026-12-30): « Nouvelle partie » leaves the saved game
@@ -844,7 +872,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-confirm-btn');
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
 
     // Replacement game: a single ply, bot reply withheld, then leave.
     await clickTestId('home-action-humanVsBot');
@@ -857,12 +885,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickIntersection('intersection-1-2');
     await clickIntersection('intersection-4-2');
     expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
     await clickTestId('sidebar-go-home');
     await clickTestId('interrupt-game-confirm-btn');
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('home-saved-toast')).toBeNull();
-    expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    expect(loadedFen('easy')).toBe(fen);
 
     // The saved game is still offered: badge on the picker, dialog on continue.
     await clickTestId('home-action-humanVsBot');
@@ -955,7 +983,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       await clickTestId('btn-humanVsBot-quit');
       expect(byTestId('home-screen')).not.toBeNull();
       expect(byTestId('home-saved-toast')).not.toBeNull();
-      expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+      expect(loadedFen('easy')).toBe(fen);
 
       // Replacement game started without dismissing the toast: one ply, quit.
       await clickTestId('home-action-humanVsBot');
@@ -972,7 +1000,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
       expect(byTestId('home-screen')).not.toBeNull();
       expect(byTestId('home-saved-toast')).toBeNull();
-      expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+      expect(loadedFen('easy')).toBe(fen);
     } finally {
       width.mockRestore();
     }

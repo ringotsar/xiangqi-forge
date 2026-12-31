@@ -16,6 +16,7 @@
  */
 import React from 'react';
 import { describeLocalizedControl } from '@xiangqi-forge/core/time-control';
+import { snapshotProgress } from '@xiangqi-forge/core/game-mode';
 import { BottomSheetDialog, Button, ModalShell } from '@xiangqi-forge/ui';
 import { useIsSmallViewport } from '../board-ui/useBoardViewport';
 import { useI18n } from '../i18n';
@@ -50,6 +51,7 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
   const { t, language, formatNumber } = useI18n();
   const { snapshot, savedAt } = suspended;
   const persona = snapshot.opponent.persona;
+  const progress = snapshotProgress(snapshot);
   const savedDate = formatSavedAt(savedAt, language);
   const isSmallViewport = useIsSmallViewport();
 
@@ -66,7 +68,9 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t('ui.timeControl.toMove')}</dt>
-          <dd className="font-bold text-text-primary">{t(`moveHistory.${snapshot.turn}`)}</dd>
+          <dd className="font-bold text-text-primary">
+            {t(`moveHistory.${progress?.turn ?? 'red'}`)}
+          </dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t('ui.home.resumeChoiceCadence')}</dt>
@@ -76,7 +80,7 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t('ui.home.resumeChoiceMoves')}</dt>
-          <dd className="font-bold text-text-primary">{formatNumber(snapshot.moves.length)}</dd>
+          <dd className="font-bold text-text-primary">{formatNumber(progress?.plies ?? 0)}</dd>
         </div>
         {savedDate && (
           <div className="flex justify-between gap-3">

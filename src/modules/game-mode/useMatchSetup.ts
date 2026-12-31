@@ -254,11 +254,11 @@ export function useMatchSetup({
       humanColorRef.current = snapshot.humanColor;
       onBoardFlipChange?.(snapshot.humanColor === 'black');
       setTimeControl(snapshot.clock.control);
-      resumeClock(snapshot.clock, snapshot.turn, ply);
+      resumeClock(snapshot.clock, game.getTurn(), ply);
       latestPlyRef.current = ply;
       setParsedPgn(record);
       setCurrentPly(ply);
-      if (snapshot.turn !== snapshot.humanColor) void triggerBotMove(game, record.mainLine);
+      if (game.getTurn() !== snapshot.humanColor) void triggerBotMove(game, record.mainLine);
       return true;
     },
     [

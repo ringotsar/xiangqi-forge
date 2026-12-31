@@ -14,7 +14,7 @@ import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
-import type { HumanVsBotMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import { movesToUciMovetext, type HumanVsBotMatchSnapshot } from '@xiangqi-forge/core/game-mode';
 import {
   getDifficultyConfig,
   type BotPresetDifficulty,
@@ -68,7 +68,6 @@ export function useHumanVsBotMatchSnapshot(options: HumanVsBotMatchSnapshotOptio
     }
     const clock = captureClock();
     if (!clock || parsedPgn.initialFen !== INITIAL_XIANGQI_FEN) return null;
-    const head = parsedPgn.mainLine.at(-1);
     const {
       nodes,
       depth,
@@ -79,11 +78,8 @@ export function useHumanVsBotMatchSnapshot(options: HumanVsBotMatchSnapshotOptio
       drawAcceptanceThresholdCp,
     } = getDifficultyConfig(pickedDifficulty, customBotSettings);
     return {
-      version: 1,
+      version: 2,
       humanColor: humanColorRef.current,
-      turn: head?.turn === 'red' ? 'black' : 'red',
-      moves: parsedPgn.mainLine.map(({ move: { from, to } }) => ({ from, to })),
-      fen: head?.move.fenAfter ?? parsedPgn.initialFen,
       opponent: {
         persona: pickedDifficulty,
         nodes,
@@ -102,6 +98,7 @@ export function useHumanVsBotMatchSnapshot(options: HumanVsBotMatchSnapshotOptio
           opponentResourcesFrom(engineService.getSettings()).engine,
       },
       clock,
+      pgn: movesToUciMovetext(parsedPgn.mainLine.map((node) => node.move)),
     };
   };
 
