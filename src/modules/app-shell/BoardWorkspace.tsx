@@ -19,7 +19,7 @@ import { GameContextBar } from '../board-ui/GameContextBar';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
 import { BoardSideColumn } from './BoardSideColumn';
 import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
-import { MobilePauseVeil } from '../board-ui/MobilePauseVeil';
+import { HumanVsBotPauseDialog } from '../board-ui/HumanVsBotPauseDialog';
 import { MobileMoveStrip } from '../board-ui/MobileMoveStrip';
 import { MobileBoardSheet } from './MobileBoardSheet';
 import { boardCommandsFor } from '../board-ui/board-commands';
@@ -388,7 +388,7 @@ export function BoardWorkspace({
           </main>
         </div>
         {isHumanVsBotPaused && (
-          <MobilePauseVeil
+          <HumanVsBotPauseDialog
             onResume={gameModeController.toggleHumanVsBotPause}
             onQuit={() => {
               onLeaveHumanVsBot();

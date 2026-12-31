@@ -158,6 +158,49 @@ export function useIsDesktopViewport(): boolean {
   return isDesktop;
 }
 
+/** Tailwind `sm` breakpoint separating phone drawers from centered dialogs. */
+export const SM_MIN_WIDTH_PX = 640;
+
+function readIsSmallViewport(): boolean {
+  if (globalThis.window === undefined) {
+    return false;
+  }
+  return globalThis.window.innerWidth < SM_MIN_WIDTH_PX;
+}
+
+/**
+ * Tracks whether the viewport is below the `sm` breakpoint (phones), where
+ * dialogs present as bottom drawers instead of centered modals. Mirrors the
+ * `sm:` variants of `ModalShell`'s responsive alignment.
+ */
+export function useIsSmallViewport(): boolean {
+  const [isSmall, setIsSmall] = useState<boolean>(readIsSmallViewport);
+
+  useEffect(() => {
+    const sync = () => {
+      setIsSmall(readIsSmallViewport());
+    };
+
+    sync();
+    globalThis.window.addEventListener('resize', sync);
+    globalThis.window.addEventListener('orientationchange', sync);
+
+    const mediaQuery =
+      typeof globalThis.window.matchMedia === 'function'
+        ? globalThis.window.matchMedia(`(max-width: ${SM_MIN_WIDTH_PX - 1}px)`)
+        : null;
+    mediaQuery?.addEventListener?.('change', sync);
+
+    return () => {
+      globalThis.window.removeEventListener('resize', sync);
+      globalThis.window.removeEventListener('orientationchange', sync);
+      mediaQuery?.removeEventListener?.('change', sync);
+    };
+  }, []);
+
+  return isSmall;
+}
+
 /**
  * Computes and writes `--board-svg-max-w` and `--board-svg-h` onto `stageRef` from its
  * measured inner dimensions and the live heights of both player compartments.

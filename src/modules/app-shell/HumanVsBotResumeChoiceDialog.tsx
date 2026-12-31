@@ -8,12 +8,16 @@
  * bot's save. The details line up the bot's name, the player's camp, whose
  * turn it is, the time control, the move count and the localized save date
  * (`savedAt` slot metadata; legacy migrated saves carry no date and omit it).
+ * On phones it rises as a `BottomSheetDialog` drawer (square bottom corners
+ * flush with the screen bottom); on wider viewports it centers as a
+ * `ModalShell` card.
  *
  * @packageDocumentation
  */
 import React from 'react';
 import { describeLocalizedControl } from '@xiangqi-forge/core/time-control';
-import { BottomSheetDialog, Button } from '@xiangqi-forge/ui';
+import { BottomSheetDialog, Button, ModalShell } from '@xiangqi-forge/ui';
+import { useIsSmallViewport } from '../board-ui/useBoardViewport';
 import { useI18n } from '../i18n';
 import type { SuspendedHumanVsBotMatch } from '../solo-game/human-vs-bot-match-storage';
 
@@ -47,70 +51,88 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
   const { snapshot, savedAt } = suspended;
   const persona = snapshot.opponent.persona;
   const savedDate = formatSavedAt(savedAt, language);
+  const isSmallViewport = useIsSmallViewport();
+
+  const content = (
+    <div className="flex flex-col gap-4">
+      <h2 id="humanVsBot-resume-choice-title" className="text-base font-bold text-text-primary">
+        {t('ui.home.resumeChoiceTitle')}
+      </h2>
+      <p className="text-sm font-bold text-text-primary">{t(`soloGame.bots.${persona}.name`)}</p>
+      <dl className="flex flex-col gap-1 text-sm text-text-secondary">
+        <div className="flex justify-between gap-3">
+          <dt>{t('ui.home.resumeChoiceSide')}</dt>
+          <dd className="font-bold text-text-primary">{t(`moveHistory.${snapshot.humanColor}`)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>{t('ui.timeControl.toMove')}</dt>
+          <dd className="font-bold text-text-primary">{t(`moveHistory.${snapshot.turn}`)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>{t('ui.home.resumeChoiceCadence')}</dt>
+          <dd className="font-bold text-text-primary">
+            {describeLocalizedControl(snapshot.clock.control, t)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>{t('ui.home.resumeChoiceMoves')}</dt>
+          <dd className="font-bold text-text-primary">{formatNumber(snapshot.moves.length)}</dd>
+        </div>
+        {savedDate && (
+          <div className="flex justify-between gap-3">
+            <dt>{t('ui.home.resumeChoiceSavedLabel')}</dt>
+            <dd className="font-bold text-text-primary">{savedDate}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="flex flex-col gap-2">
+        <Button
+          type="button"
+          variant="primary"
+          autoFocus
+          data-testid="humanVsBot-resume-choice-continue"
+          onClick={onContinue}
+          className="w-full"
+        >
+          {t('ui.home.resumeChoiceContinue')}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          data-testid="humanVsBot-resume-choice-new"
+          onClick={onNewGame}
+          className="w-full"
+        >
+          {t('ui.home.resumeChoiceNewGame')}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (isSmallViewport) {
+    return (
+      <BottomSheetDialog
+        isOpen
+        onClose={onCancel}
+        testId="humanVsBot-resume-choice-dialog"
+        labelledBy="humanVsBot-resume-choice-title"
+        panelClassName="border-t border-border-warm-strong bg-surface-sheet p-5 pb-[calc(1.25rem+var(--safe-bottom))] shadow-xl"
+      >
+        {content}
+      </BottomSheetDialog>
+    );
+  }
 
   return (
-    <BottomSheetDialog
+    <ModalShell
       isOpen
+      align="center"
       onClose={onCancel}
       testId="humanVsBot-resume-choice-dialog"
       labelledBy="humanVsBot-resume-choice-title"
-      panelClassName="max-w-sm bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
+      panelClassName="w-full max-w-sm rounded-3xl bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
     >
-      <div className="flex flex-col gap-4">
-        <h2 id="humanVsBot-resume-choice-title" className="text-base font-bold text-text-primary">
-          {t('ui.home.resumeChoiceTitle')}
-        </h2>
-        <p className="text-sm font-bold text-text-primary">{t(`soloGame.bots.${persona}.name`)}</p>
-        <dl className="flex flex-col gap-1 text-sm text-text-secondary">
-          <div className="flex justify-between gap-3">
-            <dt>{t('ui.home.resumeChoiceSide')}</dt>
-            <dd className="font-bold text-text-primary">
-              {t(`moveHistory.${snapshot.humanColor}`)}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt>{t('ui.timeControl.toMove')}</dt>
-            <dd className="font-bold text-text-primary">{t(`moveHistory.${snapshot.turn}`)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt>{t('ui.home.resumeChoiceCadence')}</dt>
-            <dd className="font-bold text-text-primary">
-              {describeLocalizedControl(snapshot.clock.control, t)}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt>{t('ui.home.resumeChoiceMoves')}</dt>
-            <dd className="font-bold text-text-primary">{formatNumber(snapshot.moves.length)}</dd>
-          </div>
-          {savedDate && (
-            <div className="flex justify-between gap-3">
-              <dt>{t('ui.home.resumeChoiceSavedLabel')}</dt>
-              <dd className="font-bold text-text-primary">{savedDate}</dd>
-            </div>
-          )}
-        </dl>
-        <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            autoFocus
-            data-testid="humanVsBot-resume-choice-continue"
-            onClick={onContinue}
-            className="w-full"
-          >
-            {t('ui.home.resumeChoiceContinue')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            data-testid="humanVsBot-resume-choice-new"
-            onClick={onNewGame}
-            className="w-full"
-          >
-            {t('ui.home.resumeChoiceNewGame')}
-          </Button>
-        </div>
-      </div>
-    </BottomSheetDialog>
+      {content}
+    </ModalShell>
   );
 };

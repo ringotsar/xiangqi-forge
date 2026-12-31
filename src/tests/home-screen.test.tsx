@@ -449,6 +449,18 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickTestId('solo-difficulty-easy');
     await clickTestId('solo-continue-btn');
     expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
+    // Wider viewports (happy-dom default): centered modal card, not the mobile drawer.
+    const resumeBackdropTokens = (byTestId('humanVsBot-resume-choice-dialog')?.className ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(resumeBackdropTokens).toContain('items-center');
+    const resumePanelTokens = (
+      byTestId('humanVsBot-resume-choice-dialog')?.firstElementChild?.className ?? ''
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(resumePanelTokens).toContain('rounded-3xl');
+    expect(resumePanelTokens).toContain('max-w-sm');
     vi.mocked(opponentEngine.requestMove).mockClear();
     await clickTestId('humanVsBot-resume-choice-continue');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
