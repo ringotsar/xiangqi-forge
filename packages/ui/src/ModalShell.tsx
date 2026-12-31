@@ -224,7 +224,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         previous.focus({ preventScroll: true });
       }
     };
-  }, [isOpen]);
+  }, [isOpen, stackId]);
 
   const keyboardInset = useKeyboardInset(isOpen);
 
