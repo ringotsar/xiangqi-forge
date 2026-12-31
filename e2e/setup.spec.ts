@@ -154,7 +154,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await page.getByTestId('solo-difficulty-easy').click();
   await xiangqi.soloContinueBtn.click();
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toBeVisible();
-  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('To move');
+  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Au trait');
   await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Bullet');
   await page.getByTestId('humanVsBot-resume-choice-continue').click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2');
@@ -165,15 +165,21 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
 test.describe('Solo setup layout stability', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  const controlIds = [
+  // Two-step solo setup (2026-12-30): bot choices on step 1, side / pace /
+  // start controls on step 2 — measured in two phases.
+  const step1ControlIds = [
     'solo-difficulty-easy',
     'solo-difficulty-medium',
     'solo-difficulty-hard',
     'solo-difficulty-expert',
+    'solo-continue-btn',
+  ];
+  const step2ControlIds = [
     'solo-side-red',
     'solo-side-black',
     'solo-response-pace',
     'solo-start-btn',
+    'solo-settings-back-btn',
   ];
 
   const viewports = [
@@ -211,28 +217,39 @@ test.describe('Solo setup layout stability', () => {
             } else {
               await setViewportAndWait(page, viewport);
             }
-            const geometry = () =>
+            const geometry = (ids: string[]) =>
               page.evaluate(
-                (ids) =>
-                  ids.map((id) => {
+                (evaluatedIds) =>
+                  evaluatedIds.map((id) => {
                     const element = document.querySelector(`[data-testid="${id}"]`);
                     if (!element) throw new Error(`Missing setup control: ${id}`);
                     const { x, y, width, height } = element.getBoundingClientRect();
                     return { x, y, width, height };
                   }),
-                controlIds,
+                ids,
               );
-            const initial = await geometry();
+            const initial = await geometry(step1ControlIds);
             if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
               for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
                 const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
                 await selected.focus();
                 await page.keyboard.press('Enter');
                 await expect(selected).toHaveAttribute('aria-pressed', 'true');
-                expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+                expect(await geometry(step1ControlIds), `${language}: ${difficulty}`).toEqual(
+                  initial,
+                );
               }
             }
             await xiangqi.expectNoViewportScroll();
+
+            // Step 2 (side, pace, start) keeps the same no-scroll contract;
+            // walk back to step 1 so the next viewport starts there.
+            await xiangqi.soloContinueBtn.click();
+            await expect(page.getByTestId('solo-side-red')).toBeVisible();
+            await geometry(step2ControlIds);
+            await xiangqi.expectNoViewportScroll();
+            await xiangqi.soloSettingsBackBtn.click();
+            await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
           });
         }
 

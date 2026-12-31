@@ -118,6 +118,7 @@ test.describe('Accessibility', () => {
     // Audit a live humanVsBot match action bar (visible text labels + count badge).
     await xiangqi.selectGameMode('humanVsBot');
     await xiangqi.soloContinueBtn.click();
+    await xiangqi.selectSoloResponsePace('0');
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.boardSvg).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
@@ -132,7 +133,10 @@ test.describe('Accessibility', () => {
     await xiangqi.pauseResumeBtn.click();
     await expect(xiangqi.pauseVeil).toHaveCount(0);
 
-    // Audit the home saved toast after quitting the match.
+    // Audit the home saved toast after quitting the match. Two plies must be
+    // played first: leaving earlier writes no save (and shows no toast).
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     await xiangqi.humanVsBotQuitBtn.click();
     await expect(xiangqi.homeSavedToast).toBeVisible();
     await expectNoViolations(
