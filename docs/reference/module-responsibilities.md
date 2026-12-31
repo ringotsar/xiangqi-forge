@@ -207,7 +207,7 @@ après la session de jeu et le contrôleur de mode.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). `human-vs-bot-match-storage.ts` porte les parties suspendues par persona (validation renforcée à la lecture, migration legacy). |
+| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). `human-vs-bot-match-storage.ts` porte les parties suspendues par persona (validation renforcée à la lecture). |
 
 **Exception assumée — import profond hors barrel.** `xiangqi-core/useXiangqiGameSession.ts`
 importe `../game-database/dan-ti-pao-game` et non le barrel `game-database` : le barrel instancie

@@ -7,7 +7,7 @@
  * position, same remaining time) or starts fresh, which replaces only that
  * bot's save. The details line up the bot's name, the player's camp, whose
  * turn it is, the time control, the move count and the localized save date
- * (`savedAt` slot metadata; legacy migrated saves carry no date and omit it).
+ * (`savedAt` slot metadata; saves whose slot carries no readable date omit it).
  * On phones it rises as a `BottomSheetDialog` drawer (square bottom corners
  * flush with the screen bottom); on wider viewports it centers as a
  * `ModalShell` card.
@@ -28,7 +28,7 @@ export interface HumanVsBotResumeChoiceDialogProps {
   onCancel: () => void;
 }
 
-/** Formats the save instant in the interface language, or null when unknown (legacy). */
+/** Formats the save instant in the interface language, or null when unknown. */
 function formatSavedAt(savedAt: number, language: string): string | null {
   if (!Number.isFinite(savedAt) || savedAt <= 0) return null;
   try {

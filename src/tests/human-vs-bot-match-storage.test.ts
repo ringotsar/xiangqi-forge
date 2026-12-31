@@ -47,12 +47,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('purges a corrupt legacy entry instead of keeping it forever (M4)', () => {
-  localStorage.setItem('xiangqi-forge_suspended_solo_v1', '{not-json');
-  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
-  expect(localStorage.getItem('xiangqi-forge_suspended_solo_v1')).toBeNull();
-});
-
 it('round-trips a valid match, including the bot-to-move state and both clocks', () => {
   const saved = snapshot();
   expect(saved.turn).toBe('black');
@@ -89,28 +83,6 @@ it('isolates slots per persona and lists every saved match newest first (PMB-07)
     JSON.stringify({ savedAt: 9_999, snapshot: snapshot('easy') }),
   );
   expect(loadSuspendedHumanVsBotMatch('expert')).toBeNull();
-});
-
-it('migrates the former single slot into its persona slot with an unknown date', () => {
-  const saved = snapshot('hard');
-  localStorage.setItem('xiangqi-forge_suspended_solo_v1', JSON.stringify(saved));
-
-  expect(loadSuspendedHumanVsBotMatch('hard')).toEqual({ snapshot: saved, savedAt: 0 });
-  expect(localStorage.getItem('xiangqi-forge_suspended_solo_v1')).toBeNull();
-  expect(loadAllSuspendedHumanVsBotMatches()).toEqual([{ snapshot: saved, savedAt: 0 }]);
-});
-
-it('migrates a former solo-named persona slot into the humanVsBot slot', () => {
-  const saved = snapshot('easy');
-  const legacyKey = 'xiangqi-forge_suspended_solo_v1:easy';
-  localStorage.setItem(legacyKey, JSON.stringify({ savedAt: 42, snapshot: saved }));
-
-  expect(loadSuspendedHumanVsBotMatch('easy')).toEqual({ snapshot: saved, savedAt: 42 });
-  expect(localStorage.getItem(legacyKey)).toBeNull();
-  expect(JSON.parse(localStorage.getItem(`${SUSPENDED_HUMAN_VS_BOT_STORAGE_SLOT}:easy`)!)).toEqual({
-    savedAt: 42,
-    snapshot: saved,
-  });
 });
 
 it('bounds savedAt at the storage boundary (round-2 review M1)', () => {
