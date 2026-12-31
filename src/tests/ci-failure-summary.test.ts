@@ -157,19 +157,19 @@ describe('failure summary', () => {
       resolve(process.cwd(), '.github/workflows/security-audit.yml'),
       'utf8',
     );
-    const osvSha = 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8';
+    const osvSha = '57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f';
     const actionlintSha = '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8';
 
     it('caches ~/.cache/ci-tools in ci.yml and security-audit.yml with SHA-256 verification', () => {
       expect(ciWorkflow).toContain('path: ~/.cache/ci-tools');
-      expect(ciWorkflow).toContain('key: ${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12');
+      expect(ciWorkflow).toContain('key: ${{ runner.os }}-ci-tools-osv-v2.8.1+actionlint-v1.7.12');
       expect(ciWorkflow).toContain(osvSha);
       expect(ciWorkflow).toContain(actionlintSha);
       expect(ciWorkflow).toContain('sha256sum --check');
 
       expect(securityWorkflow).toContain('path: ~/.cache/ci-tools');
-      expect(securityWorkflow).toContain('key: ${{ runner.os }}-ci-tools-osv-v2.7.1');
-      expect(securityWorkflow).toContain('${{ runner.os }}-ci-tools-osv-v2.7.1+');
+      expect(securityWorkflow).toContain('key: ${{ runner.os }}-ci-tools-osv-v2.8.1');
+      expect(securityWorkflow).toContain('${{ runner.os }}-ci-tools-osv-v2.8.1+');
       expect(securityWorkflow).toContain(osvSha);
       expect(securityWorkflow).toContain('sha256sum --check');
     });

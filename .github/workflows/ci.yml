@@ -109,30 +109,30 @@ jobs:
       # The static checks also run when only a design catch-up is pending
       # (`code-changed=false` but `design-changed=true`): `code-scope.ts` no longer keeps
       # `code-changed` true for design-only changes that never deploy Alpha.
-      - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
+      - name: Cache CI tools (OSV-Scanner v2.8.1, actionlint v1.7.12)
         if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ci-tools
-          key: ${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12
+          key: ${{ runner.os }}-ci-tools-osv-v2.8.1+actionlint-v1.7.12
           restore-keys: |
-            ${{ runner.os }}-ci-tools-osv-v2.7.1+
-            ${{ runner.os }}-ci-tools-osv-v2.7.1
+            ${{ runner.os }}-ci-tools-osv-v2.8.1+
+            ${{ runner.os }}-ci-tools-osv-v2.8.1
 
-      - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
+      - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.8.1)
         if: steps.classify-code.outputs.code-changed != 'false' || steps.classify-design.outputs.design-changed != 'false'
         shell: bash
         run: |
           set -euo pipefail
-          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.7.1"
+          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.8.1"
           bin="$cache_dir/osv-scanner"
-          expected_sha='fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+          expected_sha='57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f'
           mkdir -p "$cache_dir"
           if ! printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check >/dev/null 2>&1; then
             rm -f "$bin"
             tmp="$RUNNER_TEMP/osv-scanner.download"
             curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-              https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+              https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 \
               -o "$tmp"
             printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
             chmod +x "$tmp"
