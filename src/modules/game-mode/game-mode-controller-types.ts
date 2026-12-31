@@ -54,6 +54,8 @@ export interface GameModeController {
   readonly clock: ClockSnapshot;
   readonly resumeHumanVsBotGame: (snapshot: HumanVsBotMatchSnapshot) => boolean;
   readonly resumePly: number;
+  /** Plies of the live game head (the count a suspension would persist). */
+  readonly totalPlies: number;
   readonly captureHumanVsBotMatch: () => HumanVsBotMatchSnapshot | null;
   readonly gameMode: GameMode;
   readonly setGameMode: Dispatch<SetStateAction<GameMode>>;

@@ -69,7 +69,7 @@ export function useBoardCommandModel({
   const canResign = !isHumanVsBotPaused && gameModeController.canResign;
   // Leaving saves a resumable snapshot, which only the preset personas cover (PMB-07).
   // While paused the bar's leave is locked like the other match actions; quitting
-  // then goes through the veil's own button, which keeps saving the frozen snapshot.
+  // then goes through the pause dialog's own button, which keeps saving the frozen snapshot.
   const canLeave =
     !isHumanVsBotPaused &&
     gameModeController.gameMode === 'humanVsBot' &&

@@ -457,6 +457,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     captureHumanVsBotMatch,
     resumeHumanVsBotGame,
     resumePly,
+    totalPlies,
     // Read the mirror, not the state: `useMatchSetup.applyMode` writes it before asking for a
     // render, and the rest of that handler must see the new mode without waiting for it.
     get gameMode(): GameMode {

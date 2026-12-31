@@ -21,6 +21,7 @@
  */
 
 import { BottomSheetDialog, Button, ModalShell } from '@xiangqi-forge/ui';
+import { X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useIsSmallViewport } from './useBoardViewport';
 
@@ -35,6 +36,10 @@ export interface HumanVsBotPauseDialogProps {
   quitDisabled?: boolean;
   /** Accessible explanation shown with the disabled quit action. */
   quitDisabledReason?: string | undefined;
+  /** True when the last save attempt failed: an inline alert explains it. */
+  saveFailed?: boolean;
+  /** Dismisses the save-failure alert. */
+  onDismissSaveFailed?: () => void;
 }
 
 /** Dismissal (backdrop tap, Escape) must not resume the match by surprise. */
@@ -47,6 +52,8 @@ export function HumanVsBotPauseDialog({
   onOpenSettings,
   quitDisabled = false,
   quitDisabledReason,
+  saveFailed = false,
+  onDismissSaveFailed,
 }: HumanVsBotPauseDialogProps) {
   const { t } = useI18n();
   const isSmallViewport = useIsSmallViewport();
@@ -56,10 +63,30 @@ export function HumanVsBotPauseDialog({
       <h2 id="humanVsBot-pause-title" className="text-base font-bold text-text-primary">
         {t('ui.board.pauseTitle')}
       </h2>
+      {saveFailed && (
+        <div
+          role="alert"
+          data-testid="humanVsBot-save-failed-alert"
+          className="mt-4 flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
+        >
+          <span className="flex-1">{t('interruptModal.suspendHumanVsBotError')}</span>
+          {onDismissSaveFailed && (
+            <button
+              type="button"
+              aria-label={t('ui.common.close')}
+              onClick={onDismissSaveFailed}
+              className="flex min-h-11 min-w-11 items-center justify-center"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
       <div className="mt-4 flex flex-col gap-2">
         <Button
           type="button"
           variant="primary"
+          autoFocus
           data-testid="btn-pause-resume"
           onClick={onResume}
           className="w-full"

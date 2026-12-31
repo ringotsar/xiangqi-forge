@@ -171,4 +171,14 @@ describe('HumanVsBotPauseDialog', () => {
     click(button('btn-pause-resume'));
     expect(onResume).toHaveBeenCalledTimes(1);
   });
+  it('focuses the resume action when the dialog opens (desktop)', () => {
+    render({ onResume: vi.fn() });
+    expect(document.activeElement).toBe(button('btn-pause-resume'));
+  });
+
+  it('focuses the resume action when the drawer opens (phone)', () => {
+    setViewportWidth(390);
+    render({ onResume: vi.fn() });
+    expect(document.activeElement).toBe(button('btn-pause-resume'));
+  });
 });

@@ -186,23 +186,31 @@ export function BoardWorkspace({
   const canLeaveHumanVsBot =
     gameModeController.gameMode === 'humanVsBot' && gameModeController.botDifficulty !== 'custom';
 
-  const humanVsBotSaveAlert = humanVsBotSaveFailed ? (
-    <div
-      role="alert"
-      data-testid="humanVsBot-save-failed-alert"
-      className="flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
-    >
-      <span className="flex-1">{t('interruptModal.suspendHumanVsBotError')}</span>
-      <button
-        type="button"
-        aria-label={t('ui.common.close')}
-        onClick={onClearHumanVsBotSaveFailed}
-        className="flex min-h-11 min-w-11 items-center justify-center"
+  const isHumanVsBotPaused =
+    gameModeController.isHumanVsBotPaused &&
+    gameModeController.gameMode === 'humanVsBot' &&
+    gameModeController.matchStatus === 'playing';
+
+  // While paused, the pause dialog itself carries the save-failure alert:
+  // this workspace copy sits inert behind it.
+  const humanVsBotSaveAlert =
+    !isHumanVsBotPaused && humanVsBotSaveFailed ? (
+      <div
+        role="alert"
+        data-testid="humanVsBot-save-failed-alert"
+        className="flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
       >
-        <X className="w-4 h-4" aria-hidden="true" />
-      </button>
-    </div>
-  ) : null;
+        <span className="flex-1">{t('interruptModal.suspendHumanVsBotError')}</span>
+        <button
+          type="button"
+          aria-label={t('ui.common.close')}
+          onClick={onClearHumanVsBotSaveFailed}
+          className="flex min-h-11 min-w-11 items-center justify-center"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    ) : null;
 
   const landscapeRailContent = (
     <div className="flex min-h-0 flex-col gap-2">
@@ -212,10 +220,6 @@ export function BoardWorkspace({
     </div>
   );
   const isMergedLandscapeRail = isLandscapeMobile && isHeightLimitedLandscape;
-  const isHumanVsBotPaused =
-    gameModeController.isHumanVsBotPaused &&
-    gameModeController.gameMode === 'humanVsBot' &&
-    gameModeController.matchStatus === 'playing';
 
   return (
     <>
@@ -390,6 +394,8 @@ export function BoardWorkspace({
         {isHumanVsBotPaused && (
           <HumanVsBotPauseDialog
             onResume={gameModeController.toggleHumanVsBotPause}
+            saveFailed={humanVsBotSaveFailed}
+            onDismissSaveFailed={onClearHumanVsBotSaveFailed}
             onQuit={() => {
               onLeaveHumanVsBot();
             }}

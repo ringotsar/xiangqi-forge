@@ -174,7 +174,12 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
     const panel = panelRef.current;
     if (panel && typeof panel.focus === 'function') {
-      panel.focus({ preventScroll: true });
+      // Child content may have autofocused a control on mount; only fall
+      // back to the panel itself when focus is not already inside it.
+      const active = document.activeElement;
+      if (!(active instanceof Node) || !panel.contains(active)) {
+        panel.focus({ preventScroll: true });
+      }
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {

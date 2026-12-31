@@ -687,7 +687,7 @@ complète de validation et la clôture.
 - [ ] Validation — appareil réel : pause pendant que le bot « réfléchit » longuement (moteur
   réel), reprise propre, aucun doublon de coup ; baselines des surfaces touchées dans ce lot.
 
-### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, migration de l'ancien slot unique, toast « Partie sauvegardée » + Supprimer (efface le slot), choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire)
+### PMB-07 — Barre du bas à six boutons, Quitter, réglages déménagés — **fait au 2026-12-29** (barre solo à six actions en primitives compact + Paramètres dans toutes les barres mobiles, en-tête allégé ; Quitter par persona `…_v1:<persona>` avec `savedAt`, toast « Partie sauvegardée » + Supprimer (efface le slot), choix continuer/nouvelle au démarrage, entrées d'accueil triées par `savedAt` décroissant ; tests unitaires verts, e2e mis à jour mais non exécuté hors sandbox, validation appareil réel restant à faire ; le format a ensuite évolué en schéma v2 PGN-UCI (addendum du 2026-12-31 ci-dessous) et l'ancienne migration du slot unique a été supprimée le même jour — le jeu n'étant pas publié, aucune sauvegarde n'existait à migrer)
 
 - [x] Code — `MobileBoardActionBar.tsx` : branche `humanVsBot` en cours remplacée par les six
   boutons du §4 dans l'ordre Annuler · Pause · Quitter · Nulle · Abandon · Paramètres, en
@@ -1276,3 +1276,36 @@ registre d'empilement de `ModalShell` et les correctifs de la revue passe 2
 (suspension différée au lancement effectif, Paramètres desktop vers les
 réglages généraux, bouton Analyser verrouillé en pause) sont consignés dans
 le corps de la PR #338.
+
+**Format v2 des sauvegardes (même jour, décision utilisateur).** Le schéma
+JSON v1 (mouvements + trait + FEN) est remplacé par un movetext PGN en
+notation UCI (`version: 2`, champ `pgn`, terminaison `*`) : ~1,5 Ko pour
+200 demi-coups contre ~10 Ko, plafond schéma ~7 Ko contre ~103 Ko. Règles :
+décodage strict (rejeu complet avec contrôle de non-terminaison avant
+chaque coup et en fin — le parseur seul ne voit pas la nulle par
+répétition), tout PGN partiellement illisible est rejeté, plafond de
+sérialisation `MAX_SUSPENDED_PLIES = 1024` demi-coups (borne de stockage
+uniquement, jamais une règle de nulle : au-delà, la sauvegarde est
+simplement ignorée au départ). Restent JSON : réglages fins du bot et
+l'horloge. L'historique en mémoire reste un tableau dynamique sans borne
+(le cœur n'indexe pas les plis pour la recherche, qui vit dans le moteur).
+Aucune migration : le code de migration de l'ancien slot unique et les
+anciens noms de moteurs (`hce`/`nnue`) ont été supprimés, le jeu n'ayant
+jamais été publié.
+
+**Correctifs de la revue passe 3 (même jour).** D1 : l'échec de sauvegarde
+au « Quitter » depuis la pause s'affiche désormais dans le dialogue de
+pause lui-même (l'alerte du plateau était inerte derrière le voile et
+jamais montée sur desktop) ; le dialogue reçoit le focus initial sur
+« Reprendre » (`ModalShell` ne vole plus le focus quand un contenu s'est
+auto-focusé). D2 : l'avis « sera sauvegardée / remplacera » de l'écran de
+configuration et le dialogue d'interruption ne sont annoncés que dans la
+plage sauvegardable [2, 1024] demi-coups, et le saut du choix de reprise
+pour le même bot est borné de même (en dessous de 2 demi-coups, rien
+n'est écrit : l'ancienne sauvegarde reste proposée). Couverture ajoutée :
+reprise d'un autre bot avec suspension de la partie en cours (et abandon
+propre si l'écriture échoue, avec pré-vérification de la cible), avis
+calculé sur le bot de la partie en cours (B1bis), porte D2 à 0 demi-coup,
+blur clavier vs pointeur (M5), alerte d'échec dans la pause. Mineurs :
+fermeture du toast « Partie sauvegardée » stabilisée (le minuteur de 5 s
+ne se réinitialise plus à chaque rendu).

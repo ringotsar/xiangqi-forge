@@ -14,6 +14,8 @@ import { GameReviewModal } from '../game-review';
 import { ResignConfirmModal, InterruptGameModal, usePlayerDisplay } from '../game-mode';
 import type { AppSessions, SharedModalsSlot } from './app-shell-types';
 import type { useHumanVsBotSuspense } from './useHumanVsBotSuspense';
+import { MIN_PLIES_TO_SAVE } from './useHumanVsBotSuspense';
+import { MAX_SUSPENDED_PLIES } from '@xiangqi-forge/core/game-mode';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
 
@@ -50,6 +52,11 @@ export function MatchResultModals({
   const botDifficulty = gameModeController.botDifficulty;
   const hasSuspendedForBot =
     botDifficulty !== 'custom' && findSuspendedHumanVsBot(botDifficulty) !== null;
+  // The interrupt notice promises a save only when the live game is in the
+  // savable range (see SetupRoute); outside it, suspension writes nothing.
+  const liveSavable =
+    gameModeController.totalPlies >= MIN_PLIES_TO_SAVE &&
+    gameModeController.totalPlies <= MAX_SUSPENDED_PLIES;
   return (
     <>
       {/* Game Over Modal with direct PGN download */}
@@ -132,7 +139,7 @@ export function MatchResultModals({
         targetMode={gameModeController.pendingModeChange}
         draftingHumanVsBot={willPrepareHumanVsBot}
         humanVsBotSave={
-          willSuspendHumanVsBot
+          willSuspendHumanVsBot && liveSavable
             ? humanVsBotSaveFailed
               ? 'failed'
               : hasSuspendedForBot

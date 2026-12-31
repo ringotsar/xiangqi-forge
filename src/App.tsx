@@ -357,7 +357,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onSelectMode={handleSelectModeFromHome}
           savedNoticePersona={humanVsBotSuspense.savedNoticePersona}
           onDiscardSavedNotice={humanVsBotSuspense.discardSavedNotice}
-          onDismissSavedNotice={() => humanVsBotSuspense.setSavedNoticePersona(null)}
+          onDismissSavedNotice={humanVsBotSuspense.dismissSavedNotice}
           onOpenDatabase={windows.openDatabaseModal}
           onOpenImport={windows.openImportModal}
           onOpenSettings={() => windows.setIsGeneralSettingsOpen(true)}

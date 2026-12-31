@@ -19,6 +19,8 @@ import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';
 import type { useHumanVsBotSuspense } from './useHumanVsBotSuspense';
+import { MIN_PLIES_TO_SAVE } from './useHumanVsBotSuspense';
+import { MAX_SUSPENDED_PLIES } from '@xiangqi-forge/core/game-mode';
 
 const INITIAL_PREVIEW_BOARD = parseFen().board;
 
@@ -67,10 +69,17 @@ export function SetupRoute({
   // (step-2 start below, or resuming a save in the choice dialog). The live
   // persona is still passed as skipPersona so a same-bot reconfigure never
   // offers the slot that the imminent suspension will overwrite.
+  // The live match is only actually saved when its length is in the savable
+  // range (MIN..MAX plies): outside it, suspension writes nothing, so both
+  // the save notice and the same-bot skip below must stay silent/inactive.
+  const livePlyCount = gameModeController.totalPlies;
+  const liveSavable = livePlyCount >= MIN_PLIES_TO_SAVE && livePlyCount <= MAX_SUSPENDED_PLIES;
+
   const confirmHumanVsBotBotChoice = () => {
     const persona = humanVsBotDraft?.difficulty ?? gameModeController.botDifficulty;
     const livePersona = gameModeController.botDifficulty;
-    const suspendedPersona = humanVsBotDraft && livePersona !== 'custom' ? livePersona : undefined;
+    const suspendedPersona =
+      humanVsBotDraft && livePersona !== 'custom' && liveSavable ? livePersona : undefined;
     startHumanVsBotGameWithChoice(persona, () => setHumanVsBotStep('settings'), suspendedPersona);
   };
 
@@ -98,15 +107,16 @@ export function SetupRoute({
   if (humanVsBotDraft) {
     if (humanVsBotSaveFailed) {
       humanVsBotSaveNotice = 'failed';
-    } else if (
-      gameModeController.botDifficulty !== 'custom' &&
-      findSuspendedHumanVsBot(gameModeController.botDifficulty)
-    ) {
+    } else if (liveSavable) {
       // The notice predicts the slot the *live* game's suspension will write
-      // (its own bot), not the chosen bot's slot.
-      humanVsBotSaveNotice = 'replace';
-    } else {
-      humanVsBotSaveNotice = 'save';
+      // (its own bot), not the chosen bot's slot — and only when that game is
+      // actually savable; outside the range nothing is written, so announcing
+      // a save or an overwrite would be wrong.
+      humanVsBotSaveNotice =
+        gameModeController.botDifficulty !== 'custom' &&
+        findSuspendedHumanVsBot(gameModeController.botDifficulty)
+          ? 'replace'
+          : 'save';
     }
   }
 

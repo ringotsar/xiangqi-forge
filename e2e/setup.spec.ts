@@ -245,11 +245,11 @@ test.describe('Solo setup layout stability', () => {
             // Step 2 (side, pace, start) keeps the same no-scroll contract;
             // walk back to step 1 so the next viewport starts there.
             await xiangqi.soloContinueBtn.click();
-            await expect(page.getByTestId('solo-side-red')).toBeVisible();
+            await expect(xiangqi.soloSideRed).toBeVisible();
             await geometry(step2ControlIds);
             await xiangqi.expectNoViewportScroll();
             await xiangqi.soloSettingsBackBtn.click();
-            await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+            await expect(xiangqi.soloDifficultyEasy).toBeVisible();
           });
         }
 

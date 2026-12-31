@@ -143,6 +143,45 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
+  // Review passe 3, M5: the anti-stuck-highlight blur on step change must
+  // fire on pointer activation only — keyboard activation keeps focus.
+  it('blurs the setup footer on pointer activation but not on keyboard', async () => {
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    const blurSpy = vi.spyOn(HTMLElement.prototype, 'blur');
+    try {
+      // Focus the persistent header back button: it survives the step flip,
+      // so the pointer-only blur decision is observable on it.
+      byTestId('setup-back-home')!.focus();
+      blurSpy.mockClear();
+      await clickTestId('solo-continue-btn');
+      expect(byTestId('solo-side-red')).not.toBeNull();
+      expect(blurSpy).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(byTestId('setup-back-home'));
+
+      // Real pacing: let the 150 ms footer block expire between flips (the
+      // blur effect only re-runs on block transitions).
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      await clickTestId('solo-settings-back-btn');
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      byTestId('setup-back-home')!.focus();
+      act(() => {
+        window.dispatchEvent(new Event('pointerdown'));
+      });
+      blurSpy.mockClear();
+      await clickTestId('solo-continue-btn');
+      expect(byTestId('solo-side-red')).not.toBeNull();
+      expect(blurSpy).toHaveBeenCalled();
+    } finally {
+      blurSpy.mockRestore();
+    }
+  });
+
   it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
       root.render(<App />);

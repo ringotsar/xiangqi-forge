@@ -17,7 +17,7 @@
  * then.
  *
  * @packageDocumentation */
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import type { GameModeController } from '../game-mode';
 import type { BotDifficulty, BotPresetDifficulty, PlayerSideChoice } from '../solo-game';
@@ -52,7 +52,7 @@ export interface HumanVsBotResumeChoiceRequest {
 }
 
 /** Minimum plies before a left match is worth a save slot (user decision, 2026-12-30). */
-const MIN_PLIES_TO_SAVE = 2;
+export const MIN_PLIES_TO_SAVE = 2;
 
 /** Draft, suspend and resume state of the humanVsBot matches. */
 export function useHumanVsBotSuspense({
@@ -68,6 +68,7 @@ export function useHumanVsBotSuspense({
   setHumanVsBotSaveFailed: (failed: boolean) => void;
   savedNoticePersona: SuspendedHumanVsBotPersona | null;
   setSavedNoticePersona: (persona: SuspendedHumanVsBotPersona | null) => void;
+  dismissSavedNotice: () => void;
   willSuspendHumanVsBot: boolean;
   willPrepareHumanVsBot: boolean;
   suspendCurrentHumanVsBot: () => boolean;
@@ -243,6 +244,9 @@ export function useHumanVsBotSuspense({
     setResumeChoiceRequest(null);
     takePendingStart();
     if (!request) return;
+    // If the target save vanished or corrupted since the dialog opened,
+    // leave the live match (and its pending bot) completely untouched.
+    if (!loadSuspendedHumanVsBotMatch(request.suspended.snapshot.opponent.persona)) return;
     // Resuming replaces the live match: suspend it first so it stays
     // resumable; a failed save aborts the resume instead of losing it.
     if (!suspendCurrentHumanVsBot()) return;
@@ -263,6 +267,10 @@ export function useHumanVsBotSuspense({
     takePendingStart();
   };
 
+  const dismissSavedNotice = useCallback(() => {
+    setSavedNoticePersona(null);
+  }, []);
+
   return {
     humanVsBotDraft,
     setHumanVsBotDraft,
@@ -272,6 +280,7 @@ export function useHumanVsBotSuspense({
     setHumanVsBotSaveFailed,
     savedNoticePersona,
     setSavedNoticePersona,
+    dismissSavedNotice,
     willSuspendHumanVsBot,
     willPrepareHumanVsBot,
     suspendCurrentHumanVsBot,

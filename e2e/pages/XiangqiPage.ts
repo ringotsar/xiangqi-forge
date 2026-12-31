@@ -81,6 +81,8 @@ export class XiangqiPage {
   readonly resignConfirmCancelBtn: Locator;
   readonly soloDrawBtn: Locator;
   readonly soloClaimDraw60Btn: Locator;
+  readonly soloDifficultyEasy: Locator;
+  readonly soloSideRed: Locator;
   readonly soloStartBtn: Locator;
   readonly soloContinueBtn: Locator;
   readonly humanVsBotResumeChoiceDialog: Locator;
@@ -170,6 +172,8 @@ export class XiangqiPage {
     this.resignConfirmCancelBtn = page.getByTestId('resign-confirm-cancel-btn');
     this.soloDrawBtn = page.getByTestId('solo-draw-btn');
     this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
+    this.soloDifficultyEasy = page.getByTestId('solo-difficulty-easy');
+    this.soloSideRed = page.getByTestId('solo-side-red');
     this.soloStartBtn = page.getByTestId('solo-start-btn');
     this.soloContinueBtn = page.getByTestId('solo-continue-btn');
     this.humanVsBotResumeChoiceDialog = page.getByTestId('humanVsBot-resume-choice-dialog');

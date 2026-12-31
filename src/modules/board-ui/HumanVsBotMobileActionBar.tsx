@@ -4,8 +4,8 @@
  *
  * @remarks
  * In play: Annuler · Pause · Quitter · Nulle · Abandon · Paramètres (paused:
- * the bar sits inert under the veil and the button keeps its Pause icon
- * and label — resuming happens through the veil; 2026-12-30)
+ * the bar sits inert under the pause dialog and the button keeps its Pause icon
+ * and label — resuming happens through the dialog; 2026-12-30)
  * in `Button shape="compact"` primitives, labels hidden under 400 px (the
  * `aria-label` always carries the name). Ended: Rejouer (primary) · Revue ·
  * Réglages · Paramètres. In the landscape rail the parent adds the full-width
@@ -143,9 +143,9 @@ export const HumanVsBotMobileActionBar: React.FC<HumanVsBotMobileActionBarProps>
   }
 
   const leaveDisabled = !can('leave');
-  // Frozen while paused (user report, 2026-12-30): under the veil the bar is
+  // Frozen while paused (user report, 2026-12-30): under the pause dialog the bar is
   // inert and greyed, so the button keeps its Pause icon and label instead of
-  // switching to a play/resume affordance; resuming happens through the veil.
+  // switching to a play/resume affordance; resuming happens through the pause dialog.
   const pauseLabel = t('ui.board.shortPause');
 
   return (
