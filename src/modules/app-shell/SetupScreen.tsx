@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
@@ -142,6 +142,29 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [internalHumanVsBotStep, setInternalHumanVsBotStep] = useState<HumanVsBotSetupStep>('bot');
   const humanVsBotSetupStep = humanVsBotStep ?? internalHumanVsBotStep;
   const setHumanVsBotSetupStep = onHumanVsBotStepChange ?? setInternalHumanVsBotStep;
+
+  // Step flips come from a tap on the previous step's footer button, at
+  // (nearly) the same spot as this footer's buttons: without suppression the
+  // freshly mounted button inherits the tap's pressed/hover visuals (user
+  // report, 2026-12-30). Keep the footer non-interactive until the gesture
+  // tail ends; the timeout covers keyboard-only step changes (no pointerup).
+  const [footerPointerBlocked, setFooterPointerBlocked] = useState(false);
+  const previousHumanVsBotStepRef = useRef<HumanVsBotSetupStep | null>(null);
+  useEffect(() => {
+    const previousStep = previousHumanVsBotStepRef.current;
+    previousHumanVsBotStepRef.current = humanVsBotSetupStep;
+    if (previousStep === null || previousStep === humanVsBotSetupStep) return;
+    setFooterPointerBlocked(true);
+    const restore = () => setFooterPointerBlocked(false);
+    const timer = window.setTimeout(restore, 150);
+    window.addEventListener('pointerup', restore, { once: true });
+    window.addEventListener('pointercancel', restore, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerup', restore);
+      window.removeEventListener('pointercancel', restore);
+    };
+  }, [humanVsBotSetupStep]);
 
   const openCustomCadenceModal = () => {
     setCustomModalKey((prev) => prev + 1);
@@ -295,7 +318,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </div>
             )}
           </div>
-          <div className="shrink-0 flex flex-col gap-2">
+          <div
+            className="shrink-0 flex flex-col gap-2"
+            style={footerPointerBlocked ? { pointerEvents: 'none' } : undefined}
+          >
             {isBotStep ? (
               <Button
                 data-testid="solo-continue-btn"

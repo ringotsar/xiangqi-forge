@@ -296,6 +296,15 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('solo-difficulty-easy')).toBeNull();
     expect(document.querySelector('#time-control')).not.toBeNull();
 
+    // The tap that flipped the step must not visually press (or hit) the
+    // freshly mounted footer buttons: blocked until the gesture ends.
+    const footer = byTestId('solo-settings-back-btn')?.parentElement;
+    expect(footer?.style.pointerEvents).toBe('none');
+    act(() => {
+      window.dispatchEvent(new Event('pointerup'));
+    });
+    expect(footer?.style.pointerEvents).toBe('');
+
     // Back to step 1 keeps the bot selection.
     await clickTestId('solo-settings-back-btn');
     expect(byTestId('solo-difficulty-medium')?.getAttribute('aria-pressed')).toBe('true');
