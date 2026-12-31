@@ -168,6 +168,16 @@ const XiangqiForgeAppContent: React.FC = () => {
     ? 'setup'
     : resolveAppScreen(isAtHome, gameModeController.gameMode, gameModeController.matchStatus);
 
+  // The saved-match toast only lives while staying on home: leaving for the
+  // setup or a board consumes it, so it cannot resurrect on a later return
+  // home (e.g. after a replacement game left before two plies, which wrote
+  // no save). Landing home from a save sets it in the same batch, while the
+  // screen is already 'home', so the notice itself is unaffected.
+  const setSavedNoticePersona = humanVsBotSuspense.setSavedNoticePersona;
+  useEffect(() => {
+    if (appScreen !== 'home') setSavedNoticePersona(null);
+  }, [appScreen, setSavedNoticePersona]);
+
   // 3. Engine Analysis & Evaluation Session (strictly limited to the active `board` screen)
   const engineAnalysis = useEngineAnalysis({
     currentGame: gameSession.currentGame,

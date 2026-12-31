@@ -858,6 +858,48 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     }
   });
 
+  // Regression (user report, 2026-12-30): the saved-match toast is a notice
+  // about the save just written. Starting a replacement game without
+  // dismissing it must consume it — quitting the replacement before two
+  // plies writes nothing, so no toast may reappear on home.
+  it('does not show the saved toast again after a replacement game left before two plies', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await playTwoPlies();
+      const fen = byTestId('board-area')?.getAttribute('data-fen') ?? '';
+      await clickTestId('btn-humanVsBot-quit');
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).not.toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+
+      // Replacement game started without dismissing the toast: one ply, quit.
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('humanVsBot-resume-choice-new');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise(() => {}));
+      await clickIntersection('intersection-1-2');
+      await clickIntersection('intersection-4-2');
+      expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('1');
+      await clickTestId('btn-humanVsBot-quit');
+
+      expect(byTestId('home-screen')).not.toBeNull();
+      expect(byTestId('home-saved-toast')).toBeNull();
+      expect(loadSuspendedHumanVsBotMatch('easy')?.snapshot.fen).toBe(fen);
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   // User decision (2026-12-30): leaving a match before two plies are played
   // writes no save — no slot, no toast, no badge — but leaving still works.
   it('does not save a match left before two plies are played', async () => {
