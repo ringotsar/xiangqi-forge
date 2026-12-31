@@ -289,7 +289,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                   type="button"
                   data-testid="btn-start-game-review-table"
                   onClick={() => handleOpenModalAndCloseSheet(onStartReview)}
-                  disabled={isReviewLoading}
+                  disabled={isReviewLoading || isHumanVsBotPaused}
                   className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors disabled:opacity-40"
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />

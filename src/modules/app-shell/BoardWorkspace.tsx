@@ -398,8 +398,15 @@ export function BoardWorkspace({
               canLeaveHumanVsBot ? undefined : t('ui.board.quitCustomUnavailable')
             }
             onOpenSettings={() => {
-              setMobileSheetTab('options');
-              setMobileSheetOpen(true);
+              // The options sheet only exists below the desktop viewport;
+              // on wider viewports the same consultation opens the general
+              // settings dialog instead (the sheet would never mount).
+              if (isDesktopViewport) {
+                setIsGeneralSettingsOpen(true);
+              } else {
+                setMobileSheetTab('options');
+                setMobileSheetOpen(true);
+              }
             }}
           />
         )}

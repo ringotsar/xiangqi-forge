@@ -227,7 +227,11 @@ export function useHumanVsBotSuspense({
     const request = resumeChoiceRequest;
     setResumeChoiceRequest(null);
     takePendingStart();
-    if (request) resumeSuspendedHumanVsBot(request.suspended.snapshot.opponent.persona);
+    if (!request) return;
+    // Resuming replaces the live match: suspend it first so it stays
+    // resumable; a failed save aborts the resume instead of losing it.
+    if (!suspendCurrentHumanVsBot()) return;
+    resumeSuspendedHumanVsBot(request.suspended.snapshot.opponent.persona);
   };
 
   const chooseResumeChoiceNewGame = (): void => {

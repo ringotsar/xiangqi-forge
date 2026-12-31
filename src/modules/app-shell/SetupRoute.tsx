@@ -4,9 +4,9 @@
  *
  * @remarks
  * Extracted from `App.tsx` (lot 10), JSX unchanged. A drafted humanVsBotSuspense match
- * starts from its draft (the live game is suspended when the bot choice is
- * confirmed, step 1 of the two-step setup); a local match starts directly; a
- * live humanVsBot game reconfigures through the same screen.
+ * starts from its draft (the live game is suspended only when the new game
+ * actually starts); a local match starts directly; a live humanVsBot game
+ * reconfigures through the same screen.
  *
  * @packageDocumentation
  */
@@ -61,22 +61,26 @@ export function SetupRoute({
 
   // Step 1 (bot choice) of the two-step humanVsBot setup: confirm the bot —
   // the saved-game choice dialog when that bot holds a save, the settings
-  // step otherwise (also after choosing a new game in the dialog). A drafted
-  // live match is suspended here, as it was at the former single-screen start,
-  // so resuming another bot's save from the dialog preserves it.
+  // step otherwise (also after choosing a new game in the dialog). The live
+  // match being reconfigured is NOT suspended here: backing out must leave
+  // it untouched (bot included) — suspension happens at the actual starts
+  // (step-2 start below, or resuming a save in the choice dialog). The live
+  // persona is still passed as skipPersona so a same-bot reconfigure never
+  // offers the slot that the imminent suspension will overwrite.
   const confirmHumanVsBotBotChoice = () => {
     const persona = humanVsBotDraft?.difficulty ?? gameModeController.botDifficulty;
     const livePersona = gameModeController.botDifficulty;
     const suspendedPersona = humanVsBotDraft && livePersona !== 'custom' ? livePersona : undefined;
-    if (humanVsBotDraft && !suspendCurrentHumanVsBot()) return;
     startHumanVsBotGameWithChoice(persona, () => setHumanVsBotStep('settings'), suspendedPersona);
   };
 
   let startSetupGame: () => void;
   if (humanVsBotDraft) {
     startSetupGame = () => {
-      // The live game was already suspended at bot confirmation (step 1),
-      // where the saved-game choice was also asked: start directly.
+      // Start of the drafted game: suspend the live match it replaces, only
+      // now (backing out of the draft leaves it untouched). A failed save
+      // keeps the setup open instead of losing the live match unsaved.
+      if (!suspendCurrentHumanVsBot()) return;
       gameModeController.setTimeControl(humanVsBotDraft.control);
       gameModeController.setPlayerSideChoice(humanVsBotDraft.side);
       gameModeController.setBotDifficulty(humanVsBotDraft.difficulty);
@@ -94,7 +98,12 @@ export function SetupRoute({
   if (humanVsBotDraft) {
     if (humanVsBotSaveFailed) {
       humanVsBotSaveNotice = 'failed';
-    } else if (findSuspendedHumanVsBot(humanVsBotDraft.difficulty)) {
+    } else if (
+      gameModeController.botDifficulty !== 'custom' &&
+      findSuspendedHumanVsBot(gameModeController.botDifficulty)
+    ) {
+      // The notice predicts the slot the *live* game's suspension will write
+      // (its own bot), not the chosen bot's slot.
       humanVsBotSaveNotice = 'replace';
     } else {
       humanVsBotSaveNotice = 'save';

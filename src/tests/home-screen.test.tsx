@@ -22,6 +22,7 @@ import { LanguageProvider } from '../modules/i18n';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
 import {
+  loadAllSuspendedHumanVsBotMatches,
   loadSuspendedHumanVsBotMatch,
   type SuspendedHumanVsBotMatch,
 } from '../modules/solo-game/human-vs-bot-match-storage';
@@ -679,9 +680,9 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(dialogText).toContain('Blitz');
   });
 
-  // Pause veil (2026-12-30): everything below the header is greyed and inert,
-  // the header (menu/logo) stays usable, and the covered pause button keeps
-  // its Pause icon and label — resuming happens through the veil only.
+  // Pause dialog (2026-12-30, refonte 2026-12-31): on phones the pause is a
+  // bottom-sheet dialog covering the header too, over an inert workspace;
+  // resuming happens through the dialog only.
   it('dims and inerts the whole workspace below the header while paused', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
@@ -711,6 +712,71 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     } finally {
       width.mockRestore();
     }
+  });
+
+  // Wider viewports: the pause dialog's Paramètres opens the general
+  // settings dialog (the mobile options sheet does not exist there).
+  it('opens the general settings from the pause dialog on wider viewports', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    let viewportWidth = 390;
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => viewportWidth);
+    try {
+      act(() => root.render(<App />));
+      await clickTestId('home-action-humanVsBot');
+      await clickTestId('solo-difficulty-easy');
+      await clickTestId('solo-continue-btn');
+      await clickTestId('solo-side-red');
+      await clickTestId('solo-start-btn');
+      await clickTestId('btn-humanVsBot-pause');
+      expect(byTestId('mobile-pause-veil')).not.toBeNull();
+      // Widen past the desktop breakpoint while paused: the dialog becomes
+      // the centered modal and Paramètres must open the general settings.
+      viewportWidth = 1280;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      await clickTestId('btn-pause-settings');
+      expect(byTestId('general-settings-dialog')).not.toBeNull();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  // B1 regression (review passe 2): entering the reconfiguration draft must
+  // not suspend the live match — backing out leaves it untouched (no phantom
+  // save, bot still answers).
+  it('does not suspend the live match when a reconfiguration draft is backed out', async () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-continue-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
+    await playTwoPlies();
+    expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+
+    // Reconfigure: interrupt -> confirm -> setup draft -> step 2 -> back out.
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('setup-screen')).not.toBeNull();
+    await clickTestId('solo-continue-btn');
+    await clickTestId('setup-back-home');
+    expect(byTestId('board-area')).not.toBeNull();
+    // The live match was never suspended: no phantom save in any slot.
+    expect(loadAllSuspendedHumanVsBotMatches()).toEqual([]);
+
+    // The bot is still alive: the next human move gets a reply.
+    vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'a6a5' });
+    await clickIntersection('intersection-0-3');
+    await clickIntersection('intersection-0-4');
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      if (byTestId('board-area')?.getAttribute('data-ply') === '4') break;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('4');
   });
 
   // PMB-07: starting against a bot holding a saved game offers continue/new;

@@ -125,6 +125,23 @@ describe('MobileBoardSheet', () => {
     expect(table?.closest('[inert]')).not.toBeNull();
   });
 
+  it('locks the review action while a humanVsBot match is paused', () => {
+    render({ ...baseProps(), gameMode: 'humanVsBot', isHumanVsBotPaused: true });
+    const review = host.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-start-game-review-table"]',
+    );
+    expect(review).not.toBeNull();
+    expect(review?.disabled).toBe(true);
+  });
+
+  it('keeps the review action enabled while not paused', () => {
+    render({ ...baseProps(), gameMode: 'humanVsBot', isHumanVsBotPaused: false });
+    const review = host.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-start-game-review-table"]',
+    );
+    expect(review?.disabled).toBe(false);
+  });
+
   it('renders nothing when closed', () => {
     render({ ...baseProps(), isOpen: false });
     expect(host.querySelector('[data-testid="mobile-board-sheet"]')).toBeNull();
