@@ -39,6 +39,7 @@ export {
 } from './segmented-control-behavior';
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
+export { BottomSheetDialog, type BottomSheetDialogProps } from './BottomSheetDialog';
 export {
   PlayerCompartment,
   MiniPieceToken,

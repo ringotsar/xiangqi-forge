@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { describeLocalizedControl } from '@xiangqi-forge/core/time-control';
-import { Button, ModalShell } from '@xiangqi-forge/ui';
+import { BottomSheetDialog, Button } from '@xiangqi-forge/ui';
 import { useI18n } from '../i18n';
 import type { SuspendedHumanVsBotMatch } from '../solo-game/human-vs-bot-match-storage';
 
@@ -49,12 +49,12 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
   const savedDate = formatSavedAt(savedAt, language);
 
   return (
-    <ModalShell
+    <BottomSheetDialog
       isOpen
       onClose={onCancel}
       testId="humanVsBot-resume-choice-dialog"
       labelledBy="humanVsBot-resume-choice-title"
-      panelClassName="w-full max-w-sm rounded-2xl bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
+      panelClassName="max-w-sm bg-surface-sheet border border-border-warm-strong p-5 shadow-xl"
     >
       <div className="flex flex-col gap-4">
         <h2 id="humanVsBot-resume-choice-title" className="text-base font-bold text-text-primary">
@@ -111,6 +111,6 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
           </Button>
         </div>
       </div>
-    </ModalShell>
+    </BottomSheetDialog>
   );
 };

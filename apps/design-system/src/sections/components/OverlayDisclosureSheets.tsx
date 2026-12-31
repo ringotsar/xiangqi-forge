@@ -280,6 +280,15 @@ export const OverlayDisclosureSheets: React.FC = () => {
             >
               <code>ModalShell.tsx</code>
             </a>
+            . La variante feuille basse — tiroir collé au bord inférieur sur téléphone (coins du bas
+            droits), carte centrée sur grand écran — est{' '}
+            <a
+              href={repoFileUrl('packages/ui/src/BottomSheetDialog.tsx')}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <code>BottomSheetDialog.tsx</code>
+            </a>
             .
           </p>
         }
