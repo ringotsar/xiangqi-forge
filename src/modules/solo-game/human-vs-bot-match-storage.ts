@@ -96,14 +96,18 @@ function migrateLegacySlots(): void {
     }
     const legacyRaw = window.localStorage.getItem(LEGACY_SUSPENDED_SOLO_STORAGE_SLOT);
     if (!legacyRaw) return;
-    if (legacyRaw.length <= MAX_SERIALIZED_LENGTH) {
-      const snapshot = decodeHumanVsBotMatchSnapshot(JSON.parse(legacyRaw) as unknown);
-      if (snapshot && readPersonaSlot(snapshot.opponent.persona) === null) {
-        window.localStorage.setItem(
-          slotForPersona(snapshot.opponent.persona),
-          JSON.stringify({ savedAt: 0, snapshot }),
-        );
+    try {
+      if (legacyRaw.length <= MAX_SERIALIZED_LENGTH) {
+        const snapshot = decodeHumanVsBotMatchSnapshot(JSON.parse(legacyRaw) as unknown);
+        if (snapshot && readPersonaSlot(snapshot.opponent.persona) === null) {
+          window.localStorage.setItem(
+            slotForPersona(snapshot.opponent.persona),
+            JSON.stringify({ savedAt: 0, snapshot }),
+          );
+        }
       }
+    } catch {
+      // Corrupt legacy entry: purge it below so it stops shadowing reads.
     }
     window.localStorage.removeItem(LEGACY_SUSPENDED_SOLO_STORAGE_SLOT);
   } catch {

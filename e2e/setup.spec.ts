@@ -153,10 +153,10 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
   await xiangqi.soloContinueBtn.click();
-  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toBeVisible();
-  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Au trait');
-  await expect(page.getByTestId('humanVsBot-resume-choice-dialog')).toContainText('Bullet');
-  await page.getByTestId('humanVsBot-resume-choice-continue').click();
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toBeVisible();
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Au trait');
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Bullet');
+  await xiangqi.humanVsBotResumeChoiceContinueBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2');
   await expect(xiangqi.setupScreen).toHaveCount(0);
   await xiangqi.expectNoViewportScroll();

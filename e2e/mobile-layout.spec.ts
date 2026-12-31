@@ -742,8 +742,8 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
       await page.setViewportSize(PORTRAIT_VIEWPORT);
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome('humanVsBot');
-      await page.getByTestId('solo-continue-btn').click();
-      await page.getByTestId('solo-start-btn').click();
+      await xiangqi.soloContinueBtn.click();
+      await xiangqi.soloStartBtn.click();
       await expect(xiangqi.boardSvg).toBeVisible();
 
       // Finding of the PREF-07 campaign: the app never writes to the History API,

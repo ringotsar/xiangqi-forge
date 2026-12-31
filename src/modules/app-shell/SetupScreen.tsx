@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
@@ -158,9 +158,24 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     setBlockedStep(humanVsBotSetupStep);
   }
   const footerPointerBlocked = blockedStep !== null && blockedStep === humanVsBotSetupStep;
+  // Pointer-only blur (review M5): keyboard step changes keep the
+  // browser's own focus handling instead of being defocused here.
+  const lastPointerDownAtRef = useRef(0);
+  useEffect(() => {
+    const markPointer = () => {
+      lastPointerDownAtRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', markPointer, { passive: true });
+    return () => window.removeEventListener('pointerdown', markPointer);
+  }, []);
   useEffect(() => {
     if (!footerPointerBlocked) return;
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (
+      Date.now() - lastPointerDownAtRef.current < 1000 &&
+      document.activeElement instanceof HTMLElement
+    ) {
+      document.activeElement.blur();
+    }
     const restore = () => setBlockedStep(null);
     const timer = window.setTimeout(restore, 150);
     window.addEventListener('pointerup', restore, { once: true });

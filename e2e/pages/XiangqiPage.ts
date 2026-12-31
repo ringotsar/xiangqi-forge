@@ -83,6 +83,9 @@ export class XiangqiPage {
   readonly soloClaimDraw60Btn: Locator;
   readonly soloStartBtn: Locator;
   readonly soloContinueBtn: Locator;
+  readonly humanVsBotResumeChoiceDialog: Locator;
+  readonly humanVsBotResumeChoiceContinueBtn: Locator;
+  readonly humanVsBotResumeChoiceNewBtn: Locator;
   readonly soloSettingsBackBtn: Locator;
   readonly mobileHeader: Locator;
   readonly humanVsBotPauseBtn: Locator;
@@ -169,6 +172,9 @@ export class XiangqiPage {
     this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
     this.soloStartBtn = page.getByTestId('solo-start-btn');
     this.soloContinueBtn = page.getByTestId('solo-continue-btn');
+    this.humanVsBotResumeChoiceDialog = page.getByTestId('humanVsBot-resume-choice-dialog');
+    this.humanVsBotResumeChoiceContinueBtn = page.getByTestId('humanVsBot-resume-choice-continue');
+    this.humanVsBotResumeChoiceNewBtn = page.getByTestId('humanVsBot-resume-choice-new');
     this.soloSettingsBackBtn = page.getByTestId('solo-settings-back-btn');
     this.mobileHeader = page.getByTestId('mobile-header');
     this.humanVsBotPauseBtn = page.getByTestId('btn-humanVsBot-pause');

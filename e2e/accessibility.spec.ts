@@ -123,7 +123,7 @@ test.describe('Accessibility', () => {
     await expect(xiangqi.boardSvg).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-    // Audit the pause veil state (region, autofocus resume), then resume.
+    // Audit the pause dialog state (region, autofocus resume), then resume.
     await xiangqi.humanVsBotPauseBtn.click();
     await expect(xiangqi.pauseVeil).toBeVisible();
     await expectNoViolations(

@@ -21,6 +21,7 @@ import { useRef, useState } from 'react';
 import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import type { GameModeController } from '../game-mode';
 import type { BotDifficulty, BotPresetDifficulty, PlayerSideChoice } from '../solo-game';
+import { BOT_PRESET_DIFFICULTIES } from '@xiangqi-forge/core/solo-game';
 import {
   clearSuspendedHumanVsBotMatch,
   loadAllSuspendedHumanVsBotMatches,
@@ -48,8 +49,6 @@ export interface HumanVsBotSuspenseInput {
 export interface HumanVsBotResumeChoiceRequest {
   suspended: SuspendedHumanVsBotMatch;
 }
-
-const PRESET_PERSONAS: readonly string[] = ['easy', 'medium', 'hard', 'expert'];
 
 /** Minimum plies before a left match is worth a save slot (user decision, 2026-12-30). */
 const MIN_PLIES_TO_SAVE = 2;
@@ -206,7 +205,7 @@ export function useHumanVsBotSuspense({
     // (reconfigure draft): its slot now holds that game, so offering to
     // resume it would only ask about the game just left.
     const saved =
-      PRESET_PERSONAS.includes(persona) && persona !== skipPersona
+      BOT_PRESET_DIFFICULTIES.some((preset) => preset === persona) && persona !== skipPersona
         ? findSuspendedHumanVsBot(persona as SuspendedHumanVsBotPersona)
         : null;
     if (!saved) {

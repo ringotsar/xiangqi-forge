@@ -47,6 +47,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it('purges a corrupt legacy entry instead of keeping it forever (M4)', () => {
+  localStorage.setItem('xiangqi-forge_suspended_solo_v1', '{not-json');
+  expect(loadSuspendedHumanVsBotMatch('easy')).toBeNull();
+  expect(localStorage.getItem('xiangqi-forge_suspended_solo_v1')).toBeNull();
+});
+
 it('round-trips a valid match, including the bot-to-move state and both clocks', () => {
   const saved = snapshot();
   expect(saved.turn).toBe('black');

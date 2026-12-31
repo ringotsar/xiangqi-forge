@@ -101,7 +101,7 @@ export const es = {
       shortDraw: 'Tablas',
       shortClaimDraw: '60 jug.',
       shortResign: 'Rendirse',
-      shortPause: 'Pause',
+      shortPause: 'Pausa',
       shortResume: 'Reanudar',
       shortQuit: 'Salir',
       shortSettings: 'Ajustes',
