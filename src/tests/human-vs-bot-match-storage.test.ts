@@ -173,6 +173,20 @@ it('falls back to session memory when browser storage is unavailable', () => {
       throw new Error('blocked');
     },
   });
+  // The bare global must throw too: getPreferenceStorage() probes it after
+  // window.localStorage, and under happy-dom it stays a working store —
+  // stubbing only window would exercise real storage, not the fallback.
+  vi.stubGlobal('localStorage', {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('blocked');
+    },
+    removeItem: () => {
+      throw new Error('blocked');
+    },
+  });
   // Blocked storage (private mode): reads miss, writes land in the session
   // fallback and stay resumable until reload — nothing throws.
   expect(loadSuspendedHumanVsBotMatch('hard')).toBeNull();
