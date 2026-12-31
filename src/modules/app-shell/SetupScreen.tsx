@@ -14,7 +14,7 @@
  * @packageDocumentation
  */
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
 import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
@@ -143,49 +143,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const humanVsBotSetupStep = humanVsBotStep ?? internalHumanVsBotStep;
   const setHumanVsBotSetupStep = onHumanVsBotStepChange ?? setInternalHumanVsBotStep;
 
-  // Step flips come from a tap on the previous step's footer button (or the
-  // resume dialog's), at (nearly) the same spot as this footer's buttons:
-  // the freshly mounted button inherits the tap's pressed visuals — mobile
-  // browsers latch :active at the tap point on mount, before any effect
-  // runs (user report, 2026-12-30). Block the footer during render (first
-  // paint included) until the gesture tail ends; the timeout covers
-  // keyboard-only step changes (no pointerup). The blur drops any focus a
-  // browser may have transferred to a surviving element.
-  const [blockedStep, setBlockedStep] = useState<HumanVsBotSetupStep | null>(null);
-  const [prevHumanVsBotStep, setPrevHumanVsBotStep] = useState(humanVsBotSetupStep);
-  if (prevHumanVsBotStep !== humanVsBotSetupStep) {
-    setPrevHumanVsBotStep(humanVsBotSetupStep);
-    setBlockedStep(humanVsBotSetupStep);
-  }
-  const footerPointerBlocked = blockedStep !== null && blockedStep === humanVsBotSetupStep;
-  // Pointer-only blur (review M5): keyboard step changes keep the
-  // browser's own focus handling instead of being defocused here.
-  const lastPointerDownAtRef = useRef(0);
-  useEffect(() => {
-    const markPointer = () => {
-      lastPointerDownAtRef.current = Date.now();
-    };
-    window.addEventListener('pointerdown', markPointer, { passive: true });
-    return () => window.removeEventListener('pointerdown', markPointer);
-  }, []);
-  useEffect(() => {
-    if (!footerPointerBlocked) return;
-    if (
-      Date.now() - lastPointerDownAtRef.current < 1000 &&
-      document.activeElement instanceof HTMLElement
-    ) {
-      document.activeElement.blur();
-    }
-    const restore = () => setBlockedStep(null);
-    const timer = window.setTimeout(restore, 150);
-    window.addEventListener('pointerup', restore, { once: true });
-    window.addEventListener('pointercancel', restore, { once: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('pointerup', restore);
-      window.removeEventListener('pointercancel', restore);
-    };
-  }, [footerPointerBlocked]);
+  // Step flips swap the footer buttons at the same spot. The platform
+  // delivers the triggering tap's click exactly once (to the element under
+  // the finger, or a common ancestor), so the freshly mounted button can
+  // never receive it — no click blocking needed. The pressed visual is
+  // gated to fine pointers below: on touch devices some browsers latch
+  // :active on the element mounted at the tap point (user report,
+  // 2026-12-30, Galaxy S26), so the style simply never applies there.
 
   const openCustomCadenceModal = () => {
     setCustomModalKey((prev) => prev + 1);
@@ -249,7 +213,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       variant="primary"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
       aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
-      className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 active:scale-[0.99] ${current.startBtnClass}`}
+      className={`setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 pointer-fine:active:scale-[0.99] ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
       <span className="truncate">{current.startLabel}</span>
@@ -339,10 +303,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </div>
             )}
           </div>
-          <div
-            className="shrink-0 flex flex-col gap-2"
-            style={footerPointerBlocked ? { pointerEvents: 'none' } : undefined}
-          >
+          <div className="shrink-0 flex flex-col gap-2">
             {isBotStep ? (
               <Button
                 data-testid="solo-continue-btn"
@@ -353,7 +314,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   else setHumanVsBotSetupStep('settings');
                 }}
                 aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
-                className="setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 active:scale-[0.99]"
+                className="setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 pointer-fine:active:scale-[0.99]"
               >
                 <span className="truncate">{t('ui.setup.botChoiceContinue')}</span>
                 <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />

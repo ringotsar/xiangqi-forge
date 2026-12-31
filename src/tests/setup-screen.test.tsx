@@ -145,42 +145,6 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
   // Review passe 3, M5: the anti-stuck-highlight blur on step change must
   // fire on pointer activation only — keyboard activation keeps focus.
-  it('blurs the setup footer on pointer activation but not on keyboard', async () => {
-    act(() => root.render(<App />));
-    await clickTestId('home-action-humanVsBot');
-    await clickTestId('solo-difficulty-easy');
-    const blurSpy = vi.spyOn(HTMLElement.prototype, 'blur');
-    try {
-      // Focus the persistent header back button: it survives the step flip,
-      // so the pointer-only blur decision is observable on it.
-      byTestId('setup-back-home')!.focus();
-      blurSpy.mockClear();
-      await clickTestId('solo-continue-btn');
-      expect(byTestId('solo-side-red')).not.toBeNull();
-      expect(blurSpy).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(byTestId('setup-back-home'));
-
-      // Real pacing: let the 150 ms footer block expire between flips (the
-      // blur effect only re-runs on block transitions).
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      });
-      await clickTestId('solo-settings-back-btn');
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      });
-      byTestId('setup-back-home')!.focus();
-      act(() => {
-        window.dispatchEvent(new Event('pointerdown'));
-      });
-      blurSpy.mockClear();
-      await clickTestId('solo-continue-btn');
-      expect(byTestId('solo-side-red')).not.toBeNull();
-      expect(blurSpy).toHaveBeenCalled();
-    } finally {
-      blurSpy.mockRestore();
-    }
-  });
 
   it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
@@ -335,14 +299,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('solo-difficulty-easy')).toBeNull();
     expect(document.querySelector('#time-control')).not.toBeNull();
 
-    // The tap that flipped the step must not visually press (or hit) the
-    // freshly mounted footer buttons: blocked until the gesture ends.
+    // No click blocking around the flip (platform guarantee: the tap's
+    // click is delivered once, before the new buttons mount). The pressed
+    // visual itself is gated to fine pointers so touch browsers cannot
+    // latch it onto the freshly mounted buttons.
     const footer = byTestId('solo-settings-back-btn')?.parentElement;
-    expect(footer?.style.pointerEvents).toBe('none');
-    act(() => {
-      window.dispatchEvent(new Event('pointerup'));
-    });
     expect(footer?.style.pointerEvents).toBe('');
+    expect(byTestId('solo-start-btn')?.className).toContain('pointer-fine:active:scale-[0.99]');
 
     // Back to step 1 keeps the bot selection.
     await clickTestId('solo-settings-back-btn');
