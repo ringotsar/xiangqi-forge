@@ -1,8 +1,11 @@
 # Plan d'implémentation — découpage préventif des fichiers entre 400 et 500 lignes
 
-**État vérifié sur** : branche `arena/aa3547ec-xiangqi-forge`, base `main` `9701051`
-(fusion de la PR #355) · **Relevé du** : 2027-01-01 (issue #356) · **Suivi** : issue #356,
-ouverte, **sans urgence** — le plan est prêt quand l'utilisateur voudra l'exécuter.
+**Clôturé le** : 2027-01-01 (issue #356) · **État vérifié au départ** : branche
+`arena/aa3547ec-xiangqi-forge`, base `main` `9701051` (fusion de la PR #355) ·
+**Relevé du** : 2027-01-01 · **Suivi** : issue #356 fermée à la fusion ; `TD-004` résolu.
+**Commits de livraison** : `ad5c3e8` (lot 1), `0d79543` (lot 2), `e0f0150` (lot 3), `d31ec56` (lot 4), `1d9de29` (lot 5), `8d3253b` (lot 6), `612d831` (lot 7), `79af935` (lot 8), `fc69d68` (lot 9) ; lot 10 = archivage.
+**Critère de clôture tenu** : `bun run lint:size` ne remonte plus aucun fichier de production
+entre 400 et 500 lignes de code, et la porte complète est verte sur l'arbre clos.
 
 **Décisions arbitrées le 2027-01-01** : D1 = chantier dédié, D2 = ≤ 400 lignes de code,
 D3 = `HomeScreen.tsx` inclus en préventif (lot 9), D4 = verrou de kind moteur
