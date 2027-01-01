@@ -51,12 +51,14 @@ dédiés, sans changer le contrat public.
 
 | Fichier | Rôle |
 |---|---|
-| `engine-service.ts` | façade d'analyse : coordination, API publique, publication et arbitrage des requêtes |
+| `engine-service.ts` | façade d'analyse : coordination, API publique, publication et arbitrage des requêtes ; transitions de réglages dans `settings-transition.ts`, échec de moteur dans `worker-failure.ts`, choix du lanceur d'analyse dans `evaluation-runners.ts` (issue #347, lot 8) |
 | `completed-analysis-cache.ts` | mémoire des analyses terminées de la façade : admission à capacité fixe, oubli au changement de réglages |
 | `engine-listeners.ts` | registres d'écouteurs de la façade : abonnement avec rejeu de la valeur courante, notification synchrone |
 | `uci-commands.ts` | construction pure des commandes `setoption` et `go` à partir des réglages |
 | `apply-uci-line.ts` | dispatch d'une ligne UCI `info`/`bestmove` vers l'état qu'elle décrit |
-| `evaluation-runners.ts` | exécution d'une requête d'analyse : worker local, fournisseur distant, repli local |
+| `evaluation-runners.ts` | exécution d'une requête d'analyse : worker local, fournisseur distant, repli local, choix du lanceur selon les réglages |
+| `settings-transition.ts` | mise à jour des réglages et transition vers le moteur nommé, notification et réanalyse |
+| `worker-failure.ts` | récupération après échec d'un moteur local : repli et rejeu de la position possédée |
 | `engine-switch.ts` | machine d'état du basculement de moteur local : état observable, annulation, conservation du moteur précédent en cas d'échec |
 | `uci-search-tracker.ts` | corrélation des recherches UCI pour le journal de debug : contexte actif, file locale par moteur, attribution des réponses `bestmove` |
 | `opponent-engine.ts` | runtime du moteur adverse : cycle de vie du worker, recherche, choix de coup, repli |

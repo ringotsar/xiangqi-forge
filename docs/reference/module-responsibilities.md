@@ -104,12 +104,14 @@ l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche d
 
 | Fichier / classe | Responsabilité principale |
 |---|---|
-| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, publication et arbitrage des requêtes ; compose les cinq modules internes ci-dessous. |
+| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, publication et arbitrage des requêtes ; compose les modules internes ci-dessous, dont `settings-transition.ts` (réglages), `worker-failure.ts` (échec de moteur) et le choix du lanceur dans `evaluation-runners.ts` (issue #347, lot 8). |
 | `completed-analysis-cache.ts` | Mémoire des analyses terminées : admission, éviction à capacité fixe, oubli au changement de réglages. |
 | `engine-listeners.ts` | Registres d'écouteurs de la façade : abonnement avec rejeu de la valeur courante, notification synchrone. |
 | `uci-commands.ts` | Construction pure des commandes UCI `setoption`/`go` à partir des réglages. |
 | `apply-uci-line.ts` | Dispatch d'une ligne UCI `info`/`bestmove` vers l'état qu'elle décrit. |
-| `evaluation-runners.ts` | Exécution d'une requête d'analyse : worker local, fournisseur distant, repli. |
+| `evaluation-runners.ts` | Exécution d'une requête d'analyse : worker local, fournisseur distant, repli, et choix du lanceur selon les réglages. |
+| `settings-transition.ts` | Mise à jour des réglages moteur et transition vers le moteur nommé (issue #347, lot 8). |
+| `worker-failure.ts` | Récupération après échec d'un moteur local : repli et rejeu de la position. |
 | `engine-switch.ts` / `EngineSwitchController` | Basculement sûr entre moteurs locaux, état de progression, annulation. |
 | `uci-search-tracker.ts` / `UciSearchTracker` | Corrélation debug des recherches UCI et attribution des réponses. |
 | `opponent-engine.ts` / `OpponentEngine` | Moteur adverse dédié aux coups bot ; cycle de vie worker, recherche, repli. |

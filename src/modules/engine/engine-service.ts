@@ -13,7 +13,6 @@
 import {
   ChessDbProvider,
   RemoteApiProvider,
-  normalizeEngineSettings,
   type AnalysisProvider,
   type EngineEvaluation,
   type EngineOptions,
@@ -22,7 +21,7 @@ import {
   type EngineStatus,
 } from '@xiangqi-forge/core/engine';
 import { parseFen, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
-import { loadEngineSettings, resetEngineSettings, saveEngineSettings } from './settings-storage';
+import { loadEngineSettings } from './settings-storage';
 import {
   LocalWorkerProvider,
   type LocalEngineType,
@@ -44,14 +43,15 @@ import {
   type SettingsListener,
   type StatusListener,
 } from './engine-listeners';
-import { buildUciOptionCommands } from './uci-commands';
-import {
-  runFallbackSearchNow,
-  runLocalEvaluation,
-  runProviderEvaluation,
-  type EvaluationRunnerHost,
-} from './evaluation-runners';
+import { startConfiguredEvaluation, type EvaluationRunnerHost } from './evaluation-runners';
 import { applyUciLine, type UciLineHost } from './apply-uci-line';
+import {
+  applyEngineUciOptions,
+  resetEngineSettingsToDefaults,
+  updateEngineSettings,
+  type SettingsTransitionHost,
+} from './settings-transition';
+import { handleEngineWorkerFailure, type WorkerFailureHost } from './worker-failure';
 
 export type { LocalEngineType, LocalInitPhase } from './providers/local-worker-provider';
 
@@ -268,13 +268,7 @@ export class EngineService {
    * Apply current settings to Stockfish via UCI commands
    */
   public applyUciOptions() {
-    if (!this.worker || this.useFallback) return;
-    const activeEngine = this.localWorkers.activeEngine;
-    if (!activeEngine || !this.localWorkers.canApplyOptions(activeEngine)) return;
-
-    for (const command of buildUciOptionCommands(this.settings)) {
-      this.sendCommand(command);
-    }
+    applyEngineUciOptions(this.settingsTransitionHost());
   }
 
   /**
@@ -310,68 +304,14 @@ export class EngineService {
    * Update engine settings, save to LocalStorage, and re-apply options
    */
   public updateSettings(partial: Partial<EngineSettings>): EngineSettings {
-    const nextEngineMode =
-      partial.engineMode ??
-      (partial.model
-        ? partial.model === 'stockfish-classic-hce'
-          ? 'fairy-stockfish-hce'
-          : 'fairy-stockfish-nnue'
-        : this.settings.engineMode);
-
-    this.settings = normalizeEngineSettings({
-      ...this.settings,
-      ...partial,
-      engineMode: nextEngineMode,
-    });
-    saveEngineSettings(this.settings);
-    // Analyses completed so far answer to the previous settings.
-    this.completedAnalyses.clear();
-    this.applySettingsTransition();
-    return this.getSettings();
-  }
-
-  /**
-   * Starts serving with the engine the current settings name: switches target,
-   * notifies listeners, and re-analyses the tracked position.
-   */
-  private applySettingsTransition(): void {
-    const nextTarget = resolveLocalEngineTarget(this.settings.engineMode, this.settings.model);
-
-    if (nextTarget === null) {
-      // Switching to Cloud provider (ChessDB or Custom API): pause any local engine calculation
-      this.stop();
-      this.localWorkers.deactivate();
-      this.setStatus('ready');
-    } else if (
-      this.localWorkers.activeEngine !== nextTarget ||
-      !this.localWorkers.has(nextTarget)
-    ) {
-      void this.startSwitch(nextTarget);
-    } else {
-      this.applyUciOptions();
-    }
-
-    this.notifySettings();
-
-    // Re-evaluate current position if engine is active
-    if (this.currentFen) {
-      this.evaluate(this.currentFen);
-    }
-  }
-
-  private startSwitch(target: LocalEngineType): number {
-    return this.switchController.start(target);
+    return updateEngineSettings(this.settingsTransitionHost(), partial);
   }
 
   /**
    * Reset all settings to default values
    */
   public resetToDefaults(): EngineSettings {
-    this.settings = resetEngineSettings();
-    saveEngineSettings(this.settings);
-    this.completedAnalyses.clear();
-    this.applySettingsTransition();
-    return this.getSettings();
+    return resetEngineSettingsToDefaults(this.settingsTransitionHost());
   }
 
   /** The provider has retired the failed worker and released any search it owned. */
@@ -379,38 +319,7 @@ export class EngineService {
     engineType: LocalEngineType,
     failedSearch: LocalSearchEnd | null,
   ): void {
-    const isActiveWorker = this.localWorkers.activeEngine === engineType;
-    const requestId = this.evaluationRequestId;
-    const retryFen =
-      failedSearch &&
-      !failedSearch.superseded &&
-      isActiveWorker &&
-      this.analysisInFlight &&
-      !this.analysisInFlight.interrupted &&
-      this.analysisInFlight.fen === this.currentFen
-        ? this.currentFen
-        : null;
-
-    // Late output was detached by the provider: it must not complete a new search.
-    this.uciTracker.clearSource(engineType);
-    // The old search can fail after an engine switch. Its failure must release
-    // the queue, not disable the healthy worker now selected by the user.
-    if (isActiveWorker) {
-      this.setFallback(true);
-      this.setStatus('ready');
-    }
-
-    // Listeners above may have stopped this search or requested another FEN.
-    if (
-      retryFen &&
-      requestId === this.evaluationRequestId &&
-      this.currentFen === retryFen &&
-      this.localWorkers.activeEngine === engineType &&
-      this.analysisInFlight?.fen === retryFen &&
-      !this.analysisInFlight.interrupted
-    ) {
-      this.evaluate(retryFen);
-    }
+    handleEngineWorkerFailure(this.workerFailureHost(), engineType, failedSearch);
   }
 
   /**
@@ -462,6 +371,42 @@ export class EngineService {
     applyUciLine(this.uciLineHost(), line, source);
   }
 
+  /** Live facade state handed to the settings transition functions. */
+  private settingsTransitionHost(): SettingsTransitionHost {
+    return {
+      localWorkers: this.localWorkers,
+      getSettings: () => this.getSettings(),
+      setSettings: (settings) => {
+        this.settings = settings;
+      },
+      hasWorker: () => this.worker !== null,
+      getUseFallback: () => this.useFallback,
+      sendCommand: (command) => this.sendCommand(command),
+      stop: () => this.stop(),
+      setStatus: (status) => this.setStatus(status),
+      startSwitch: (target) => this.switchController.start(target),
+      applyUciOptions: () => this.applyUciOptions(),
+      notifySettings: () => this.notifySettings(),
+      getCurrentFen: () => this.currentFen,
+      evaluate: (fen) => this.evaluate(fen),
+      clearCompletedAnalyses: () => this.completedAnalyses.clear(),
+    };
+  }
+
+  /** Live facade state handed to the worker failure recovery. */
+  private workerFailureHost(): WorkerFailureHost {
+    return {
+      localWorkers: this.localWorkers,
+      uciTracker: this.uciTracker,
+      getEvaluationRequestId: () => this.evaluationRequestId,
+      getCurrentFen: () => this.currentFen,
+      getAnalysisInFlight: () => this.analysisInFlight,
+      setFallback: (value) => this.setFallback(value),
+      setStatus: (status) => this.setStatus(status),
+      evaluate: (fen) => this.evaluate(fen),
+    };
+  }
+
   /** Live facade state handed to {@link applyUciLine}. */
   private uciLineHost(): UciLineHost {
     return {
@@ -499,9 +444,11 @@ export class EngineService {
       setSearchInProgress: (value) => {
         this.isCalculating = value;
       },
-      clearAnalysisInFlight: () => {
-        this.analysisInFlight = null;
+      setAnalysisInFlight: (analysis) => {
+        this.analysisInFlight = analysis;
       },
+      getChessDbProvider: () => this.chessDbProvider,
+      getRemoteApiProvider: () => this.remoteApiProvider,
       getActiveRemoteProvider: () => this.activeRemoteProvider,
       setActiveRemoteProvider: (provider) => {
         this.activeRemoteProvider = provider;
@@ -648,53 +595,7 @@ export class EngineService {
     customDepth: number | undefined,
     requestId = this.evaluationRequestId,
   ): void {
-    const targetDepth = customDepth ?? this.settings.depth;
-    const timeLimitMs = this.settings.searchTimeSeconds * 1000;
-    this.analysisInFlight = customDepth === undefined ? { fen, interrupted: false } : null;
-
-    // Cloud providers own transport and decoding; the facade owns request identity,
-    // progressive publication, cache admission and local substitution on failure.
-    if (this.settings.engineMode === 'chessdb') {
-      this.isCalculating = true;
-      // ChessDB ignores customDepth; its local substitute uses the configured depth.
-      void runProviderEvaluation(
-        this.runnerHost(),
-        this.chessDbProvider,
-        fen,
-        this.settings.depth,
-        timeLimitMs,
-        requestId,
-      );
-      return;
-    }
-
-    if (
-      this.settings.engineMode === 'custom-api' ||
-      (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')
-    ) {
-      this.isCalculating = true;
-      void runProviderEvaluation(
-        this.runnerHost(),
-        this.remoteApiProvider,
-        fen,
-        targetDepth,
-        timeLimitMs,
-        requestId,
-      );
-      return;
-    }
-
-    // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
-    // A missing worker is not by itself a reason to use the fallback: `release()`
-    // deliberately removes it, and `startLocalEvaluation` loads it again through
-    // `waitForLocalEngineReady`. That method still chooses the fallback if workers
-    // are genuinely unavailable or fail to become ready.
-    if (this.useFallback) {
-      runFallbackSearchNow(this.runnerHost(), fen);
-      return;
-    }
-
-    void runLocalEvaluation(this.runnerHost(), fen, targetDepth, timeLimitMs, requestId);
+    startConfiguredEvaluation(this.runnerHost(), fen, customDepth, requestId);
   }
 
   /**
