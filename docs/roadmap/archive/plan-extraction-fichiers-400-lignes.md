@@ -5,7 +5,9 @@
 **Relevé du** : 2027-01-01 · **Suivi** : issue #356 fermée à la fusion ; `TD-004` résolu.
 **Commits de livraison** : `ad5c3e8` (lot 1), `0d79543` (lot 2), `e0f0150` (lot 3), `d31ec56` (lot 4), `1d9de29` (lot 5), `8d3253b` (lot 6), `612d831` (lot 7), `79af935` (lot 8), `fc69d68` (lot 9) ; lot 10 = archivage.
 **Critère de clôture tenu** : `bun run lint:size` ne remonte plus aucun fichier de production
-entre 400 et 500 lignes de code, et la porte complète est verte sur l'arbre clos.
+entre 400 et 500 lignes de code, et la porte complète est verte sur l'arbre clos. Mesure finale
+relevée sur l'arbre clos : 21 avertissements sur 373 fichiers, plus gros fichier
+`engine-service.ts` à 393 lignes de code.
 
 **Décisions arbitrées le 2027-01-01** : D1 = chantier dédié, D2 = ≤ 400 lignes de code,
 D3 = `HomeScreen.tsx` inclus en préventif (lot 9), D4 = verrou de kind moteur
@@ -37,8 +39,8 @@ pas une dette de découpage.
 L'objectif de l'issue #356 est de ramener chacun des sept fichiers de la bande 400–500
 **sous 400 lignes de code** par extraction d'une tranche cohérente (composant, crochet ou
 fonction), pour restaurer au moins 100 lignes de marge avant le plafond bloquant. La cible de
-300 lignes (seuil d'avertissement) n'est pas retenue : 28 fichiers de production sont déjà
-au-dessus de 300 lignes, et les ramener tous sous ce seuil serait un chantier bien plus large
+300 lignes (seuil d'avertissement) n'est pas retenue : le relevé de base compte déjà
+26 avertissements `lint:size` au-dessus de 300 lignes, et les ramener tous sous ce seuil serait un chantier bien plus large
 que l'issue (voir décision D2).
 
 ## État des lieux (relevé du 2027-01-01)
@@ -82,8 +84,8 @@ définie par #347 : hors périmètre ici, comme dans l'issue.
 |---|---|---|---|---|
 | **D1 — Mode** | Au fil de l'eau (une tranche à chaque MR qui touche significativement l'un des fichiers) | Zéro demande de fusion dédiée ; le découpage se fait dans un contexte déjà ouvert | Le risque visé survit : le prochain ajout sur `ThemeSelector.tsx` (52 lignes de marge) peut franchir 500 au milieu d'autre chose ; l'issue reste ouverte sur une liste de surveillance | Oui, un chantier dédié peut être ouvert à tout moment |
 | | Chantier dédié (les sept fichiers, en lots séquentiels) | Critère de clôture de l'issue vérifiable ; méthode déjà prouvée par #347 ; aucune extraction ne dépend d'un futur chantier | Une suite de livraisons sans rien de visible pour l'utilisateur ; effort concentré | Oui, chaque lot est un commit indépendant |
-| **D2 — Cible** | ≤ 400 lignes après découpage | C'est l'objectif écrit de l'issue ; marge d'au moins 100 lignes restaurée ; les tranches proposées atteignent cette cible sans découpage artificiel | Les 28 fichiers entre 300 et 400 restent au-dessus du seuil d'avertissement de `lint:size` (fatigue d'avertissement assumée) | Oui, un second passage peut suivre |
-| | ≤ 300 lignes pour tous les fichiers au-dessus | Plus aucun avertissement `lint:size` | Chantier très large (28 fichiers), bien au-delà de l'issue ; risque de tranches artificielles là où un fichier a une seule responsabilité | Oui, au prix de l'effort déjà fourni |
+| **D2 — Cible** | ≤ 400 lignes après découpage | C'est l'objectif écrit de l'issue ; marge d'au moins 100 lignes restaurée ; les tranches proposées atteignent cette cible sans découpage artificiel | Le relevé de base compte 26 avertissements `lint:size` au-dessus de 300 lignes ; la fatigue d'avertissement subsiste en grande partie | Oui, un second passage peut suivre |
+| | ≤ 300 lignes pour tous les fichiers au-dessus | Plus aucun avertissement `lint:size` | Chantier très large (26 avertissements au relevé de base), bien au-delà de l'issue ; risque de tranches artificielles là où un fichier a une seule responsabilité | Oui, au prix de l'effort déjà fourni |
 | **D3 — `HomeScreen.tsx`** | Inclus en préventif (lot 9) | L'issue ne se rouvre pas dès le prochain ajout sur l'accueil ; la tranche (feuille « More ») est déjà identifiée | Un lot de plus, pour un fichier hors critère de clôture | Oui, le lot peut être abandonné |
 | | Exclu (périmètre strict de l'issue) | Périmètre minimal ; le critère de clôture est exactement celui de l'issue | `HomeScreen.tsx` à 399 lignes entrera dans la bande 400–500 au prochain ajout qui le touche | Oui, le lot peut être ajouté plus tard |
 | **D4 — `opponent-engine.ts`** | Verrou de kind moteur (lot 8, recommandé) | Tranche la plus cohésive et la plus petite : quatre méthodes et deux champs, sans toucher au cycle de vie worker ni à la machine à états de recherche | Ne restaure que ~50 lignes (418 → ~370) | Oui, une seconde tranche peut suivre |
@@ -400,6 +402,10 @@ de livraison. L'issue #356 est fermée.
 **Tests à passer.** La porte complète, une dernière fois, sur l'arbre clos.
 
 **Lot préalable.** Lots 2 à 9 (ou 2 à 8 si D3 exclut le lot 9).
+
+**Livré le 2027-01-01** : `bun run lint:size` rapporte 21 avertissements sur 373 fichiers,
+aucun entre 400 et 500 lignes ; le plus gros fichier est `engine-service.ts` (393 lignes).
+La porte complète est verte sur l'arbre clos.
 
 ## Critère de clôture
 

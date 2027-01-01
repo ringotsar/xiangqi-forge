@@ -78,10 +78,11 @@ ils existent, et la condition exacte qui permet de les retirer.
 - **Risque / limite :** extraction précipitée et mélangée à un changement fonctionnel, donc
   plus difficile à prouver sans effet de bord ; compromis de placement dictés par le comptage
   plutôt que par les responsabilités. S'y ajoute une fatigue d'avertissement : 26 fichiers
-  au-dessus du seuil d'avertissement de 300 lignes noient le signal des fichiers qui approchent
+  au-dessus du seuil d'avertissement de 300 lignes avant ce chantier noient le signal des fichiers qui approchent
   réellement le plafond bloquant.
 - **Condition de retrait (tenue) :** chantier #356 clos — plan archivé dans `roadmap/archive/`,
-  `bun run lint:size` sans fichier entre 400 et 500 lignes, porte complète verte ; entrée déplacée
+  `bun run lint:size` sans fichier entre 400 et 500 lignes (21 avertissements sur 373 fichiers,
+  maximum 393 lignes sur le head), porte complète verte ; entrée déplacée
   dans « Entrées résolues » et lien du plan corrigé vers `roadmap/archive/`.
 
 ### TD-003 — Fichiers de production proches du plafond `max-lines` (issue #347)
