@@ -66,6 +66,7 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
+│   │   ├── plan-extraction-fichiers-500-lignes.md # découpage préventif des fichiers > 450 lignes (issue #347, décisions D1–D4 ouvertes)
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -335,6 +336,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
+| [`plan-extraction-fichiers-500-lignes.md`](./roadmap/current/plan-extraction-fichiers-500-lignes.md) | Découpage préventif des fichiers proches du plafond de 500 lignes de code (issue #347) : relevé des 11 fichiers au-delà de 450 lignes (marge minimale : 3 lignes sur le contrôleur de mode), douze lots ordonnés 1→12 conditionnés aux décisions D1 (mode opportuniste, hybride ou chantier dédié), D2 (cible 450, 400 ou 300 lignes), D3 (charte graphique en lot séparé ou exclue) et D4 (surveillance des 9 fichiers de 400 à 448 lignes) ; extractions sans changement de comportement, porte complète avant chaque demande de fusion |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
 | [`plan-bibliotheque-composants.md`](./roadmap/archive/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), clos le 2026-12-02 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
 
