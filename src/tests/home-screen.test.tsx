@@ -744,8 +744,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
   });
 
   // Issue #362: the two remaining times map to the human's and bot's camps
-  // (not to anonymous red/black labels), and a zero time displays as 00:00.
-  it('shows the saved remaining times by camp, including a zero time', () => {
+  // (not to anonymous red/black labels). Timed ResumableClock requires both
+  // camps to have a positive remaining time, so 1 ms (00:01) is the closest
+  // decodable save to flagfall.
+  it('shows the saved remaining times by camp, including a near-flagfall time', () => {
     const suspended = {
       savedAt: Date.now(),
       snapshot: {
@@ -757,12 +759,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
         ]),
         clock: {
           control: TIME_CONTROLS[0],
-          remainingMs: { red: 45_000, black: 0 },
+          remainingMs: { red: 45_000, black: 1 },
         },
       },
     } as unknown as SuspendedHumanVsBotMatch;
     renderResumeChoice(suspended);
-    expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('00:00');
+    expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('00:01');
     expect(byTestId('humanVsBot-resume-choice-bot-time')?.textContent).toBe('00:45');
   });
 

@@ -5,9 +5,10 @@
  * Shown when a new humanVsBot game is about to start against a preset persona with a
  * suspended match in its slot: the player either resumes that game (same
  * position, same remaining time) or starts fresh, leaving that bot's save
- * untouched (only the next save for that bot, at 2+ plies, overwrites it). The details line up the bot's name, the player's camp, whose
- * turn it is, the time control, both remaining times for timed controls (issue
- * #362), the move count and the localized save date (`savedAt` slot metadata; saves
+ * untouched (only the next save for that bot, at 2+ plies, overwrites it).
+ * The details line up the bot's name, the player's camp, whose turn it is, the
+ * time control, both remaining times for timed controls (issue #362), the move
+ * count and the localized save date (`savedAt` slot metadata; saves
  * whose slot carries no readable date omit it).
  * On phones it rises as a `BottomSheetDialog` drawer (square bottom corners
  * flush with the screen bottom); on wider viewports it centers as a
@@ -62,8 +63,10 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
   const { control, remainingMs } = snapshot.clock;
   const showRemainingTimes =
     !isUnlimitedTimeControl(control) &&
-    Number.isFinite(remainingMs?.red) &&
-    Number.isFinite(remainingMs?.black);
+    Number.isFinite(remainingMs.red) &&
+    Number.isFinite(remainingMs.black) &&
+    remainingMs.red >= 0 &&
+    remainingMs.black >= 0;
   const botColor = snapshot.humanColor === 'red' ? 'black' : 'red';
 
   const content = (
