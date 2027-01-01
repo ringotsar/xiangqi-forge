@@ -66,7 +66,8 @@ export const PARITY_ENTRIES_LATE: readonly ParityEntry[] = [
     title: "Barre d'outils d'icônes",
     status: 'target',
     appFiles: [
-      'src/modules/board-ui/GameControls.tsx',
+      'src/modules/board-ui/BoardToolbar.tsx',
+      'src/modules/board-ui/PlaybackControls.tsx',
       'src/modules/board-ui/MobileBoardActionBar.tsx',
     ],
     divergences: [

@@ -54,7 +54,10 @@ interface UseMatchLobbiesOptions {
   triggerBotMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
 }
 
-/** Builds the lobby and starting callbacks of every live mode. */
+/**
+ * Builds the `humanVsHumanLocal` and `botVsBot` lobby and starting callbacks; solo starts stay
+ * in `useMatchSetup`.
+ */
 export function useMatchLobbies({
   beginSession,
   soloModeNow,

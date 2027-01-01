@@ -84,7 +84,7 @@ export const DropdownSegmentedSheets: React.FC = () => {
                 <strong>Restant à migrer :</strong> cadence (<code>SetupCadencePicker.tsx</code>),
                 cadence de simulation (<code>SimulationSetupFields.tsx</code>), rythme bot (
                 <code>ResponsePaceSelect.tsx</code>), vitesse de relecture (
-                <code>GameControls.tsx</code>).
+                <code>PlaybackControls.tsx</code>).
               </li>
             </ul>
           </div>

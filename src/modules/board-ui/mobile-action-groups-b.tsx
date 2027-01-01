@@ -24,7 +24,7 @@ import {
   LABEL_SMALL_HIDDEN,
 } from './mobile-bar-classes';
 
-/** Bouton d'ouverture de la feuille d'aides du laboratoire, avec compteur d'aides actives. */
+/** Lab aids sheet opener button, with the count of active aids. */
 export function LabAidsButton(props: MobileButtonsProps) {
   const { t } = useI18n();
   const { activeLabAidCount, onOpenSheet } = props;
@@ -57,7 +57,7 @@ export function LabAidsButton(props: MobileButtonsProps) {
   );
 }
 
-/** Bouton de proposition de nulle ou de demande de nulle en 60 coups, selon le modèle. */
+/** Draw-offer button, or 60-move draw-claim button, depending on the mode. */
 export function DrawActionButton(props: MobileButtonsProps) {
   const { t } = useI18n();
   const { gameMode, can, onClaim60MovesDraw, onOfferDraw } = props;
@@ -99,7 +99,7 @@ export function DrawActionButton(props: MobileButtonsProps) {
   );
 }
 
-/** Boutons d'une partie terminée : rejouer, reconfigurer, revue ou aides, réglages, coups. */
+/** Buttons of an ended game: replay, reconfigure, review or aids, settings, moves. */
 export function EndedMobileButtons(props: MobileButtonsProps) {
   const { t } = useI18n();
   const {
@@ -158,7 +158,7 @@ export function EndedMobileButtons(props: MobileButtonsProps) {
   );
 }
 
-/** Boutons d'une partie en cours hors modes dédiés : annuler, nulle, abandon, réglages, coups. */
+/** Buttons of an ongoing game outside dedicated modes: undo, draw, resign, settings, moves. */
 export function ActiveMatchMobileButtons(props: MobileButtonsProps) {
   const { t } = useI18n();
   const { gameMode, totalPlies, offers, can, onUndo, onResign, onOpenSheet } = props;

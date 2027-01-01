@@ -129,7 +129,7 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 | Fichier / hook | Responsabilité principale |
 |---|---|
 | `useGameModeController.ts` | Contrôleur principal des modes : état de session, pendule, sous-contrôleurs ; l'assemblage de l'objet retourné vit dans `game-mode-controller-result.ts` (issue #347, lot 3), les types publics dans `game-mode-controller-types.ts`, ré-exportés. |
-| `useMatchSetup.ts` | Configuration de partie/setup, choix des paramètres de match ; les salons et démarrages vivent dans `useMatchLobbies.ts` (issue #347, lot 7). |
+| `useMatchSetup.ts` | Configuration de partie/setup, choix des paramètres de match, réinitialisation commune de session et démarrage solo (`startSoloGame`, modes `humanVsBot` et `lab`) ; les salons et démarrages `humanVsHumanLocal` et `botVsBot` vivent dans `useMatchLobbies.ts` (issue #347, lot 7). |
 | `useMatchActions.ts` | Actions utilisateur de partie (nouvelle partie, abandon, nulle, reprise, etc.). |
 | `useModeSwitch.ts` | Transition entre modes/écrans avec règles de confirmation/interruption. |
 | `useBotMoveScheduler.ts` | Planification des coups bot, porte anti-concurrence, rythme. |

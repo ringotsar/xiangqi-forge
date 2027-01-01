@@ -27,8 +27,9 @@ export const AppTargetSheets: React.FC = () => (
       demo={<ReplayToolbarDemo />}
       whenToUse={
         <p>
-          Pour regrouper 3 à 6 actions fréquentes (<code>GameControls.tsx</code>,{' '}
-          <code>MobileBoardActionBar.tsx</code>) dans un espace contraint.
+          Pour regrouper 3 à 6 actions fréquentes (<code>BoardToolbar.tsx</code>,{' '}
+          <code>PlaybackControls.tsx</code>, <code>MobileBoardActionBar.tsx</code>) dans un espace
+          contraint.
         </p>
       }
       howToUse={
@@ -42,8 +43,9 @@ export const AppTargetSheets: React.FC = () => (
             <strong>
               Écart actuel dans le code (décision <code>DS-03</code>) :
             </strong>{' '}
-            <code>GameControls.tsx</code> utilise des attributs natifs <code>title=</code>, une
-            hauteur <code>32 px</code> sur bureau et omet <code>aria-pressed</code>.
+            <code>BoardToolbar.tsx</code> et <code>PlaybackControls.tsx</code> utilisent des
+            attributs natifs <code>title=</code>, une hauteur <code>32 px</code> sur bureau et
+            omettent <code>aria-pressed</code>.
           </p>
         </>
       }
