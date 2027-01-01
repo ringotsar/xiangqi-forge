@@ -200,7 +200,7 @@ après la session de jeu et le contrôleur de mode.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
-| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useHumanVsBotSuspense.ts`, `BoardSideColumn.tsx`, `HumanVsBotResumeChoiceDialog.tsx` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `BoardWorkspaceMobileShell.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useHumanVsBotSuspense.ts`, `BoardSideColumn.tsx`, `HumanVsBotResumeChoiceDialog.tsx` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `BoardWorkspace.tsx` (scène, colonne bureau, branches mobile) s'appuie sur `useBoardWorkspaceMobileShell` (assemblage de la coque mobile : barre d'actions, bande, alerte, rail — issue #356, lot 7). `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. Importe `game-database/dan-ti-pao-game` en profondeur : voir l'exception ci-dessous. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts`, `dan-ti-pao-game.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |

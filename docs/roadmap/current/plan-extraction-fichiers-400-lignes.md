@@ -294,10 +294,16 @@ camp. Volume déplacé ≈ 100 lignes de code ; le fichier retombe autour de 330
 travail du plateau : scène, colonne latérale bureau, barre d'actions mobile, bande et feuille)
 assemble la coque mobile en quatre blocs — barre d'actions mobile (lignes 131–162), bande
 d'évaluation compacte (173–190), alerte d'échec de sauvegarde (192–214), contenu du rail paysage
-(223–229) — plus la branche mobile du JSX (372–431). Ces blocs deviennent
-`BoardWorkspaceMobileShell.tsx` (même module), recevant les sessions, les joueurs, les aides et
-les fenêtres en propriétés. `BoardWorkspace.tsx` conserve la scène du plateau et la colonne
-bureau. Volume déplacé ≈ 95 lignes de code ; le fichier retombe autour de 330 lignes de code.
+(223–229) — plus la branche mobile du JSX (372–431). Ces blocs deviennent le crochet
+`useBoardWorkspaceMobileShell` dans `BoardWorkspaceMobileShell.tsx` (même module), recevant les
+sessions, les fenêtres, les aides et les drapeaux en options et rendant les pièces assemblées
+(barre, bande, alerte, rail, drapeaux de pause et de rail fusionné). Un crochet plutôt qu'un
+composant : `landscapeRailContent` part dans la colonne latérale de `XiangqiBoard` et
+`isHumanVsBotPaused` pilote `inert` et le dialogue de pause — des valeurs partagées avec la
+scène bureau qu'un composant ne peut pas remonter, et que le crochet rend naturellement.
+`BoardWorkspace.tsx` conserve la scène du plateau, la colonne bureau et les branches mobile
+(barre + feuille). Volume déplacé ≈ 95 lignes de code ; le fichier retombe autour de 330
+lignes de code.
 
 **Garde-fou.** `App.tsx` reste le seul à déclarer les sessions (`AGENTS.md` §5.10) ; les surfaces
 du plateau continuent d'utiliser `boardCommandsFor` sans re-dérivation (§5.12). L'effet qui
