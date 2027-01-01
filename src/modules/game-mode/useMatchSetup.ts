@@ -9,7 +9,6 @@
  *
  * @packageDocumentation
  */
-import { LOCAL_ENGINE_NAMES } from '@xiangqi-forge/core/engine';
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
 import { engineService } from '../engine/engine-service';
 import { opponentResourcesFrom } from '../engine/opponent-engine';
@@ -34,17 +33,15 @@ import type {
 import { getDifficultyConfig } from '../solo-game';
 import type { ResumableClock, TimeControl } from '@xiangqi-forge/core/time-control';
 import {
-  botVsBotGameRecord,
   soloGameRecord,
-  twoPlayerGameRecord,
   restoreHumanVsBotMatch,
-  lockSimulationSetup,
   type SimulationSetup,
   type HumanVsBotMatchSnapshot,
   type RecordedBot,
   type RecordLabels,
 } from '@xiangqi-forge/core/game-mode';
 import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
+import { useMatchLobbies } from './useMatchLobbies';
 import {
   isSoloMode,
   type GameMode,
@@ -370,117 +367,31 @@ export function useMatchSetup({
     ],
   );
 
-  /** Prepares the solo lobby, with no running clock or bot search. */
-  const setupSoloLobby = useCallback(
-    (target?: SoloMode) => {
-      // Defensively ignore event objects passed as the optional target by a UI handler.
-      const mode = target !== undefined && isSoloMode(target) ? target : soloModeNow();
-      beginSession(mode, 'setup');
-
-      const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
-      setActualHumanColor(chosenColor);
-      humanColorRef.current = chosenColor;
-      onBoardFlipChange?.(chosenColor === 'black');
-
-      setParsedPgn(
-        soloGameRecord(
-          {
-            bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)),
-            humanColor: chosenColor,
-            stage: 'lobby',
-          },
-          { timeControl: timeControlRef.current, labels: recordLabels() },
-        ),
-      );
-      setCurrentPly(0);
-    },
-    [
-      soloModeNow,
-      beginSession,
-      recordedBot,
-      recordLabels,
-      pickedDifficulty,
-      playerSideChoice,
-      onBoardFlipChange,
-      setParsedPgn,
-      setCurrentPly,
-      setActualHumanColor,
-      humanColorRef,
-      timeControlRef,
-    ],
-  );
-
-  /** Opens the local human-vs-human lobby without starting the clock. */
-  const setupHumanVsHumanLocalLobby = useCallback(() => {
-    beginSession('humanVsHumanLocal', 'setup');
-    onBoardFlipChange?.(false);
-    setParsedPgn(
-      twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }),
-    );
-    setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly, timeControlRef]);
-
-  /** Starts a new local human-vs-human match. */
-  const startHumanVsHumanLocalGame = useCallback(() => {
-    beginSession('humanVsHumanLocal', 'playing');
-    onBoardFlipChange?.(false);
-    setParsedPgn(
-      twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }),
-    );
-    setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly, timeControlRef]);
-
-  const setupBotVsBotLobby = useCallback(() => {
-    beginSession('botVsBot', 'setup');
-    simulationRef.current = null;
-  }, [beginSession, simulationRef]);
-
-  /** Starts an autonomous bot-vs-bot simulation from Red. */
-  const startBotVsBotGame = useCallback(
-    (draft?: SimulationSetup) => {
-      const explicit = draft === undefined ? null : lockSimulationSetup(draft);
-      if (draft !== undefined && !explicit) return;
-      const config = explicit ?? (modeRef.current === 'botVsBot' ? simulationRef.current : null);
-      beginSession('botVsBot', 'playing', config !== null);
-      simulationRef.current = config;
-      // The locked setup owns the clock: its cadence when timed, nothing at all
-      // when untimed — which also clears the flag of a previous timed match.
-      // Without a setup, the session keeps the chosen cadence `beginSession`
-      // has just started.
-      if (config?.timeControl) startClock(config.timeControl);
-      else if (config !== null) resetClock(timeControlRef.current);
-      onBoardFlipChange?.(false);
-      setParsedPgn(
-        botVsBotGameRecord(recordedBot(pickedDifficulty), {
-          timeControl: config ? config.timeControl : timeControlRef.current,
-          ...(config && {
-            engineNames: {
-              red: LOCAL_ENGINE_NAMES[config.bots.red.engine],
-              black: LOCAL_ENGINE_NAMES[config.bots.black.engine],
-            },
-          }),
-          labels: recordLabels(),
-        }),
-      );
-      setCurrentPly(0);
-      void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
-    },
-    [
-      modeRef,
-      simulationRef,
-      pickedDifficulty,
-      beginSession,
-      startClock,
-      resetClock,
-      recordedBot,
-      recordLabels,
-      triggerBotMove,
-      onBoardFlipChange,
-      setParsedPgn,
-      setCurrentPly,
-      timeControlRef,
-    ],
-  );
+  const {
+    setupSoloLobby,
+    setupHumanVsHumanLocalLobby,
+    startHumanVsHumanLocalGame,
+    setupBotVsBotLobby,
+    startBotVsBotGame,
+  } = useMatchLobbies({
+    beginSession,
+    soloModeNow,
+    recordedBot,
+    recordLabels,
+    playerSideChoice,
+    pickedDifficulty,
+    modeRef,
+    humanColorRef,
+    timeControlRef,
+    simulationRef,
+    setActualHumanColor,
+    setParsedPgn,
+    setCurrentPly,
+    onBoardFlipChange,
+    startClock,
+    resetClock,
+    triggerBotMove,
+  });
 
   /** Leaves a live match for analysis, cancelling its bot and clock. */
   const enterAnalysisMode = useCallback(() => {

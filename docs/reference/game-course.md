@@ -18,7 +18,8 @@ raison que [`engine-boundary.md`](./engine-boundary.md). Aucune règle n'a été
 | `useModeSwitch.ts` | confirmation en attente et transitions protégées |
 | `useGameOverController.ts` | garde du résultat immédiat, en-têtes PGN de résultat, minuterie de la fenêtre différée |
 | `useBotMoveScheduler.ts` | requête à l'adversaire, cadence, annulation |
-| `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, lobbies et démarrages par mode, transition vers l'analyse |
+| `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, reprise, transition vers l'analyse |
+| `useMatchLobbies.ts` | lobbies et démarrages par mode, composés sur la réinitialisation commune (issue #347, lot 7) |
 | `useMatchActions.ts` | annulation d'un coup (`undo`), redémarrage, abandon, contrôles de nulle |
 | `useHumanVsBotPauseState.ts` | indicateur de pause d'une partie `humanVsBot` en cours (PMB-06) |
 | `useHumanVsBotPauseControls.ts` | pause/reprise de la partie en cours (gel de l'horloge, annulation du bot) |
