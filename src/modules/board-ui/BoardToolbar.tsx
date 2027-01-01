@@ -230,5 +230,3 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------

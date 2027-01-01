@@ -28,8 +28,6 @@ export interface GameControlsProps {
   onNext: () => void;
   onLast: () => void;
   onFlip: () => void;
-  onToggleTheme?: () => void;
-  onToggleStyle?: () => void;
   onOpenThemeSelector?: () => void;
   playbackSpeed?: number | undefined;
   onSpeedChange?: (ms: number) => void;

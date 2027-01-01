@@ -463,7 +463,6 @@ Deux onglets : **Bibliothèque** `tab-database` (recherche `search-game-input`, 
 | `SoloGameLobby` (branche « lobby » de `SoloGamePanel`) | `src/modules/solo-game/SoloGameLobby.tsx` | `matchStatus === 'setup'` est routé vers `SetupScreen` ; la branche n'est atteignable que hors shell (tests) |
 | Branche « lobby » de `HumanVsHumanLocalPanel` (`isSetup`) | `src/modules/game-mode/HumanVsHumanLocalPanel.tsx` | idem : la configuration locale passe par `SetupScreen` (§4.2) |
 | Composite `GameControls` (`PlaybackControls` + `BoardToolbar`) | `src/modules/board-ui/GameControls.tsx` | compatibilité ascendante / tests ; le shell monte les deux sous-composants |
-| `GameControls` → `BoardToolbar` `onToggleTheme` / `onToggleStyle` | `src/modules/board-ui/GameControls.tsx` (props du composite) | props dépréciées, inutilisées par le shell |
 | `DarkModeToggle` standalone | `src/modules/board-ui/DarkModeToggle.tsx` | utilisé plein écran dans `GeneralSettingsDialog` (§7.6) ; l'accueil utilise `SegmentedControl` |
 
 Si un de ces composants est monté un jour, il entre dans §3 ou §5 **dans le même commit** que son branchement.
