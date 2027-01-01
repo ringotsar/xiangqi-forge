@@ -63,5 +63,5 @@ export function useSidebarMobileDrawer(
       window.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus({ preventScroll: true });
     };
-  }, [mobileOpen, onCloseMobile]);
+  }, [asideRef, mobileOpen, onCloseMobile]);
 }
