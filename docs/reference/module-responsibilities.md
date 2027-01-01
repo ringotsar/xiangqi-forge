@@ -126,7 +126,7 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 
 | Fichier / hook | Responsabilité principale |
 |---|---|
-| `useGameModeController.ts` | Contrôleur principal des modes : état de session, pendule, sous-contrôleurs, exposition UI (types publics dans `game-mode-controller-types.ts`, ré-exportés). |
+| `useGameModeController.ts` | Contrôleur principal des modes : état de session, pendule, sous-contrôleurs ; l'assemblage de l'objet retourné vit dans `game-mode-controller-result.ts` (issue #347, lot 3), les types publics dans `game-mode-controller-types.ts`, ré-exportés. |
 | `useMatchSetup.ts` | Configuration de partie/setup, choix des paramètres de match. |
 | `useMatchActions.ts` | Actions utilisateur de partie (nouvelle partie, abandon, nulle, reprise, etc.). |
 | `useModeSwitch.ts` | Transition entre modes/écrans avec règles de confirmation/interruption. |
@@ -142,6 +142,8 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 | `useTimeControlState.ts` | Cadence sélectionnée et options de temps, extraites du contrôleur. |
 | `useResignationControls.ts` | Offre d'abandon, confirmation et annulation. |
 | `useSimulationControls.ts` | Pause/reprise d'une simulation bot contre bot et continuation après coup engagé. |
+| `useMatchPauseControls.ts` | Composition des pauses (simulation, `humanVsBot`) et de l'offre d'abandon, appelée par le contrôleur à la place des trois crochets séparés (issue #347, lot 3). |
+| `game-mode-controller-result.ts` | Assemblage de l'objet retourné par le contrôleur, accesseurs de miroirs compris ; ne possède aucun état (issue #347, lot 3). |
 | `useSimulationPauseState.ts` | Drapeau de pause de la simulation, partagé avec l'ordonnanceur bot. |
 | `solo-opponent.ts` | Adaptateur entre snapshot solo et requête moteur adverse. |
 | Composants (`GameModeSelector`, `LabAnalysisPanel`, etc.) | Panneaux/modales spécifiques aux modes. |

@@ -22,6 +22,8 @@ raison que [`engine-boundary.md`](./engine-boundary.md). Aucune règle n'a été
 | `useMatchActions.ts` | annulation d'un coup (`undo`), redémarrage, abandon, contrôles de nulle |
 | `useHumanVsBotPauseState.ts` | indicateur de pause d'une partie `humanVsBot` en cours (PMB-06) |
 | `useHumanVsBotPauseControls.ts` | pause/reprise de la partie en cours (gel de l'horloge, annulation du bot) |
+| `useMatchPauseControls.ts` | compose, dans cet ordre, `useSimulationControls`, `useHumanVsBotPauseControls` puis `useResignationControls` (issue #347, lot 3) |
+| `game-mode-controller-result.ts` | assemblage de l'objet retourné par le contrôleur, accesseurs lisant les miroirs compris ; aucun état propre (issue #347, lot 3) |
 | `useModeResetState.ts` | réinitialisation du mode et démontage du contrôleur (`resetModeState`) |
 | `useSoloSelectionState.ts` | sélections de préparation solo (camp humain, couleur effective, persona et cadence choisis) |
 | `useTimeControlState.ts` | sélection de cadence et drapeaux d'horloge du contrôleur |
