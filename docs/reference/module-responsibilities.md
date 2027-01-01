@@ -132,7 +132,7 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 | `useMatchSetup.ts` | Configuration de partie/setup, choix des paramètres de match, réinitialisation commune de session et démarrage solo (`startSoloGame`, modes `humanVsBot` et `lab`) ; les salons et démarrages `humanVsHumanLocal` et `botVsBot` et le salon solo (`setupSoloLobby`) vivent dans `useMatchLobbies.ts` (issue #347, lot 7). |
 | `useMatchActions.ts` | Actions utilisateur de partie (nouvelle partie, abandon, nulle, reprise, etc.). |
 | `useModeSwitch.ts` | Transition entre modes/écrans avec règles de confirmation/interruption. |
-| `useBotMoveScheduler.ts` | Planification des coups bot, porte anti-concurrence, rythme. |
+| `useBotMoveScheduler.ts` | Planification des coups bot, porte anti-concurrence, rythme. Les fonctions pures (saut de tour, nulle en 60 coups, validation du coup, budgets de pendule, enregistrement) vivent dans `bot-move-helpers.ts` (issue #356, lot 4). |
 | `useGameOverController.ts` | Gestion de fin de partie et modales associées. |
 | `usePlayerDisplay.ts` | Adaptation des infos joueur domaine → affichage UI. |
 | `useMoveHandlers.ts` | Entrées du plateau : exécution de coup, clic, dépôt. |
