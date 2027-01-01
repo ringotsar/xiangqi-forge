@@ -58,7 +58,6 @@ export const zhCN = {
       resumeChoiceSavedLabel: '保存于',
       resumeChoiceSide: '你的阵营',
       resumeChoiceMoves: '已下半步数',
-      resumeChoiceCadence: '对局用时',
       resumeChoicePlayerTime: '玩家剩余时间',
       resumeChoiceBotTime: '机器人剩余时间',
       moreTitle: '更多模式与工具',

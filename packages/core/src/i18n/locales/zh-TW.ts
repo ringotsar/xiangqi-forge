@@ -58,7 +58,6 @@ export const zhTW = {
       resumeChoiceSavedLabel: '儲存於',
       resumeChoiceSide: '你的陣營',
       resumeChoiceMoves: '已下半步數',
-      resumeChoiceCadence: '對局時限',
       resumeChoicePlayerTime: '玩家剩餘時間',
       resumeChoiceBotTime: '機器人剩餘時間',
       moreTitle: '更多模式與工具',

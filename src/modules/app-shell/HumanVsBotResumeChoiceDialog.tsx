@@ -6,9 +6,10 @@
  * suspended match in its slot: the player either resumes that game (same
  * position, same remaining time) or starts fresh, leaving that bot's save
  * untouched (only the next save for that bot, at 2+ plies, overwrites it).
- * The details line up the bot's name, the player's camp, whose turn it is, the
- * time control, both remaining times for timed controls (issue #362), the move
- * count and the localized save date (`savedAt` slot metadata; saves
+ * The bot's name and the time control share one header line; the details below
+ * line up the player's camp, whose turn it is, both remaining times for timed
+ * controls (issue #362), the move count and the localized save date (`savedAt`
+ * slot metadata; saves
  * whose slot carries no readable date omit it).
  * On phones it rises as a `BottomSheetDialog` drawer (square bottom corners
  * flush with the screen bottom); on wider viewports it centers as a
@@ -74,7 +75,16 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
       <h2 id="humanVsBot-resume-choice-title" className="text-base font-bold text-text-primary">
         {t('ui.home.resumeChoiceTitle')}
       </h2>
-      <p className="text-sm font-bold text-text-primary">{t(`soloGame.bots.${persona}.name`)}</p>
+      <p
+        data-testid="humanVsBot-resume-choice-summary"
+        className="text-sm font-bold text-text-primary"
+      >
+        {t(`soloGame.bots.${persona}.name`)}
+        <span className="font-medium text-text-secondary">
+          {' — '}
+          {describeLocalizedControl(control, t)}
+        </span>
+      </p>
       <dl className="flex flex-col gap-1 text-sm text-text-secondary">
         <div className="flex justify-between gap-3">
           <dt>{t('ui.home.resumeChoiceSide')}</dt>
@@ -85,10 +95,6 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
           <dd className="font-bold text-text-primary">
             {t(`moveHistory.${progress?.turn ?? 'red'}`)}
           </dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt>{t('ui.home.resumeChoiceCadence')}</dt>
-          <dd className="font-bold text-text-primary">{describeLocalizedControl(control, t)}</dd>
         </div>
         {showRemainingTimes && (
           <>

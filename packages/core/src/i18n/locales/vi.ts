@@ -58,7 +58,6 @@ export const vi = {
       resumeChoiceSavedLabel: 'Đã lưu lúc',
       resumeChoiceSide: 'Bên của bạn',
       resumeChoiceMoves: 'Số nửa nước đã chơi',
-      resumeChoiceCadence: 'Thời gian ván đấu',
       resumeChoicePlayerTime: 'Thời gian còn lại của người chơi',
       resumeChoiceBotTime: 'Thời gian còn lại của bot',
       moreTitle: 'Chế độ & công cụ khác',

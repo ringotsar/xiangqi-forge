@@ -154,8 +154,10 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await page.getByTestId('solo-difficulty-easy').click();
   await xiangqi.soloContinueBtn.click();
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toBeVisible();
+  await expect(page.getByTestId('humanVsBot-resume-choice-summary')).toContainText('Novice Li');
+  await expect(page.getByTestId('humanVsBot-resume-choice-summary')).toContainText('Bullet');
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).not.toContainText('Cadence');
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Au trait');
-  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Bullet');
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Temps restant du joueur');
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Temps restant du bot');
   await xiangqi.humanVsBotResumeChoiceContinueBtn.click();

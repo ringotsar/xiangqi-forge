@@ -59,7 +59,6 @@ export const es = {
       resumeChoiceSavedLabel: 'Guardada el',
       resumeChoiceSide: 'Tu lado',
       resumeChoiceMoves: 'Medias jugadas realizadas',
-      resumeChoiceCadence: 'Control de tiempo',
       resumeChoicePlayerTime: 'Tiempo restante del jugador',
       resumeChoiceBotTime: 'Tiempo restante del bot',
       moreTitle: 'Más modos y herramientas',

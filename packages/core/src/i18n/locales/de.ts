@@ -59,7 +59,6 @@ export const de = {
       resumeChoiceSavedLabel: 'Gespeichert am',
       resumeChoiceSide: 'Deine Seite',
       resumeChoiceMoves: 'Gespielte Halbzüge',
-      resumeChoiceCadence: 'Bedenkzeit',
       resumeChoicePlayerTime: 'Verbleibende Zeit des Spielers',
       resumeChoiceBotTime: 'Verbleibende Zeit des Bots',
       moreTitle: 'Weitere Modi & Werkzeuge',

@@ -59,7 +59,6 @@ export const en = {
       resumeChoiceSavedLabel: 'Saved on',
       resumeChoiceSide: 'Your side',
       resumeChoiceMoves: 'Half-moves played',
-      resumeChoiceCadence: 'Time control',
       resumeChoicePlayerTime: 'Player’s remaining time',
       resumeChoiceBotTime: 'Bot’s remaining time',
       moreTitle: 'More modes & tools',

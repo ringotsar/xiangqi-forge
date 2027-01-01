@@ -734,9 +734,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
     expect(byTestId('humanVsBot-resume-choice-continue')).not.toBeNull();
     const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
+    expect(byTestId('humanVsBot-resume-choice-summary')?.textContent).toBe(
+      'Novice Li — Blitz · 3 min + 2 s',
+    );
+    expect(dialogText).not.toContain('Cadence');
     expect(dialogText).toContain('Au trait');
     expect(dialogText).toContain('Noir');
-    expect(dialogText).toContain('Blitz');
     expect(dialogText).toContain('Temps restant du joueur');
     expect(dialogText).toContain('Temps restant du bot');
     expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('02:50');
@@ -787,7 +790,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     } as unknown as SuspendedHumanVsBotMatch;
     renderResumeChoice(suspended);
     const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
-    expect(dialogText).toContain('Temps illimité');
+    expect(byTestId('humanVsBot-resume-choice-summary')?.textContent).toBe(
+      'Novice Li — Temps illimité',
+    );
+    expect(dialogText).not.toContain('Cadence');
     expect(dialogText).not.toContain('Temps restant du joueur');
     expect(dialogText).not.toContain('Temps restant du bot');
     expect(byTestId('humanVsBot-resume-choice-your-time')).toBeNull();

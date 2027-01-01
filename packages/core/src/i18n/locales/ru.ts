@@ -59,7 +59,6 @@ export const ru = {
       resumeChoiceSavedLabel: 'Сохранена',
       resumeChoiceSide: 'Ваша сторона',
       resumeChoiceMoves: 'Сделано полуходов',
-      resumeChoiceCadence: 'Контроль времени',
       resumeChoicePlayerTime: 'Оставшееся время игрока',
       resumeChoiceBotTime: 'Оставшееся время бота',
       moreTitle: 'Другие режимы и инструменты',

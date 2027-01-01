@@ -59,7 +59,6 @@ export const fr = {
       resumeChoiceSavedLabel: 'Sauvegardée le',
       resumeChoiceSide: 'Votre camp',
       resumeChoiceMoves: 'Demi-coups joués',
-      resumeChoiceCadence: 'Cadence',
       resumeChoicePlayerTime: 'Temps restant du joueur',
       resumeChoiceBotTime: 'Temps restant du bot',
       moreTitle: 'Plus de modes et d’outils',
