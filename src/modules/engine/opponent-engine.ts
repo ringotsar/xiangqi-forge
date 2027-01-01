@@ -19,6 +19,8 @@ import { parseBestmoveLine, parseUciInfoLine, runFallbackSearch } from '@xiangqi
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { LocalEngineType } from './engine-service';
 import { uciDebugLog } from './uci-debug-log';
+import { MoveEngineKindLatch } from './opponent-engine-kind';
+import { OpponentEngineSlots } from './opponent-engine-slots';
 import {
   FALLBACK_START_DELAY_MS,
   OPPONENT_ENGINE_LOAD_TIMEOUT_MS,
@@ -51,30 +53,18 @@ export {
 export type { OpponentEngineKind, OpponentEngineOptions, OpponentMove, OpponentMoveRequest };
 
 export class OpponentEngine {
-  private slot: WorkerSlot | null = null;
+  /** Worker slot lifecycle (creation, failure, teardown, waiters). */
+  private readonly slots = new OpponentEngineSlots({
+    send: (slot, command, search) => this.send(slot, command, search),
+    handleLine: (slot, line) => this.handleLine(slot, line),
+    playFallback: (search) => this.playFallback(search),
+    getCurrent: () => this.current,
+  });
   private current: Search | null = null;
   private nextSearchId = 0;
   private readonly random: () => number;
-  /**
-   * Which motor supplied each camp's last played move — one latch per camp,
-   * so in `botVsBot` a single degraded bot does not redden the other camp's
-   * badge — kept as an extensible
-   * status (`ok` | `fallback` | `rust`) rather than a boolean, so the
-   * future Rust engine joins without an API change.
-   *
-   * @remarks
-   * Latched across turns on purpose: after a worker failure the slot is
-   * discarded and the next turn retries a fresh worker, which can take
-   * seconds (load timeout) before failing again. Colouring the thinking
-   * indicators from this latch keeps the red fallback colour visible for
-   * the whole retry instead of flashing it for the fraction of a second
-   * the fallback itself computes. It returns to the worker's kind as soon
-   * as a handshake completes (`uciok` → `readyok`) or a worker move plays.
-   */
-  private engineKindLatch: Record<PieceColor, OpponentEngineKind> = { red: 'ok', black: 'ok' };
-  private readonly engineKindListeners = new Set<
-    (color: PieceColor, kind: OpponentEngineKind) => void
-  >();
+  /** Which motor supplied each camp's last played move (see `MoveEngineKindLatch`). */
+  private readonly engineKinds = new MoveEngineKindLatch();
 
   /**
    * Creates an opponent engine. No worker is started until a move is requested
@@ -105,7 +95,7 @@ export class OpponentEngine {
    * move is played, and `'rust'` once the future Rust engine produces moves.
    */
   public lastMoveEngineKind(color: PieceColor): OpponentEngineKind {
-    return this.engineKindLatch[color];
+    return this.engineKinds.lastMoveEngineKind(color);
   }
 
   /**
@@ -117,16 +107,11 @@ export class OpponentEngine {
   public onMoveEngineKindChange(
     listener: (color: PieceColor, kind: OpponentEngineKind) => void,
   ): () => void {
-    this.engineKindListeners.add(listener);
-    return () => {
-      this.engineKindListeners.delete(listener);
-    };
+    return this.engineKinds.onMoveEngineKindChange(listener);
   }
 
   private setMoveEngineKind(color: PieceColor, kind: OpponentEngineKind): void {
-    if (this.engineKindLatch[color] === kind) return;
-    this.engineKindLatch[color] = kind;
-    for (const listener of this.engineKindListeners) listener(color, kind);
+    this.engineKinds.setMoveEngineKind(color, kind);
   }
 
   /**
@@ -138,8 +123,7 @@ export class OpponentEngine {
    * until the first successful handshake of the new game.
    */
   public resetMoveEngineKinds(): void {
-    this.setMoveEngineKind('red', 'ok');
-    this.setMoveEngineKind('black', 'ok');
+    this.engineKinds.resetMoveEngineKinds();
   }
 
   /**
@@ -152,7 +136,7 @@ export class OpponentEngine {
   public prepare(engine: LocalEngineType): void {
     // A pending request owns the worker: it is not replaced under it.
     if (!canUseWorkers() || this.current) return;
-    this.acquireSlot(engine);
+    this.slots.acquire(engine);
   }
 
   /**
@@ -196,7 +180,7 @@ export class OpponentEngine {
     if (!search) return;
     this.settle(search, { uci: '', scoreRed: null });
 
-    const slot = this.slot;
+    const slot = this.slots.slot;
     if (slot && slot.inFlight === search && !search.stopped) {
       search.stopped = true;
       this.send(slot, 'stop', search);
@@ -220,7 +204,7 @@ export class OpponentEngine {
   public terminate(): void {
     this.cancel();
     this.resetMoveEngineKinds();
-    if (this.slot) this.discardSlot(this.slot);
+    if (this.slots.slot) this.slots.discard(this.slots.slot);
   }
 
   /**
@@ -244,27 +228,27 @@ export class OpponentEngine {
       this.terminate();
       return;
     }
-    const slot = this.slot;
+    const slot = this.slots.slot;
     if (!slot) return;
     if (!slot.inFlight) {
-      this.discardSlot(slot);
+      this.slots.discard(slot);
       return;
     }
-    void this.whenIdle(slot).then(() => {
-      if (this.slot === slot) this.discardSlot(slot);
+    void this.slots.whenIdle(slot).then(() => {
+      if (this.slots.slot === slot) this.slots.discard(slot);
     });
   }
 
   private async run(search: Search): Promise<void> {
-    const slot = canUseWorkers() ? this.acquireSlot(search.request.engine) : null;
+    const slot = canUseWorkers() ? this.slots.acquire(search.request.engine) : null;
     if (!slot) {
       this.playFallback(search);
       return;
     }
 
-    const ready = await this.whenReady(slot);
+    const ready = await this.slots.whenReady(slot);
     if (this.current !== search) return;
-    if (!ready || this.slot !== slot) {
+    if (!ready || this.slots.slot !== slot) {
       this.playFallback(search);
       return;
     }
@@ -276,7 +260,7 @@ export class OpponentEngine {
         console.warn(
           '[Xiangqi Forge Opponent] Engine did not answer in time, using the fallback evaluator',
         );
-        this.discardSlot(slot);
+        this.slots.discard(slot);
         this.playFallback(search);
       },
       Math.max(
@@ -285,9 +269,9 @@ export class OpponentEngine {
       ),
     );
 
-    await this.whenIdle(slot);
+    await this.slots.whenIdle(slot);
     if (this.current !== search) return;
-    if (this.slot !== slot) {
+    if (this.slots.slot !== slot) {
       // The worker failed while the previous search was ending.
       this.playFallback(search);
       return;
@@ -345,125 +329,6 @@ export class OpponentEngine {
   public async evaluate(request: OpponentMoveRequest): Promise<number | null> {
     const move = await this.requestMove({ ...request, multiPv: 1 });
     return move.scoreRed ?? null;
-  }
-
-  /** Returns the worker for `engine`, starting it or replacing another build's. */
-  private acquireSlot(engine: LocalEngineType): WorkerSlot | null {
-    if (this.slot && this.slot.engine !== engine) {
-      this.discardSlot(this.slot);
-    }
-    if (this.slot) return this.slot;
-
-    try {
-      const worker = new Worker(`/engine/engine-worker.js?engine=${engine}&role=opponent`);
-      const slot: WorkerSlot = {
-        engine,
-        worker,
-        phase: 'loading',
-        readyWaiters: [],
-        inFlight: null,
-        idleWaiters: [],
-        applied: new Map(),
-        loadTimer: null,
-      };
-      this.slot = slot;
-
-      worker.onmessage = (event: MessageEvent) => {
-        const data = event.data as { type?: string; line?: string; error?: unknown } | null;
-        if (!data) return;
-        if (data.type === 'ready') {
-          if (slot.phase !== 'loading') return;
-          slot.phase = 'waiting-uciok';
-          this.send(slot, 'uci', null);
-        } else if (data.type === 'error') {
-          console.warn(
-            `[Xiangqi Forge Opponent] Worker (${engine}) error, using the fallback evaluator:`,
-            data.error,
-          );
-          this.failSlot(slot);
-        } else if (data.type === 'uci' && typeof data.line === 'string') {
-          this.handleLine(slot, data.line);
-        }
-      };
-      worker.onerror = (err) => {
-        err.preventDefault?.();
-        console.warn(
-          `[Xiangqi Forge Opponent] Worker (${engine}) failed, using the fallback evaluator:`,
-          err,
-        );
-        this.failSlot(slot);
-      };
-
-      slot.loadTimer = setTimeout(() => {
-        slot.loadTimer = null;
-        if (slot.phase === 'ready') return;
-        console.warn(
-          `[Xiangqi Forge Opponent] Worker (${engine}) initialization timeout, using the fallback evaluator`,
-        );
-        this.failSlot(slot);
-      }, OPPONENT_ENGINE_LOAD_TIMEOUT_MS);
-
-      return slot;
-    } catch (err) {
-      console.warn(
-        `[Xiangqi Forge Opponent] Exception creating worker (${engine}), using the fallback evaluator:`,
-        err,
-      );
-      return null;
-    }
-  }
-
-  /** Discards a worker that failed and lets the pending request fall back. */
-  private failSlot(slot: WorkerSlot): void {
-    const search = this.current;
-    const wasSearching = search !== null && slot.inFlight === search;
-    this.discardSlot(slot);
-    // A request still waiting for the engine falls back from `run`; one whose
-    // search had started is no longer watched by anything else.
-    if (search && wasSearching) this.playFallback(search);
-  }
-
-  private discardSlot(slot: WorkerSlot): void {
-    if (slot.loadTimer !== null) {
-      clearTimeout(slot.loadTimer);
-      slot.loadTimer = null;
-    }
-    try {
-      slot.worker.postMessage({ command: 'quit' });
-    } catch {
-      // The worker is already gone.
-    }
-    try {
-      slot.worker.onmessage = null;
-      slot.worker.onerror = null;
-      slot.worker.terminate();
-    } catch {
-      // The worker is already gone.
-    }
-    if (this.slot === slot) this.slot = null;
-    slot.inFlight = null;
-
-    const readyWaiters = slot.readyWaiters;
-    slot.readyWaiters = [];
-    for (const resolve of readyWaiters) resolve(false);
-    const idleWaiters = slot.idleWaiters;
-    slot.idleWaiters = [];
-    for (const resolve of idleWaiters) resolve();
-  }
-
-  private whenReady(slot: WorkerSlot): Promise<boolean> {
-    if (this.slot !== slot) return Promise.resolve(false);
-    if (slot.phase === 'ready') return Promise.resolve(true);
-    return new Promise<boolean>((resolve) => {
-      slot.readyWaiters.push(resolve);
-    });
-  }
-
-  private whenIdle(slot: WorkerSlot): Promise<void> {
-    if (!slot.inFlight) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      slot.idleWaiters.push(resolve);
-    });
   }
 
   private handleLine(slot: WorkerSlot, line: string): void {
@@ -534,7 +399,7 @@ export class OpponentEngine {
       // waiting for the move itself to be played by the worker. Every
       // current build maps to 'ok'; the future Rust build maps to 'rust'
       // at this site (and in `conclude`) when it lands.
-      if (this.slot === slot && this.current) {
+      if (this.slots.slot === slot && this.current) {
         this.setMoveEngineKind(this.current.turn, 'ok');
       }
       if (slot.loadTimer !== null) {
@@ -585,7 +450,7 @@ export class OpponentEngine {
 
     // A worker move was played: clear any latched fallback state (e.g. from
     // a previous request settled by the fallback on a discarded slot).
-    if (this.slot) this.setMoveEngineKind(search.turn, 'ok');
+    if (this.slots.slot) this.setMoveEngineKind(search.turn, 'ok');
     const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {

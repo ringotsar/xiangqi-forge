@@ -16,7 +16,7 @@
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@xiangqi-forge/ui';
-import { ArrowLeft, ArrowRight, Bot, FlaskConical, Play, Users } from 'lucide-react';
+import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
   createSimulationSetup,
@@ -33,12 +33,11 @@ import type {
 } from '@xiangqi-forge/core/solo-game';
 import { type TimeControl } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { ResponsePaceSelect } from '../board-ui/ResponsePaceSelect';
 import { SidePicker } from '../board-ui/SetupSidePicker';
 import { CadencePicker, CustomCadenceModal } from '../board-ui/SetupCadencePicker';
-import { BotPersonaPicker } from '../board-ui/SetupBotPersonaPicker';
 import { LabAnalysisCard, LabOpponentCard } from '../board-ui/SetupLabCards';
 import { useIsDesktopViewport } from '../board-ui/useBoardViewport';
+import { SetupHumanVsBotBody } from './SetupHumanVsBotBody';
 
 /** Steps of the two-step `humanVsBot` setup: bot choice, then game settings. */
 export type HumanVsBotSetupStep = 'bot' | 'settings';
@@ -274,114 +273,29 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     }
 
     if (mode === 'humanVsBot') {
-      const showSplitPreview = isDesktopViewport && Boolean(boardPreview);
-      const isBotStep = humanVsBotSetupStep === 'bot';
-      const card = (
-        <div
-          data-testid="solo-panel"
-          className="setup-card w-full max-w-lg max-h-full bg-surface-card border border-border-warm rounded-3xl p-4 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-3 sm:gap-4"
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-visible overscroll-contain flex flex-col gap-3.5 sm:gap-4">
-            {isBotStep ? (
-              <div className="setup-col-primary">
-                <h2
-                  ref={stepHeadingRef}
-                  tabIndex={-1}
-                  data-testid="setup-step-heading"
-                  className="sr-only"
-                >
-                  {t('soloGame.botSelectionTitle')}
-                </h2>
-                <BotPersonaPicker
-                  difficulty={difficulty}
-                  customSettings={customSettings}
-                  onDifficultyChange={onDifficultyChange}
-                  isFallbackActive={isFallbackActive}
-                  suspendedPersonas={suspendedHumanVsBotPersonas}
-                />
-              </div>
-            ) : (
-              <div className="setup-col-secondary flex flex-col gap-3.5">
-                <h2
-                  ref={stepHeadingRef}
-                  tabIndex={-1}
-                  data-testid="setup-step-heading"
-                  className="sr-only"
-                >
-                  {t('ui.setup.stepSettingsTitle')}
-                </h2>
-                <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
-                <CadencePicker
-                  timeControl={timeControl}
-                  onTimeControlChange={onTimeControlChange}
-                  onOpenCustomModal={openCustomCadenceModal}
-                />
-                {onSoloPaceChange && (
-                  <ResponsePaceSelect
-                    id="solo-response-pace"
-                    selectTestId="solo-response-pace"
-                    label={t('ui.setup.paceLabel')}
-                    value={soloPaceMs ?? 1000}
-                    onChange={onSoloPaceChange}
-                    hint={t('ui.setup.paceHint')}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-          <div className="shrink-0 flex flex-col gap-2">
-            {isBotStep ? (
-              <Button
-                data-testid="solo-continue-btn"
-                type="button"
-                variant="primary"
-                onClick={() => {
-                  if (onConfirmBotChoice) onConfirmBotChoice();
-                  else setHumanVsBotSetupStep('settings');
-                }}
-                aria-describedby={humanVsBotSaveNotice ? 'setup-humanVsBot-save-notice' : undefined}
-                className="setup-start-btn w-full min-h-12 px-5 py-3 text-sm font-bold gap-3 pointer-fine:active:scale-[0.99]"
-              >
-                <span className="truncate">{t('ui.setup.botChoiceContinue')}</span>
-                <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />
-              </Button>
-            ) : (
-              <>
-                <Button
-                  data-testid="solo-settings-back-btn"
-                  type="button"
-                  variant="discreet"
-                  onClick={() => setHumanVsBotSetupStep('bot')}
-                  className="w-full min-h-11 px-3 text-xs font-bold gap-1.5"
-                >
-                  <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{t('ui.setup.backToBotChoice')}</span>
-                </Button>
-                {startButton}
-              </>
-            )}
-          </div>
-        </div>
-      );
-
-      if (!showSplitPreview) {
-        return card;
-      }
-
       return (
-        <div
-          data-testid="setup-split-layout"
-          className="w-full max-w-6xl mx-auto grid grid-cols-[minmax(0,1fr)_minmax(24rem,29rem)] gap-8 items-center"
-        >
-          <div
-            data-testid="setup-board-preview"
-            aria-hidden="true"
-            className="pointer-events-none flex items-center justify-center min-w-0 max-h-[calc(100dvh-5.5rem)]"
-          >
-            <div className="w-full max-w-[min(100%,calc(100dvh-7rem),36rem)]">{boardPreview}</div>
-          </div>
-          <div className="flex justify-center min-w-0">{card}</div>
-        </div>
+        <SetupHumanVsBotBody
+          step={humanVsBotSetupStep}
+          onStepChange={setHumanVsBotSetupStep}
+          onConfirmBotChoice={onConfirmBotChoice}
+          difficulty={difficulty}
+          onDifficultyChange={onDifficultyChange}
+          customSettings={customSettings}
+          isFallbackActive={isFallbackActive}
+          suspendedPersonas={suspendedHumanVsBotPersonas}
+          playerSide={playerSide}
+          onSideChange={onSideChange}
+          timeControl={timeControl}
+          onTimeControlChange={onTimeControlChange}
+          onOpenCustomCadenceModal={openCustomCadenceModal}
+          soloPaceMs={soloPaceMs}
+          onSoloPaceChange={onSoloPaceChange}
+          humanVsBotSaveNotice={humanVsBotSaveNotice}
+          isDesktopViewport={isDesktopViewport}
+          boardPreview={boardPreview}
+          stepHeadingRef={stepHeadingRef}
+          startButton={startButton}
+        />
       );
     }
 

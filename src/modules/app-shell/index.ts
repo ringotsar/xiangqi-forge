@@ -20,6 +20,7 @@ export type {
   AppSessions,
   AppWindows,
   BoardStageRef,
+  BoardWorkspaceAids,
   EngineSession,
   GameSession,
   ReviewSession,

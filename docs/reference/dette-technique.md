@@ -55,6 +55,36 @@ ils existent, et la condition exacte qui permet de les retirer.
 
 ## Entrées résolues
 
+### TD-004 — Fichiers de production entre 400 et 500 lignes de code (issue #356)
+
+- **Statut :** résolu le 2027-01-01 par le chantier de découpage préventif
+  ([`plan-extraction-fichiers-400-lignes.md`](../roadmap/archive/plan-extraction-fichiers-400-lignes.md),
+  issue #356 ; commits `ad5c3e8` (lot 1), `0d79543` (lot 2), `e0f0150` (lot 3), `d31ec56` (lot 4), `1d9de29` (lot 5), `8d3253b` (lot 6), `612d831` (lot 7), `79af935` (lot 8), `fc69d68` (lot 9) ; lot 10 = archivage). La cause et le risque ci-dessous sont conservés pour l'historique.
+- **Fichiers concernés :** les sept fichiers entre 400 et 500 lignes de code au relevé du
+  2027-01-01 (`bun run lint:size`, Bun 1.5.0) — `ThemeSelector.tsx` (448, marge de 52 lignes
+  avant le plafond bloquant de 500), `SoloGameLobby.tsx` (429), `BoardWorkspace.tsx` (425),
+  `useBotMoveScheduler.ts` (424), `opponent-engine.ts` (418), `SetupScreen.tsx` (415) et
+  `EngineAdvancedSettings.tsx` (402) — plus `HomeScreen.tsx` (399) en surveillance, premier
+  entrant probable dans la bande. La liste complète, les marges et les tranches prévues sont
+  dans le plan lié ci-dessous, qui fait foi pour les nombres.
+- **Cause :** la croissance ordinaire des fonctionnalités. Le chantier #347 (PR #355) a ramené
+  les onze fichiers au-delà de 450 lignes sous 400 lignes, mais sept fichiers de 400 à 500
+  lignes subsistent : le prochain ajout fonctionnel sur `ThemeSelector.tsx` (52 lignes de marge)
+  peut franchir le plafond bloquant et forcer une extraction dans l'urgence, au milieu d'un
+  autre chantier, plutôt que choisie. C'est déjà arrivé une fois : en passe 4 de la PR #338,
+  l'état d'erreur du dégel de la pendule en partie contre l'ordinateur a été placé dans le
+  crochet des contrôles de pause plutôt que dans le crochet d'état, en partie pour ne pas
+  franchir le plafond du contrôleur de mode.
+- **Risque / limite :** extraction précipitée et mélangée à un changement fonctionnel, donc
+  plus difficile à prouver sans effet de bord ; compromis de placement dictés par le comptage
+  plutôt que par les responsabilités. S'y ajoute une fatigue d'avertissement : 26 fichiers
+  au-dessus du seuil d'avertissement de 300 lignes avant ce chantier noient le signal des fichiers qui approchent
+  réellement le plafond bloquant.
+- **Condition de retrait (tenue) :** chantier #356 clos — plan archivé dans `roadmap/archive/`,
+  `bun run lint:size` sans fichier entre 400 et 500 lignes (21 avertissements sur 373 fichiers,
+  maximum 393 lignes sur le head), porte complète verte ; entrée déplacée
+  dans « Entrées résolues » et lien du plan corrigé vers `roadmap/archive/`.
+
 ### TD-003 — Fichiers de production proches du plafond `max-lines` (issue #347)
 
 - **Statut :** résolu le 2027-01-01 par le chantier de découpage préventif

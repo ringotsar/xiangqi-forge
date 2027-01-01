@@ -8,31 +8,16 @@
  *
  * @packageDocumentation
  */
-import React, { useState } from 'react';
-import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
-import {
-  AlertTriangle,
-  Bot,
-  Clock3,
-  Download,
-  FlaskConical,
-  Play,
-  SlidersHorizontal,
-} from 'lucide-react';
+import React from 'react';
+import { AlertTriangle, Bot, Download, FlaskConical, Play, SlidersHorizontal } from 'lucide-react';
 import {
   getDifficultyConfig,
   BOT_PRESET_DIFFICULTIES,
   BOT_PERSONAS,
 } from '@xiangqi-forge/core/solo-game';
-import {
-  TIME_CONTROLS,
-  TimeControlSchema,
-  UNLIMITED_TIME_CONTROL,
-  describeLocalizedControl,
-  isUnlimitedTimeControl,
-  type TimeControl,
-} from '@xiangqi-forge/core/time-control';
+
 import { useI18n } from '../i18n';
+import { SoloLobbyCadenceSection } from './SoloLobbyCadenceSection';
 import type { SoloGamePanelProps } from './SoloGamePanel';
 
 /** Opponent, side and time-control setup shown before a solo game starts. */
@@ -62,11 +47,6 @@ export function SoloGameLobby({
 
   const currentBotTitle = t(`soloGame.bots.${difficulty}.title`);
   const currentBotDesc = t(`soloGame.bots.${difficulty}.description`);
-
-  // Custom cadence form state
-  const [customMinutes, setCustomMinutes] = useState<string>('5');
-  const [customIncrement, setCustomIncrement] = useState<string>('3');
-  const [customError, setCustomError] = useState<string>('');
 
   const seconds = (value: number): string =>
     `${formatDecimal(value, { minDecimals: 0, maxDecimals: 1 })}s`;
@@ -122,41 +102,6 @@ export function SoloGameLobby({
       </div>
     </div>
   ) : null;
-
-  const handleCadenceChange = (id: TimeControl['id']) => {
-    setCustomError('');
-    if (id === 'custom') {
-      const initialSeconds = Math.max(1, Number(customMinutes) || 5) * 60;
-      const incrementSeconds = Math.max(0, Number(customIncrement) || 0);
-      onTimeControlChange({ id: 'custom', initialSeconds, incrementSeconds });
-      return;
-    }
-    const preset = TIME_CONTROLS.find((c) => c.id === id);
-    if (preset) {
-      onTimeControlChange(preset);
-    }
-  };
-
-  const handleApplyCustomCadence = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const result = TimeControlSchema.safeParse({
-      id: 'custom',
-      initialSeconds: Number(customMinutes) * 60,
-      incrementSeconds: Number(customIncrement),
-    });
-    if (
-      !result.success ||
-      customMinutes.trim() === '' ||
-      customIncrement.trim() === '' ||
-      !Number.isInteger(Number(customMinutes)) ||
-      Number(customMinutes) < 1
-    ) {
-      setCustomError(t('ui.timeControl.validationError'));
-      return;
-    }
-    onTimeControlChange(result.data);
-    setCustomError('');
-  };
 
   return (
     <div
@@ -350,91 +295,10 @@ export function SoloGameLobby({
         </div>
       </div>
 
-      {/* 3. Format / Cadence de jeu */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-          <div className="flex items-center gap-1.5">
-            <Clock3 className="w-3.5 h-3.5 text-amber-500" />
-            <label htmlFor="time-control">{t('soloGame.timeControlTitle')}</label>
-          </div>
-          <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
-            {describeLocalizedControl(timeControl, t)}
-          </span>
-        </div>
-
-        <select
-          id="time-control"
-          aria-label={t('ui.timeControl.nextGameLabel')}
-          value={timeControl.id}
-          onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
-          className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
-        >
-          <option value={UNLIMITED_TIME_CONTROL.id}>
-            {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
-          </option>
-          {TIME_CONTROLS.filter((ctrl) => !isUnlimitedTimeControl(ctrl)).map((ctrl) => (
-            <option key={ctrl.id} value={ctrl.id}>
-              {describeLocalizedControl(ctrl, t)}
-            </option>
-          ))}
-          <option value="custom">{t('ui.timeControl.custom')}</option>
-        </select>
-
-        {timeControl.id === 'custom' && (
-          <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                {
-                  id: 'custom-minutes',
-                  label: t('ui.timeControl.minutes'),
-                  value: customMinutes,
-                  set: setCustomMinutes,
-                  min: 1,
-                  max: 180,
-                },
-                {
-                  id: 'custom-increment',
-                  label: t('ui.timeControl.increment'),
-                  value: customIncrement,
-                  set: setCustomIncrement,
-                  min: 0,
-                  max: 600,
-                },
-              ].map((field) => (
-                <label
-                  key={field.id}
-                  htmlFor={field.id}
-                  className="text-[11px] flex flex-col gap-1"
-                >
-                  <span>{field.label}</span>
-                  <input
-                    id={field.id}
-                    type="number"
-                    min={field.min}
-                    max={field.max}
-                    step="1"
-                    required
-                    value={field.value}
-                    onChange={(e) => field.set(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-1.5 text-xs"
-                  />
-                </label>
-              ))}
-            </div>
-            <button
-              type="submit"
-              className="rounded-lg bg-slate-800 dark:bg-slate-700 text-white px-3 py-1.5 text-xs font-semibold"
-            >
-              {t('ui.timeControl.submitCustom')}
-            </button>
-            {customError && (
-              <p role="alert" className="text-xs text-red-600">
-                {customError}
-              </p>
-            )}
-          </form>
-        )}
-      </div>
+      <SoloLobbyCadenceSection
+        timeControl={timeControl}
+        onTimeControlChange={onTimeControlChange}
+      />
 
       {/* 4. Large Action Start Button (Jouer) */}
       <button

@@ -10,19 +10,16 @@
  *
  * @packageDocumentation
  */
-import { useEffect, useRef } from 'react';
 import { MatchStatus } from '@xiangqi-forge/core/game-mode';
-import { X } from 'lucide-react';
-import { useI18n } from '../i18n';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
 import { EvaluationBar } from '../board-ui/EvaluationBar';
 import { GameContextBar } from '../board-ui/GameContextBar';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
 import { BoardSideColumn } from './BoardSideColumn';
-import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
 import { HumanVsBotPauseDialog } from '../board-ui/HumanVsBotPauseDialog';
 import { MobileMoveStrip } from '../board-ui/MobileMoveStrip';
 import { MobileBoardSheet } from './MobileBoardSheet';
+import { useBoardWorkspaceMobileShell } from './BoardWorkspaceMobileShell';
 import { boardCommandsFor } from '../board-ui/board-commands';
 import {
   useBoardPieceTheme,
@@ -31,7 +28,7 @@ import {
 import { GameReviewBanner } from '../game-review';
 import type { PlayerSideChoice } from '../solo-game';
 import { usePlayerDisplay, type AnalysisAid, type AnalysisAidSwitches } from '../game-mode';
-import type { AppSessions, AppWindows, BoardStageRef } from './app-shell-types';
+import type { AppSessions, AppWindows, BoardStageRef, BoardWorkspaceAids } from './app-shell-types';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
 
@@ -40,12 +37,7 @@ export interface BoardWorkspaceProps {
   sessions: AppSessions;
   windows: AppWindows;
   player: PlayerDisplay;
-  aids: {
-    evaluationBar: boolean;
-    evaluationGraph: boolean;
-    bestMoveArrow: boolean;
-    engineBanner: boolean;
-  };
+  aids: BoardWorkspaceAids;
   labAids: AnalysisAidSwitches;
   onLabAidChange: (aid: AnalysisAid, on: boolean) => void;
   onSoloSideChange: (side: PlayerSideChoice) => void;
@@ -115,7 +107,6 @@ export function BoardWorkspace({
   currentPieceTheme,
   showCoordinates,
 }: BoardWorkspaceProps) {
-  const { t } = useI18n();
   const { openPopover } = useBoardPieceTheme();
   const { gameSession, gameModeController, engineAnalysis, gameReviewSession } = sessions;
   const {
@@ -127,107 +118,27 @@ export function BoardWorkspace({
   } = windows;
   const { redPlayer, blackPlayer, redDisplayName, blackDisplayName, redClock, blackClock } = player;
 
-  // Mobile fixed action bar (shared between portrait stack and landscape right column).
-  const mobileActionBar = (
-    <MobileBoardActionBar
-      layout={isLandscapeMobile ? 'rail' : 'bar'}
-      gameMode={gameModeController.gameMode}
-      matchStatus={gameModeController.matchStatus}
-      totalPlies={gameSession.totalPlies}
-      isPlaying={isPlaying}
-      commands={boardCommands}
-      activeLabAidCount={activeLabAidCount}
-      isReviewLoading={gameReviewSession.isReviewLoading}
-      onFirst={gameSession.goToFirst}
-      onPrev={gameSession.goToPrev}
-      onNext={gameSession.goToNext}
-      onLast={gameSession.goToLast}
-      onTogglePlay={togglePlay}
-      onUndo={gameModeController.handleUndo}
-      onPauseToggle={gameModeController.toggleHumanVsBotPause}
-      isHumanVsBotPaused={gameModeController.isHumanVsBotPaused}
-      onLeave={() => {
-        onLeaveHumanVsBot();
-      }}
-      onOfferDraw={gameModeController.handleOfferDraw}
-      onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-      onResign={gameModeController.requestResign}
-      onRestart={
-        gameModeController.gameMode === 'botVsBot'
-          ? () => gameModeController.startBotVsBotGame()
-          : gameModeController.handleRestart
-      }
-      onReconfigure={() => gameModeController.requestReconfigure()}
-      onStartReview={gameReviewSession.startGameReview}
-      onOpenSheet={(tab) => {
-        setMobileSheetTab(tab);
-        setMobileSheetOpen(true);
-      }}
-    />
-  );
-
-  // Landscape phone: compartments, compact eval strip and action rail share
-  // ONE right-hand column beside the board (user capture, 2026-12-28) — no
-  // separate rail column next to the compartments anymore. The strip/bar
-  // travel into XiangqiBoard's side column via `sideColumnContent`.
-  const landscapeEvalStrip = aids.engineBanner ? (
-    <CompactEvalStrip
-      evaluation={engineAnalysis.displayedEvaluation}
-      engineStatus={engineAnalysis.engineStatus}
-      onOpenDetails={() => {
-        setMobileSheetTab('analysis');
-        setMobileSheetOpen(true);
-      }}
-      onOpenSettings={() => {
-        setMobileSheetOpen(false);
-        setIsGeneralSettingsOpen(true);
-      }}
-    />
-  ) : null;
-  const isHumanVsBotPaused =
-    gameModeController.isHumanVsBotPaused &&
-    gameModeController.gameMode === 'humanVsBot' &&
-    gameModeController.matchStatus === 'playing';
-
-  // While paused, the pause dialog itself carries the save-failure alert:
-  // this workspace copy sits inert behind it.
-  const humanVsBotSaveAlert =
-    !isHumanVsBotPaused && humanVsBotSaveFailed ? (
-      <div
-        role="alert"
-        data-testid="humanVsBot-save-failed-alert"
-        className="flex items-center gap-2 rounded-xl border border-border-danger bg-surface-danger px-3 py-1.5 text-sm font-bold text-text-danger"
-      >
-        <span className="flex-1">{t('interruptModal.suspendHumanVsBotError')}</span>
-        <button
-          type="button"
-          aria-label={t('ui.common.close')}
-          onClick={onClearHumanVsBotSaveFailed}
-          className="flex min-h-11 min-w-11 items-center justify-center"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </div>
-    ) : null;
-
-  // A save failure already shown inside the pause dialog must not resurface
-  // at the next pause: resuming clears the flag (the workspace copy of the
-  // alert is not mounted in the desktop column).
-  const wasHumanVsBotPausedRef = useRef(isHumanVsBotPaused);
-  useEffect(() => {
-    const wasPaused = wasHumanVsBotPausedRef.current;
-    wasHumanVsBotPausedRef.current = isHumanVsBotPaused;
-    if (wasPaused && !isHumanVsBotPaused) onClearHumanVsBotSaveFailed();
-  }, [isHumanVsBotPaused, onClearHumanVsBotSaveFailed]);
-
-  const landscapeRailContent = (
-    <div className="flex min-h-0 flex-col gap-2">
-      {landscapeEvalStrip}
-      {humanVsBotSaveAlert}
-      {mobileActionBar}
-    </div>
-  );
-  const isMergedLandscapeRail = isLandscapeMobile && isHeightLimitedLandscape;
+  const {
+    mobileActionBar,
+    landscapeEvalStrip,
+    humanVsBotSaveAlert,
+    landscapeRailContent,
+    isHumanVsBotPaused,
+    isMergedLandscapeRail,
+  } = useBoardWorkspaceMobileShell({
+    sessions,
+    windows,
+    aids,
+    isLandscapeMobile,
+    isHeightLimitedLandscape,
+    isPlaying,
+    boardCommands,
+    activeLabAidCount,
+    togglePlay,
+    onLeaveHumanVsBot,
+    humanVsBotSaveFailed,
+    onClearHumanVsBotSaveFailed,
+  });
 
   return (
     <>

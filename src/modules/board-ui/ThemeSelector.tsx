@@ -8,18 +8,16 @@
  * @packageDocumentation
  */
 import React, { useState, useEffect, useRef } from 'react';
-import { Palette, Check, X, Sparkles, ChevronDown } from 'lucide-react';
+import { Palette, X, Sparkles, ChevronDown } from 'lucide-react';
 import { useBoardPieceTheme } from './board-theme-context';
 import {
   CHINESE_PRESETS,
   WESTERN_PRESETS,
   FANTASY_PRESETS,
   ThemeCategory,
-  getBoardTheme,
-  getPieceTheme,
   getPreset,
 } from './themes';
-import { ThemePreviewMini } from './ThemePreviewMini';
+import { ThemePresetGrid } from './ThemePresetGrid';
 import { ThemeSelectorFooter } from './ThemeSelectorFooter';
 import { ThemePersonalizedPanel } from './ThemePersonalizedPanel';
 import { useThemeLabels } from './theme-selector-labels';
@@ -89,8 +87,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
     };
   }, [isPopoverOpen, closePopover]);
 
-  const { getPresetName, getPresetDesc, getPresetBadge, getBoardName, getPieceName } =
-    useThemeLabels();
+  const { getPresetName } = useThemeLabels();
 
   const currentPreset = themeState.presetId ? getPreset(themeState.presetId) : null;
   const currentLabel =
@@ -269,227 +266,35 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             <div className="flex-1 overflow-y-auto modal-scroll p-4 sm:p-5 space-y-4">
               {/* TAB 1: Chinese Themes Presets */}
               {activeTab === 'chinese' && (
-                <div className="space-y-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('themeModal.chineseHelp')}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {CHINESE_PRESETS.map((preset) => {
-                      const isSelected =
-                        themeState.category === 'chinese' && themeState.presetId === preset.id;
-                      const bTheme = getBoardTheme(preset.boardThemeId);
-                      const pTheme = getPieceTheme(preset.pieceThemeId);
-
-                      return (
-                        <button
-                          type="button"
-                          data-testid={`theme-preset-${preset.id}`}
-                          key={preset.id}
-                          onClick={() => setPreset(preset.id)}
-                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
-                            isSelected
-                              ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
-                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          {/* Visual Preview Swatch */}
-                          <ThemePreviewMini
-                            boardTheme={bTheme}
-                            pieceTheme={pTheme}
-                            size={64}
-                            className="group-hover:scale-105 transition-transform"
-                          />
-
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1 mb-1">
-                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {getPresetName(preset)}
-                              </h3>
-                              {preset.badge && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                                  {getPresetBadge(preset)}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {getPresetDesc(preset)}
-                            </p>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getBoardName(bTheme)}
-                              </span>
-                              <span className="text-slate-300 dark:text-slate-600">+</span>
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getPieceName(pTheme)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Selected Checkmark */}
-                          {isSelected && (
-                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xs">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ThemePresetGrid
+                  presets={CHINESE_PRESETS}
+                  category="chinese"
+                  helpText={t('themeModal.chineseHelp')}
+                  themeState={themeState}
+                  onSelectPreset={setPreset}
+                />
               )}
 
               {/* TAB 2: Western Themes Presets */}
               {activeTab === 'western' && (
-                <div className="space-y-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('themeModal.westernHelp')}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {WESTERN_PRESETS.map((preset) => {
-                      const isSelected =
-                        themeState.category === 'western' && themeState.presetId === preset.id;
-                      const bTheme = getBoardTheme(preset.boardThemeId);
-                      const pTheme = getPieceTheme(preset.pieceThemeId);
-
-                      return (
-                        <button
-                          type="button"
-                          data-testid={`theme-preset-${preset.id}`}
-                          key={preset.id}
-                          onClick={() => setPreset(preset.id)}
-                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
-                            isSelected
-                              ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
-                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          {/* Visual Preview Swatch */}
-                          <ThemePreviewMini
-                            boardTheme={bTheme}
-                            pieceTheme={pTheme}
-                            size={64}
-                            className="group-hover:scale-105 transition-transform"
-                          />
-
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1 mb-1">
-                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {getPresetName(preset)}
-                              </h3>
-                              {preset.badge && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
-                                  {getPresetBadge(preset)}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {getPresetDesc(preset)}
-                            </p>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getBoardName(bTheme)}
-                              </span>
-                              <span className="text-slate-300 dark:text-slate-600">+</span>
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getPieceName(pTheme)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Selected Checkmark */}
-                          {isSelected && (
-                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xs">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ThemePresetGrid
+                  presets={WESTERN_PRESETS}
+                  category="western"
+                  helpText={t('themeModal.westernHelp')}
+                  themeState={themeState}
+                  onSelectPreset={setPreset}
+                />
               )}
 
               {/* TAB 3: Fantasy Themes Presets */}
               {activeTab === 'fantasy' && (
-                <div className="space-y-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('themeModal.fantasyHelp')}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {FANTASY_PRESETS.map((preset) => {
-                      const isSelected =
-                        themeState.category === 'fantasy' && themeState.presetId === preset.id;
-                      const bTheme = getBoardTheme(preset.boardThemeId);
-                      const pTheme = getPieceTheme(preset.pieceThemeId);
-
-                      return (
-                        <button
-                          type="button"
-                          data-testid={`theme-preset-${preset.id}`}
-                          key={preset.id}
-                          onClick={() => setPreset(preset.id)}
-                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
-                            isSelected
-                              ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-500 dark:border-rose-600 ring-2 ring-rose-500/30 shadow-md shadow-rose-900/10'
-                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          {/* Visual Preview Swatch */}
-                          <ThemePreviewMini
-                            boardTheme={bTheme}
-                            pieceTheme={pTheme}
-                            size={64}
-                            className="group-hover:scale-105 transition-transform"
-                          />
-
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1 mb-1">
-                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {getPresetName(preset)}
-                              </h3>
-                              {preset.badge && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
-                                  {getPresetBadge(preset)}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {getPresetDesc(preset)}
-                            </p>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getBoardName(bTheme)}
-                              </span>
-                              <span className="text-slate-300 dark:text-slate-600">+</span>
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {getPieceName(pTheme)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Selected Checkmark */}
-                          {isSelected && (
-                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xs">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ThemePresetGrid
+                  presets={FANTASY_PRESETS}
+                  category="fantasy"
+                  helpText={t('themeModal.fantasyHelp')}
+                  themeState={themeState}
+                  onSelectPreset={setPreset}
+                />
               )}
 
               {/* TAB 3: Personalized Theme Option */}

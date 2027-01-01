@@ -55,6 +55,14 @@ export interface AppWindows {
   openImportModal: () => void;
 }
 
+/** Analysis-aid visibility switches of the board workspace. */
+export interface BoardWorkspaceAids {
+  evaluationBar: boolean;
+  evaluationGraph: boolean;
+  bestMoveArrow: boolean;
+  engineBanner: boolean;
+}
+
 /** Tab of the mobile bottom sheet. */
 export type { MobileSheetTab };
 
