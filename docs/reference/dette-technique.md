@@ -53,10 +53,13 @@ ils existent, et la condition exacte qui permet de les retirer.
   3. Mettre à jour [`src/tests/generate-coverage-summary.test.ts`](../../src/tests/generate-coverage-summary.test.ts),
      vérifier la CI puis archiver ou supprimer cette entrée.
 
+## Entrées résolues
+
 ### TD-003 — Fichiers de production proches du plafond `max-lines` (issue #347)
 
-- **Statut :** actif (inscrit le 2027-01-01, à l'ouverture du chantier
-  [`plan-extraction-fichiers-500-lignes.md`](../roadmap/current/plan-extraction-fichiers-500-lignes.md)).
+- **Statut :** résolu le 2027-01-01 par le chantier de découpage préventif
+  ([`plan-extraction-fichiers-500-lignes.md`](../roadmap/archive/plan-extraction-fichiers-500-lignes.md),
+  issue #347). La cause et le risque ci-dessous sont conservés pour l'historique.
 - **Fichiers concernés :** les onze fichiers au-delà de 450 lignes de code au relevé du
   2027-01-01 (`bun run lint:size`, Bun 1.5.0) — `useGameModeController.ts` (497, marge de
   3 lignes avant le plafond bloquant de 500), `XiangqiBoard.tsx` (492), `GameControls.tsx`
@@ -78,14 +81,12 @@ ils existent, et la condition exacte qui permet de les retirer.
   plutôt que par les responsabilités. S'y ajoute une fatigue d'avertissement : 43 fichiers
   au-dessus du seuil d'avertissement de 300 lignes noient le signal des fichiers qui
   approchent réellement le plafond bloquant.
-- **Condition de retrait :** dès que les lots 2 à 11 du plan lié sont livrés dans la demande
-  de fusion unique du chantier et que `bun run lint:size` confirme, pour le périmètre
-  initial, au plus 400 lignes de code par fichier applicatif (ou par paquet) et au plus
-  300 lignes par fichier résultant de la charte graphique :
-  1. Vérifier, au lot 12 du plan, qu'aucune passerelle de réexport transitoire ne subsiste
-     (audit des façades, exigence transverse 6 du plan).
-  2. Déplacer cette entrée dans une section « Entrées résolues » du présent registre, avec
-     les commits de livraison, et confirmer que les 9 fichiers de surveillance de 400 à
-     450 lignes restent couverts par la règle de déclenchement du lot 12.
-  3. Fermer l'issue #347 avec un renvoi vers le plan archivé, conformément à la clôture
-     prévue par `AGENTS.md` §3.6.
+- **Résolution :** les lots 2 à 11 du plan sont livrés dans la même demande de fusion
+  (`552c658` … `7031a60`, correctifs `28427db`, `58c2df3`, `e110cd8`, clôture au lot 12) :
+  les onze fichiers sont ramenés sous les cibles D2 (≤ 400 lignes de code pour
+  l'application et les paquets, ≤ 300 par fichier résultant de la charte), l'audit des
+  façades du lot 12 ne laisse aucune passerelle transitoire, et `bun run lint:size` ne
+  signale plus aucun fichier au-delà de 450 lignes (26 avertissements au-delà de 300,
+  contre 43 à l'ouverture). La surveillance des fichiers de 400 à 450 lignes (7 à la
+  clôture) est couverte par la règle de déclenchement consignée en
+  [`AGENTS.md` §8](../../AGENTS.md), la liste se recalculant par `bun run lint:size`.

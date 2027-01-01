@@ -18,6 +18,9 @@ sous l'identifiant `TD-003`, retirée à la clôture quand sa condition de retra
 Le lot 1 est livré : porte complète de référence verte le 2027-01-01 (colonne Bun,
 2126 tests passés, 1 ignoré, 0 échec).
 
+**Chantier clos le 2027-01-01** : les douze lots sont livrés (voir « Clôture du chantier »
+en fin de document) et ce plan est archivé avec sa demande de fusion.
+
 Le plan couvre douze lots, exécutables dans l'ordre **1 → 2 → … → 12**. La seule dépendance
 écrite est « le lot 1 précède tous les autres » : il gèle la liste mesurée et la référence de
 tests avant le premier découpage. Entre les lots 2 à 12, aucun lot n'en attend un autre ;
@@ -490,3 +493,73 @@ archivé et les commits — un plan se lit en un seul endroit, versionné avec l
   `TD-003` a quitté les contournements actifs du registre de dette.
 
 **Lot préalable.** Le dernier lot de découpage du périmètre retenu.
+
+
+---
+
+## Clôture du chantier (2027-01-01)
+
+**Livraison.** Les douze lots sont livrés dans une demande de fusion unique (branche
+`arena/62a383c3-xiangqi-forge`) : `552c658` (lot 1), `f59bea7` (lot 2), `cd2a54e` (lot 3),
+`5f5005d` (lot 4), `493ba5e` (lot 5), `d862007` (lot 6), `fb92ad0` (lot 7), `e12cb64`
+(lot 8), `36cdab3` (lot 9, correctif `28427db`), `d39ce3c` (lot 10, correctif `58c2df3`),
+`7031a60` (lot 11), `e110cd8` (formatage) et le présent lot 12. L'issue #347 est fermée à
+la fusion de cette demande de fusion (« Closes #347 »), avec renvoi vers ce plan archivé.
+
+**Résultat mesuré** (`bun run lint:size`, Bun 1.5.0, après le lot 11) : 26 avertissements
+au-delà de 300 lignes (contre 43 à l'ouverture), aucun fichier au-delà de 450 lignes dans
+l'application et les paquets, aucun au-delà de 300 dans la charte, et `bun run lint` à zéro
+problème (plafond de 500 tenu partout). Les onze fichiers du périmètre, avant → après
+(fichiers créés entre parenthèses) : `useGameModeController.ts` 497 → 367
+(`game-mode-controller-result.ts` 287, `useMatchPauseControls.ts` 124) ;
+`XiangqiBoard.tsx` 492 → 376 (`piece-movement.ts`, `use-stable-piece-list.ts`,
+`BoardDefs.tsx`) ; `GameControls.tsx` 482 → 83 (`PlaybackControls.tsx` 187,
+`BoardToolbar.tsx` 212) ; `TypographySection.tsx` 478 → 232 (`TypographyFontsInApp.tsx`
+253) ; `MobileBoardActionBar.tsx` 476 → 204 (`mobile-action-groups-a.tsx` 196,
+`mobile-action-groups-b.tsx` 189) ; `MobileBoardSheet.tsx` 476 → 305
+(`MobileSheetMovesActions.tsx` 159, `MobileSheetOptionsPanel.tsx` 110) ;
+`useMatchSetup.ts` 465 → 391 (`useMatchLobbies.ts` 165) ; `engine-service.ts` 464 → 393
+(`settings-transition.ts` 81, `worker-failure.ts` 51, choix du lanceur dans
+`evaluation-runners.ts` 175) ; `OverlayDisclosureSheets.tsx` 463 → 11
+(`AccordionProgressSheets.tsx` 172, `DialogCheckboxSheets.tsx` 144,
+`TabsAlertSheets.tsx` 163) ; `Sidebar.tsx` 456 → 223 (`SidebarTools.tsx` 189,
+`SidebarHeader.tsx` 64, `useSidebarMobileDrawer.ts` 43) ; `Select.tsx` 452 → 300
+(`select-option-row.tsx` 82, `select-keyboard.ts` 76). Les treize fichiers de la charte
+au-delà de 300 lignes sont tous ramenés à 300 ou moins (dont `palette-tables.tsx`
+443 → 118/177/154 et `BoardLabSection.tsx` 409 → 175/243).
+
+**Surveillance (D4).** Sept fichiers se situent entre 400 et 450 lignes à la clôture :
+`ThemeSelector.tsx` (448), `SoloGameLobby.tsx` (429), `BoardWorkspace.tsx` (425),
+`useBotMoveScheduler.ts` (424), `opponent-engine.ts` (418), `SetupScreen.tsx` (415) et
+`EngineAdvancedSettings.tsx` (402) ; `HomeScreen.tsx` (399) est juste sous la bande. La
+règle de déclenchement est consignée en `AGENTS.md` §8 : la liste se recalcule par
+`bun run lint:size` au moment de chaque relecture, et toute demande de fusion qui pousse
+un de ces fichiers au-delà de 450 lignes embarque une tranche d'extraction du même
+fichier. La tranche déjà identifiée pour `ThemeSelector.tsx` reste celle du lot 12
+ci-dessus (factorisation des trois grilles de thèmes répétées).
+
+**Audit des façades (transverse 6).** Aucune passerelle transitoire ne subsiste : aucun
+des composites créés ou réduits par le chantier (`GameControls.tsx`,
+`MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `Sidebar.tsx`, `useMatchSetup.ts`,
+`useGameModeController.ts`, `Select.tsx`, `parity-registry.ts`, `TypographySection.tsx`,
+`FormSheets.tsx`, `OverlayDisclosureSheets.tsx`, `ActionsSheets.tsx`,
+`AppTargetSheets.tsx`) ne contient d'instruction de réexport — les importateurs ont été
+migrés dans le lot même. Restent trois frontières permanentes antérieures au chantier,
+inchangées : les réexports de `XiangqiBoard.tsx` (`PERSPECTIVE_FLIP_DURATION_MS`,
+`computeMaterialAnalysis` / `PIECE_MATERIAL_VALUES`, `PlayerCompartment`, `computePvArrow`
+et ses types), ceux de `engine-service.ts` (`COMPLETED_ANALYSIS_CAPACITY`,
+`resolveLocalEngineTarget`, types de moteur et d'état de basculement) et le réexport de
+`BOARD_DEFAULT_PALETTE` par `PaletteSection.tsx`.
+
+**Porte complète finale.** Identique à la référence du lot 1 : typage des 7 projets,
+formatage, lint sans problème (552 fichiers) et suite complète à 2126 tests passés,
+1 ignoré, 0 échec (139 fichiers). La porte Playwright de la charte (`test:e2e:design`) n'a
+pas pu être exécutée dans le bac à sable de l'agent (navigateurs non installés, réseau
+restreint) ; l'application de charte est validée localement par son bouquetage
+(`bun run design:build`) et ses suites unitaires, et l'e2e de charte reste à confirmer en
+CI sur la demande de fusion.
+
+**Dette.** L'entrée `TD-003` est déplacée dans la section « Entrées résolues » du
+registre [`dette-technique.md`](../../reference/dette-technique.md), sa condition de
+retrait étant remplie (lots 2 à 11 livrés, audit ci-dessus sans passerelle, surveillance
+couverte par la règle de déclenchement consignée en `AGENTS.md` §8).
