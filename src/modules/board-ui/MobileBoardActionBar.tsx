@@ -11,9 +11,8 @@
 
 import React, { useEffect } from 'react';
 import { isShortcutUnavailable } from '../keyboard/shortcuts';
-import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './board-commands';
+import { hasBoardCommand, isBoardCommandEnabled } from './board-commands';
 import { HumanVsBotMobileActionBar, MovesButton } from './HumanVsBotMobileActionBar';
 import { AnalysisMobileButtons, BotVsBotMobileButtons } from './mobile-playback-simulation-actions';
 import {
@@ -21,40 +20,9 @@ import {
   DrawActionButton,
   EndedMobileButtons,
 } from './mobile-match-state-actions';
+import type { MobileBoardActionBarProps, MobileSheetTab } from './mobile-buttons-props';
 
-export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
-
-export interface MobileBoardActionBarProps {
-  gameMode: GameMode;
-  matchStatus: MatchStatus;
-  totalPlies: number;
-  isPlaying: boolean;
-  /** Commands offered on this board, from `boardCommandsFor`. */
-  commands: readonly BoardCommand[];
-  activeLabAidCount: number;
-  isReviewLoading: boolean;
-  onFirst: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onLast: () => void;
-  onTogglePlay: () => void;
-  onUndo: () => void;
-  /** Toggles the humanVsBot pause (human-vs-bot only, PMB-06); the pause button renders only when offered. */
-  onPauseToggle?: () => void;
-  /** True while the humanVsBot match is paused: the workspace is inert under the veil and the bar button keeps its Pause icon/label. */
-  isHumanVsBotPaused?: boolean;
-  /** Quitter (PMB-07): saves the humanVsBot match and returns home; renders only when offered. */
-  onLeave?: () => void;
-  onOfferDraw: () => void;
-  onClaim60MovesDraw: () => void;
-  onResign: () => void;
-  onRestart: () => void;
-  onReconfigure: () => void;
-  onStartReview: () => void;
-  onOpenSheet: (tab: MobileSheetTab) => void;
-  /** Layout variant: bottom `'bar'` (portrait) or compact side `'rail'` (landscape). @defaultValue 'bar' */
-  layout?: 'bar' | 'rail';
-}
+export type { MobileBoardActionBarProps, MobileSheetTab };
 
 /**
  * Mode-specific mobile action bar with >=44x44px touch targets and zero layout drift.

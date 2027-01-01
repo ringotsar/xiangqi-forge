@@ -523,10 +523,10 @@ problème (plafond de 500 tenu partout). Les onze fichiers du périmètre, avant
 `XiangqiBoard.tsx` 492 → 376 (`piece-movement.ts`, `use-stable-piece-list.ts`,
 `BoardDefs.tsx`) ; `GameControls.tsx` 482 → 80 (`PlaybackControls.tsx` 187,
 `BoardToolbar.tsx` 210) ; `TypographySection.tsx` 478 → 232 (`TypographyFontsInApp.tsx`
-253) ; `MobileBoardActionBar.tsx` 476 → 204 (`mobile-playback-simulation-actions.tsx` 181,
-`mobile-match-state-actions.tsx` 189, type partagé `mobile-buttons-props.ts` 16) ; `MobileBoardSheet.tsx` 476 → 305
+253) ; `MobileBoardActionBar.tsx` 476 → 178 (`mobile-playback-simulation-actions.tsx` 181,
+`mobile-match-state-actions.tsx` 189, type partagé `mobile-buttons-props.ts` 43) ; `MobileBoardSheet.tsx` 476 → 305
 (`MobileSheetMovesActions.tsx` 159, `MobileSheetOptionsPanel.tsx` 110) ;
-`useMatchSetup.ts` 465 → 391 (`useMatchLobbies.ts` 165) ; `engine-service.ts` 464 → 393
+`useMatchSetup.ts` 465 → 391 (`useMatchLobbies.ts` 166) ; `engine-service.ts` 464 → 393
 (`settings-transition.ts` 81, `worker-failure.ts` 51, choix du lanceur dans
 `evaluation-runners.ts` 175) ; `OverlayDisclosureSheets.tsx` 463 → 11
 (`AccordionProgressSheets.tsx` 172, `DialogCheckboxSheets.tsx` 144,
