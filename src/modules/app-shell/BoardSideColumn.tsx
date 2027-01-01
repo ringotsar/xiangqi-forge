@@ -7,7 +7,8 @@
  */
 import { Sparkles } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { BoardToolbar, PlaybackControls } from '../board-ui/GameControls';
+import { BoardToolbar } from '../board-ui/BoardToolbar';
+import { PlaybackControls } from '../board-ui/PlaybackControls';
 import { EngineBanner } from '../board-ui/EngineBanner';
 import { EvaluationGraph } from '../board-ui/EvaluationGraph';
 import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';

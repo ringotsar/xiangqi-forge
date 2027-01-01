@@ -7,7 +7,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'bun:test';
 import ReactDOMServer from 'react-dom/server';
-import { PlaybackControls, BoardToolbar, GameControls } from '../modules/board-ui/GameControls';
+import { PlaybackControls } from '../modules/board-ui/PlaybackControls';
+import { BoardToolbar } from '../modules/board-ui/BoardToolbar';
+import { GameControls } from '../modules/board-ui/GameControls';
 import { LanguageProvider } from '../modules/i18n';
 import {
   BoardPieceThemeContext,
