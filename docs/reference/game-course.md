@@ -18,10 +18,13 @@ raison que [`engine-boundary.md`](./engine-boundary.md). Aucune règle n'a été
 | `useModeSwitch.ts` | confirmation en attente et transitions protégées |
 | `useGameOverController.ts` | garde du résultat immédiat, en-têtes PGN de résultat, minuterie de la fenêtre différée |
 | `useBotMoveScheduler.ts` | requête à l'adversaire, cadence, annulation |
-| `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, lobbies et démarrages par mode, transition vers l'analyse |
+| `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, reprise, transition vers l'analyse |
+| `useMatchLobbies.ts` | salons et démarrages `humanVsHumanLocal` et `botVsBot` et salon solo (`setupSoloLobby`), composés sur la réinitialisation commune ; le démarrage solo (`startSoloGame`, modes `humanVsBot` et `lab`) reste dans `useMatchSetup.ts` (issue #347, lot 7) |
 | `useMatchActions.ts` | annulation d'un coup (`undo`), redémarrage, abandon, contrôles de nulle |
 | `useHumanVsBotPauseState.ts` | indicateur de pause d'une partie `humanVsBot` en cours (PMB-06) |
 | `useHumanVsBotPauseControls.ts` | pause/reprise de la partie en cours (gel de l'horloge, annulation du bot) |
+| `useMatchPauseControls.ts` | compose, dans cet ordre, `useSimulationControls`, `useHumanVsBotPauseControls` puis `useResignationControls` (issue #347, lot 3) |
+| `game-mode-controller-result.ts` | assemblage de l'objet retourné par le contrôleur, accesseurs lisant les miroirs compris ; aucun état propre (issue #347, lot 3) |
 | `useModeResetState.ts` | réinitialisation du mode et démontage du contrôleur (`resetModeState`) |
 | `useSoloSelectionState.ts` | sélections de préparation solo (camp humain, couleur effective, persona et cadence choisis) |
 | `useTimeControlState.ts` | sélection de cadence et drapeaux d'horloge du contrôleur |

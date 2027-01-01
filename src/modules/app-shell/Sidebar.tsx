@@ -7,13 +7,15 @@
  *
  * @packageDocumentation
  */
-import React, { useRef, useEffect } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Home, Scale, Sliders, Upload, X } from 'lucide-react';
+import React, { useRef } from 'react';
+import { Home } from 'lucide-react';
 import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { formatCommitTimestamp } from '../board-ui/format-commit-timestamp';
 import { buildModeDefinitions } from '../board-ui/sidebar-modes';
-import { LOGO_SVG_URL } from '@xiangqi-forge/ui';
+import { useSidebarMobileDrawer } from './useSidebarMobileDrawer';
+import { SidebarHeader } from './SidebarHeader';
+import { SidebarTools } from './SidebarTools';
 
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {
@@ -47,49 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { t } = useI18n();
   const asideRef = useRef<HTMLElement>(null);
 
-  // Mobile drawer: move focus inside, trap Tab, close on Escape and restore focus.
-  useEffect(() => {
-    if (!mobileOpen || typeof document === 'undefined') return;
-
-    const previousFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const aside = asideRef.current;
-    const focusableSelector =
-      'button:not([disabled]), a[href], select, input, [tabindex]:not([tabindex="-1"])';
-
-    const closeButton = aside?.querySelector<HTMLElement>('[data-testid="btn-mobile-close"]');
-    (closeButton ?? aside)?.focus({ preventScroll: true });
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseMobile?.();
-        return;
-      }
-      if (event.key !== 'Tab' || !aside) return;
-
-      const focusable = Array.from(aside.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (element) => element.getClientRects().length > 0,
-      );
-      if (focusable.length === 0) return;
-
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus({ preventScroll: true });
-    };
-  }, [mobileOpen, onCloseMobile]);
+  useSidebarMobileDrawer(asideRef, mobileOpen, onCloseMobile);
 
   const modeDefinitions = buildModeDefinitions(t);
 
@@ -118,56 +78,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isCollapsed ? 'w-[68px]' : 'w-64 max-w-[85vw] lg:max-w-none'
         } ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >
-        {/* Sidebar Header: Brand & Collapse Toggle */}
-        <div className="h-16 px-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* App Icon */}
-            <img
-              src={LOGO_SVG_URL}
-              alt="Xiangqi Forge Logo"
-              className="w-9 h-9 object-contain shadow-md shadow-slate-900/10 dark:shadow-black/40 rounded-full shrink-0"
-            />
-
-            {/* Brand Title (visible only when expanded) */}
-            {!isCollapsed && (
-              <div className="flex flex-col min-w-0 leading-tight">
-                <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate">
-                  Xiangqi Forge
-                </span>
-                <span className="text-[11px] font-chinese font-semibold text-red-600 dark:text-red-400">
-                  象棋分析器
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Desktop Collapse / Expand Button */}
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title={isCollapsed ? t('ui.sidebar.expand') : t('ui.sidebar.collapse')}
-            className="hidden lg:flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            {isCollapsed ? (
-              <ChevronRight className="w-4 h-4" />
-            ) : (
-              <ChevronLeft className="w-4 h-4" />
-            )}
-          </button>
-
-          {/* Mobile Close Button */}
-          {mobileOpen && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              aria-label={t('ui.common.close')}
-              data-testid="btn-mobile-close"
-              className="lg:hidden w-11 h-11 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          )}
-        </div>
+        <SidebarHeader
+          isCollapsed={isCollapsed}
+          mobileOpen={mobileOpen}
+          onToggleCollapse={onToggleCollapse}
+          onCloseMobile={onCloseMobile}
+        />
 
         {/* Scrollable Nav Content */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 flex flex-col gap-5">
@@ -299,177 +215,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
 
-          {/* Section 2: Données & Outils */}
-          <div className="flex flex-col gap-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
-            {!isCollapsed && (
-              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('ui.sidebar.tools')}
-              </div>
-            )}
-
-            {/* Bibliothèque */}
-            {isCollapsed ? (
-              <div className="relative group flex justify-center py-0.5">
-                <button
-                  type="button"
-                  data-testid="btn-open-database"
-                  onClick={() => {
-                    onOpenDatabase();
-                    if (onCloseMobile) onCloseMobile();
-                  }}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
-                  title={t('ui.sidebar.memorableGamesTooltip')}
-                >
-                  <BookOpen className="w-5 h-5 shrink-0" />
-                </button>
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  {t('ui.sidebar.memorableGames')}
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="btn-open-database"
-                onClick={() => {
-                  onOpenDatabase();
-                  if (onCloseMobile) onCloseMobile();
-                }}
-                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300 transition-colors group"
-              >
-                <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">{t('ui.sidebar.memorableGames')}</div>
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
-                    {t('ui.sidebar.memorableGames')}
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Charger PGN */}
-            {isCollapsed ? (
-              <div className="relative group flex justify-center py-0.5">
-                <button
-                  type="button"
-                  data-testid="btn-open-import"
-                  onClick={() => {
-                    onOpenImport();
-                    if (onCloseMobile) onCloseMobile();
-                  }}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-                  title={t('ui.sidebar.loadPgnTooltip')}
-                >
-                  <Upload className="w-5 h-5 shrink-0" />
-                </button>
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  {t('ui.sidebar.loadPgnTooltip')}
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="btn-open-import"
-                onClick={() => {
-                  onOpenImport();
-                  if (onCloseMobile) onCloseMobile();
-                }}
-                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors group"
-              >
-                <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 group-hover:bg-red-600 group-hover:text-white transition-colors">
-                  <Upload className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">{t('ui.sidebar.loadPgn')}</div>
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
-                    {t('ui.sidebar.loadPgnTooltip')}
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Paramètres Moteur */}
-            {isCollapsed ? (
-              <div className="relative group flex justify-center py-0.5">
-                <button
-                  type="button"
-                  data-testid="btn-open-engine-settings"
-                  onClick={() => {
-                    onOpenEngineSettings();
-                    if (onCloseMobile) onCloseMobile();
-                  }}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title={t('ui.sidebar.generalSettings')}
-                >
-                  <Sliders className="w-5 h-5 shrink-0" />
-                </button>
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  {t('ui.sidebar.generalSettings')}
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="btn-open-engine-settings"
-                onClick={() => {
-                  onOpenEngineSettings();
-                  if (onCloseMobile) onCloseMobile();
-                }}
-                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-colors group"
-              >
-                <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
-                  <Sliders className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">
-                    {t('ui.sidebar.generalSettings')}
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Licence */}
-            {isCollapsed ? (
-              <div className="relative group flex justify-center py-0.5">
-                <button
-                  type="button"
-                  data-testid="btn-open-license"
-                  onClick={() => {
-                    onOpenLicense();
-                    if (onCloseMobile) onCloseMobile();
-                  }}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title={t('ui.sidebar.license')}
-                >
-                  <Scale className="w-5 h-5 shrink-0" />
-                </button>
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  {t('ui.sidebar.license')}
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="btn-open-license"
-                onClick={() => {
-                  onOpenLicense();
-                  if (onCloseMobile) onCloseMobile();
-                }}
-                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-colors group"
-              >
-                <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
-                  <Scale className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">{t('ui.sidebar.license')}</div>
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
-                    {t('ui.sidebar.licenseSubtitle')}
-                  </div>
-                </div>
-              </button>
-            )}
-          </div>
+          <SidebarTools
+            isCollapsed={isCollapsed}
+            onOpenDatabase={onOpenDatabase}
+            onOpenImport={onOpenImport}
+            onOpenEngineSettings={onOpenEngineSettings}
+            onOpenLicense={onOpenLicense}
+            onCloseMobile={onCloseMobile}
+          />
         </div>
 
         {import.meta.env.DEV && (

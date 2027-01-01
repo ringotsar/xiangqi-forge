@@ -52,3 +52,41 @@ ils existent, et la condition exacte qui permet de les retirer.
      disponible, `statements: 87`), ainsi que leurs lignes dans le tableau Markdown CI.
   3. Mettre à jour [`src/tests/generate-coverage-summary.test.ts`](../../src/tests/generate-coverage-summary.test.ts),
      vérifier la CI puis archiver ou supprimer cette entrée.
+
+## Entrées résolues
+
+### TD-003 — Fichiers de production proches du plafond `max-lines` (issue #347)
+
+- **Statut :** résolu le 2027-01-01 par le chantier de découpage préventif
+  ([`plan-extraction-fichiers-500-lignes.md`](../roadmap/archive/plan-extraction-fichiers-500-lignes.md),
+  issue #347). La cause et le risque ci-dessous sont conservés pour l'historique.
+- **Fichiers concernés :** les onze fichiers au-delà de 450 lignes de code au relevé du
+  2027-01-01 (`bun run lint:size`, Bun 1.5.0) — `useGameModeController.ts` (497, marge de
+  3 lignes avant le plafond bloquant de 500), `XiangqiBoard.tsx` (492), `GameControls.tsx`
+  (482), `TypographySection.tsx` (478), `MobileBoardActionBar.tsx` et `MobileBoardSheet.tsx`
+  (476), `useMatchSetup.ts` (465), `engine-service.ts` (464), `OverlayDisclosureSheets.tsx`
+  (463), `Sidebar.tsx` (456) et `Select.tsx` (452). La liste complète, les marges et les
+  tranches prévues sont dans le plan lié ci-dessus, qui fait foi pour les nombres.
+- **Cause :** la croissance ordinaire des fonctionnalités, malgré des extractions déjà
+  livrées (le chantier du cliquet `max-lines` clos le 2026-11-26, puis les extractions de
+  PMB-07 dans la PR #338). Le plafond de 500 lignes (`max-lines` dans `bunfig.toml`) n'est
+  franchi par aucun fichier, mais le prochain ajout fonctionnel sur les fichiers à moins
+  de 25 lignes de marge échouera au lint et forcera une extraction dans l'urgence, au milieu
+  d'un autre chantier, plutôt que choisie. C'est déjà arrivé une fois : en passe 4 de la
+  PR #338, l'état d'erreur du dégel de la pendule en partie contre l'ordinateur a été placé
+  dans le crochet des contrôles de pause plutôt que dans le crochet d'état, en partie pour
+  ne pas franchir le plafond du contrôleur de mode.
+- **Risque / limite :** extraction précipitée et mélangée à un changement fonctionnel, donc
+  plus difficile à prouver sans effet de bord ; compromis de placement dictés par le comptage
+  plutôt que par les responsabilités. S'y ajoute une fatigue d'avertissement : 43 fichiers
+  au-dessus du seuil d'avertissement de 300 lignes noient le signal des fichiers qui
+  approchent réellement le plafond bloquant.
+- **Résolution :** les lots 2 à 11 du plan sont livrés dans la même demande de fusion
+  (`552c658` … `7031a60`, correctifs `28427db`, `58c2df3`, `e110cd8`, clôture au lot 12) :
+  les onze fichiers sont ramenés sous les cibles D2 (≤ 400 lignes de code pour
+  l'application et les paquets, ≤ 300 par fichier résultant de la charte), l'audit des
+  façades du lot 12 ne laisse aucune passerelle transitoire, et `bun run lint:size` ne
+  signale plus aucun fichier au-delà de 450 lignes (26 avertissements au-delà de 300,
+  contre 43 à l'ouverture). La surveillance des fichiers de 400 à 500 lignes (7 fichiers
+  entre 402 et 448 lignes à la clôture) est déportée en issue #356, la liste se
+  recalculant par `bun run lint:size`.

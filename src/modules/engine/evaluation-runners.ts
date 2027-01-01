@@ -15,8 +15,10 @@ import {
   ProviderCancelledError,
   runFallbackSearch,
   type AnalysisProvider,
+  type ChessDbProvider,
   type EngineEvaluation,
   type EngineSettings,
+  type RemoteApiProvider,
 } from '@xiangqi-forge/core/engine';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { LocalWorkerProvider } from './providers/local-worker-provider';
@@ -38,7 +40,9 @@ export interface EvaluationRunnerHost {
   getActiveUciSource(): UciResponseSource;
   searchInProgress(): boolean;
   setSearchInProgress(value: boolean): void;
-  clearAnalysisInFlight(): void;
+  setAnalysisInFlight(analysis: { fen: string; interrupted: boolean } | null): void;
+  getChessDbProvider(): ChessDbProvider;
+  getRemoteApiProvider(): RemoteApiProvider;
   getActiveRemoteProvider(): AnalysisProvider | null;
   setActiveRemoteProvider(provider: AnalysisProvider | null): void;
   notifyEval(evaluation: EngineEvaluation): void;
@@ -52,7 +56,7 @@ export interface EvaluationRunnerHost {
  * flight: the fallback answers only `info` and `bestmove` lines of its own.
  */
 export function runFallbackSearchNow(host: EvaluationRunnerHost, fen: string): void {
-  host.clearAnalysisInFlight();
+  host.setAnalysisInFlight(null);
   host.setSearchInProgress(true);
   host.uciTracker.beginSearch(fen, 'fallback');
   runFallbackSearch(
@@ -166,7 +170,7 @@ export async function runProviderEvaluation(
  * asked again from the provider on the next visit.
  */
 function fallbackToLocalEvaluation(host: EvaluationRunnerHost, fen: string, depth: number): void {
-  host.clearAnalysisInFlight();
+  host.setAnalysisInFlight(null);
   if (host.searchInProgress() && host.getCurrentFen() === fen) {
     if (host.getWorker() && !host.getUseFallback()) {
       void runLocalEvaluation(host, fen, depth > 0 ? depth : 18, 0, host.getEvaluationRequestId());
@@ -174,4 +178,65 @@ function fallbackToLocalEvaluation(host: EvaluationRunnerHost, fen: string, dept
       runFallbackSearchNow(host, fen);
     }
   }
+}
+
+/**
+ * Chooses the runner for one analysis request and hands it over.
+ *
+ * @remarks
+ * Extracted from `EngineService.startEvaluation` (issue #347, lot 8). Cloud
+ * providers own transport and decoding; the facade owns request identity,
+ * progressive publication, cache admission and local substitution on failure.
+ * ChessDB ignores `customDepth`; its local substitute uses the configured
+ * depth. A missing worker is not by itself a reason to use the fallback:
+ * `release()` deliberately removes it, and the local runner loads it again,
+ * choosing the fallback only if workers are genuinely unavailable.
+ */
+export function startConfiguredEvaluation(
+  host: EvaluationRunnerHost,
+  fen: string,
+  customDepth: number | undefined,
+  requestId: number,
+): void {
+  const settings = host.getSettings();
+  const targetDepth = customDepth ?? settings.depth;
+  const timeLimitMs = settings.searchTimeSeconds * 1000;
+  host.setAnalysisInFlight(customDepth === undefined ? { fen, interrupted: false } : null);
+
+  if (settings.engineMode === 'chessdb') {
+    host.setSearchInProgress(true);
+    // ChessDB ignores customDepth; its local substitute uses the configured depth.
+    void runProviderEvaluation(
+      host,
+      host.getChessDbProvider(),
+      fen,
+      settings.depth,
+      timeLimitMs,
+      requestId,
+    );
+    return;
+  }
+
+  if (
+    settings.engineMode === 'custom-api' ||
+    (settings.engineMode === undefined && settings.computeMode === 'remote')
+  ) {
+    host.setSearchInProgress(true);
+    void runProviderEvaluation(
+      host,
+      host.getRemoteApiProvider(),
+      fen,
+      targetDepth,
+      timeLimitMs,
+      requestId,
+    );
+    return;
+  }
+
+  if (host.getUseFallback()) {
+    runFallbackSearchNow(host, fen);
+    return;
+  }
+
+  void runLocalEvaluation(host, fen, targetDepth, timeLimitMs, requestId);
 }

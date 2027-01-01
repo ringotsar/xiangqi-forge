@@ -10,7 +10,6 @@
  */
 
 import React from 'react';
-import { FOCUS_OUTLINE_CLASS } from '@xiangqi-forge/ui';
 import type { EngineSettings } from '@xiangqi-forge/core/engine';
 import type {
   AnalysisAid,
@@ -21,23 +20,7 @@ import type {
 import type { GameReviewData } from '@xiangqi-forge/core/game-review';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { PieceStyleMode } from '../board-ui/types';
-import {
-  Activity,
-  BookOpen,
-  Compass,
-  Download,
-  FastForward,
-  Handshake,
-  List,
-  RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  Upload,
-  Volume2,
-  VolumeX,
-  Wrench,
-  X,
-} from 'lucide-react';
+import { Activity, Compass, List, SlidersHorizontal, X } from 'lucide-react';
 import { LabAnalysisPanel } from '../game-mode/LabAnalysisPanel';
 import { GameReviewBanner } from '../game-review/GameReviewBanner';
 import { useI18n } from '../i18n';
@@ -47,6 +30,8 @@ import { GameContextBar } from '../board-ui/GameContextBar';
 import type { MobileSheetTab } from '../board-ui/MobileBoardActionBar';
 import { ModalShell } from '@xiangqi-forge/ui';
 import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';
+import { MobileSheetMovesActions } from './MobileSheetMovesActions';
+import { MobileSheetOptionsPanel } from './MobileSheetOptionsPanel';
 
 export interface MobileBoardSheetProps {
   isOpen: boolean;
@@ -91,13 +76,6 @@ export interface MobileBoardSheetProps {
   isFlipped: boolean;
   onFlipBoard: () => void;
 }
-
-const PLAYBACK_SPEEDS = [
-  { value: 600, labelKey: 'gameControls.speedFast' },
-  { value: 1200, labelKey: 'gameControls.speedNormal' },
-  { value: 2000, labelKey: 'gameControls.speedSlow' },
-  { value: 3000, labelKey: 'gameControls.speedAnalysis' },
-] as const;
 
 /**
  * Tabbed mobile bottom sheet keeping every secondary board feature one tap away.
@@ -282,114 +260,26 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               />
             )}
 
-            {/* Compact utility row: review, PGN export/import, playback speed */}
-            <div className="flex flex-wrap items-center gap-2">
-              {totalPlies > 0 && (
-                <button
-                  type="button"
-                  data-testid="btn-start-game-review-table"
-                  onClick={() => handleOpenModalAndCloseSheet(onStartReview)}
-                  disabled={isReviewLoading || isHumanVsBotPaused}
-                  className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors disabled:opacity-40"
-                >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('ui.app.review')}</span>
-                </button>
-              )}
-
-              {totalPlies > 0 && (
-                <button
-                  type="button"
-                  data-testid="btn-sheet-download-pgn"
-                  onClick={onDownloadPgn}
-                  className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5 shrink-0" />
-                  <span>PGN</span>
-                </button>
-              )}
-
-              {gameMode === 'analysis' && (
-                <>
-                  <button
-                    type="button"
-                    data-testid="btn-sheet-open-database"
-                    onClick={() => handleOpenModalAndCloseSheet(onOpenDatabase)}
-                    className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <span>{t('ui.sidebar.memorableGames')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="btn-sheet-open-import"
-                    onClick={() => handleOpenModalAndCloseSheet(onOpenImport)}
-                    className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5 shrink-0 text-red-600 dark:text-red-400" />
-                    <span>{t('ui.sidebar.loadPgn')}</span>
-                  </button>
-                </>
-              )}
-
-              {(gameMode === 'analysis' || matchStatus === 'ended') && (
-                <div className="ml-auto flex items-center gap-1.5 min-h-11 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                  <FastForward
-                    className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <select
-                    data-testid="select-playback-speed"
-                    value={playbackSpeed}
-                    onChange={(event) => onSpeedChange(Number(event.target.value))}
-                    aria-label={t('gameControls.speedTooltip')}
-                    className={`min-h-11 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS} cursor-pointer`}
-                  >
-                    {PLAYBACK_SPEEDS.map((speed) => (
-                      <option
-                        key={speed.value}
-                        value={speed.value}
-                        className="bg-white dark:bg-slate-900"
-                      >
-                        {t(speed.labelKey)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {/* Match management shortcuts when playing (reconfigure -> setup, mutual draw fallback) */}
-            {(showSheetReconfigure || showMutualDrawFallback) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {showSheetReconfigure && (
-                  <button
-                    type="button"
-                    data-testid="human-vs-human-local-reconfigure-btn"
-                    onClick={() => handleOpenModalAndCloseSheet(onReconfigure)}
-                    className="min-h-11 flex-1 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                  >
-                    <Wrench className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('humanVsHumanLocal.newGame')}</span>
-                  </button>
-                )}
-
-                {showMutualDrawFallback && (
-                  <button
-                    type="button"
-                    data-testid={isLocal ? 'btn-local-draw' : 'solo-draw-btn'}
-                    onClick={() => handleOpenModalAndCloseSheet(onOfferDraw)}
-                    disabled={!canOfferDraw}
-                    className="min-h-11 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-40"
-                  >
-                    <Handshake className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {isLocal ? t('humanVsHumanLocal.offerDraw') : t('soloGame.offerDraw')}
-                    </span>
-                  </button>
-                )}
-              </div>
-            )}
+            <MobileSheetMovesActions
+              isLocal={isLocal}
+              totalPlies={totalPlies}
+              isReviewLoading={isReviewLoading}
+              isHumanVsBotPaused={isHumanVsBotPaused}
+              showDatabaseAndImport={gameMode === 'analysis'}
+              showPlaybackSpeed={gameMode === 'analysis' || matchStatus === 'ended'}
+              showSheetReconfigure={showSheetReconfigure}
+              showMutualDrawFallback={showMutualDrawFallback}
+              canOfferDraw={canOfferDraw}
+              playbackSpeed={playbackSpeed}
+              onSpeedChange={onSpeedChange}
+              onStartReview={onStartReview}
+              onDownloadPgn={onDownloadPgn}
+              onOpenDatabase={onOpenDatabase}
+              onOpenImport={onOpenImport}
+              onReconfigure={onReconfigure}
+              onOfferDraw={onOfferDraw}
+              openModalAndCloseSheet={handleOpenModalAndCloseSheet}
+            />
 
             <div className="min-h-[160px] flex flex-col" inert={isHumanVsBotPaused}>
               <MoveHistoryTable
@@ -428,88 +318,18 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
         )}
 
         {resolvedTab === 'options' && (
-          <div className="flex flex-col gap-2.5">
-            {isSoloOrLab && matchStatus === 'playing' && (
-              <>
-                <button
-                  type="button"
-                  data-testid="solo-start-btn"
-                  onClick={() => handleOpenModalAndCloseSheet(onReconfigure)}
-                  disabled={isHumanVsBotPaused}
-                  aria-describedby={isHumanVsBotPaused ? 'options-reconfigure-locked' : undefined}
-                  className="min-h-11 w-full px-3 rounded-xl text-left text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 disabled:opacity-40"
-                >
-                  {t('humanVsHumanLocal.newGame')}
-                </button>
-                {isHumanVsBotPaused && (
-                  <p id="options-reconfigure-locked" className="text-xs text-text-secondary">
-                    {t('ui.board.pauseSettingsLocked')}
-                  </p>
-                )}
-              </>
-            )}
-
-            <button
-              type="button"
-              data-testid="mobile-open-general-settings"
-              onClick={() => handleOpenModalAndCloseSheet(onOpenAnalysisSettings)}
-              className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-left text-xs font-bold text-slate-800 dark:text-slate-200"
-            >
-              {t('ui.sidebar.generalSettings')}
-            </button>
-
-            {/* Sound switch */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={soundEnabled}
-              data-testid="btn-toggle-sound"
-              data-sound-enabled={soundEnabled ? 'true' : 'false'}
-              onClick={toggleSound}
-              className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <span className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                {soundEnabled ? (
-                  <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                ) : (
-                  <VolumeX className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
-                )}
-                {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${
-                  soundEnabled
-                    ? 'bg-emerald-600 dark:bg-emerald-500'
-                    : 'bg-slate-300 dark:bg-slate-700'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transform transition-transform mt-0.5 ${
-                    soundEnabled ? 'translate-x-5.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
-            </button>
-
-            {/* Flip board (only in analysis & botVsBot — never during human games) */}
-            {canFlipBoard && (
-              <button
-                type="button"
-                data-testid="btn-sheet-flip-board"
-                onClick={onFlipBoard}
-                className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                <span className="flex items-center gap-2">
-                  <RotateCcw className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                  {t('gameControls.flipBoard')}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  {isFlipped ? t('moveHistory.black') : t('moveHistory.red')}
-                </span>
-              </button>
-            )}
-          </div>
+          <MobileSheetOptionsPanel
+            showReconfigureButton={isSoloOrLab && matchStatus === 'playing'}
+            isHumanVsBotPaused={isHumanVsBotPaused}
+            soundEnabled={soundEnabled}
+            onToggleSound={toggleSound}
+            canFlipBoard={canFlipBoard}
+            isFlipped={isFlipped}
+            onFlipBoard={onFlipBoard}
+            onReconfigure={onReconfigure}
+            onOpenAnalysisSettings={onOpenAnalysisSettings}
+            openModalAndCloseSheet={handleOpenModalAndCloseSheet}
+          />
         )}
       </div>
     </ModalShell>
