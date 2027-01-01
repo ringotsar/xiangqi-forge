@@ -12,38 +12,15 @@
 import React, { useEffect } from 'react';
 import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  Flag,
-  Handshake,
-  Pause,
-  Play,
-  RotateCcw,
-  Scale,
-  SlidersHorizontal,
-  Sparkles,
-  Undo2,
-  Wrench,
-} from 'lucide-react';
 import { useI18n } from '../i18n';
 import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './board-commands';
+import { HumanVsBotMobileActionBar, MovesButton } from './HumanVsBotMobileActionBar';
+import { AnalysisMobileButtons, BotVsBotMobileButtons } from './mobile-action-groups-a';
 import {
-  HumanVsBotMobileActionBar,
-  MovesButton,
-  BarSettingsButton,
-} from './HumanVsBotMobileActionBar';
-import {
-  ACTION_BTN_BASE,
-  ACTION_BTN_DANGER,
-  ACTION_BTN_NEUTRAL,
-  ACTION_BTN_PRIMARY,
-  ICON_BTN_FLUID,
-  ICON_BTN_NEUTRAL,
-  LABEL_SMALL_HIDDEN,
-} from './mobile-bar-classes';
+  ActiveMatchMobileButtons,
+  DrawActionButton,
+  EndedMobileButtons,
+} from './mobile-action-groups-b';
 
 export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
 
@@ -118,7 +95,6 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   const canGoBack = can('prev');
   const canGoForward = can('next');
   const isEnded = matchStatus === 'ended';
-  const isLocal = gameMode === 'humanVsHumanLocal';
   const playDisabled = !can('playPause');
 
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
@@ -166,215 +142,44 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     onTogglePlay,
   ]);
 
-  const labAidsButton = () => {
-    const hasActiveAids = activeLabAidCount > 0;
-    const aidClasses = hasActiveAids
-      ? `${ACTION_BTN_BASE} relative bg-surface-badge-warm border-border-badge-warm text-text-primary hover:bg-surface-card-hover`
-      : `${ACTION_BTN_NEUTRAL} relative`;
-
-    return (
-      <button
-        type="button"
-        data-testid="btn-mobile-sheet-aids"
-        onClick={() => onOpenSheet('aids')}
-        className={aidClasses}
-        title={t('ui.board.openAidsSheet')}
-      >
-        <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>{t('ui.board.aidsTab')}</span>
-        <span
-          data-testid="mobile-lab-aids-count"
-          className={`absolute top-1 right-1 px-1 min-w-4 h-4 rounded-full text-[9px] font-mono font-extrabold flex items-center justify-center leading-none ${
-            hasActiveAids
-              ? 'bg-brand-cinnabar text-white'
-              : 'bg-surface-card-muted text-text-secondary'
-          }`}
-        >
-          {activeLabAidCount}
-        </span>
-      </button>
-    );
-  };
-
-  const renderDrawAction = () => {
-    const claimTestId = isLocal
-      ? 'human-vs-human-local-claim-draw-60-btn'
-      : 'solo-claim-draw-60-btn';
-    const drawTestId = isLocal ? 'btn-local-draw' : 'solo-draw-btn';
-    const claimLabel = isLocal ? t('humanVsHumanLocal.claimDraw60') : t('soloGame.claimDraw60');
-    const drawLabel = isLocal ? t('humanVsHumanLocal.offerDraw') : t('soloGame.offerDraw');
-
-    if (can('claimDraw')) {
-      return (
-        <button
-          type="button"
-          data-testid={claimTestId}
-          onClick={onClaim60MovesDraw}
-          className={`${ACTION_BTN_BASE} bg-surface-success border-border-success text-text-success hover:bg-surface-success-hover`}
-          title={claimLabel}
-        >
-          <Scale className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-            {t('ui.board.shortClaimDraw')}
-          </span>
-        </button>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        data-testid={drawTestId}
-        onClick={onOfferDraw}
-        disabled={!can('draw')}
-        className={ACTION_BTN_NEUTRAL}
-        title={drawLabel}
-      >
-        <Handshake className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-          {t('ui.board.shortDraw')}
-        </span>
-      </button>
-    );
+  const buttonGroupsProps = {
+    gameMode,
+    isEnded,
+    totalPlies,
+    isPlaying,
+    activeLabAidCount,
+    isReviewLoading,
+    canGoBack,
+    canGoForward,
+    playDisabled,
+    offers,
+    can,
+    onFirst,
+    onPrev,
+    onNext,
+    onLast,
+    onTogglePlay,
+    onUndo,
+    onPauseToggle,
+    isHumanVsBotPaused,
+    onLeave,
+    onOfferDraw,
+    onClaim60MovesDraw,
+    onResign,
+    onRestart,
+    onReconfigure,
+    onStartReview,
+    onOpenSheet,
+    layout,
   };
 
   const renderButtons = () => {
     if (gameMode === 'analysis') {
-      const playClasses = isPlaying
-        ? 'min-h-11 min-w-0 flex-1 rounded-xl border bg-brand-cinnabar hover:bg-brand-cinnabar-end border-brand-cinnabar text-white flex items-center justify-center transition-colors select-none'
-        : 'min-h-11 min-w-0 flex-1 rounded-xl border bg-surface-card hover:bg-surface-card-hover border-border-warm text-text-primary flex items-center justify-center transition-colors select-none disabled:opacity-40 disabled:pointer-events-none';
-
-      return (
-        <>
-          <button
-            type="button"
-            data-testid="btn-first-move"
-            onClick={onFirst}
-            disabled={!canGoBack}
-            className={ICON_BTN_FLUID}
-            aria-label={t('gameControls.firstMove')}
-            title={t('gameControls.firstMove')}
-          >
-            <ChevronFirst className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="btn-prev-move"
-            onClick={onPrev}
-            disabled={!canGoBack}
-            className={ICON_BTN_FLUID}
-            aria-label={t('gameControls.prevMove')}
-            title={t('gameControls.prevMove')}
-          >
-            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="btn-play-pause"
-            onClick={onTogglePlay}
-            disabled={playDisabled}
-            className={playClasses}
-            aria-label={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
-            title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Play className="w-4 h-4" aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="btn-next-move"
-            onClick={onNext}
-            disabled={!canGoForward}
-            className={ICON_BTN_FLUID}
-            aria-label={t('gameControls.nextMove')}
-            title={t('gameControls.nextMove')}
-          >
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="btn-last-move"
-            onClick={onLast}
-            disabled={!canGoForward}
-            className={ICON_BTN_FLUID}
-            aria-label={t('gameControls.lastMove')}
-            title={t('gameControls.lastMove')}
-          >
-            <ChevronLast className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <MovesButton compactIconOnly totalPlies={totalPlies} onOpenSheet={onOpenSheet} />
-          <BarSettingsButton className={ICON_BTN_FLUID} iconOnly onOpenSheet={onOpenSheet} />
-        </>
-      );
+      return <AnalysisMobileButtons {...buttonGroupsProps} />;
     }
 
     if (gameMode === 'botVsBot') {
-      const botPlayClasses = isPlaying
-        ? `${ACTION_BTN_BASE} bg-brand-cinnabar hover:bg-brand-cinnabar-end border-brand-cinnabar text-white`
-        : `${ACTION_BTN_BASE} bg-surface-success hover:bg-surface-success-hover border-border-success text-text-success`;
-
-      return (
-        <>
-          <button
-            type="button"
-            data-testid="btn-play-pause"
-            onClick={onTogglePlay}
-            disabled={playDisabled}
-            className={botPlayClasses}
-            title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-              {isPlaying ? t('gameControls.pause') : t('gameControls.play')}
-            </span>
-          </button>
-          {offers('restart') && (
-            <button
-              type="button"
-              data-testid="btn-restart-game"
-              onClick={onRestart}
-              className={ACTION_BTN_NEUTRAL}
-              title={t('soloGame.restart')}
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-                {t('ui.board.shortRestart')}
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="btn-prev-move"
-            onClick={onPrev}
-            disabled={!canGoBack}
-            className={ICON_BTN_NEUTRAL}
-            aria-label={t('gameControls.prevMove')}
-            title={t('gameControls.prevMove')}
-          >
-            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="btn-next-move"
-            onClick={onNext}
-            disabled={!canGoForward}
-            className={ICON_BTN_NEUTRAL}
-            aria-label={t('gameControls.nextMove')}
-            title={t('gameControls.nextMove')}
-          >
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <BarSettingsButton className={ACTION_BTN_NEUTRAL} onOpenSheet={onOpenSheet} />
-          <MovesButton totalPlies={totalPlies} onOpenSheet={onOpenSheet} />
-        </>
-      );
+      return <BotVsBotMobileButtons {...buttonGroupsProps} />;
     }
 
     if (gameMode === 'humanVsBot') {
@@ -393,7 +198,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           onReconfigure={onReconfigure}
           onStartReview={onStartReview}
           onOpenSheet={onOpenSheet}
-          drawAction={renderDrawAction()}
+          drawAction=<DrawActionButton {...buttonGroupsProps} />
           movesAction={
             layout === 'rail' ? (
               <MovesButton fullWidth totalPlies={totalPlies} onOpenSheet={onOpenSheet} />
@@ -404,94 +209,11 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     }
 
     if (isEnded) {
-      const reconfigureTestId = isLocal ? 'human-vs-human-local-reconfigure-btn' : 'solo-start-btn';
-      const reconfigureLabel = isLocal ? t('humanVsHumanLocal.newGame') : t('soloGame.changeBot');
-      return (
-        <>
-          <button
-            type="button"
-            data-testid="btn-restart-game"
-            onClick={onRestart}
-            className={ACTION_BTN_PRIMARY}
-            title={t('soloGame.restart')}
-          >
-            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="max-w-full truncate">{t('ui.board.shortReplay')}</span>
-          </button>
-          <button
-            type="button"
-            data-testid={reconfigureTestId}
-            onClick={onReconfigure}
-            className={ACTION_BTN_NEUTRAL}
-            title={reconfigureLabel}
-          >
-            <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="max-w-full truncate">{t('ui.board.shortSetup')}</span>
-          </button>
-          {gameMode === 'lab' ? (
-            labAidsButton()
-          ) : (
-            <button
-              type="button"
-              data-testid="btn-mobile-review"
-              onClick={onStartReview}
-              disabled={totalPlies === 0 || isReviewLoading}
-              className={ACTION_BTN_NEUTRAL}
-              title={t('ui.app.reviewTitle')}
-            >
-              <Sparkles className="w-4 h-4 shrink-0 text-brand-cinnabar" aria-hidden="true" />
-              <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-                {t('ui.app.review')}
-              </span>
-            </button>
-          )}
-          <BarSettingsButton className={ACTION_BTN_NEUTRAL} onOpenSheet={onOpenSheet} />
-          <MovesButton totalPlies={totalPlies} onOpenSheet={onOpenSheet} />
-        </>
-      );
+      return <EndedMobileButtons {...buttonGroupsProps} />;
     }
 
     // Active match: humanVsHumanLocal or lab
-    const resignTestId = isLocal ? 'btn-local-resign' : 'solo-resign-btn';
-    const resignLabel = isLocal ? t('humanVsHumanLocal.resign') : t('soloGame.resign');
-    return (
-      <>
-        {offers('undo') && (
-          <button
-            type="button"
-            data-testid="btn-undo-move"
-            onClick={onUndo}
-            disabled={!can('undo')}
-            className={ACTION_BTN_NEUTRAL}
-            title={t('ui.common.undoTitle')}
-          >
-            <Undo2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-              {t('ui.board.shortUndo')}
-            </span>
-          </button>
-        )}
-        {gameMode === 'lab' && labAidsButton()}
-        {renderDrawAction()}
-        {offers('resign') && (
-          <button
-            type="button"
-            data-testid={resignTestId}
-            onClick={onResign}
-            disabled={!can('resign')}
-            className={ACTION_BTN_DANGER}
-            title={resignLabel}
-          >
-            <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className={`max-w-full truncate ${LABEL_SMALL_HIDDEN}`}>
-              {t('ui.board.shortResign')}
-            </span>
-          </button>
-        )}
-        <BarSettingsButton className={ACTION_BTN_NEUTRAL} onOpenSheet={onOpenSheet} />
-        <MovesButton totalPlies={totalPlies} onOpenSheet={onOpenSheet} />
-      </>
-    );
+    return <ActiveMatchMobileButtons {...buttonGroupsProps} />;
   };
 
   const isRail = layout === 'rail';
