@@ -3,7 +3,7 @@
  * pointer/keyboard activation, disabled state included.
  *
  * @remarks
- * Extracted from `Select.tsx` (issue #347, lot 10). The row owns only its
+ * Extracted from `Select.tsx` (issue 347, lot 10). The row owns only its
  * presentation; focus and selection decisions stay in `Select`.
  *
  * @packageDocumentation

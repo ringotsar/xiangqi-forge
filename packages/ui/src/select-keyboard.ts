@@ -3,7 +3,7 @@
  * enabled option and dispatching one key press.
  *
  * @remarks
- * Extracted from `Select.tsx` (issue #347, lot 10). The trigger handler
+ * Extracted from `Select.tsx` (issue 347, lot 10). The trigger handler
  * stays in `Select`; once the menu is open it delegates here. Disabled
  * options are skipped by every movement key, Home/End included.
  *
