@@ -57,7 +57,7 @@ export interface UiDictionary {
     resumeChoiceSide: string;
     resumeChoiceMoves: string;
     resumeChoiceCadence: string;
-    resumeChoiceYourTime: string;
+    resumeChoicePlayerTime: string;
     resumeChoiceBotTime: string;
     moreSubtitle: string;
     databaseHint: string;

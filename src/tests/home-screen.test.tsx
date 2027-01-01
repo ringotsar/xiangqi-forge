@@ -737,8 +737,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(dialogText).toContain('Au trait');
     expect(dialogText).toContain('Noir');
     expect(dialogText).toContain('Blitz');
-    expect(dialogText).toContain('Votre temps');
-    expect(dialogText).toContain('Temps du bot');
+    expect(dialogText).toContain('Temps restant du joueur');
+    expect(dialogText).toContain('Temps restant du bot');
     expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('02:50');
     expect(byTestId('humanVsBot-resume-choice-bot-time')?.textContent).toBe('02:40');
   });
@@ -786,8 +786,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     renderResumeChoice(suspended);
     const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
     expect(dialogText).toContain('Temps illimité');
-    expect(dialogText).not.toContain('Votre temps');
-    expect(dialogText).not.toContain('Temps du bot');
+    expect(dialogText).not.toContain('Temps restant du joueur');
+    expect(dialogText).not.toContain('Temps restant du bot');
     expect(byTestId('humanVsBot-resume-choice-your-time')).toBeNull();
     expect(byTestId('humanVsBot-resume-choice-bot-time')).toBeNull();
   });

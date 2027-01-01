@@ -90,7 +90,7 @@ export const HumanVsBotResumeChoiceDialog: React.FC<HumanVsBotResumeChoiceDialog
         {showRemainingTimes && (
           <>
             <div className="flex justify-between gap-3">
-              <dt>{t('ui.home.resumeChoiceYourTime')}</dt>
+              <dt>{t('ui.home.resumeChoicePlayerTime')}</dt>
               <dd
                 data-testid="humanVsBot-resume-choice-your-time"
                 className="font-bold text-text-primary"
