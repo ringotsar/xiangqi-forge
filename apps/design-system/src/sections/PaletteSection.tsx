@@ -8,14 +8,9 @@ import { HexSwatch } from '../components/HexSwatch';
 import { repoFileUrl } from '../lib/repo-links';
 import { DarkPaletteSubsection } from './palette/DarkPaletteSubsection';
 import { StateTokensTable } from './palette/StateTokensTable';
-import {
-  BOARD_DEFAULT_PALETTE,
-  BoardPaletteTable,
-  BrandColorsTable,
-  LightSurfacesTable,
-  tokenHex,
-  UsagePaletteTable,
-} from './palette/palette-tables';
+import { BOARD_DEFAULT_PALETTE, BrandColorsTable, tokenHex } from './palette/palette-tables';
+import { LightSurfacesTable } from './palette/palette-surfaces-table';
+import { BoardPaletteTable, UsagePaletteTable } from './palette/palette-board-usage-tables';
 
 export { BOARD_DEFAULT_PALETTE };
 
