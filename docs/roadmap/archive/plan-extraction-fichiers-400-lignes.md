@@ -3,7 +3,7 @@
 **Clôturé le** : 2027-01-01 (issue #356) · **État vérifié au départ** : branche
 `arena/aa3547ec-xiangqi-forge`, base `main` `9701051` (fusion de la PR #355) ·
 **Relevé du** : 2027-01-01 · **Suivi** : issue #356 fermée à la fusion ; `TD-004` résolu.
-**Commits de livraison** : `ad5c3e8` (lot 1), `0d79543` (lot 2), `e0f0150` (lot 3), `d31ec56` (lot 4), `1d9de29` (lot 5), `8d3253b` (lot 6), `612d831` (lot 7), `79af935` (lot 8), `fc69d68` (lot 9) ; lot 10 = archivage.
+**Commits de livraison** : `ad5c3e8` (lot 1), `0d79543` (lot 2), `e0f0150` (lot 3), `d31ec56` (lot 4), `1d9de29` (lot 5), `8d3253b` (lot 6), `612d831` (lot 7), `79af935` (lot 8), `fc69d68` (lot 9), lot 10 = archivage (`778fc36`), correctif de revue `a992595` (harmonisation des chiffres, PR #357).
 **Critère de clôture tenu** : `bun run lint:size` ne remonte plus aucun fichier de production
 entre 400 et 500 lignes de code, et la porte complète est verte sur l'arbre clos. Mesure finale
 relevée sur l'arbre clos : 21 avertissements sur 373 fichiers, plus gros fichier
@@ -343,9 +343,9 @@ Deux tranches dans le même commit du lot :
    (même module), qui possède le slot courant. `OpponentEngine` délègue par quatre rappels
    (`send`, `handleLine`, `playFallback`, `getCurrent`) sans import circulaire.
 
-La seconde tranche a été nécessaire : le verrou seul ne déplaçait qu'environ 8 lignes de code
-(son JSDoc, l'essentiel du volume estimé, ne compte pas dans `max-lines`), laissant le fichier
-à 410 lignes — au-dessus de la cible. Avec les deux tranches, le fichier retombe à 313 lignes
+La seconde tranche a été nécessaire : à l'étape intermédiaire de l'exécution (verrou seul, sans
+commit dédié), le fichier ne perdait qu'environ 8 lignes de code (son JSDoc, l'essentiel du
+volume estimé, ne compte pas dans `max-lines`) et restait à 410 lignes — au-dessus de la cible. Avec les deux tranches, le fichier retombe à 313 lignes
 de code (mesuré par `bun run lint:size`), et plus aucun fichier de production ne reste entre
 400 et 500 lignes.
 

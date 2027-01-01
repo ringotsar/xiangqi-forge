@@ -28,7 +28,7 @@ import {
 import { GameReviewBanner } from '../game-review';
 import type { PlayerSideChoice } from '../solo-game';
 import { usePlayerDisplay, type AnalysisAid, type AnalysisAidSwitches } from '../game-mode';
-import type { AppSessions, AppWindows, BoardStageRef } from './app-shell-types';
+import type { AppSessions, AppWindows, BoardStageRef, BoardWorkspaceAids } from './app-shell-types';
 
 type PlayerDisplay = ReturnType<typeof usePlayerDisplay>;
 
@@ -37,12 +37,7 @@ export interface BoardWorkspaceProps {
   sessions: AppSessions;
   windows: AppWindows;
   player: PlayerDisplay;
-  aids: {
-    evaluationBar: boolean;
-    evaluationGraph: boolean;
-    bestMoveArrow: boolean;
-    engineBanner: boolean;
-  };
+  aids: BoardWorkspaceAids;
   labAids: AnalysisAidSwitches;
   onLabAidChange: (aid: AnalysisAid, on: boolean) => void;
   onSoloSideChange: (side: PlayerSideChoice) => void;

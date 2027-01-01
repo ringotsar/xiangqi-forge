@@ -18,17 +18,12 @@ import { useI18n } from '../i18n';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
 import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
 import { boardCommandsFor } from '../board-ui/board-commands';
-import type { AppSessions, AppWindows } from './app-shell-types';
+import type { AppSessions, AppWindows, BoardWorkspaceAids } from './app-shell-types';
 
 interface UseBoardWorkspaceMobileShellOptions {
   sessions: AppSessions;
   windows: AppWindows;
-  aids: {
-    evaluationBar: boolean;
-    evaluationGraph: boolean;
-    bestMoveArrow: boolean;
-    engineBanner: boolean;
-  };
+  aids: BoardWorkspaceAids;
   isLandscapeMobile: boolean;
   isHeightLimitedLandscape: boolean;
   isPlaying: boolean;
