@@ -33,7 +33,7 @@ export function SidebarTools({
   const { t } = useI18n();
   return (
     <>
-      {/* Section 2: Données & Outils */}
+      {/* Section 2: Data & tools */}
       <div className="flex flex-col gap-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
         {!isCollapsed && (
           <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -41,7 +41,7 @@ export function SidebarTools({
           </div>
         )}
 
-        {/* Bibliothèque */}
+        {/* Library */}
         {isCollapsed ? (
           <div className="relative group flex justify-center py-0.5">
             <button
@@ -123,7 +123,7 @@ export function SidebarTools({
           </button>
         )}
 
-        {/* Paramètres Moteur */}
+        {/* Engine settings */}
         {isCollapsed ? (
           <div className="relative group flex justify-center py-0.5">
             <button

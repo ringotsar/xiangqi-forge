@@ -198,7 +198,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           onReconfigure={onReconfigure}
           onStartReview={onStartReview}
           onOpenSheet={onOpenSheet}
-          drawAction=<DrawActionButton {...buttonGroupsProps} />
+          drawAction={<DrawActionButton {...buttonGroupsProps} />}
           movesAction={
             layout === 'rail' ? (
               <MovesButton fullWidth totalPlies={totalPlies} onOpenSheet={onOpenSheet} />

@@ -26,10 +26,6 @@ import {
 export interface BoardToolbarProps {
   isFlipped: boolean;
   onFlip: () => void;
-  /** @deprecated Playback speed has moved to PlaybackControls. */
-  playbackSpeed?: number | undefined;
-  /** @deprecated Playback speed has moved to PlaybackControls. */
-  onSpeedChange?: ((ms: number) => void) | undefined;
   onOpenThemeSelector?: (() => void) | undefined;
   styleMode?: PieceStyleMode | undefined;
   onUndo?: (() => void) | undefined;

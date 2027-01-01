@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { MovesButton, BarSettingsButton } from './HumanVsBotMobileActionBar';
-import type { BoardCommandId } from './board-commands';
 import {
   ACTION_BTN_BASE,
   ACTION_BTN_NEUTRAL,
@@ -22,25 +21,7 @@ import {
   ICON_BTN_NEUTRAL,
   LABEL_SMALL_HIDDEN,
 } from './mobile-bar-classes';
-import type { MobileBoardActionBarProps } from './MobileBoardActionBar';
-
-/** Shared shell offers/availability plus callbacks the button groups consume. */
-export interface MobileButtonsProps extends Omit<
-  MobileBoardActionBarProps,
-  'commands' | 'matchStatus' | 'onPauseToggle' | 'onLeave' | 'layout'
-> {
-  readonly isEnded: boolean;
-  readonly canGoBack: boolean;
-  readonly canGoForward: boolean;
-  readonly playDisabled: boolean;
-  /** True when the board model offers this command. */
-  readonly offers: (id: BoardCommandId) => boolean;
-  /** True when the board model both offers and enables this command. */
-  readonly can: (id: BoardCommandId) => boolean;
-  readonly onPauseToggle: MobileBoardActionBarProps['onPauseToggle'] | undefined;
-  readonly onLeave: MobileBoardActionBarProps['onLeave'] | undefined;
-  readonly layout: MobileBoardActionBarProps['layout'] | undefined;
-}
+import type { MobileButtonsProps } from './mobile-action-groups-props';
 
 /** Primary playback controls of the analysis mode. */
 export function AnalysisMobileButtons(props: MobileButtonsProps) {

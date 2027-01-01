@@ -110,7 +110,7 @@ effets sonores du jeu ; ce ne sont pas des fonctions du produit. De même, chez 
 
 Le dépôt couvre déjà les deux fonctions, et la seconde plus loin que les concurrents relevés :
 
-- **Fonction de silence** : bouton `Volume2`/`VolumeX` sur le plateau (`GameControls`, avec
+- **Fonction de silence** : bouton `Volume2`/`VolumeX` sur le plateau (`BoardToolbar.tsx`, avec
   `aria-keyshortcuts="M"` et titre « … (M) »), interrupteur dans le dialogue de paramètres généraux,
   et interrupteur dans la feuille d'options mobile — tous alimentés par la même préférence persistée
   `xiangqi_sound_enabled` (défaut : activé) du registre de préférences. Les sons sont procéduraux

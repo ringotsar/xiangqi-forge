@@ -85,7 +85,6 @@ export const GameControls: React.FC<GameControlsProps> = ({
         isFlipped={isFlipped}
         onFlip={onFlip}
         onOpenThemeSelector={onOpenThemeSelector}
-        onSpeedChange={onSpeedChange}
         styleMode={styleMode}
         onUndo={onUndo}
         onRestart={onRestart}

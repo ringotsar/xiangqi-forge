@@ -11,7 +11,7 @@ séquentiels) ; D2 cible ≤ 400 lignes de code après découpage pour l'applica
 paquets, ≤ 300 lignes par fichier résultant pour la charte graphique ; D3 charte graphique
 **incluse dans le même chantier et la même demande de fusion** que l'application (lot 11
 obligatoire, sa livraison propre seulement parce que sa porte Playwright est distincte) ;
-D4 règle de déclenchement pour les 9 fichiers de surveillance de 400 à 450 lignes (lot 12).
+D4 règle de déclenchement pour les 9 fichiers de surveillance de 400 à 450 lignes (lot 12), déportée en issue #356 après la revue du 2027-01-01 (voir « Clôture du chantier »).
 Politique des façades affinée approuvée le même jour : voir l'exigence transverse 6.
 La dette est inscrite au registre [`dette-technique.md`](../../reference/dette-technique.md)
 sous l'identifiant `TD-003`, retirée à la clôture quand sa condition de retrait est remplie.
@@ -503,7 +503,8 @@ archivé et les commits — un plan se lit en un seul endroit, versionné avec l
 `arena/62a383c3-xiangqi-forge`) : `552c658` (lot 1), `f59bea7` (lot 2), `cd2a54e` (lot 3),
 `5f5005d` (lot 4), `493ba5e` (lot 5), `d862007` (lot 6), `fb92ad0` (lot 7), `e12cb64`
 (lot 8), `36cdab3` (lot 9, correctif `28427db`), `d39ce3c` (lot 10, correctif `58c2df3`),
-`7031a60` (lot 11), `e110cd8` (formatage) et le présent lot 12. L'issue #347 est fermée à
+`7031a60` (lot 11), `e110cd8` (formatage), le présent lot 12, puis les correctifs des
+revues successives (`938e992`, `9c3a9f3`, `3a4ad6c`) et le présent correctif de revue. L'issue #347 est fermée à
 la fusion de cette demande de fusion (« Closes #347 »), avec renvoi vers ce plan archivé.
 
 **Résultat mesuré** (`bun run lint:size`, Bun 1.5.0, après le lot 11) : 26 avertissements
@@ -532,10 +533,11 @@ au-delà de 300 lignes sont tous ramenés à 300 ou moins (dont `palette-tables.
 `ThemeSelector.tsx` (448), `SoloGameLobby.tsx` (429), `BoardWorkspace.tsx` (425),
 `useBotMoveScheduler.ts` (424), `opponent-engine.ts` (418), `SetupScreen.tsx` (415) et
 `EngineAdvancedSettings.tsx` (402) ; `HomeScreen.tsx` (399) est juste sous la bande. La
-règle de déclenchement est consignée en `AGENTS.md` §8 : la liste se recalcule par
-`bun run lint:size` au moment de chaque relecture, et toute demande de fusion qui pousse
-un de ces fichiers au-delà de 450 lignes embarque une tranche d'extraction du même
-fichier. La tranche déjà identifiée pour `ThemeSelector.tsx` reste celle du lot 12
+surveillance est déportée en issue #356 (« Fichiers de production entre 400 et 500
+lignes ») : la liste se recalcule par `bun run lint:size`, et traiter l'issue vise à
+ramener ces fichiers sous 400 lignes. (La règle de déclenchement à 450 lignes prévue au
+lot 12 a été retirée d'`AGENTS.md` §8 à la revue du 2027-01-01, faute d'outil pour la
+vérifier.) La tranche déjà identifiée pour `ThemeSelector.tsx` reste celle du lot 12
 ci-dessus (factorisation des trois grilles de thèmes répétées).
 
 **Audit des façades (transverse 6).** Aucune passerelle transitoire ne subsiste : aucun
@@ -551,15 +553,19 @@ et ses types), ceux de `engine-service.ts` (`COMPLETED_ANALYSIS_CAPACITY`,
 `resolveLocalEngineTarget`, types de moteur et d'état de basculement) et le réexport de
 `BOARD_DEFAULT_PALETTE` par `PaletteSection.tsx`.
 
-**Porte complète finale.** Identique à la référence du lot 1 : typage des 7 projets,
-formatage, lint sans problème (552 fichiers) et suite complète à 2126 tests passés,
-1 ignoré, 0 échec (139 fichiers). La porte Playwright de la charte (`test:e2e:design`) n'a
-pas pu être exécutée dans le bac à sable de l'agent (navigateurs non installés, réseau
-restreint) ; l'application de charte est validée localement par son bouquetage
-(`bun run design:build`) et ses suites unitaires, et l'e2e de charte reste à confirmer en
-CI sur la demande de fusion.
+**Porte complète finale.** Identique à la référence du lot 1 à la clôture du lot 12 :
+typage des 7 projets, formatage, lint sans problème (552 fichiers) et suite complète à
+2126 tests passés, 1 ignoré, 0 échec (139 fichiers). Après les correctifs des revues
+successives (`938e992`, `9c3a9f3`, `3a4ad6c` et le présent correctif), la porte est
+maintenue verte : lint sans problème (554 fichiers) et suite complète à 2134 tests
+passés, 1 ignoré, 0 échec
+(140 fichiers). La porte Playwright de la charte (`test:e2e:design`), non exécutable dans
+le bac à sable de l'agent (navigateurs non installés, réseau restreint), est validée en CI
+sur la demande de fusion (« E2E Tests (design-system) » et « E2E Tests (ui) » verts) ;
+l'application de charte est aussi validée localement par son bouquetage
+(`bun run design:build`) et ses suites unitaires.
 
 **Dette.** L'entrée `TD-003` est déplacée dans la section « Entrées résolues » du
 registre [`dette-technique.md`](../../reference/dette-technique.md), sa condition de
 retrait étant remplie (lots 2 à 11 livrés, audit ci-dessus sans passerelle, surveillance
-couverte par la règle de déclenchement consignée en `AGENTS.md` §8).
+déportée en issue #356).

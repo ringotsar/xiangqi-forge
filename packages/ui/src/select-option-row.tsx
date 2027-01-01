@@ -8,10 +8,10 @@
  *
  * @packageDocumentation
  */
-import type { ReactElement } from 'react';
+import type { FC, ReactElement } from 'react';
 import type { SelectOption } from './Select';
 
-const CheckIcon: React.FC<{ className?: string }> = ({ className = '' }) => (
+const CheckIcon: FC<{ className?: string }> = ({ className = '' }) => (
   <svg
     aria-hidden="true"
     viewBox="0 0 24 24"

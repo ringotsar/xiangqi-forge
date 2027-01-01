@@ -87,6 +87,6 @@ ils existent, et la condition exacte qui permet de les retirer.
   l'application et les paquets, ≤ 300 par fichier résultant de la charte), l'audit des
   façades du lot 12 ne laisse aucune passerelle transitoire, et `bun run lint:size` ne
   signale plus aucun fichier au-delà de 450 lignes (26 avertissements au-delà de 300,
-  contre 43 à l'ouverture). La surveillance des fichiers de 400 à 450 lignes (7 à la
-  clôture) est couverte par la règle de déclenchement consignée en
-  [`AGENTS.md` §8](../../AGENTS.md), la liste se recalculant par `bun run lint:size`.
+  contre 43 à l'ouverture). La surveillance des fichiers de 400 à 500 lignes (7 fichiers
+  entre 402 et 448 lignes à la clôture) est déportée en issue #356, la liste se
+  recalculant par `bun run lint:size`.
