@@ -49,8 +49,10 @@ pas une dette de découpage.
 `packages/ui/src/`, `apps/design-system/src/`, exclusions ci-dessus retirées) :
 **43 fichiers au-dessus de 300 lignes** (comme mesuré dans l'issue #347 le 2026-12-31),
 **20 au-dessus de 400**, **11 au-dessus de 450**, **aucun au-dessus de 500**. Le peloton
-au-delà de 450 est le périmètre du plan ; les 9 fichiers entre 400 et 450 forment la liste
-de surveillance du lot 12 ; les 23 entre 300 et 400 ne sont pas traités (la cible D2 retenue est 400).
+au-delà de 450 est le périmètre du plan ; au relevé d'ouverture, les 9 fichiers entre 400 et 450
+forment la bande de surveillance du lot 12 — sept y restent à la clôture (voir « Clôture du
+chantier », surveillance déportée en issue #356) ; les 23 entre 300 et 400 ne sont pas traités (la
+cible D2 retenue est 400).
 
 | Fichier | Lignes de code | Marge avant 500 | Lot |
 |---|---:|---:|---|

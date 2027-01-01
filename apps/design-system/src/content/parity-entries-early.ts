@@ -79,7 +79,7 @@ export const PARITY_ENTRIES_EARLY: readonly ParityEntry[] = [
     appFiles: ['packages/ui/src/Select.tsx'],
     sharedPackage: '@xiangqi-forge/ui',
     divergences: [
-      'Select existe dans @xiangqi-forge/ui mais quatre sélecteurs applicatifs restent à migrer (SetupCadencePicker, SimulationSetupFields, ResponsePaceSelect, PlaybackControls) ; la fiche conserve la démonstration CharterDropdown pour le contrat CSS/E2E de la charte.',
+      'Select existe dans @xiangqi-forge/ui mais trois sélecteurs applicatifs restent à migrer (SetupCadencePicker, SimulationSetupFields, ResponsePaceSelect), plus le sélecteur de vitesse de PlaybackControls.tsx, qui reste un <select> natif ; la fiche conserve la démonstration CharterDropdown pour le contrat CSS/E2E de la charte.',
     ],
   },
   {

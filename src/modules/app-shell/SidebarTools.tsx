@@ -82,7 +82,7 @@ export function SidebarTools({
           </button>
         )}
 
-        {/* Charger PGN */}
+        {/* Load PGN */}
         {isCollapsed ? (
           <div className="relative group flex justify-center py-0.5">
             <button
