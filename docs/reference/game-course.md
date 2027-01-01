@@ -19,7 +19,7 @@ raison que [`engine-boundary.md`](./engine-boundary.md). Aucune règle n'a été
 | `useGameOverController.ts` | garde du résultat immédiat, en-têtes PGN de résultat, minuterie de la fenêtre différée |
 | `useBotMoveScheduler.ts` | requête à l'adversaire, cadence, annulation |
 | `useMatchSetup.ts` | réinitialisation commune de session, mise en place du relevé localisé, reprise, transition vers l'analyse |
-| `useMatchLobbies.ts` | salons et démarrages `humanVsHumanLocal` et `botVsBot`, composés sur la réinitialisation commune ; le démarrage solo (`startSoloGame`, modes `humanVsBot` et `lab`) reste dans `useMatchSetup.ts` (issue #347, lot 7) |
+| `useMatchLobbies.ts` | salons et démarrages `humanVsHumanLocal` et `botVsBot` et salon solo (`setupSoloLobby`), composés sur la réinitialisation commune ; le démarrage solo (`startSoloGame`, modes `humanVsBot` et `lab`) reste dans `useMatchSetup.ts` (issue #347, lot 7) |
 | `useMatchActions.ts` | annulation d'un coup (`undo`), redémarrage, abandon, contrôles de nulle |
 | `useHumanVsBotPauseState.ts` | indicateur de pause d'une partie `humanVsBot` en cours (PMB-06) |
 | `useHumanVsBotPauseControls.ts` | pause/reprise de la partie en cours (gel de l'horloge, annulation du bot) |

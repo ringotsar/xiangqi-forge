@@ -11,7 +11,7 @@ séquentiels) ; D2 cible ≤ 400 lignes de code après découpage pour l'applica
 paquets, ≤ 300 lignes par fichier résultant pour la charte graphique ; D3 charte graphique
 **incluse dans le même chantier et la même demande de fusion** que l'application (lot 11
 obligatoire, sa livraison propre seulement parce que sa porte Playwright est distincte) ;
-D4 règle de déclenchement pour les 9 fichiers de surveillance de 400 à 450 lignes (lot 12), déportée en issue #356 après la revue du 2027-01-01 (voir « Clôture du chantier »).
+D4 règle de déclenchement pour les 9 fichiers de surveillance de 400 à 450 lignes (lot 12), abandonnée à la revue du 2027-01-01, suivi déporté en issue #356 (voir « Clôture du chantier »).
 Politique des façades affinée approuvée le même jour : voir l'exigence transverse 6.
 La dette est inscrite au registre [`dette-technique.md`](../../reference/dette-technique.md)
 sous l'identifiant `TD-003`, retirée à la clôture quand sa condition de retrait est remplie.
@@ -83,7 +83,7 @@ Liste de surveillance (lot 12) : `ThemeSelector.tsx` (448),
 
 D1 = chantier dédié · D2 = ≤ 400 lignes (≤ 300 par fichier de charte graphique) ·
 D3 = charte graphique dans le même chantier et la même demande de fusion ·
-D4 = règle de déclenchement à 450 lignes pour la surveillance.
+D4 = règle de déclenchement à 450 lignes pour la surveillance (abandonnée à la revue du 2027-01-01, suivi déporté en issue #356).
 Le tableau ci-dessous conserve la trace des options écartées et de leur raisonnement.
 
 | Décision | Option | Avantages | Inconvénients | Réversible ? |
@@ -469,7 +469,14 @@ fichiers. La tranche déjà identifiée pour le premier d'entre eux reste écrit
 chinois, occidental, fantasy, lignes 270–494) se factorisent en une grille paramétrée le
 jour où un chantier le touche. Le même lot audite les façades : chaque réexport subsistant
 est classé (frontière, assemblage, passerelle) et toute passerelle transitoire encore
-présente est supprimée avant clôture (exigence transverse 6). L'entrée `TD-003` du registre
+présente est supprimée avant clôture (exigence transverse 6).
+
+(Correctif de revue du 2027-01-01 : la règle de déclenchement à 450 lignes décrite
+ci-dessus a été abandonnée — retirée d'`AGENTS.md` §8 faute d'outil pour la vérifier ;
+le suivi des fichiers de 400 à 500 lignes est déporté en issue #356, voir « Clôture du
+chantier ».)
+
+L'entrée `TD-003` du registre
 de dette est alors retirée des contournements actifs, sa condition de retrait étant remplie.
 
 **Clôture.** Quand le dernier lot du périmètre retenu est livré, la clôture se fait dans le

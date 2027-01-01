@@ -55,8 +55,8 @@ interface UseMatchLobbiesOptions {
 }
 
 /**
- * Builds the `humanVsHumanLocal` and `botVsBot` lobby and starting callbacks; solo starts stay
- * in `useMatchSetup`.
+ * Builds the `humanVsHumanLocal`, `botVsBot` and solo lobby and starting callbacks; the solo
+ * game start (`startSoloGame`) stays in `useMatchSetup`.
  */
 export function useMatchLobbies({
   beginSession,
