@@ -30,6 +30,9 @@ import { BoardHighlights, type BoardLastMove } from './BoardHighlights';
 import { useBoardGeometry } from './use-board-geometry';
 import { usePerspectiveFlip } from './use-perspective-flip';
 import { BoardDragPreviews } from './BoardDragPreviews';
+import { calculateCannonWaypoints, calculateHorsePivot } from './piece-movement';
+import { useStablePieceList } from './use-stable-piece-list';
+import { BoardDefs } from './BoardDefs';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
@@ -154,60 +157,12 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     coordsToPos,
   });
 
-  // Persistent registry of all pieces in the current game to guarantee 100% stable DOM node order
-  const pieceRegistryRef = useRef<
-    Map<string, { piece: Piece; col: number; row: number; isAlive: boolean }>
-  >(new Map());
-  const prevFirstPieceIdRef = useRef<string | null>(null);
+  const stablePieceList = useStablePieceList(board);
+
   const isAltHorseKeyframeRef = useRef(false);
   const lastProcessedHorseMoveRef = useRef<string | null>(null);
   const isAltCannonKeyframeRef = useRef(false);
   const lastProcessedCannonMoveRef = useRef<string | null>(null);
-
-  const stablePieceList = useMemo(() => {
-    const currentOnBoardIds = new Set<string>();
-    let firstId: string | null = null;
-
-    for (let r = 0; r < board.length; r++) {
-      const row = board[r];
-      if (!row) continue;
-      for (let c = 0; c < row.length; c++) {
-        const piece = row[c];
-        if (piece) {
-          if (!firstId) firstId = piece.id;
-          currentOnBoardIds.add(piece.id);
-        }
-      }
-    }
-
-    // Reset registry if a different game/FEN was loaded
-    if (prevFirstPieceIdRef.current && firstId && !pieceRegistryRef.current.has(firstId)) {
-      pieceRegistryRef.current.clear();
-    }
-    prevFirstPieceIdRef.current = firstId;
-
-    // Update active piece coordinates
-    for (let r = 0; r < board.length; r++) {
-      const row = board[r];
-      if (!row) continue;
-      for (let c = 0; c < row.length; c++) {
-        const piece = row[c];
-        if (piece) {
-          pieceRegistryRef.current.set(piece.id, { piece, col: c, row: r, isAlive: true });
-        }
-      }
-    }
-
-    // Mark captured pieces
-    for (const [id, entry] of pieceRegistryRef.current.entries()) {
-      if (!currentOnBoardIds.has(id)) entry.isAlive = false;
-    }
-
-    // Return list sorted strictly by piece.id so DOM node order NEVER changes
-    return Array.from(pieceRegistryRef.current.values()).sort((a, b) =>
-      a.piece.id.localeCompare(b.piece.id),
-    );
-  }, [board]);
 
   // Material & captured pieces analysis
   const materialAnalysis = useMemo(() => computeMaterialAnalysis(board), [board]);
@@ -300,50 +255,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               } as React.CSSProperties
             }
           >
-            <defs>
-              {/* Board texture background gradient */}
-              <linearGradient id="boardWoodGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor={boardTheme.bgGradient[0]} />
-                <stop offset="40%" stopColor={boardTheme.bgGradient[1]} />
-                <stop offset="70%" stopColor={boardTheme.bgGradient[2]} />
-                <stop offset="100%" stopColor={boardTheme.bgGradient[3]} />
-              </linearGradient>
-
-              {/* PV Tactical Arrow Marker */}
-              <marker
-                id="pvArrowHead"
-                viewBox="0 0 10 10"
-                refX="6"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill={overlayTokens.pvArrow.fill} />
-              </marker>
-
-              {/* Glow filter for highlights */}
-              <filter id="auraGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="4" />
-              </filter>
-
-              {/* Authentic Crayon / Felt Pen wobble filter for child drawing */}
-              <filter id="handDrawnFilter" x="-5%" y="-5%" width="110%" height="110%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.04"
-                  numOctaves="3"
-                  result="noise"
-                />
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="noise"
-                  scale="1.6"
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-                />
-              </filter>
-            </defs>
+            <BoardDefs boardTheme={boardTheme} overlayTokens={overlayTokens} />
 
             <BoardGrid
               boardTheme={boardTheme}
@@ -426,57 +338,12 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                 const isHorizontal = lastMove.from.row === lastMove.to.row;
                 const isVertical = lastMove.from.col === lastMove.to.col;
                 if (isHorizontal || isVertical) {
-                  const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
-                  const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
-                  const altitude = 28;
-
-                  let apexX: number;
-                  let apexY: number;
-                  let w1X: number;
-                  let w1Y: number;
-                  let w2X: number;
-                  let w2Y: number;
-
-                  const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-                  const apexScale = 1.2;
-                  const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-
-                  if (isHorizontal) {
-                    // Convention A: Vault towards top of screen (-Y in SVG coords)
-                    apexX = (fromCoords.x + toCoords.x) / 2;
-                    apexY = fromCoords.y - altitude;
-
-                    w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
-                    w1Y = fromCoords.y - 0.75 * altitude;
-
-                    w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
-                    w2Y = fromCoords.y - 0.75 * altitude;
-                  } else {
-                    // Vertical capture: always vault towards LEFT of screen (-X)
-                    apexX = fromCoords.x - altitude;
-                    apexY = (fromCoords.y + toCoords.y) / 2;
-
-                    w1X = fromCoords.x - 0.75 * altitude;
-                    w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
-
-                    w2X = fromCoords.x - 0.75 * altitude;
-                    w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
-                  }
-
                   cannonMovementForLastMove = {
-                    fromX: fromCoords.x,
-                    fromY: fromCoords.y,
-                    w1X,
-                    w1Y,
-                    w1Scale,
-                    apexX,
-                    apexY,
-                    apexScale,
-                    w2X,
-                    w2Y,
-                    w2Scale,
-                    toX: toCoords.x,
-                    toY: toCoords.y,
+                    ...calculateCannonWaypoints(
+                      posToCoords(lastMove.from.col, lastMove.from.row),
+                      posToCoords(lastMove.to.col, lastMove.to.row),
+                      isHorizontal,
+                    ),
                     isAltKeyframe: isAltCannonKeyframeRef.current,
                     moveSig: currentCannonMoveSig ?? undefined,
                   };
@@ -506,15 +373,9 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                     (Math.abs(dCol) === 2 && Math.abs(dRow) === 1) ||
                     (Math.abs(dCol) === 1 && Math.abs(dRow) === 2)
                   ) {
-                    let pivotCol = lastMove.from.col;
-                    let pivotRow = lastMove.from.row;
-                    if (Math.abs(dCol) === 2) {
-                      pivotCol = lastMove.from.col + Math.sign(dCol);
-                    } else {
-                      pivotRow = lastMove.from.row + Math.sign(dRow);
-                    }
+                    const pivot = calculateHorsePivot(lastMove.from, lastMove.to);
                     const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
-                    const pivotCoords = posToCoords(pivotCol, pivotRow);
+                    const pivotCoords = posToCoords(pivot.col, pivot.row);
                     const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
                     horseMovement = {
                       fromX: fromCoords.x,

@@ -12,6 +12,7 @@ import {
   PERSPECTIVE_FLIP_DURATION_MS,
   MOVE_ANIMATION_DURATION_MS,
 } from '../modules/board-ui/constants';
+import { calculateCannonWaypoints, calculateHorsePivot } from '../modules/board-ui/piece-movement';
 
 describe('Xiangqi Piece Movement & Sliding Animation', () => {
   describe('Deterministic Piece IDs & Identity Preservation', () => {
@@ -257,18 +258,6 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
   });
 
   describe('Knight L-Shaped Waypoint Trajectory (Option A)', () => {
-    const calculateHorsePivot = (
-      from: { col: number; row: number },
-      to: { col: number; row: number },
-    ): { col: number; row: number } => {
-      const dCol = to.col - from.col;
-      const dRow = to.row - from.row;
-      if (Math.abs(dCol) === 2) {
-        return { col: from.col + Math.sign(dCol), row: from.row };
-      }
-      return { col: from.col, row: from.row + Math.sign(dRow) };
-    };
-
     it('should correctly calculate the orthogonal horse leg pivot for horizontal 2-step moves', () => {
       // Move from (4, 4) to (6, 5) -> horizontal step first to (5, 4), then diagonal
       const pivot1 = calculateHorsePivot({ col: 4, row: 4 }, { col: 6, row: 5 });
@@ -310,65 +299,6 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
   });
 
   describe('Cannon Ballistic Jump Trajectory (Convention A)', () => {
-    interface PositionCoords {
-      x: number;
-      y: number;
-    }
-
-    const calculateCannonWaypoints = (
-      fromCoords: PositionCoords,
-      toCoords: PositionCoords,
-      isHorizontal: boolean,
-      altitude = 28,
-    ) => {
-      const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-      const apexScale = 1.2;
-      const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
-
-      let apexX: number;
-      let apexY: number;
-      let w1X: number;
-      let w1Y: number;
-      let w2X: number;
-      let w2Y: number;
-
-      if (isHorizontal) {
-        apexX = (fromCoords.x + toCoords.x) / 2;
-        apexY = fromCoords.y - altitude;
-
-        w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
-        w1Y = fromCoords.y - 0.75 * altitude;
-
-        w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
-        w2Y = fromCoords.y - 0.75 * altitude;
-      } else {
-        apexX = fromCoords.x - altitude;
-        apexY = (fromCoords.y + toCoords.y) / 2;
-
-        w1X = fromCoords.x - 0.75 * altitude;
-        w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
-
-        w2X = fromCoords.x - 0.75 * altitude;
-        w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
-      }
-
-      return {
-        fromX: fromCoords.x,
-        fromY: fromCoords.y,
-        w1X,
-        w1Y,
-        w1Scale,
-        apexX,
-        apexY,
-        apexScale,
-        w2X,
-        w2Y,
-        w2Scale,
-        toX: toCoords.x,
-        toY: toCoords.y,
-      };
-    };
-
     it('should vault towards the top of the screen (-Y) for horizontal captures in both directions', () => {
       // 1. Horizontal left-to-right: (100, 200) -> (300, 200)
       const l2r = calculateCannonWaypoints({ x: 100, y: 200 }, { x: 300, y: 200 }, true);
