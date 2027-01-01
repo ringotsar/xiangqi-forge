@@ -318,23 +318,36 @@ l'alerte qu'il sert.
 **Lot préalable.** Lot 1 uniquement. Position après les lots mécaniques : ce lot est le plus
 câblé (nombreuses propriétés), donc le plus risqué des lots d'interface.
 
-## Lot 8 — `opponent-engine.ts` (418 lignes) : sortir le verrou de kind moteur
+## Lot 8 — `opponent-engine.ts` (418 lignes) : verrou de kind moteur et cycle de vie du slot
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** `src/modules/engine/opponent-engine.ts` (moteur adverse
 dédié aux coups du bot, dans son propre worker) contient la classe `OpponentEngine`
 (lignes 53–620) ; ses types et fonctions pures vivent déjà dans `opponent-engine.shared.ts`.
-Le verrou de kind moteur — deux champs (`engineKindLatch`, `engineKindListeners`, lignes 74–75)
-et quatre méthodes (`lastMoveEngineKind`, `onMoveEngineKindChange`, `setMoveEngineKind`,
-`resetMoveEngineKinds`) — devient la classe `MoveEngineKindLatch` dans
-`opponent-engine-kind.ts` (même module). `OpponentEngine` conserve une instance et délègue.
-Volume déplacé ≈ 50 lignes de code ; le fichier retombe autour de 370 lignes de code.
+Deux tranches dans le même commit du lot :
+
+1. **Verrou de kind moteur** — deux champs (`engineKindLatch`, `engineKindListeners`, lignes 74–75)
+   et quatre méthodes (`lastMoveEngineKind`, `onMoveEngineKindChange`, `setMoveEngineKind`,
+   `resetMoveEngineKinds`) deviennent la classe `MoveEngineKindLatch` dans
+   `opponent-engine-kind.ts` (même module). `OpponentEngine` conserve une instance et délègue.
+   Le mécanisme extensible (`ok` | `fallback` | `rust`) est conservé tel quel pour le futur
+   moteur Rust (arbitrage D4).
+2. **Cycle de vie du slot worker** — `acquireSlot`, `failSlot`, `discardSlot`, `whenReady`,
+   `whenIdle` deviennent la classe `OpponentEngineSlots` dans `opponent-engine-slots.ts`
+   (même module), qui possède le slot courant. `OpponentEngine` délègue par quatre rappels
+   (`send`, `handleLine`, `playFallback`, `getCurrent`) sans import circulaire.
+
+La seconde tranche a été nécessaire : le verrou seul ne déplaçait qu'environ 8 lignes de code
+(son JSDoc, l'essentiel du volume estimé, ne compte pas dans `max-lines`), laissant le fichier
+à 410 lignes — au-dessus de la cible. Avec les deux tranches, le fichier retombe à 313 lignes
+de code (mesuré par `bun run lint:size`), et plus aucun fichier de production ne reste entre
+400 et 500 lignes.
 
 **Garde-fou.** L'ordre de notification des écouteurs et la sémantique du verrou sont inchangés ;
-le cycle de vie worker, la machine à états de recherche et les temporisations ne sont pas
-touchés. Les alternatives écartées (cycle de vie du slot, traitement des lignes UCI) sont
-consignées en décision D4.
+l'ordre des messages worker, les temporisations et les files d'attente sont déplacés au verbatim
+(les accès `this.slot` extérieurs deviennent `this.slots.slot`, sans changement d'ordre ni de
+moment). Le traitement des lignes UCI reste dans `OpponentEngine` (alternative écartée en D4).
 
 **Tests à passer, inchangés.** `opponent-engine.test.ts`, `engine-idle-release.test.ts`,
 `engine-idle-release.integration.test.tsx`, `engine.test.ts`.

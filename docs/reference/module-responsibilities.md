@@ -114,7 +114,7 @@ l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche d
 | `worker-failure.ts` | Récupération après échec d'un moteur local : repli et rejeu de la position. |
 | `engine-switch.ts` / `EngineSwitchController` | Basculement sûr entre moteurs locaux, état de progression, annulation. |
 | `uci-search-tracker.ts` / `UciSearchTracker` | Corrélation debug des recherches UCI et attribution des réponses. |
-| `opponent-engine.ts` / `OpponentEngine` | Moteur adverse dédié aux coups bot ; cycle de vie worker, recherche, repli. |
+| `opponent-engine.ts` / `OpponentEngine` | Moteur adverse dédié aux coups bot ; cycle de vie worker, recherche, repli. Le verrou de kind moteur par camp vit dans `opponent-engine-kind.ts` (`MoveEngineKindLatch`) et le cycle de vie du slot worker dans `opponent-engine-slots.ts` (`OpponentEngineSlots`) — issue #356, lot 8. |
 | `opponent-engine.shared.ts` | Types/constants/helpers purs du moteur adverse, `opponentResourcesFrom`. |
 | `providers/local-worker-provider.ts` | Réserve de workers locaux, handshake UCI, file de recherche, propriété stop/bestmove. |
 | `settings-storage.ts` | Persistance `localStorage` des réglages moteur. |
