@@ -77,7 +77,11 @@ function seedSuspendedSave(persona: 'easy' | 'medium' | 'hard' | 'expert'): void
   };
   expect(saveSuspendedHumanVsBotMatch(seeded)).toBe(true);
 }
-import { MatchClock, TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
+import {
+  MatchClock,
+  TIME_CONTROLS,
+  UNLIMITED_TIME_CONTROL,
+} from '@xiangqi-forge/core/time-control';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
@@ -690,9 +694,25 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     }
   });
 
+  /** Renders the resume choice dialog for a fabricated suspended match. */
+  function renderResumeChoice(suspended: SuspendedHumanVsBotMatch): void {
+    act(() => {
+      root.render(
+        <LanguageProvider>
+          <HumanVsBotResumeChoiceDialog
+            suspended={suspended}
+            onContinue={vi.fn()}
+            onNewGame={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+  }
+
   // Round-2 review M1: an out-of-range savedAt must never crash the choice
   // dialog render; the date line simply disappears. The fabricated snapshot
-  // also pins the turn (black to move) and cadence (blitz) rows.
+  // also pins the turn (black to move), cadence (blitz) and both remaining times.
   it('renders the resume choice dialog with an out-of-range savedAt', () => {
     const suspended = {
       savedAt: Number.POSITIVE_INFINITY,
@@ -710,24 +730,66 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
         },
       },
     } as unknown as SuspendedHumanVsBotMatch;
-    act(() => {
-      root.render(
-        <LanguageProvider>
-          <HumanVsBotResumeChoiceDialog
-            suspended={suspended}
-            onContinue={vi.fn()}
-            onNewGame={vi.fn()}
-            onCancel={vi.fn()}
-          />
-        </LanguageProvider>,
-      );
-    });
+    renderResumeChoice(suspended);
     expect(byTestId('humanVsBot-resume-choice-dialog')).not.toBeNull();
     expect(byTestId('humanVsBot-resume-choice-continue')).not.toBeNull();
     const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
     expect(dialogText).toContain('Au trait');
     expect(dialogText).toContain('Noir');
     expect(dialogText).toContain('Blitz');
+    expect(dialogText).toContain('Votre temps');
+    expect(dialogText).toContain('Temps du bot');
+    expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('02:50');
+    expect(byTestId('humanVsBot-resume-choice-bot-time')?.textContent).toBe('02:40');
+  });
+
+  // Issue #362: the two remaining times map to the human's and bot's camps
+  // (not to anonymous red/black labels), and a zero time displays as 00:00.
+  it('shows the saved remaining times by camp, including a zero time', () => {
+    const suspended = {
+      savedAt: Date.now(),
+      snapshot: {
+        opponent: { persona: 'easy' },
+        humanColor: 'black',
+        pgn: movesToUciMovetext([
+          { from: { col: 1, row: 2 }, to: { col: 4, row: 2 } },
+          { from: { col: 7, row: 7 }, to: { col: 4, row: 7 } },
+        ]),
+        clock: {
+          control: TIME_CONTROLS[0],
+          remainingMs: { red: 45_000, black: 0 },
+        },
+      },
+    } as unknown as SuspendedHumanVsBotMatch;
+    renderResumeChoice(suspended);
+    expect(byTestId('humanVsBot-resume-choice-your-time')?.textContent).toBe('00:00');
+    expect(byTestId('humanVsBot-resume-choice-bot-time')?.textContent).toBe('00:45');
+  });
+
+  // Issue #362: an untimed save has no clock reading to display.
+  it('omits remaining times for an untimed saved game', () => {
+    const suspended = {
+      savedAt: Date.now(),
+      snapshot: {
+        opponent: { persona: 'easy' },
+        humanColor: 'red',
+        pgn: movesToUciMovetext([
+          { from: { col: 1, row: 2 }, to: { col: 4, row: 2 } },
+          { from: { col: 7, row: 7 }, to: { col: 4, row: 7 } },
+        ]),
+        clock: {
+          control: UNLIMITED_TIME_CONTROL,
+          remainingMs: { red: 0, black: 0 },
+        },
+      },
+    } as unknown as SuspendedHumanVsBotMatch;
+    renderResumeChoice(suspended);
+    const dialogText = byTestId('humanVsBot-resume-choice-dialog')?.textContent ?? '';
+    expect(dialogText).toContain('Temps illimité');
+    expect(dialogText).not.toContain('Votre temps');
+    expect(dialogText).not.toContain('Temps du bot');
+    expect(byTestId('humanVsBot-resume-choice-your-time')).toBeNull();
+    expect(byTestId('humanVsBot-resume-choice-bot-time')).toBeNull();
   });
 
   // Pause dialog (2026-12-30, refonte 2026-12-31): on phones the pause is a
@@ -1088,6 +1150,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Rouge');
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Au trait');
     expect(byTestId('humanVsBot-resume-choice-dialog')?.textContent).toContain('Temps illimité');
+    expect(byTestId('humanVsBot-resume-choice-your-time')).toBeNull();
+    expect(byTestId('humanVsBot-resume-choice-bot-time')).toBeNull();
 
     await clickTestId('humanVsBot-resume-choice-new');
     // Nouvelle partie lands on the settings step (step 2) without erasing:

@@ -156,6 +156,8 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toBeVisible();
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Au trait');
   await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Bullet');
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Votre temps');
+  await expect(xiangqi.humanVsBotResumeChoiceDialog).toContainText('Temps du bot');
   await xiangqi.humanVsBotResumeChoiceContinueBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '2');
   await expect(xiangqi.setupScreen).toHaveCount(0);

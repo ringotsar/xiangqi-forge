@@ -60,6 +60,8 @@ export const de = {
       resumeChoiceSide: 'Deine Seite',
       resumeChoiceMoves: 'Gespielte Halbzüge',
       resumeChoiceCadence: 'Bedenkzeit',
+      resumeChoiceYourTime: 'Deine Zeit',
+      resumeChoiceBotTime: 'Zeit des Bots',
       moreTitle: 'Weitere Modi & Werkzeuge',
       moreSubtitle: 'Erweiterte Modi, Bibliothek und PGN-Import',
       databaseHint: 'Denkwürdige Partien durchsuchen und nachspielen',

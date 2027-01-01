@@ -60,6 +60,8 @@ export const en = {
       resumeChoiceSide: 'Your side',
       resumeChoiceMoves: 'Half-moves played',
       resumeChoiceCadence: 'Time control',
+      resumeChoiceYourTime: 'Your time',
+      resumeChoiceBotTime: 'Bot’s time',
       moreTitle: 'More modes & tools',
       moreSubtitle: 'Advanced modes, game library, and PGN import',
       databaseHint: 'Browse and replay memorable games',

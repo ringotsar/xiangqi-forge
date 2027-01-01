@@ -60,6 +60,8 @@ export const fr = {
       resumeChoiceSide: 'Votre camp',
       resumeChoiceMoves: 'Demi-coups joués',
       resumeChoiceCadence: 'Cadence',
+      resumeChoiceYourTime: 'Votre temps',
+      resumeChoiceBotTime: 'Temps du bot',
       moreTitle: 'Plus de modes et d’outils',
       moreSubtitle: 'Modes avancés, bibliothèque et import PGN',
       databaseHint: 'Explorer et rejouer des parties mémorables',

@@ -59,6 +59,8 @@ export const vi = {
       resumeChoiceSide: 'Bên của bạn',
       resumeChoiceMoves: 'Số nửa nước đã chơi',
       resumeChoiceCadence: 'Thời gian ván đấu',
+      resumeChoiceYourTime: 'Thời gian của bạn',
+      resumeChoiceBotTime: 'Thời gian của bot',
       moreTitle: 'Chế độ & công cụ khác',
       moreSubtitle: 'Chế độ nâng cao, thư viện và nhập PGN',
       databaseHint: 'Duyệt và xem lại các ván cờ kinh điển',

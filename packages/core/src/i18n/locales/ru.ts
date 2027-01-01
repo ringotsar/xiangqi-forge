@@ -60,6 +60,8 @@ export const ru = {
       resumeChoiceSide: 'Ваша сторона',
       resumeChoiceMoves: 'Сделано полуходов',
       resumeChoiceCadence: 'Контроль времени',
+      resumeChoiceYourTime: 'Ваше время',
+      resumeChoiceBotTime: 'Время бота',
       moreTitle: 'Другие режимы и инструменты',
       moreSubtitle: 'Расширенные режимы, библиотека и импорт PGN',
       databaseHint: 'Просмотр и разбор памятных партий',
