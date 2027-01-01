@@ -8,14 +8,7 @@
  */
 import React from 'react';
 import type { BoardTheme } from '@xiangqi-forge/design';
-import {
-  BOARD_CELL,
-  BOARD_COLS,
-  BOARD_MARGIN,
-  BOARD_ROWS,
-  xOf,
-  yOf,
-} from './board-lab-data';
+import { BOARD_CELL, BOARD_COLS, BOARD_MARGIN, BOARD_ROWS, xOf, yOf } from './board-lab-data';
 
 const PALACE_DIAGONALS: readonly (readonly [number, number, number, number])[] = [
   [3, 0, 5, 2],
