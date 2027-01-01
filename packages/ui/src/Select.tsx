@@ -11,6 +11,8 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { FOCUS_OUTLINE_CLASS } from './focus-outline';
 import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from './useAnimatedPresence';
+import { SelectOptionRow } from './select-option-row';
+import { handleOpenSelectKey } from './select-keyboard';
 
 const ChevronDownIcon: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg
@@ -24,21 +26,6 @@ const ChevronDownIcon: React.FC<{ className?: string }> = ({ className = '' }) =
     className={className}
   >
     <path d="m6 9 6 6 6-6" />
-  </svg>
-);
-
-const CheckIcon: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M20 6 9 17l-5-5" />
   </svg>
 );
 
@@ -94,155 +81,6 @@ interface SelectAnchor {
 }
 
 const TRIGGER_BASE_CLASS = `w-full min-h-11 rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card hover:bg-surface-sheet-item-hover px-3 py-2 text-sm font-medium text-text-primary cursor-pointer transition-[color,background-color,border-color,box-shadow] flex items-center justify-between gap-3 text-left ${FOCUS_OUTLINE_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`;
-
-function getOptionClassName(
-  isSelected: boolean,
-  isFocused: boolean,
-  isDisabled: boolean,
-  isMobileDrawer: boolean,
-): string {
-  const mobileClass = isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 ' : '';
-  if (isDisabled) {
-    return `px-3 py-2.5 ${mobileClass}text-sm flex items-center justify-between gap-3 opacity-50 cursor-not-allowed text-text-secondary`;
-  }
-  let stateClass = 'text-text-primary hover:bg-surface-sheet-item-hover';
-  if (isSelected) {
-    stateClass = 'bg-red-50 dark:bg-red-950/45 text-red-900 dark:text-red-200 font-semibold';
-  } else if (isFocused) {
-    stateClass = 'bg-surface-sheet-item-hover text-text-primary';
-  }
-  return `px-3 py-2.5 ${mobileClass}text-sm flex items-center justify-between gap-3 cursor-pointer transition-colors ${stateClass}`;
-}
-
-function findNextEnabledIndex<T extends string>(
-  options: readonly SelectOption<T>[],
-  startIndex: number,
-  direction: 1 | -1,
-): number {
-  const count = options.length;
-  if (count === 0) return -1;
-  for (let offset = 1; offset <= count; offset += 1) {
-    const candidateIndex = (startIndex + direction * offset + count) % count;
-    const candidate = options[candidateIndex];
-    if (candidate && !candidate.disabled) {
-      return candidateIndex;
-    }
-  }
-  return -1;
-}
-
-interface SelectMenuKeyContext<T extends string> {
-  readonly event: React.KeyboardEvent;
-  readonly options: readonly SelectOption<T>[];
-  readonly focusedIndex: number;
-  readonly isMobileDrawer: boolean;
-  readonly triggerRef: React.RefObject<HTMLButtonElement | null>;
-  readonly setFocusedIndex: React.Dispatch<React.SetStateAction<number>>;
-  readonly commitOption: (option: SelectOption<T> | undefined) => void;
-  readonly closeMenu: (returnFocus?: boolean) => void;
-}
-
-function handleOpenSelectKey<T extends string>({
-  event,
-  options,
-  focusedIndex,
-  isMobileDrawer,
-  triggerRef,
-  setFocusedIndex,
-  commitOption,
-  closeMenu,
-}: SelectMenuKeyContext<T>): void {
-  switch (event.key) {
-    case 'Escape':
-      event.preventDefault();
-      closeMenu(true);
-      break;
-    case 'ArrowDown':
-      event.preventDefault();
-      setFocusedIndex((prev) => findNextEnabledIndex(options, Math.max(-1, prev), 1));
-      break;
-    case 'ArrowUp':
-      event.preventDefault();
-      setFocusedIndex((prev) => findNextEnabledIndex(options, Math.max(0, prev), -1));
-      break;
-    case 'Home':
-      event.preventDefault();
-      setFocusedIndex(options.findIndex((opt) => !opt.disabled));
-      break;
-    case 'End':
-      event.preventDefault();
-      setFocusedIndex(findNextEnabledIndex(options, 0, -1));
-      break;
-    case 'Enter':
-    case ' ':
-      event.preventDefault();
-      commitOption(options[focusedIndex]);
-      break;
-    case 'Tab':
-      if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
-        event.preventDefault();
-      } else {
-        // Move focus back to the trigger before the default Tab / Shift+Tab leaves the
-        // control: the listbox holds focus while open, and closing it would otherwise
-        // blur to `<body>` instead of landing on the element after the trigger.
-        triggerRef.current?.focus();
-        closeMenu(false);
-      }
-      break;
-    default:
-      break;
-  }
-}
-
-interface SelectOptionRowProps<T extends string> {
-  readonly option: SelectOption<T>;
-  readonly optionId: string;
-  readonly isSelected: boolean;
-  readonly isFocused: boolean;
-  readonly isMobileDrawer: boolean;
-  readonly onFocusOption: () => void;
-  readonly onSelectOption: (option: SelectOption<T>) => void;
-}
-
-function SelectOptionRow<T extends string>({
-  option,
-  optionId,
-  isSelected,
-  isFocused,
-  isMobileDrawer,
-  onFocusOption,
-  onSelectOption,
-}: SelectOptionRowProps<T>): React.ReactElement {
-  const isDisabled = Boolean(option.disabled);
-  return (
-    <li
-      id={optionId}
-      role="option"
-      aria-selected={isSelected}
-      {...(isDisabled ? { 'aria-disabled': true } : {})}
-      data-value={option.value}
-      data-active={isFocused ? 'true' : undefined}
-      onMouseEnter={() => {
-        if (!isDisabled) onFocusOption();
-      }}
-      onClick={() => onSelectOption(option)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onSelectOption(option);
-        }
-      }}
-      className={getOptionClassName(isSelected, isFocused, isDisabled, isMobileDrawer)}
-    >
-      <span className="min-w-0 truncate">{option.label}</span>
-      <CheckIcon
-        className={`w-4 h-4 shrink-0 text-red-700 dark:text-red-400 ${
-          isSelected ? '' : 'invisible'
-        }`}
-      />
-    </li>
-  );
-}
 
 interface SelectBackdropProps {
   readonly isMobileDrawer: boolean;
