@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { MovesButton, BarSettingsButton } from './HumanVsBotMobileActionBar';
-import type { MobileButtonsProps } from './mobile-action-groups-props';
+import type { MobileButtonsProps } from './mobile-buttons-props';
 import {
   ACTION_BTN_BASE,
   ACTION_BTN_DANGER,

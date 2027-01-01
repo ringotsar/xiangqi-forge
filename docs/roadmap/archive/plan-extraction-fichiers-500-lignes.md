@@ -504,7 +504,7 @@ archivé et les commits — un plan se lit en un seul endroit, versionné avec l
 `5f5005d` (lot 4), `493ba5e` (lot 5), `d862007` (lot 6), `fb92ad0` (lot 7), `e12cb64`
 (lot 8), `36cdab3` (lot 9, correctif `28427db`), `d39ce3c` (lot 10, correctif `58c2df3`),
 `7031a60` (lot 11), `e110cd8` (formatage), le présent lot 12, puis les correctifs des
-revues successives (`938e992`, `9c3a9f3`, `3a4ad6c`) et le présent correctif de revue. L'issue #347 est fermée à
+revues successives (`938e992`, `9c3a9f3`, `3a4ad6c`, `6b51518`) et le présent renommage des groupes mobiles. L'issue #347 est fermée à
 la fusion de cette demande de fusion (« Closes #347 »), avec renvoi vers ce plan archivé.
 
 **Résultat mesuré** (`bun run lint:size`, Bun 1.5.0, après le lot 11) : 26 avertissements
@@ -556,7 +556,7 @@ et ses types), ceux de `engine-service.ts` (`COMPLETED_ANALYSIS_CAPACITY`,
 **Porte complète finale.** Identique à la référence du lot 1 à la clôture du lot 12 :
 typage des 7 projets, formatage, lint sans problème (552 fichiers) et suite complète à
 2126 tests passés, 1 ignoré, 0 échec (139 fichiers). Après les correctifs des revues
-successives (`938e992`, `9c3a9f3`, `3a4ad6c` et le présent correctif), la porte est
+successives (`938e992`, `9c3a9f3`, `3a4ad6c`, `6b51518` et le présent renommage), la porte est
 maintenue verte : lint sans problème (554 fichiers) et suite complète à 2134 tests
 passés, 1 ignoré, 0 échec
 (140 fichiers). La porte Playwright de la charte (`test:e2e:design`), non exécutable dans

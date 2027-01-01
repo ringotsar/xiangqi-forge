@@ -15,12 +15,12 @@ import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './board-commands';
 import { HumanVsBotMobileActionBar, MovesButton } from './HumanVsBotMobileActionBar';
-import { AnalysisMobileButtons, BotVsBotMobileButtons } from './mobile-action-groups-a';
+import { AnalysisMobileButtons, BotVsBotMobileButtons } from './mobile-playback-simulation-actions';
 import {
   ActiveMatchMobileButtons,
   DrawActionButton,
   EndedMobileButtons,
-} from './mobile-action-groups-b';
+} from './mobile-match-state-actions';
 
 export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
 

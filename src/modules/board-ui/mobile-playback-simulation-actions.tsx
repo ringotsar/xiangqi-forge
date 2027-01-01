@@ -21,7 +21,7 @@ import {
   ICON_BTN_NEUTRAL,
   LABEL_SMALL_HIDDEN,
 } from './mobile-bar-classes';
-import type { MobileButtonsProps } from './mobile-action-groups-props';
+import type { MobileButtonsProps } from './mobile-buttons-props';
 
 /** Primary playback controls of the analysis mode. */
 export function AnalysisMobileButtons(props: MobileButtonsProps) {
