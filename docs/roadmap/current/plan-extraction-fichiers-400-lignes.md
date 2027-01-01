@@ -371,7 +371,10 @@ de code, avec une marge confortable avant la bande 400–500.
 **Garde-fou.** Les `data-testid` (`home-btn-more`, `home-more-close`, `home-action-${mode}`)
 et la fermeture à l'activation d'une action sont inchangés.
 
-**Tests à passer, inchangés.** `home-screen.test.tsx`, `home-screen-tokens.test.ts`.
+**Tests à passer, inchangés.** `home-screen.test.tsx`, `home-screen-tokens.test.ts`. Seule
+adaptation : le test de tokens lit le source de l'écran — il lit désormais aussi
+`HomeMoreSheet.tsx` (même écran), intention inchangée. Livré : `HomeScreen.tsx` retombe
+sous le seuil d'avertissement de 300 lignes de code, plus aucun fichier dans la bande 400–500.
 
 **Tests à écrire.** Aucun obligatoire.
 

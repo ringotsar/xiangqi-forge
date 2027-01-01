@@ -14,9 +14,14 @@ import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 
 const SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/app-shell/HomeScreen.tsx');
+const MORE_SHEET_SOURCE_PATH = path.resolve(
+  process.cwd(),
+  'src/modules/app-shell/HomeMoreSheet.tsx',
+);
 const BUTTON_SOURCE_PATH = path.resolve(process.cwd(), 'packages/ui/src/Button.tsx');
 const SOURCE = [
   fs.readFileSync(SOURCE_PATH, 'utf-8'),
+  fs.readFileSync(MORE_SHEET_SOURCE_PATH, 'utf-8'),
   fs.readFileSync(BUTTON_SOURCE_PATH, 'utf-8'),
 ].join('\n');
 
