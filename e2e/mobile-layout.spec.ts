@@ -281,16 +281,27 @@ test.describe('Mobile layout', () => {
           };
         });
 
-      // A squished compartment (height < 56) means the column flex container
-      // shrank it to fit an over-tall stack instead of the stage fit
-      // narrowing the board.
+      // The stage fit must apply from the first paint of the lazy-loaded
+      // workspace: assert the rendered SVG tracks the fitted width. Without
+      // it the board stays at the 520px CSS fallback, the 575px-tall stack
+      // overflows the 483px stage and both compartments are clipped to
+      // slivers by the section's overflow hidden (375x667 report).
+      await expect
+        .poll(async () => {
+          const mm = await measure();
+          return mm.fitted > 0
+            ? Math.abs((mm.board?.width ?? 0) - mm.fitted)
+            : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(1.5);
       await expect.poll(async () => (await measure()).bottom?.height ?? 0).toBeCloseTo(56, 0);
       const m = await measure();
       const context = JSON.stringify(m);
       expect(m.top?.height, context).toBeCloseTo(56, 0);
       expect(m.top?.y, context).toBeGreaterThanOrEqual(0);
       expect(m.bottom?.bottom, context).toBeLessThanOrEqual(667);
-      expect(Math.abs((m.board?.width ?? 0) - m.fitted), context).toBeLessThanOrEqual(1.5);
+      expect(m.container?.bottom, context).toBeLessThanOrEqual((m.stage?.bottom ?? 0) + 1);
+      expect(m.container?.y, context).toBeGreaterThanOrEqual((m.stage?.y ?? 0) - 1);
       await expectNoHorizontalOverflow(page);
       await xiangqi.expectNoViewportScroll();
     },

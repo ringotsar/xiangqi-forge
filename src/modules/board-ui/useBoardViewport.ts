@@ -305,57 +305,108 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
  */
 export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layoutKey: string): void {
   useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) {
-      return;
-    }
+    let attachedStage: HTMLElement | null = null;
+    let detachAttached: (() => void) | null = null;
+    let rafId = 0;
+    let cancelled = false;
 
-    const update = () => {
-      computeAndApplyBoardStageFit(stage);
+    const attach = (stage: HTMLElement) => {
+      const update = () => {
+        computeAndApplyBoardStageFit(stage);
+      };
+
+      update();
+
+      const frame = stage.querySelector<HTMLElement>('.board-frame');
+      const topCompartment = stage.querySelector<HTMLElement>(
+        '[data-testid="player-compartment-top"]',
+      );
+      const bottomCompartment = stage.querySelector<HTMLElement>(
+        '[data-testid="player-compartment-bottom"]',
+      );
+
+      const observer =
+        typeof globalThis.ResizeObserver === 'function'
+          ? new globalThis.ResizeObserver(update)
+          : null;
+
+      const sideColumn = stage.querySelector<HTMLElement>(
+        '[data-testid="player-compartments-side"]',
+      );
+      // The eval bar is an INPUT to the fit (its width + row gap are
+      // subtracted from the board), so it must be observed too: if it mounts
+      // or resizes after the first pass (aid toggled mid-game, CSS hiding it
+      // at <=359px, engine aid enabled late), the fit re-runs instead of
+      // leaving a stale --board-svg-max-w that pushes the board past the
+      // viewport (mobile botVsBot regression, 2026-12-29). Its height derives
+      // from --board-svg-h, so one refit can resize it once; the follow-up
+      // pass recomputes identical vars and settles.
+      const evalBar = stage.querySelector<HTMLElement>('.board-eval-bar');
+      if (observer) {
+        observer.observe(stage);
+        if (frame) observer.observe(frame);
+        if (sideColumn) observer.observe(sideColumn);
+        if (evalBar) observer.observe(evalBar);
+        if (topCompartment) observer.observe(topCompartment);
+        if (bottomCompartment) observer.observe(bottomCompartment);
+        stage
+          .querySelectorAll<HTMLElement>('[data-testid^="board-coord-"]')
+          .forEach((gutter) => observer.observe(gutter));
+      }
+
+      globalThis.window.addEventListener('resize', update);
+
+      return () => {
+        observer?.disconnect();
+        globalThis.window.removeEventListener('resize', update);
+      };
     };
 
-    update();
+    const tryAttach = () => {
+      const stage = stageRef.current;
+      if (!stage || stage === attachedStage) {
+        return;
+      }
+      detachAttached?.();
+      attachedStage = stage;
+      detachAttached = attach(stage);
+    };
 
-    const frame = stage.querySelector<HTMLElement>('.board-frame');
-    const topCompartment = stage.querySelector<HTMLElement>(
-      '[data-testid="player-compartment-top"]',
-    );
-    const bottomCompartment = stage.querySelector<HTMLElement>(
-      '[data-testid="player-compartment-bottom"]',
-    );
+    tryAttach();
 
-    const observer =
-      typeof globalThis.ResizeObserver === 'function'
-        ? new globalThis.ResizeObserver(update)
+    // BoardWorkspace loads lazily: when layoutKey flips to the board screen
+    // the stage may not exist yet (Suspense fallback), and the key does not
+    // change again when the chunk lands. An effect that gives up on a null
+    // stage then leaves the fit unapplied — the board renders at the 520px
+    // CSS fallback and overflows short stages, clipping both compartments
+    // (375x667 report) — until the first move changes the key. Watch for
+    // the stage (or its replacement) instead of giving up.
+    const mutationObserver =
+      typeof globalThis.MutationObserver === 'function' && globalThis.document.body
+        ? new MutationObserver(tryAttach)
         : null;
-
-    const sideColumn = stage.querySelector<HTMLElement>('[data-testid="player-compartments-side"]');
-    // The eval bar is an INPUT to the fit (its width + row gap are
-    // subtracted from the board), so it must be observed too: if it mounts
-    // or resizes after the first pass (aid toggled mid-game, CSS hiding it
-    // at <=359px, engine aid enabled late), the fit re-runs instead of
-    // leaving a stale --board-svg-max-w that pushes the board past the
-    // viewport (mobile botVsBot regression, 2026-12-29). Its height derives
-    // from --board-svg-h, so one refit can resize it once; the follow-up
-    // pass recomputes identical vars and settles.
-    const evalBar = stage.querySelector<HTMLElement>('.board-eval-bar');
-    if (observer) {
-      observer.observe(stage);
-      if (frame) observer.observe(frame);
-      if (sideColumn) observer.observe(sideColumn);
-      if (evalBar) observer.observe(evalBar);
-      if (topCompartment) observer.observe(topCompartment);
-      if (bottomCompartment) observer.observe(bottomCompartment);
-      stage
-        .querySelectorAll<HTMLElement>('[data-testid^="board-coord-"]')
-        .forEach((gutter) => observer.observe(gutter));
+    if (mutationObserver) {
+      mutationObserver.observe(globalThis.document.body, { childList: true, subtree: true });
+    } else {
+      const retry = () => {
+        if (cancelled || attachedStage) {
+          return;
+        }
+        tryAttach();
+        if (!attachedStage && !cancelled) {
+          rafId = globalThis.requestAnimationFrame(retry);
+        }
+      };
+      rafId = globalThis.requestAnimationFrame(retry);
     }
 
-    globalThis.window.addEventListener('resize', update);
-
     return () => {
-      observer?.disconnect();
-      globalThis.window.removeEventListener('resize', update);
+      cancelled = true;
+      if (rafId) {
+        globalThis.cancelAnimationFrame(rafId);
+      }
+      mutationObserver?.disconnect();
+      detachAttached?.();
     };
   }, [stageRef, layoutKey]);
 }

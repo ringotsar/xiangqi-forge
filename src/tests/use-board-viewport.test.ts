@@ -269,6 +269,64 @@ describe('computeAndApplyBoardStageFit', () => {
     host.remove();
   });
 
+  it('applies the fit when the stage mounts after the effect (lazy workspace, stable key)', async () => {
+    // Regression (375x667): BoardWorkspace is lazy, so the effect first runs
+    // against the Suspense fallback (no stage) and the layoutKey does not
+    // change again when the chunk lands. The hook must attach on appearance
+    // instead of leaving the fit unapplied until the first move.
+    let stageNode: HTMLDivElement | null = null;
+
+    function Probe({ mounted }: { mounted: boolean }) {
+      const ref = useRef<HTMLDivElement | null>(null);
+      useBoardStageFit(ref, 'board:portrait:stacked');
+      if (!mounted) {
+        return null;
+      }
+      return createElement('div', {
+        ref: (el: HTMLDivElement | null) => {
+          if (el && el.childElementCount === 0) {
+            Object.defineProperty(el, 'clientHeight', { value: 380, configurable: true });
+            Object.defineProperty(el, 'clientWidth', { value: 320, configurable: true });
+            const frame = document.createElement('div');
+            frame.className = 'board-frame';
+            Object.defineProperty(frame, 'clientWidth', { value: 320, configurable: true });
+            const top = document.createElement('div');
+            top.setAttribute('data-testid', 'player-compartment-top');
+            Object.defineProperty(top, 'offsetHeight', { value: 56, configurable: true });
+            const bottom = document.createElement('div');
+            bottom.setAttribute('data-testid', 'player-compartment-bottom');
+            Object.defineProperty(bottom, 'offsetHeight', { value: 56, configurable: true });
+            el.append(frame, top, bottom);
+          }
+          ref.current = el;
+          stageNode = el;
+        },
+      });
+    }
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    act(() => {
+      root.render(createElement(Probe, { mounted: false }));
+    });
+    expect(stageNode).toBeNull();
+
+    await act(async () => {
+      root.render(createElement(Probe, { mounted: true }));
+    });
+    expect(stageNode).not.toBeNull();
+    const fitted = Number.parseFloat(stageNode!.style.getPropertyValue('--board-svg-max-w') || '0');
+    expect(fitted).toBeGreaterThan(0);
+    expect(fitted).toBeLessThan(320);
+
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
   it('flags height-limited landscape for phones, tablets and small laptop windows', () => {
     expect(HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX).toBe(900);
     const holder: { limited: boolean | null } = { limited: null };
