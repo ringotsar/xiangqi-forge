@@ -362,6 +362,7 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
       };
     };
 
+    let mutationObserver: MutationObserver | null = null;
     const tryAttach = () => {
       const stage = stageRef.current;
       if (!stage || stage === attachedStage) {
@@ -370,6 +371,10 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
       detachAttached?.();
       attachedStage = stage;
       detachAttached = attach(stage);
+      // Stage found: stop watching the whole document. A replacement stage
+      // without a layoutKey change is not handled here — screen/mode/status
+      // transitions all change the key, which relaunches this effect.
+      mutationObserver?.disconnect();
     };
 
     tryAttach();
@@ -380,14 +385,16 @@ export function useBoardStageFit(stageRef: RefObject<HTMLElement | null>, layout
     // stage then leaves the fit unapplied — the board renders at the 520px
     // CSS fallback and overflows short stages, clipping both compartments
     // (375x667 report) — until the first move changes the key. Watch for
-    // the stage (or its replacement) instead of giving up.
-    const mutationObserver =
-      typeof globalThis.MutationObserver === 'function' && globalThis.document.body
-        ? new MutationObserver(tryAttach)
-        : null;
+    // the stage instead of giving up.
+    if (!attachedStage) {
+      mutationObserver =
+        typeof globalThis.MutationObserver === 'function' && globalThis.document.body
+          ? new MutationObserver(tryAttach)
+          : null;
+    }
     if (mutationObserver) {
       mutationObserver.observe(globalThis.document.body, { childList: true, subtree: true });
-    } else {
+    } else if (!attachedStage) {
       const retry = () => {
         if (cancelled || attachedStage) {
           return;
