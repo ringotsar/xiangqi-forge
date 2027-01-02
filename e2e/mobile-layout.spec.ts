@@ -243,6 +243,75 @@ test.describe('Mobile layout', () => {
   }
 
   test(
+    'keeps both compartments fully inside the stage at 375x667 (iPhone SE, humanVsBot)',
+    { tag: '@webkit' },
+    async ({ page }, testInfo) => {
+      // WebKit only: the @webkit tag includes this test in the mobile-safari
+      // subset, but mobile-chrome runs the full suite (tag included), so
+      // skip explicitly there — iPhone SE layout lock, Safari target.
+      test.skip(testInfo.project.name !== 'mobile-safari', 'WebKit (mobile-safari) only');
+      await page.setViewportSize({ width: 375, height: 667 });
+      await xiangqi.gotoHome();
+      await xiangqi.openModeFromHome('humanVsBot');
+      await xiangqi.soloContinueBtn.click();
+      await xiangqi.selectTimeControl('blitz');
+      await xiangqi.selectSoloResponsePace('0');
+      await xiangqi.soloStartBtn.tap();
+      await expect(xiangqi.boardSvg).toBeVisible();
+      await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
+
+      const measure = () =>
+        page.evaluate(() => {
+          const box = (selector: string) => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return {
+              x: rect.x,
+              y: rect.y,
+              width: rect.width,
+              height: rect.height,
+              bottom: rect.bottom,
+            };
+          };
+          const stage = document.querySelector<HTMLElement>('[data-testid="board-area"]');
+          return {
+            fitted: Number.parseFloat(stage?.style.getPropertyValue('--board-svg-max-w') ?? ''),
+            stage: box('[data-testid="board-area"]'),
+            container: box('[data-testid="xiangqi-board-container"]'),
+            top: box('[data-testid="player-compartment-top"]'),
+            bottom: box('[data-testid="player-compartment-bottom"]'),
+            board: box('[data-testid="xiangqi-board-svg"]'),
+          };
+        });
+
+      // The stage fit must apply from the first paint of the lazy-loaded
+      // workspace: assert the rendered SVG tracks the fitted width. Without
+      // it the board stays at the 520px CSS fallback, the 575px-tall stack
+      // overflows the 483px stage and both compartments are clipped to
+      // slivers by the section's overflow hidden (375x667 report).
+      await expect
+        .poll(async () => {
+          const mm = await measure();
+          return mm.fitted > 0
+            ? Math.abs((mm.board?.width ?? 0) - mm.fitted)
+            : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(1.5);
+      await expect.poll(async () => (await measure()).bottom?.height ?? 0).toBeCloseTo(56, 0);
+      const m = await measure();
+      const context = JSON.stringify(m);
+      expect(m.top?.height, context).toBeCloseTo(56, 0);
+      expect(m.top?.y, context).toBeGreaterThanOrEqual(0);
+      expect(m.bottom?.bottom, context).toBeLessThanOrEqual(667);
+      expect(m.container?.bottom, context).toBeLessThanOrEqual((m.stage?.bottom ?? 0) + 1);
+      expect(m.container?.y, context).toBeGreaterThanOrEqual((m.stage?.y ?? 0) - 1);
+      await expectNoHorizontalOverflow(page);
+      await xiangqi.expectNoViewportScroll();
+    },
+  );
+
+  test(
     'wraps all six captured piece groups, counts and long player names without overflow',
     { tag: '@webkit' },
     async ({ page }) => {
@@ -278,6 +347,28 @@ test.describe('Mobile layout', () => {
         throw new Error('captured token box must be measurable');
       }
       expect(tokenBox.width).toBeCloseTo(22, 0);
+      // The rendered SVG tracks the fitted width (regression lock for the
+      // stacked-row fit-content collapse that shrank the desktop board).
+      await expect
+        .poll(async () =>
+          Number.parseFloat(
+            await page
+              .getByTestId('board-area')
+              .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
+          ),
+        )
+        .toBeGreaterThan(0);
+      const fittedWidth = Number.parseFloat(
+        await page
+          .getByTestId('board-area')
+          .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
+      );
+      await expect
+        .poll(async () => {
+          const boardBox = await xiangqi.boardSvg.boundingBox();
+          return boardBox ? Math.abs(boardBox.width - fittedWidth) : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(1.5);
       await expect(xiangqi.materialDiff('black')).toHaveText('+1');
       for (const viewport of [
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),

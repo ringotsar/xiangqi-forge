@@ -162,6 +162,30 @@ describe('computeAndApplyBoardStageFit', () => {
     expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe('400px');
   });
 
+  it('keeps the vertical fit unchanged when compartments widen to full frame width (issue #365)', () => {
+    // Short portrait phone: the height bound makes the SVG narrower than the
+    // frame. Widening the compartments from the fitted width to the full frame
+    // without changing their heights must not alter --board-svg-max-w or
+    // --board-svg-h (no scroll, no feedback loop).
+    const stage = buildStage(360, 420, 56, 56);
+    const top = stage.querySelector<HTMLElement>('[data-testid="player-compartment-top"]')!;
+    const bottom = stage.querySelector<HTMLElement>('[data-testid="player-compartment-bottom"]')!;
+    Object.defineProperty(top, 'offsetWidth', { value: 300, configurable: true });
+    Object.defineProperty(bottom, 'offsetWidth', { value: 300, configurable: true });
+
+    computeAndApplyBoardStageFit(stage);
+    const beforeW = stage.style.getPropertyValue('--board-svg-max-w');
+    const beforeH = stage.style.getPropertyValue('--board-svg-h');
+    expect(Number.parseFloat(beforeW)).toBeLessThan(360);
+
+    Object.defineProperty(top, 'offsetWidth', { value: 360, configurable: true });
+    Object.defineProperty(bottom, 'offsetWidth', { value: 360, configurable: true });
+    computeAndApplyBoardStageFit(stage);
+
+    expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe(beforeW);
+    expect(stage.style.getPropertyValue('--board-svg-h')).toBe(beforeH);
+  });
+
   it('exports the desktop breakpoint used to switch shells', () => {
     expect(DESKTOP_MIN_WIDTH_PX).toBe(1024);
   });
@@ -245,6 +269,64 @@ describe('computeAndApplyBoardStageFit', () => {
     host.remove();
   });
 
+  it('applies the fit when the stage mounts after the effect (lazy workspace, stable key)', async () => {
+    // Regression (375x667): BoardWorkspace is lazy, so the effect first runs
+    // against the Suspense fallback (no stage) and the layoutKey does not
+    // change again when the chunk lands. The hook must attach on appearance
+    // instead of leaving the fit unapplied until the first move.
+    let stageNode: HTMLDivElement | null = null;
+
+    function Probe({ mounted }: { mounted: boolean }) {
+      const ref = useRef<HTMLDivElement | null>(null);
+      useBoardStageFit(ref, 'board:portrait:stacked');
+      if (!mounted) {
+        return null;
+      }
+      return createElement('div', {
+        ref: (el: HTMLDivElement | null) => {
+          if (el && el.childElementCount === 0) {
+            Object.defineProperty(el, 'clientHeight', { value: 380, configurable: true });
+            Object.defineProperty(el, 'clientWidth', { value: 320, configurable: true });
+            const frame = document.createElement('div');
+            frame.className = 'board-frame';
+            Object.defineProperty(frame, 'clientWidth', { value: 320, configurable: true });
+            const top = document.createElement('div');
+            top.setAttribute('data-testid', 'player-compartment-top');
+            Object.defineProperty(top, 'offsetHeight', { value: 56, configurable: true });
+            const bottom = document.createElement('div');
+            bottom.setAttribute('data-testid', 'player-compartment-bottom');
+            Object.defineProperty(bottom, 'offsetHeight', { value: 56, configurable: true });
+            el.append(frame, top, bottom);
+          }
+          ref.current = el;
+          stageNode = el;
+        },
+      });
+    }
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    act(() => {
+      root.render(createElement(Probe, { mounted: false }));
+    });
+    expect(stageNode).toBeNull();
+
+    await act(async () => {
+      root.render(createElement(Probe, { mounted: true }));
+    });
+    expect(stageNode).not.toBeNull();
+    const fitted = Number.parseFloat(stageNode!.style.getPropertyValue('--board-svg-max-w') || '0');
+    expect(fitted).toBeGreaterThan(0);
+    expect(fitted).toBeLessThan(320);
+
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
   it('flags height-limited landscape for phones, tablets and small laptop windows', () => {
     expect(HEIGHT_LIMITED_LANDSCAPE_MAX_HEIGHT_PX).toBe(900);
     const holder: { limited: boolean | null } = { limited: null };
@@ -318,5 +400,30 @@ describe('board row containment CSS contract', () => {
     // width is therefore a constant in CSS, not derived from content.
     const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.board-eval-bar\s*\{[^}]*width:\s*3\.25rem/);
+  });
+
+  it('caps only the stacked board row, leaving both compartments full-width (issue #365)', () => {
+    // The zero-scroll height fit narrows the square SVG on short portrait
+    // phones, but compartment heights are fixed (56/66/82px) and independent
+    // of width: widening them to the full .board-frame width cannot change
+    // chromeH or introduce scroll. The fitted width cap therefore belongs on
+    // the board row alone, not on the container hosting the compartments.
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const board = readFileSync(
+      new URL('../modules/board-ui/XiangqiBoard.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(css).not.toContain('.board-container-stacked');
+    // Explicit width, not max-width alone: with auto cross margins the row
+    // would size to fit-content instead of stretching to the cap and the
+    // board would collapse to the SVG intrinsic 300px (desktop regression
+    // after #365: ~335px tall instead of 576px). Locked here because
+    // happy-dom cannot measure flex layout.
+    expect(css).toMatch(
+      /\.board-row-stacked\s*\{[^}]*width:\s*min\(100%,\s*calc\(var\(--board-svg-max-w[^}]*var\(--board-eval-extra/,
+    );
+    expect(css).toMatch(/\.board-row-stacked\s*\{[^}]*margin-inline:\s*auto/);
+    expect(board).not.toContain('board-container-stacked');
+    expect(board).toContain('board-row-stacked');
   });
 });
