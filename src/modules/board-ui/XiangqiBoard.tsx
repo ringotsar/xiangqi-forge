@@ -89,8 +89,9 @@ interface XiangqiBoardProps {
   sideColumnContent?: React.ReactNode | undefined;
   /**
    * Optional vertical evaluation bar rendered beside the board only (never
-   * beside the compartments): stacked compartments therefore span the
-   * board + eval widths instead of wasting the eval column (worst-case
+   * beside the compartments), inside the board row whose width is capped
+   * to board + eval. Stacked compartments span the full frame width
+   * instead (issue #365; before it they spanned board + eval, worst-case
    * captures clipping, user report 2026-12-29). The stage fit subtracts
    * its width from the board like the side column.
    */
@@ -217,7 +218,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     <div
       data-testid="xiangqi-board-container"
       data-compartments-layout={compartmentsLayout}
-      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col mx-auto'}`}
+      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col'}`}
     >
       {/* Top compartment (stacked layout only; side layout moves it to the
           right-hand column below so the board keeps all the height). */}

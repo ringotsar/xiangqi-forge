@@ -253,11 +253,11 @@ export function computeAndApplyBoardStageFit(stage: HTMLElement): void {
 
   // Vertical eval bar beside the board (inside the board row since
   // 2026-12-29): like the side column it costs board width, but NOT
-  // compartment width — stacked compartments span board + eval. A hidden
-  // bar (offsetWidth 0, e.g. small screens) costs nothing. The extra is
-  // also published as `--board-eval-extra` so the stacked container can
-  // widen by the same amount (compartments included) instead of capping
-  // at the board width alone.
+  // compartment width — stacked compartments span the full frame width
+  // (issue #365). A hidden bar (offsetWidth 0, e.g. small screens) costs
+  // nothing. The extra is also published as `--board-eval-extra` so the
+  // stacked board row can widen by the same amount instead of capping at
+  // the board width alone.
   const boardRow = stage.querySelector<HTMLElement>('[data-testid="board-row"]');
   const evalBarEl = stage.querySelector<HTMLElement>('.board-eval-bar');
   const evalGap =
