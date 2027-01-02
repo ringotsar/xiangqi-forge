@@ -419,9 +419,15 @@ html.dark .home-more-sheet {
    narrower than the viewport. Both player compartments stay full-width
    inside .board-frame: their heights are fixed (56/66/82px) and independent
    of width, so widening them neither changes the vertical fit nor introduces
-   scroll. In side layout the row is flex-1 (no cap). */
+   scroll. In side layout the row is flex-1 (no cap).
+
+   The width must be explicit: with only max-width + margin-inline: auto,
+   the auto cross margins absorb the free space and the item sizes to
+   fit-content instead of stretching to the cap — the board-block's
+   flex-basis: 0% / SVG width: 100% then collapse to the SVG's intrinsic
+   300px (desktop regression, board ~300x332 instead of 520x576). */
 .board-row-stacked {
-  max-width: calc(var(--board-svg-max-w, 520px) + var(--board-eval-extra, 0px));
+  width: min(100%, calc(var(--board-svg-max-w, 520px) + var(--board-eval-extra, 0px)));
   margin-inline: auto;
 }
 

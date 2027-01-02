@@ -278,6 +278,28 @@ test.describe('Mobile layout', () => {
         throw new Error('captured token box must be measurable');
       }
       expect(tokenBox.width).toBeCloseTo(22, 0);
+      // The rendered SVG tracks the fitted width (regression lock for the
+      // stacked-row fit-content collapse that shrank the desktop board).
+      await expect
+        .poll(async () =>
+          Number.parseFloat(
+            await page
+              .getByTestId('board-area')
+              .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
+          ),
+        )
+        .toBeGreaterThan(0);
+      const fittedWidth = Number.parseFloat(
+        await page
+          .getByTestId('board-area')
+          .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
+      );
+      await expect
+        .poll(async () => {
+          const boardBox = await xiangqi.boardSvg.boundingBox();
+          return boardBox ? Math.abs(boardBox.width - fittedWidth) : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(1.5);
       await expect(xiangqi.materialDiff('black')).toHaveText('+1');
       for (const viewport of [
         ...PORTRAIT_WIDTHS.map((width) => ({ width, height: PORTRAIT_HEIGHT })),

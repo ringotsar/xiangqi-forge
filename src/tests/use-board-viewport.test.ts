@@ -356,9 +356,15 @@ describe('board row containment CSS contract', () => {
       'utf8',
     );
     expect(css).not.toContain('.board-container-stacked');
+    // Explicit width, not max-width alone: with auto cross margins the row
+    // would size to fit-content instead of stretching to the cap and the
+    // board would collapse to the SVG intrinsic 300px (desktop regression
+    // after #365: ~335px tall instead of 576px). Locked here because
+    // happy-dom cannot measure flex layout.
     expect(css).toMatch(
-      /\.board-row-stacked\s*\{[^}]*max-width:\s*calc\(var\(--board-svg-max-w[^}]*var\(--board-eval-extra/,
+      /\.board-row-stacked\s*\{[^}]*width:\s*min\(100%,\s*calc\(var\(--board-svg-max-w[^}]*var\(--board-eval-extra/,
     );
+    expect(css).toMatch(/\.board-row-stacked\s*\{[^}]*margin-inline:\s*auto/);
     expect(board).not.toContain('board-container-stacked');
     expect(board).toContain('board-row-stacked');
   });
