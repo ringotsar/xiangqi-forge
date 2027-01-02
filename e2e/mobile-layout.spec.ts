@@ -242,6 +242,58 @@ test.describe('Mobile layout', () => {
     );
   }
 
+  test('keeps both compartments fully inside the stage at 375x667 (iPhone SE, humanVsBot)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsBot');
+    await xiangqi.soloContinueBtn.click();
+    await xiangqi.selectTimeControl('blitz');
+    await xiangqi.selectSoloResponsePace('0');
+    await xiangqi.soloStartBtn.tap();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
+
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return {
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+            bottom: rect.bottom,
+          };
+        };
+        const stage = document.querySelector<HTMLElement>('[data-testid="board-area"]');
+        return {
+          fitted: Number.parseFloat(stage?.style.getPropertyValue('--board-svg-max-w') ?? ''),
+          stage: box('[data-testid="board-area"]'),
+          container: box('[data-testid="xiangqi-board-container"]'),
+          top: box('[data-testid="player-compartment-top"]'),
+          bottom: box('[data-testid="player-compartment-bottom"]'),
+          board: box('[data-testid="xiangqi-board-svg"]'),
+        };
+      });
+
+    // A squished compartment (height < 56) means the column flex container
+    // shrank it to fit an over-tall stack instead of the stage fit
+    // narrowing the board.
+    await expect.poll(async () => (await measure()).bottom?.height ?? 0).toBeCloseTo(56, 0);
+    const m = await measure();
+    const context = JSON.stringify(m);
+    expect(m.top?.height, context).toBeCloseTo(56, 0);
+    expect(m.top?.y, context).toBeGreaterThanOrEqual(0);
+    expect(m.bottom?.bottom, context).toBeLessThanOrEqual(667);
+    expect(Math.abs((m.board?.width ?? 0) - m.fitted), context).toBeLessThanOrEqual(1.5);
+    await expectNoHorizontalOverflow(page);
+    await xiangqi.expectNoViewportScroll();
+  });
+
   test(
     'wraps all six captured piece groups, counts and long player names without overflow',
     { tag: '@webkit' },
