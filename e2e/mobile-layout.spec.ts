@@ -245,7 +245,11 @@ test.describe('Mobile layout', () => {
   test(
     'keeps both compartments fully inside the stage at 375x667 (iPhone SE, humanVsBot)',
     { tag: '@webkit' },
-    async ({ page }) => {
+    async ({ page }, testInfo) => {
+      // WebKit only: the @webkit tag includes this test in the mobile-safari
+      // subset, but mobile-chrome runs the full suite (tag included), so
+      // skip explicitly there — iPhone SE layout lock, Safari target.
+      test.skip(testInfo.project.name !== 'mobile-safari', 'WebKit (mobile-safari) only');
       await page.setViewportSize({ width: 375, height: 667 });
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome('humanVsBot');
