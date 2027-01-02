@@ -102,24 +102,13 @@ test.describe('Desktop formats (PREF-07)', () => {
       throw new Error('stacked layout boxes must be measurable');
     }
     // Regression lock (#365 follow-up): the stacked row must render at the
-    // fitted width (520px at Full HD), not collapse to the SVG intrinsic
+    // full frame width (520px at Full HD), not collapse to the SVG intrinsic
     // 300px. Auto cross margins + max-width alone size the row to
-    // fit-content, which shrank the desktop board to ~300x332.
-    await expect
-      .poll(async () =>
-        Number.parseFloat(
-          await page
-            .getByTestId('board-area')
-            .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
-        ),
-      )
-      .toBeGreaterThan(500);
-    const fittedWidth = Number.parseFloat(
-      await page
-        .getByTestId('board-area')
-        .evaluate((element) => element.style.getPropertyValue('--board-svg-max-w')),
-    );
-    expect(Math.abs(board.width - fittedWidth)).toBeLessThanOrEqual(1.5);
+    // fit-content, which shrank the desktop board to ~300x332. (No JS stage
+    // fit at >=1024px: the CSS 520px fallbacks define the width here.)
+    expect(board.width).toBeGreaterThanOrEqual(500);
+    expect(Math.abs(board.width - 520)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(board.height - 576)).toBeLessThanOrEqual(1.5);
     expect(top.y + top.height).toBeLessThanOrEqual(board.y + 1);
     expect(bottom.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
     // The board fits the tall desktop viewport entirely.
