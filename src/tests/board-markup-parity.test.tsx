@@ -22,7 +22,10 @@
  * beside the board — explicit Tailwind flex utilities after a custom CSS
  * class left the desktop eval bar stacked above the board in botVsBot
  * (+77 chars in every baseline vs the pre-flex baselines); no SVG geometry or
- * piece content changed.
+ * piece content changed. Refreshed on 2027-01-02 for issue #365: the width
+ * cap moved from the stacked container (`board-container-stacked`) to the
+ * board row alone (`board-row-stacked`), letting both compartments span the
+ * full frame width (-7 chars in every baseline).
  * Static rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
@@ -52,8 +55,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 70_773,
-    sha256: '27bf04c94a9efe32b637d0895134091da2404efaa9ae33458c874d3bf90b1567',
+    length: 70_766,
+    sha256: 'e5e065258e18e6249ee26f085f8033c6386b9c5e6bb657bc99682ac7cd7caaae',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -65,14 +68,14 @@ it.each([
     },
     // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
     // rendered SVG is identical across V8 and JavaScriptCore.
-    length: 92_888,
-    sha256: '98270179671e0171a253003f53c55cb06690d9620f7c4ca5a671088eca64cda9',
+    length: 92_881,
+    sha256: '1e0ddb752293a5f3d6da5dd9d9ab542afd984d93375bcb9887a3fe61745488d8',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 66_034,
-    sha256: 'cc9057bd4e9841718b149d5ea2a4a02ab4c9ad0b186082605be042b3fb4f43d6',
+    length: 66_027,
+    sha256: 'ffc792887facddec60706edabb3898c8ff95fa8027f5c8adb877fb5621c29171',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',

@@ -162,6 +162,30 @@ describe('computeAndApplyBoardStageFit', () => {
     expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe('400px');
   });
 
+  it('keeps the vertical fit unchanged when compartments widen to full frame width (issue #365)', () => {
+    // Short portrait phone: the height bound makes the SVG narrower than the
+    // frame. Widening the compartments from the fitted width to the full frame
+    // without changing their heights must not alter --board-svg-max-w or
+    // --board-svg-h (no scroll, no feedback loop).
+    const stage = buildStage(360, 420, 56, 56);
+    const top = stage.querySelector<HTMLElement>('[data-testid="player-compartment-top"]')!;
+    const bottom = stage.querySelector<HTMLElement>('[data-testid="player-compartment-bottom"]')!;
+    Object.defineProperty(top, 'offsetWidth', { value: 300, configurable: true });
+    Object.defineProperty(bottom, 'offsetWidth', { value: 300, configurable: true });
+
+    computeAndApplyBoardStageFit(stage);
+    const beforeW = stage.style.getPropertyValue('--board-svg-max-w');
+    const beforeH = stage.style.getPropertyValue('--board-svg-h');
+    expect(Number.parseFloat(beforeW)).toBeLessThan(360);
+
+    Object.defineProperty(top, 'offsetWidth', { value: 360, configurable: true });
+    Object.defineProperty(bottom, 'offsetWidth', { value: 360, configurable: true });
+    computeAndApplyBoardStageFit(stage);
+
+    expect(stage.style.getPropertyValue('--board-svg-max-w')).toBe(beforeW);
+    expect(stage.style.getPropertyValue('--board-svg-h')).toBe(beforeH);
+  });
+
   it('exports the desktop breakpoint used to switch shells', () => {
     expect(DESKTOP_MIN_WIDTH_PX).toBe(1024);
   });
@@ -318,5 +342,24 @@ describe('board row containment CSS contract', () => {
     // width is therefore a constant in CSS, not derived from content.
     const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.board-eval-bar\s*\{[^}]*width:\s*3\.25rem/);
+  });
+
+  it('caps only the stacked board row, leaving both compartments full-width (issue #365)', () => {
+    // The zero-scroll height fit narrows the square SVG on short portrait
+    // phones, but compartment heights are fixed (56/66/82px) and independent
+    // of width: widening them to the full .board-frame width cannot change
+    // chromeH or introduce scroll. The fitted width cap therefore belongs on
+    // the board row alone, not on the container hosting the compartments.
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    const board = readFileSync(
+      new URL('../modules/board-ui/XiangqiBoard.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(css).not.toContain('.board-container-stacked');
+    expect(css).toMatch(
+      /\.board-row-stacked\s*\{[^}]*max-width:\s*calc\(var\(--board-svg-max-w[^}]*var\(--board-eval-extra/,
+    );
+    expect(board).not.toContain('board-container-stacked');
+    expect(board).toContain('board-row-stacked');
   });
 });

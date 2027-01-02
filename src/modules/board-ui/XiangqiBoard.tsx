@@ -217,18 +217,21 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     <div
       data-testid="xiangqi-board-container"
       data-compartments-layout={compartmentsLayout}
-      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col mx-auto board-container-stacked'}`}
+      className={`flex gap-2 w-full select-none ${compartmentsLayout === 'side' ? 'flex-row items-stretch' : 'flex-col mx-auto'}`}
     >
       {/* Top compartment (stacked layout only; side layout moves it to the
           right-hand column below so the board keeps all the height). */}
       {compartmentsLayout !== 'side' && topCompartment}
 
       {/* Xiangqi Board SVG with Aspect-Ratio, wrapped by the HTML coordinate
-          gutters (PMB-03/D1=B): files above/below only (ranks removed). */}
+          gutters (PMB-03/D1=B): files above/below only (ranks removed). In
+          stacked layout only the board row is capped to the fitted board +
+          eval width, so both compartments span the full frame width without
+          affecting the zero-scroll vertical fit (issue #365). */}
       <div
         data-testid="board-row"
         className={`flex min-w-0 flex-row items-center gap-2 sm:gap-3 ${
-          compartmentsLayout === 'side' ? 'flex-1' : ''
+          compartmentsLayout === 'side' ? 'flex-1' : 'board-row-stacked'
         }`}
       >
         {evaluationBar}

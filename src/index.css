@@ -414,12 +414,15 @@ html.dark .home-more-sheet {
   }
 }
 
-/* Board row (2026-12-29): optional eval bar beside the board only, so
-   stacked compartments span board + eval widths instead of wasting the
-   eval column. The stacked container cap widens by the same eval extra
-   the stage fit publishes (--board-eval-extra). */
-.board-container-stacked {
+/* Stacked board row (issue #365): cap only the board + optional eval bar to
+   the fitted width so the row stays centred when the height-bound SVG is
+   narrower than the viewport. Both player compartments stay full-width
+   inside .board-frame: their heights are fixed (56/66/82px) and independent
+   of width, so widening them neither changes the vertical fit nor introduces
+   scroll. In side layout the row is flex-1 (no cap). */
+.board-row-stacked {
   max-width: calc(var(--board-svg-max-w, 520px) + var(--board-eval-extra, 0px));
+  margin-inline: auto;
 }
 
 /* The stage sizes the board SVG by both width and remaining height.
